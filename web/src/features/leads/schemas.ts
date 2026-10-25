@@ -1,14 +1,36 @@
 import { z } from "zod";
 
-export const leadStatusSchema = z.enum([
+import {
+  createDataEnvelopeSchema,
+  createListEnvelopeSchema,
+  isoDateTimeSchema,
+  jsonValueSchema,
+  type ListEnvelope,
+} from "@/lib/api/schemas";
+
+export const LEAD_STATUSES = [
   "NEW",
   "CONTACTED",
   "FOLLOWING",
   "CLOSED",
   "CANCELLED",
-]);
+] as const;
+
+export const leadStatusSchema = z.enum(LEAD_STATUSES);
 
 export type LeadStatus = z.infer<typeof leadStatusSchema>;
+
+export const LEAD_STATUS_LABELS = {
+  NEW: "Mới",
+  CONTACTED: "Đã liên hệ",
+  FOLLOWING: "Đang theo dõi",
+  CLOSED: "Đã chốt",
+  CANCELLED: "Đã hủy",
+} satisfies Record<LeadStatus, string>;
+
+export function getLeadStatusLabel(status: LeadStatus): string {
+  return LEAD_STATUS_LABELS[status];
+}
 
 export const createLeadInputSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -30,3 +52,72 @@ export const leadCreatedSchema = z.object({
 });
 
 export type LeadCreated = z.infer<typeof leadCreatedSchema>;
+
+export const leadProjectRefSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+});
+
+export type LeadProjectRef = z.output<typeof leadProjectRefSchema>;
+
+export const adminLeadSchema = z.object({
+  id: z.string().uuid(),
+  legacyCustomerId: z.number().int().nullable().optional(),
+  fullName: z.string(),
+  phone: z.string(),
+  email: z.string().nullable().optional(),
+  message: z.string().nullable().optional(),
+  projectId: z.string().uuid().nullable().optional(),
+  project: leadProjectRefSchema.nullable().optional(),
+  interestData: jsonValueSchema.optional(),
+  sourcePath: z.string().nullable().optional(),
+  clientRequestId: z.string().nullable().optional(),
+  status: leadStatusSchema,
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema.optional(),
+});
+
+export type AdminLead = z.output<typeof adminLeadSchema>;
+
+export const adminLeadPayloadSchema = z
+  .union([adminLeadSchema, createDataEnvelopeSchema(adminLeadSchema)])
+  .transform((payload) => ("data" in payload ? payload.data : payload));
+
+export const adminLeadListResponseSchema =
+  createListEnvelopeSchema(adminLeadSchema);
+
+export type AdminLeadListResponse = ListEnvelope<AdminLead>;
+
+export const adminLeadListQuerySchema = z
+  .object({
+    page: z.number().int().min(1).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    status: leadStatusSchema.optional(),
+    projectId: z.string().uuid().optional(),
+    search: z.string().max(160).optional(),
+  })
+  .strict();
+
+export type AdminLeadListQuery = z.output<typeof adminLeadListQuerySchema>;
+
+export const updateLeadStatusInputSchema = z
+  .object({
+    status: leadStatusSchema,
+  })
+  .strict();
+
+export type UpdateLeadStatusInput = z.output<
+  typeof updateLeadStatusInputSchema
+>;
+
+export function parseAdminLeadListQuery(input: unknown): AdminLeadListQuery {
+  return adminLeadListQuerySchema.parse(input);
+}
+
+export function parseUpdateLeadStatusInput(
+  input: unknown,
+): UpdateLeadStatusInput {
+  return updateLeadStatusInputSchema.parse(input);
+}
+

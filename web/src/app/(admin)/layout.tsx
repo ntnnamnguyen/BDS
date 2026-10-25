@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Building2, Image as ImageIcon, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, Image as ImageIcon, Settings, LogOut } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 
 export const metadata = {
@@ -11,6 +11,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const menuItems = [
     { icon: <LayoutDashboard size={20} />, label: 'Tổng quan', href: '/admin' },
     { icon: <Building2 size={20} />, label: 'Dự án', href: '/admin/projects' },
+    { icon: <Users size={20} />, label: 'Khách hàng (Leads)', href: '/admin/leads' },
     { icon: <ImageIcon size={20} />, label: 'Thư viện Media', href: '/admin/media' },
     { icon: <Settings size={20} />, label: 'Cài đặt', href: '/admin/settings' },
   ];

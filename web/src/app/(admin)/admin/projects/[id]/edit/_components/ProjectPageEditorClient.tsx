@@ -1,0 +1,514 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  DragDropContext,
+  Draggable,
+  Droppable,
+  type DropResult,
+} from "@hello-pangea/dnd";
+import {
+  BadgePercent,
+  ChevronRight,
+  Clock,
+  Eye,
+  FileText,
+  GripVertical,
+  Image as ImageIcon,
+  LayoutGrid,
+  ListOrdered,
+  Loader2,
+  MapPin,
+  Plus,
+  Save,
+  Settings2,
+  Trash2,
+  Type,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
+import { saveProjectPageAction } from "@/features/projects/actions";
+import type {
+  ProjectBlock,
+  ProjectBlockType,
+  ProjectDetail,
+  PublicationStatus,
+} from "@/features/projects/schemas";
+
+import {
+  CREATABLE_BLOCK_TYPES,
+  createDefaultBlock,
+  getBlockSummary,
+  getBlockTitle,
+} from "./block-defaults";
+import { BlockEditorDialog } from "./BlockEditorDialog";
+
+const blockIcons: Record<string, React.ReactNode> = {
+  HERO: <ImageIcon size={18} />,
+  LOCATION: <MapPin size={18} />,
+  LOCATION_MAP: <MapPin size={18} />,
+  FACILITIES_GRID: <LayoutGrid size={18} />,
+  IMAGE_GALLERY: <ImageIcon size={18} />,
+  RICH_TEXT: <Type size={18} />,
+  PRICING_TABLE: <ListOrdered size={18} />,
+  FLOOR_PLAN: <FileText size={18} />,
+  TIMELINE_PROGRESS: <Clock size={18} />,
+  SALES_POLICY: <BadgePercent size={18} />,
+};
+
+function ensureStableBlockIds(blocks: readonly ProjectBlock[]): ProjectBlock[] {
+  return blocks.map((block, index) => {
+    if (block.id && block.id.trim().length > 0) return block;
+    return {
+      ...block,
+      id: `block-${block.type.toLowerCase()}-${index + 1}`,
+    };
+  });
+}
+
+interface ProjectPageEditorClientProps {
+  project: ProjectDetail;
+  showMockData: boolean;
+}
+
+export function ProjectPageEditorClient({
+  project,
+  showMockData,
+}: ProjectPageEditorClientProps) {
+  const router = useRouter();
+  const [blocks, setBlocks] = useState<ProjectBlock[]>(() =>
+    ensureStableBlockIds(project.page?.blocks ?? []),
+  );
+  const [expectedVersion, setExpectedVersion] = useState<number>(
+    project.page?.version ?? 1,
+  );
+  const [name, setName] = useState<string>(project.name);
+  const [slug, setSlug] = useState<string>(project.slug);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string>(
+    project.thumbnailUrl ?? "",
+  );
+  const [publicationStatus, setPublicationStatus] = useState<PublicationStatus>(
+    project.publicationStatus,
+  );
+  const [savedPublicationStatus, setSavedPublicationStatus] =
+    useState<PublicationStatus>(project.publicationStatus);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
+
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
+  const [isPending, startTransition] = useTransition();
+
+  const handleDragEnd = (result: DropResult) => {
+    if (!result.destination) return;
+    const sourceIndex = result.source.index;
+    const destinationIndex = result.destination.index;
+    if (sourceIndex === destinationIndex) return;
+
+    setBlocks((prev) => {
+      const reordered = Array.from(prev);
+      const [moved] = reordered.splice(sourceIndex, 1);
+      if (!moved) return prev;
+      reordered.splice(destinationIndex, 0, moved);
+      return reordered;
+    });
+    setIsDirty(true);
+  };
+
+  const handleAddBlock = (type: ProjectBlockType) => {
+    const newBlock = createDefaultBlock(type);
+    const nextIndex = blocks.length;
+    setBlocks((prev) => [...prev, newBlock]);
+    setIsDirty(true);
+    setIsAddDialogOpen(false);
+    setEditingIndex(nextIndex);
+  };
+
+  const handleRemoveBlock = (index: number) => {
+    const target = blocks[index];
+    if (!target) return;
+    setBlocks((prev) => prev.filter((_, idx) => idx !== index));
+    setIsDirty(true);
+    toast.info(`Đã xóa khối ${target.type} khỏi danh sách.`);
+  };
+
+  const handleUpdateBlock = (index: number, updated: ProjectBlock) => {
+    setBlocks((prev) => {
+      const next = [...prev];
+      next[index] = updated;
+      return next;
+    });
+    setIsDirty(true);
+  };
+
+  const handleSaveChanges = () => {
+    if (isPending) return;
+
+    startTransition(async () => {
+      const result = await saveProjectPageAction(project.id, {
+        blocks,
+        expectedVersion,
+        metadata: {
+          name,
+          slug,
+          thumbnailUrl: thumbnailUrl.trim() || undefined,
+          publicationStatus,
+          initialPublicationStatus: savedPublicationStatus,
+        },
+      });
+
+      if (result.success) {
+        setExpectedVersion(result.page.version);
+        setBlocks(ensureStableBlockIds(result.page.blocks));
+        setSavedPublicationStatus(publicationStatus);
+        setIsDirty(false);
+        toast.success(
+          `Đã lưu cấu trúc trang thành công (Phiên bản v${result.page.version}).`,
+        );
+        router.refresh();
+        return;
+      }
+
+      toast.error(result.error);
+    });
+  };
+
+  const activeBlock = editingIndex !== null ? (blocks[editingIndex] ?? null) : null;
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      {/* --- HEADER --- */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+          <Link
+            href="/admin/projects"
+            className="hover:text-indigo-600 transition-colors"
+          >
+            Dự án
+          </Link>
+          <ChevronRight size={14} />
+          <span className="text-slate-900 font-medium">{name}</span>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
+            v{expectedVersion}
+          </span>
+          {isDirty && (
+            <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+              Chưa lưu thay đổi
+            </span>
+          )}
+          {showMockData && (
+            <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/projects/${slug}`}
+            target="_blank"
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 text-slate-700 transition-all"
+          >
+            <Eye size={16} /> Xem trang dự án
+          </Link>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleSaveChanges}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-60 shadow-lg shadow-indigo-100 transition-all cursor-pointer"
+          >
+            {isPending ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Save size={16} />
+            )}
+            <span>{isPending ? "Đang lưu..." : "Lưu thay đổi"}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* --- CỘT TRÁI: QUẢN LÝ BLOCKS (DRAG & DROP) --- */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">
+                  Cấu trúc trang (Blocks)
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Kéo thả biểu tượng nắm tay bên trái để sắp xếp thứ tự hiển thị
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddDialogOpen(true)}
+                className="flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                <Plus size={14} /> Thêm Block
+              </button>
+            </div>
+
+            <DragDropContext onDragEnd={handleDragEnd}>
+              <Droppable droppableId="project-page-blocks">
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    className="space-y-3"
+                  >
+                    {blocks.map((block, index) => {
+                      const draggableId =
+                        block.id || `block-${block.type}-${index}`;
+
+                      return (
+                        <Draggable
+                          key={draggableId}
+                          draggableId={draggableId}
+                          index={index}
+                        >
+                          {(draggableProvided, snapshot) => (
+                            <div
+                              ref={draggableProvided.innerRef}
+                              {...draggableProvided.draggableProps}
+                              className={`group flex items-center justify-between p-4 border rounded-xl transition-all ${
+                                snapshot.isDragging
+                                  ? "bg-white border-indigo-400 shadow-xl ring-2 ring-indigo-500/20 z-20"
+                                  : "bg-slate-50 border-slate-100 hover:border-indigo-200 hover:bg-white hover:shadow-md"
+                              }`}
+                            >
+                              <div className="flex items-center gap-4 min-w-0 flex-1 pr-3">
+                                <div
+                                  {...draggableProvided.dragHandleProps}
+                                  className="cursor-grab active:cursor-grabbing text-slate-300 group-hover:text-slate-500 transition-colors p-1 -ml-1"
+                                  title="Kéo để đổi vị trí"
+                                >
+                                  <GripVertical size={20} />
+                                </div>
+                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-100 flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
+                                  {blockIcons[block.type] || (
+                                    <Settings2 size={18} />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest leading-none">
+                                      {block.type}
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-mono">
+                                      #{index + 1}
+                                    </span>
+                                  </div>
+                                  <div className="text-sm font-bold text-slate-700 truncate">
+                                    {getBlockTitle(block)}
+                                  </div>
+                                  <div className="text-xs text-slate-400 truncate mt-0.5">
+                                    {getBlockSummary(block)}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingIndex(index)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Chỉnh sửa nội dung Block"
+                                >
+                                  <Settings2 size={16} />
+                                  <span className="hidden sm:inline">
+                                    Chỉnh sửa
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveBlock(index)}
+                                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Xóa Block"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      );
+                    })}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            </DragDropContext>
+
+            <button
+              type="button"
+              onClick={() => setIsAddDialogOpen(true)}
+              className="mt-6 w-full p-5 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-indigo-300 hover:bg-indigo-50/30 hover:text-indigo-600 transition-all cursor-pointer group"
+            >
+              <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-colors">
+                <Plus size={18} />
+              </div>
+              <span className="text-sm font-medium">
+                Nhấn để thêm khối nội dung mới (Bản đồ POI, Thư viện ảnh, Bảng giá...)
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* --- CỘT PHẢI: THÔNG TIN BỔ SUNG --- */}
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+            <h3 className="font-bold text-slate-800">Thông tin dự án</h3>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  Tên dự án
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  Trạng thái xuất bản
+                </label>
+                <select
+                  value={publicationStatus}
+                  onChange={(e) => {
+                    setPublicationStatus(e.target.value as PublicationStatus);
+                    setIsDirty(true);
+                  }}
+                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer"
+                >
+                  <option value="DRAFT">Bản nháp (Draft)</option>
+                  <option value="PUBLISHED">Công khai (Published)</option>
+                  <option value="ARCHIVED">Đã lưu trữ (Archived)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  Slug (Đường dẫn)
+                </label>
+                <div className="flex items-center gap-1 mt-1 p-3 bg-slate-100 border border-slate-100 rounded-xl text-sm text-slate-500 font-mono">
+                  <span className="shrink-0">/projects/</span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlug(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    className="bg-transparent border-none focus:outline-none w-full text-slate-800"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5">
+                  Ảnh đại diện dự án (Thumbnail)
+                </label>
+                <MediaPickerInput
+                  value={thumbnailUrl}
+                  onChange={(url) => {
+                    setThumbnailUrl(url);
+                    setIsDirty(true);
+                  }}
+                  folder="projects"
+                  placeholder="Chọn từ Thư viện hoặc Tải ảnh lên..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm shadow-indigo-900/10 text-white">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+                <FileText size={18} />
+              </div>
+              <h3 className="font-bold text-sm">Hành trình khách hàng</h3>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Dự án BĐS Luxury nên bắt đầu bằng{" "}
+              <strong className="text-indigo-400">LOCATION</strong> để khẳng định vị
+              thế độc tôn, tiếp nối bằng{" "}
+              <strong className="text-indigo-400">FACILITIES_GRID</strong> &{" "}
+              <strong className="text-indigo-400">IMAGE_GALLERY</strong> để khơi
+              gợi cảm xúc, và kết thúc bằng{" "}
+              <strong className="text-indigo-400">PRICING_TABLE</strong> /{" "}
+              <strong className="text-indigo-400">SALES_POLICY</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* --- DIALOG CHỌN LOẠI BLOCK MỚI --- */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-2xl bg-white p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-800">
+              Thêm khối nội dung mới
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Chọn loại Block phù hợp để bổ sung vào trang chi tiết dự án.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 max-h-[65vh] overflow-y-auto pr-1">
+            {CREATABLE_BLOCK_TYPES.map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                onClick={() => handleAddBlock(item.type)}
+                className="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 text-left hover:border-indigo-400 hover:bg-indigo-50/40 transition-all cursor-pointer group"
+              >
+                <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                  {blockIcons[item.type] || <Settings2 size={18} />}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-800 group-hover:text-indigo-700">
+                    {item.label}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- DIALOG CHỈNH SỬA CHI TIẾT BLOCK --- */}
+      <BlockEditorDialog
+        block={activeBlock}
+        open={editingIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingIndex(null);
+        }}
+        onSave={(updatedBlock) => {
+          if (editingIndex !== null) {
+            handleUpdateBlock(editingIndex, updatedBlock);
+          }
+        }}
+      />
+    </div>
+  );
+}
+

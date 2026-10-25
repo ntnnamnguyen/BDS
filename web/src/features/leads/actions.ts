@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import type { ActionResult } from "@/lib/api/schemas";
 import { apiRequest } from "@/lib/api/client.server";
 import { decodeApiResponse } from "@/lib/api/decode";
@@ -9,11 +11,14 @@ import {
   isApiMockFallbackEnabled,
 } from "@/lib/env.server";
 
+import { updateAdminLeadStatus } from "./api.server";
 import {
   createLeadInputSchema,
   leadCreatedSchema,
+  leadStatusSchema,
   type CreateLeadInput,
   type LeadCreated,
+  type LeadStatus,
 } from "./schemas";
 
 async function createLead(input: CreateLeadInput): Promise<LeadCreated> {
@@ -120,3 +125,39 @@ export async function submitContact(formData: FormData): Promise<ActionResult> {
     };
   }
 }
+
+export async function updateLeadStatusAction(
+  id: string,
+  status: LeadStatus,
+): Promise<ActionResult> {
+  const cleanId = id.trim();
+  if (!cleanId) {
+    return {
+      success: false,
+      error: "Thiếu mã khách hàng cần cập nhật trạng thái.",
+    };
+  }
+
+  const parsedStatus = leadStatusSchema.safeParse(status);
+  if (!parsedStatus.success) {
+    return {
+      success: false,
+      error: "Trạng thái cập nhật không hợp lệ.",
+    };
+  }
+
+  try {
+    await updateAdminLeadStatus(cleanId, { status: parsedStatus.data });
+    revalidatePath("/admin/leads");
+    return { success: true };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: getApiErrorMessage(
+        error,
+        "Không thể cập nhật trạng thái khách hàng lúc này.",
+      ),
+    };
+  }
+}
+

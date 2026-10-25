@@ -1,5 +1,9 @@
 export interface EnvironmentVariables {
   ADMIN_API_KEY: string;
+  CLOUDINARY_API_KEY?: string;
+  CLOUDINARY_API_SECRET?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_DEFAULT_FOLDER: string;
   CORS_ORIGINS: string;
   DATABASE_URL: string;
   NODE_ENV: 'development' | 'test' | 'production';
@@ -7,6 +11,7 @@ export interface EnvironmentVariables {
 }
 
 const DEFAULT_CORS_ORIGINS = 'http://localhost:3000';
+const DEFAULT_CLOUDINARY_FOLDER = 'hanoi-estate';
 const DEFAULT_PORT = 3001;
 
 function isPlaceholderSecret(value: string): boolean {
@@ -69,8 +74,29 @@ export function validateEnvironment(
     throw new Error('NODE_ENV must be development, test, or production');
   }
 
+  const cloudinaryCloudName = optionalString(
+    config,
+    'CLOUDINARY_CLOUD_NAME',
+    '',
+  );
+  const cloudinaryApiKey = optionalString(config, 'CLOUDINARY_API_KEY', '');
+  const cloudinaryApiSecret = optionalString(
+    config,
+    'CLOUDINARY_API_SECRET',
+    '',
+  );
+
   return {
     ADMIN_API_KEY: adminApiKey,
+    CLOUDINARY_API_KEY: cloudinaryApiKey || undefined,
+    CLOUDINARY_API_SECRET: cloudinaryApiSecret || undefined,
+    CLOUDINARY_CLOUD_NAME: cloudinaryCloudName || undefined,
+    CLOUDINARY_DEFAULT_FOLDER:
+      optionalString(
+        config,
+        'CLOUDINARY_DEFAULT_FOLDER',
+        DEFAULT_CLOUDINARY_FOLDER,
+      ) || DEFAULT_CLOUDINARY_FOLDER,
     CORS_ORIGINS: optionalString(config, 'CORS_ORIGINS', DEFAULT_CORS_ORIGINS),
     DATABASE_URL: databaseUrl,
     NODE_ENV: nodeEnv as EnvironmentVariables['NODE_ENV'],

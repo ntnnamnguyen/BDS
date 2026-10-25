@@ -6,6 +6,7 @@ import { AdminApiKeyGuard } from './common/guards/admin-api-key.guard.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { LeadsModule } from './modules/leads/leads.module.js';
+import { MediaModule } from './modules/media/media.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { AiModule } from './modules/ai/ai.module.js';
     HealthModule,
     ProjectsModule,
     LeadsModule,
+    MediaModule,
     AiModule,
   ],
   providers: [AdminApiKeyGuard],

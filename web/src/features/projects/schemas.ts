@@ -315,12 +315,17 @@ export const projectBlockSchema = z.discriminatedUnion("type", [
 
 export const projectBlocksSchema = z.array(projectBlockSchema).max(100);
 
-export const projectPageContentSchema = z
-  .object({
-    blocks: projectBlocksSchema,
-    version: z.number().int().min(1),
-  })
-  .catchall(jsonValueSchema);
+export const projectPageContentSchema = z.object({
+  blocks: projectBlocksSchema,
+  version: z.number().int().min(1),
+});
+
+export const projectPagePayloadSchema = z
+  .union([
+    projectPageContentSchema,
+    createDataEnvelopeSchema(projectPageContentSchema),
+  ])
+  .transform((payload) => ("data" in payload ? payload.data : payload));
 
 export type LocationBlockData = z.output<typeof locationBlockDataSchema>;
 export type FacilitiesBlockData = z.output<typeof facilitiesBlockDataSchema>;
@@ -524,3 +529,44 @@ export function parseProjectListQuery(input: unknown): ProjectListQuery {
 export function parseCreateProjectInput(input: unknown): CreateProjectInput {
   return createProjectInputSchema.parse(input);
 }
+
+export const updateProjectPageInputSchema = z
+  .object({
+    blocks: projectBlocksSchema,
+    expectedVersion: z.number().int().min(1),
+  })
+  .strict();
+
+export type UpdateProjectPageInput = z.output<
+  typeof updateProjectPageInputSchema
+>;
+
+export function parseUpdateProjectPageInput(
+  input: unknown,
+): UpdateProjectPageInput {
+  return updateProjectPageInputSchema.parse(input);
+}
+
+export const updateProjectMetadataInputSchema = z
+  .object({
+    name: z.string().trim().min(2).max(160).optional(),
+    slug: z
+      .string()
+      .trim()
+      .max(180)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .optional(),
+    thumbnailUrl: z.string().trim().max(2_000).optional(),
+  })
+  .strict();
+
+export type UpdateProjectMetadataInput = z.output<
+  typeof updateProjectMetadataInputSchema
+>;
+
+export function parseUpdateProjectMetadataInput(
+  input: unknown,
+): UpdateProjectMetadataInput {
+  return updateProjectMetadataInputSchema.parse(input);
+}
+
