@@ -6,15 +6,16 @@
 
 @theme inline {
   /* --- PHÔNG CHỮ --- */
-  --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
-  --font-heading: var(--font-serif); /* Tiêu đề mặc định dùng Serif cho sang trọng */
+  /* Map sang CSS variable thực do next/font tạo ra trên <body> */
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-cormorant);
+  --font-heading: var(--font-cormorant); /* Tiêu đề mặc định dùng Serif cho sang trọng */
 
   /* --- MÀU SẮC ĐẶC TRƯNG QUIET LUXURY --- */
   --color-luxury-base: #F2EFED;   /* Nền cát ấm */
   --color-luxury-ink: #1A1A1A;    /* Đen gỗ mun */
-  --color-luxury-bronze: #8C7355; /* Đồng cổ */
-  --color-luxury-stone: #7E7872;  /* Xám đá */
+  --color-luxury-bronze: #745B40; /* Đồng cổ, đủ tương phản trên nền sáng */
+  --color-luxury-stone: #67615B;  /* Xám đá, đạt tương phản cho body text */
   --color-luxury-taupe: #D9D1C7;  /* Màu kem đậm */
 
   /* --- MAPPING HỆ THỐNG SHADCN --- */
@@ -56,24 +57,24 @@
   --popover: #F2EFED;
   --popover-foreground: #1A1A1A;
 
-  --primary: #8C7355;        /* luxury-bronze */
+  --primary: #745B40;        /* luxury-bronze */
   --primary-foreground: #F2EFED;
 
   --secondary: #D9D1C7;      /* luxury-taupe */
   --secondary-foreground: #1A1A1A;
 
   --muted: #D9D1C7;          /* luxury-taupe */
-  --muted-foreground: #7E7872;
+  --muted-foreground: #67615B;
 
   --accent: #E5E0DA;         /* Một tông sáng hơn của taupe */
-  --accent-foreground: #8C7355;
+  --accent-foreground: #745B40;
 
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
 
   --border: #D1CDC7;         /* Viền mảnh, hòa quyện với nền */
   --input: #D1CDC7;
-  --ring: #8C7355;
+  --ring: #745B40;
 
   /* Radius cực nhỏ cho cảm giác kiến trúc sắc sảo */
   --radius: 0.15rem;

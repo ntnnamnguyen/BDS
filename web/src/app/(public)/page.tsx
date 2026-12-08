@@ -1,19 +1,78 @@
-// import { Header } from "@/components/layout/header";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LuxuryButton } from "@/components/ui/luxury-button"
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { getProjects } from "@/features/projects/api.server";
 import type { ProjectSummary } from "@/features/projects/schemas";
+import { absoluteUrl, siteConfig } from "@/config/site";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { serializeJsonLd } from "@/lib/seo/json-ld";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export const metadata = createPageMetadata({
+  title: "Cố vấn đầu tư BĐS Hà Nội dựa trên dữ liệu",
+  description: siteConfig.description,
+  path: "/",
+});
+
+/** JSON-LD: Organization */
+function OrganizationSchema() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${absoluteUrl("/")}#organization`,
+        name: siteConfig.name,
+        url: absoluteUrl("/"),
+        description: siteConfig.description,
+        areaServed: { "@type": "City", name: siteConfig.areaServed },
+        knowsAbout: [
+          "Pháp lý bất động sản",
+          "Phân tích dòng tiền bất động sản",
+          "Kịch bản rủi ro đầu tư",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${absoluteUrl("/")}#website`,
+        name: siteConfig.name,
+        url: absoluteUrl("/"),
+        inLanguage: siteConfig.language,
+        publisher: { "@id": `${absoluteUrl("/")}#organization` },
+      },
+    ],
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+}
+
+/** Skeleton cho project grid khi đang fetch */
+function ProjectGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="space-y-5">
+          <div className="aspect-[4/5] animate-pulse bg-luxury-taupe/30" />
+          <div className="h-4 w-1/3 animate-pulse bg-luxury-taupe/30" />
+          <div className="h-6 w-2/3 animate-pulse bg-luxury-taupe/30" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function FeaturedProjects({ showMockData }: { showMockData: boolean }) {
   let featuredProjects: ProjectSummary[] = [];
   let projectsUnavailable = false;
-  const showMockData = isApiMockFallbackEnabled();
 
   try {
     const response = await getProjects({ page: 1, limit: 3, featured: true });
@@ -23,70 +82,131 @@ export default async function HomePage() {
   }
 
   return (
+    <>
+      {showMockData && (
+        <MockDataBadge className="mb-8 border-amber-700/30 bg-amber-50 text-amber-800" />
+      )}
+      {featuredProjects.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+          {featuredProjects.map((project) => (
+            <ProjectCard
+              key={project.id}
+              title={project.name}
+              location={project.location || "Hà Nội"}
+              price={project.priceRange || "Liên hệ chuyên gia"}
+              image={project.thumbnailUrl || "/window.svg"}
+              slug={project.slug}
+              salesStatus={project.salesStatus}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="py-16 text-center font-serif text-xl text-luxury-stone">
+          {projectsUnavailable
+            ? "Danh mục tiêu điểm đang được kết nối lại."
+            : "Các dự án tiêu điểm đang được tuyển chọn."}
+        </p>
+      )}
+    </>
+  );
+}
+
+export default async function HomePage() {
+  const showMockData = isApiMockFallbackEnabled();
+
+  return (
     <main className="min-h-screen bg-luxury-base">
-      
+      <OrganizationSchema />
+
       {/* 1. HERO SECTION */}
-      <section className="relative h-screen flex items-center justify-center pt-20">
-        <div className="container mx-auto px-6 text-center">
+      <section className="relative min-h-[88vh] flex items-center justify-center pt-20" aria-label="Giới thiệu">
+        <div
+          className="absolute inset-0 bg-luxury-taupe/20"
+          aria-hidden="true"
+        />
+
+        <div className="relative container mx-auto max-w-5xl px-6 text-center">
           <p className="font-sans text-[10px] uppercase tracking-[0.4em] text-luxury-stone mb-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            Hanoi Private Real Estate Advisor
+            Pháp lý · Dòng tiền · Kịch bản rủi ro
           </p>
-          <h1 className="font-serif text-5xl md:text-8xl text-luxury-ink leading-[1.1] mb-10 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-            Bảo mật vị thế, <br /> Khẳng định giá trị.
+          <h1 className="font-serif text-5xl md:text-7xl text-luxury-ink leading-[1.1] mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+            Cố vấn đầu tư bất động sản Hà Nội dựa trên dữ liệu
           </h1>
-          <div className="flex justify-center gap-6 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-500">
+          <p className="mx-auto mb-10 max-w-3xl font-sans text-base leading-relaxed text-luxury-stone md:text-lg">
+            Phân tích pháp lý, dòng tiền và các kịch bản rủi ro để anh/chị
+            hiểu tài sản trước khi đưa ra quyết định.
+          </p>
+          <div className="flex flex-col justify-center gap-4 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-500 sm:flex-row sm:gap-6">
             <LuxuryButton asChild>
-              <Link href="/projects">Quỹ căn độc quyền</Link>
+              <Link href="/projects">Xem dự án đã phân tích</Link>
+            </LuxuryButton>
+            <LuxuryButton asChild variant="outline">
+              <Link href="/methodology">Xem phương pháp thẩm định</Link>
             </LuxuryButton>
           </div>
         </div>
       </section>
 
-      {/* 2. INTRODUCTION (Phần nói về triết lý của bạn) */}
-      <section className="py-32 bg-luxury-taupe/10">
+      {/* 2. INTRODUCTION */}
+      <section className="py-32 bg-luxury-taupe/10" aria-label="Triết lý tư vấn">
         <div className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center space-y-8">
-            <SectionHeading 
-              title="Tư vấn dựa trên dữ liệu thực" 
-              subtitle="Triết lý làm việc" 
+            <SectionHeading
+              title="Tư vấn dựa trên dữ liệu thực"
+              subtitle="Triết lý làm việc"
             />
             <p className="font-sans text-luxury-stone leading-relaxed text-lg">
-              Tôi không chỉ giới thiệu những căn hộ hạng sang; tôi cung cấp các báo cáo phân tích dòng tiền và pháp lý chuyên sâu, giúp anh/chị đưa ra quyết định dựa trên con số thay vì cảm xúc.
+              Mỗi nhận định cần chỉ ra dữ liệu đầu vào, giả định, điểm chưa
+              chắc chắn và trường hợp tài sản không phù hợp — thay vì chỉ mô
+              tả tiềm năng tăng giá.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 3. PROJECT GRID (Danh sách dự án) */}
-      <section className="py-32">
+      {/* 3. METHODOLOGY */}
+      <section className="border-y border-luxury-taupe/30 py-28" aria-labelledby="methodology-heading">
         <div className="container mx-auto px-6">
-          <SectionHeading 
-            title="Dự án Tiêu điểm" 
-            subtitle="Curated Collection" 
-          />
-          {showMockData && (
-            <MockDataBadge className="mb-8 border-amber-700/30 bg-amber-50 text-amber-800" />
-          )}
-          {featuredProjects.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-              {featuredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  title={project.name}
-                  location={project.location || "Hà Nội"}
-                  price={project.priceRange || "Liên hệ chuyên gia"}
-                  image={project.thumbnailUrl || "/window.svg"}
-                  slug={project.slug}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="py-16 text-center font-serif text-xl text-luxury-stone">
-              {projectsUnavailable
-                ? "Danh mục tiêu điểm đang được kết nối lại."
-                : "Các dự án tiêu điểm đang được tuyển chọn."}
+          <div className="mb-14 max-w-3xl">
+            <p className="mb-4 font-sans text-[10px] uppercase tracking-[0.3em] text-luxury-stone">
+              Khung ra quyết định
             </p>
-          )}
+            <h2 id="methodology-heading" className="font-serif text-4xl text-luxury-ink md:text-5xl">
+              Rủi ro được trình bày trước lợi nhuận kỳ vọng
+            </h2>
+          </div>
+          <div className="grid gap-px bg-luxury-taupe/30 md:grid-cols-3">
+            {[
+              ["01", "Pháp lý và nguồn", "Ghi rõ tình trạng hồ sơ, nguồn tham chiếu và thời điểm kiểm tra."],
+              ["02", "Dòng tiền theo kịch bản", "Tách giả định giá, vốn vay, lãi suất, tiền thuê và chi phí sở hữu."],
+              ["03", "Điểm bất lợi", "Nêu điều kiện có thể làm kết quả thay đổi và đối tượng không phù hợp."],
+            ].map(([index, title, description]) => (
+              <article key={index} className="bg-luxury-base p-8 md:p-10">
+                <p className="mb-8 font-sans text-[10px] tracking-[0.3em] text-luxury-bronze">{index}</p>
+                <h3 className="mb-4 font-serif text-2xl text-luxury-ink">{title}</h3>
+                <p className="font-sans text-sm leading-relaxed text-luxury-stone">{description}</p>
+              </article>
+            ))}
+          </div>
+          <Link
+            href="/methodology"
+            className="mt-10 inline-block border-b border-luxury-bronze pb-1 font-sans text-[10px] uppercase tracking-widest text-luxury-ink transition-colors hover:text-luxury-bronze"
+          >
+            Đọc toàn bộ phương pháp
+          </Link>
+        </div>
+      </section>
+
+      {/* 4. PROJECT GRID */}
+      <section className="py-32" aria-label="Dự án tiêu điểm">
+        <div className="container mx-auto px-6">
+          <SectionHeading
+            title="Dự án Tiêu điểm"
+            subtitle="Curated Collection"
+          />
+          <Suspense fallback={<ProjectGridSkeleton />}>
+            <FeaturedProjects showMockData={showMockData} />
+          </Suspense>
         </div>
       </section>
     </main>

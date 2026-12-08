@@ -15,4 +15,3 @@ export class MediaQueryDto extends PaginationQueryDto {
   @MaxLength(160)
   search?: string;
 }
-

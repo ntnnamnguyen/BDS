@@ -9,6 +9,19 @@ import {
   mockInsightViewStateNames,
   mockInsightViewStates,
 } from '@/lib/mocks/insights';
+import { createPageMetadata } from '@/lib/seo/metadata';
+import { isPostIndexable } from '@/features/insights/editorial';
+
+export function generateMetadata() {
+  const hasIndexablePosts = getAllPosts().some((post) => isPostIndexable(post));
+  return createPageMetadata({
+    title: "Báo cáo và phân tích bất động sản Hà Nội",
+    description:
+      "Báo cáo thị trường bất động sản Hà Nội, phân tích quy hoạch, pháp lý, dòng tiền và các giả định có thể ảnh hưởng đến quyết định đầu tư.",
+    path: "/expert-insights",
+    noIndex: !hasIndexablePosts,
+  });
+}
 
 interface PageProps {
   searchParams: Promise<{
@@ -20,7 +33,11 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
   const mockModeEnabled = isUiMockModeEnabled();
 
   if (!mockModeEnabled) {
-    return <InsightsExplorer initialPosts={getAllPosts()} />;
+    return (
+      <InsightsExplorer
+        initialPosts={getAllPosts().filter((post) => isPostIndexable(post))}
+      />
+    );
   }
 
   const requestedStateParam = (await searchParams).mockState;

@@ -14,4 +14,11 @@ export const PUBLIC_NAVIGATION_ITEMS = [
     link: "/expert-insights",
     slug: "expert-insights",
   },
+  {
+    id: "methodology",
+    name: "Phương pháp",
+    link: "/methodology",
+    slug: "methodology",
+  },
+  { id: "contact", name: "Liên hệ", link: "/contact", slug: "contact" },
 ] satisfies readonly NavItem[];

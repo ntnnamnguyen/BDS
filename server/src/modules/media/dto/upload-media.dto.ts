@@ -9,4 +9,3 @@ export class UploadMediaDto {
   @Matches(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/)
   folder?: string;
 }
-

@@ -26,11 +26,20 @@ model Project {
   description       String?           @db.Text
   thumbnailUrl      String?
   publicationStatus PublicationStatus @default(DRAFT) @map("status")
+  contentVersion    Int               @default(1) @map("content_version")
   location          String?
   priceRange        String?            @map("price_range")
   salesStatus       SalesStatus        @default(COMING_SOON) @map("sales_status")
   legalStatus       String?            @map("legal_status")
+  legalSourceUrl    String?            @map("legal_source_url")
+  legalCheckedAt    DateTime?          @map("legal_checked_at")
+  priceAsOf         DateTime?          @map("price_as_of")
   expectedYield     String?            @map("expected_yield")
+  yieldAssumptions  String?            @db.Text @map("yield_assumptions")
+  analystName       String?            @map("analyst_name")
+  reviewerName      String?            @map("reviewer_name")
+  commercialDisclosure String?         @db.Text @map("commercial_disclosure")
+  imageRightsConfirmed Boolean         @default(false) @map("image_rights_confirmed")
   features          Json              @default("[]")
   analysis          Json?
   featured          Boolean           @default(false)

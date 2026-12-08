@@ -8,6 +8,7 @@ import { MOCK_PROJECT_BLOCKS } from "@/lib/mocks/project-blocks";
 const RAW_MOCK_PROJECTS = [
   {
     id: "11111111-1111-4111-8111-111111111111",
+    imageRightsConfirmed: false,
     name: "The Heritage West Lake",
     slug: "heritage-west-lake",
     description:
@@ -15,6 +16,7 @@ const RAW_MOCK_PROJECTS = [
     thumbnailUrl:
       "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
     publicationStatus: "PUBLISHED",
+    contentVersion: 1,
     salesStatus: "OPEN_FOR_SALE",
     location: "Lạc Long Quân, Tây Hồ, Hà Nội",
     priceRange: "Từ 140 triệu/m²",
@@ -54,11 +56,13 @@ const RAW_MOCK_PROJECTS = [
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
+    imageRightsConfirmed: false,
     name: "Grand Marina Hanoi",
     slug: "grand-marina-hanoi",
     description: null,
     thumbnailUrl: null,
     publicationStatus: "PUBLISHED",
+    contentVersion: 1,
     salesStatus: "COMING_SOON",
     location: "Hoàn Kiếm, Hà Nội",
     priceRange: null,
@@ -77,6 +81,7 @@ const RAW_MOCK_PROJECTS = [
   },
   {
     id: "33333333-3333-4333-8333-333333333333",
+    imageRightsConfirmed: false,
     name: "The Metropole Thanh Xuân",
     slug: "the-metropole-thanh-xuan",
     description:
@@ -84,6 +89,7 @@ const RAW_MOCK_PROJECTS = [
     thumbnailUrl:
       "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop",
     publicationStatus: "PUBLISHED",
+    contentVersion: 1,
     salesStatus: "HANDED_OVER",
     location: "Nguyễn Tuân, Thanh Xuân, Hà Nội",
     priceRange: "Từ 85 triệu/m²",
@@ -110,6 +116,7 @@ const RAW_MOCK_PROJECTS = [
   },
   {
     id: "44444444-4444-4444-8444-444444444444",
+    imageRightsConfirmed: false,
     name: "West Gate Residence",
     slug: "west-gate-residence-draft",
     description:
@@ -117,6 +124,7 @@ const RAW_MOCK_PROJECTS = [
     thumbnailUrl:
       "https://images.unsplash.com/photo-1600607687940-47a04b62d373?q=80&w=1600&auto=format&fit=crop",
     publicationStatus: "DRAFT",
+    contentVersion: 1,
     salesStatus: "OPEN_FOR_SALE",
     location: "Nam Từ Liêm, Hà Nội",
     priceRange: "Đang cập nhật",
@@ -138,6 +146,7 @@ const RAW_MOCK_PROJECTS = [
   },
   {
     id: "55555555-5555-4555-8555-555555555555",
+    imageRightsConfirmed: false,
     name: "Riverside Legacy",
     slug: "riverside-legacy-archived",
     description:
@@ -145,6 +154,7 @@ const RAW_MOCK_PROJECTS = [
     thumbnailUrl:
       "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop",
     publicationStatus: "ARCHIVED",
+    contentVersion: 1,
     salesStatus: null,
     location: "Long Biên, Hà Nội",
     priceRange: null,

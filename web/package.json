@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seo:release-check": "node scripts/verify-seo-release.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

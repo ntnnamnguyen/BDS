@@ -417,18 +417,28 @@ export const projectSummarySchema = z.object({
   description: nullableTextSchema,
   thumbnailUrl: nullableTextSchema,
   publicationStatus: publicationStatusSchema,
+  contentVersion: z.number().int().min(1).optional().default(1),
   // Nullable remains accepted for legacy rows and the current UI fallback.
   salesStatus: salesStatusSchema.nullable(),
   location: nullableTextSchema,
   priceRange: nullableTextSchema,
   legalStatus: nullableTextSchema,
+  legalSourceUrl: nullableTextSchema.optional(),
+  legalCheckedAt: isoDateTimeSchema.nullable().optional(),
+  priceAsOf: isoDateTimeSchema.nullable().optional(),
   expectedYield: nullableTextSchema,
+  yieldAssumptions: nullableTextSchema.optional(),
+  analystName: nullableTextSchema.optional(),
+  reviewerName: nullableTextSchema.optional(),
+  commercialDisclosure: nullableTextSchema.optional(),
+  imageRightsConfirmed: z.boolean().optional().default(false),
   features: z.array(z.string()),
   analysis: projectAnalysisSchema.nullable(),
   featured: z.boolean(),
   sortOrder: z.number().int(),
   seoTitle: nullableTextSchema,
   seoDescription: nullableTextSchema,
+  publishedAt: isoDateTimeSchema.nullable().optional(),
   // Development mock projects predate this response field.
   updatedAt: isoDateTimeSchema.optional(),
 });
@@ -437,7 +447,6 @@ export type ProjectSummary = z.output<typeof projectSummarySchema>;
 
 export const projectDetailSchema = projectSummarySchema.extend({
   page: projectPageContentSchema.nullable(),
-  publishedAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema.optional(),
 });
 
@@ -547,6 +556,25 @@ export function parseUpdateProjectPageInput(
   return updateProjectPageInputSchema.parse(input);
 }
 
+const emptyStringToNull = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? null : value;
+
+const nullableHttpUrlInputSchema = z.preprocess(
+  emptyStringToNull,
+  z
+    .string()
+    .trim()
+    .url()
+    .refine((value) => /^https?:\/\//.test(value), "Chỉ chấp nhận URL HTTP(S).")
+    .nullable()
+    .optional(),
+);
+
+const nullableIsoDateInputSchema = z.preprocess(
+  emptyStringToNull,
+  isoDateTimeSchema.nullable().optional(),
+);
+
 export const updateProjectMetadataInputSchema = z
   .object({
     name: z.string().trim().min(2).max(160).optional(),
@@ -556,7 +584,24 @@ export const updateProjectMetadataInputSchema = z
       .max(180)
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
       .optional(),
-    thumbnailUrl: z.string().trim().max(2_000).optional(),
+    thumbnailUrl: z.string().trim().max(2_000).nullable().optional(),
+    description: z.string().trim().max(5_000).nullable().optional(),
+    location: z.string().trim().max(300).nullable().optional(),
+    priceRange: z.string().trim().max(160).nullable().optional(),
+    priceAsOf: nullableIsoDateInputSchema,
+    salesStatus: salesStatusSchema.optional(),
+    legalStatus: z.string().trim().max(300).nullable().optional(),
+    legalSourceUrl: nullableHttpUrlInputSchema,
+    legalCheckedAt: nullableIsoDateInputSchema,
+    expectedYield: z.string().trim().max(160).nullable().optional(),
+    yieldAssumptions: z.string().trim().max(2_000).nullable().optional(),
+    analystName: z.string().trim().max(160).nullable().optional(),
+    reviewerName: z.string().trim().max(160).nullable().optional(),
+    commercialDisclosure: z.string().trim().max(2_000).nullable().optional(),
+    imageRightsConfirmed: z.boolean().optional(),
+    analysis: projectAnalysisSchema.nullable().optional(),
+    seoTitle: z.string().trim().max(160).nullable().optional(),
+    seoDescription: z.string().trim().max(320).nullable().optional(),
   })
   .strict();
 
@@ -568,5 +613,39 @@ export function parseUpdateProjectMetadataInput(
   input: unknown,
 ): UpdateProjectMetadataInput {
   return updateProjectMetadataInputSchema.parse(input);
+}
+
+export const PROJECT_PUBLICATION_ACTIONS = [
+  "NONE",
+  "PUBLISH",
+  "ARCHIVE",
+  "RESTORE_DRAFT",
+] as const;
+
+export const projectPublicationActionSchema = z.enum(
+  PROJECT_PUBLICATION_ACTIONS,
+);
+export type ProjectPublicationAction = z.output<
+  typeof projectPublicationActionSchema
+>;
+
+export const updateProjectEditorInputSchema = z
+  .object({
+    expectedProjectVersion: z.number().int().min(1),
+    expectedPageVersion: z.number().int().min(1),
+    blocks: projectBlocksSchema,
+    metadata: updateProjectMetadataInputSchema.optional(),
+    requestedPublicationAction: projectPublicationActionSchema,
+  })
+  .strict();
+
+export type UpdateProjectEditorInput = z.output<
+  typeof updateProjectEditorInputSchema
+>;
+
+export function parseUpdateProjectEditorInput(
+  input: unknown,
+): UpdateProjectEditorInput {
+  return updateProjectEditorInputSchema.parse(input);
 }
 

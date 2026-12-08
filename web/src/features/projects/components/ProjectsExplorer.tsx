@@ -44,6 +44,7 @@ export function ProjectsExplorer({
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div className="max-w-2xl">
             <SectionHeading
+              as="h1"
               subtitle="Portfolio"
               title="Danh mục Quỹ căn Tuyển lựa"
             />
@@ -51,9 +52,9 @@ export function ProjectsExplorer({
               <MockDataBadge className="mb-4 border-amber-700/30 bg-amber-50 text-amber-800" />
             )}
             <p className="font-sans text-luxury-stone text-sm md:text-base leading-relaxed max-w-lg">
-              Tổng hợp những dự án bất động sản nội đô sở hữu pháp lý minh
-              bạch và tiềm năng dòng tiền bền vững. Mỗi dự án đều được tôi
-              trực tiếp thẩm định và phân tích rủi ro.
+              Tổng hợp dự án bất động sản nội đô cùng dữ liệu pháp lý, dòng
+              tiền và rủi ro hiện có. Mức độ đầy đủ của từng phân tích được
+              thể hiện trực tiếp trên trang dự án.
             </p>
           </div>
 
@@ -89,6 +90,7 @@ export function ProjectsExplorer({
                 price={project.priceRange || "Liên hệ chuyên gia"}
                 image={project.thumbnailUrl || "/window.svg"}
                 slug={project.slug}
+                salesStatus={project.salesStatus}
               />
               <div className="mt-4 flex items-center gap-3 text-[9px] uppercase tracking-widest text-luxury-bronze">
                 {project.expectedYield && (
@@ -115,6 +117,7 @@ export function ProjectsExplorer({
                 type="button"
                 onClick={() => setFilter("all")}
                 className="font-sans text-[10px] uppercase tracking-luxury text-luxury-bronze border-b border-luxury-bronze"
+                aria-label="Xóa bộ lọc, hiển thị tất cả dự án"
               >
                 Quay lại danh sách đầy đủ
               </button>

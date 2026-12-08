@@ -43,6 +43,12 @@ function getErrorMessage(payload: unknown, status: number): string {
   return `Backend trả về lỗi HTTP ${status}.`;
 }
 
+function getErrorCode(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const code = (payload as { code?: unknown }).code;
+  return typeof code === "string" ? code : undefined;
+}
+
 async function parseResponseBody(response: Response): Promise<unknown> {
   if (response.status === 204) return undefined;
 
@@ -102,6 +108,7 @@ export async function apiRequest(
       throw new ApiError(getErrorMessage(payload, response.status), {
         status: response.status,
         details: payload,
+        code: getErrorCode(payload),
       });
     }
 

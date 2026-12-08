@@ -20,4 +20,3 @@ export interface MediaStoragePort {
   upload(input: MediaUploadInput): Promise<MediaUploadResult>;
   delete(publicId: string): Promise<void>;
 }
-

@@ -4,6 +4,7 @@ import { jest } from '@jest/globals';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import { LeadsService } from '../src/modules/leads/leads.service.js';
+import { ProjectsService } from '../src/modules/projects/projects.service.js';
 
 describe('API (e2e)', () => {
   let app: INestApplication;
@@ -23,6 +24,15 @@ describe('API (e2e)', () => {
           id: '00000000-0000-4000-8000-000000000001',
           status: 'NEW',
           createdAt: new Date(),
+        })),
+      })
+      .overrideProvider(ProjectsService)
+      .useValue({
+        updateEditor: jest.fn(() => ({
+          id: '00000000-0000-4000-8000-000000000002',
+          contentVersion: 2,
+          publicationStatus: 'DRAFT',
+          page: { blocks: [], version: 2 },
         })),
       })
       .compile();
@@ -50,6 +60,40 @@ describe('API (e2e)', () => {
     return request(app.getHttpServer() as Server)
       .get('/api/v1/admin/projects')
       .expect(401);
+  });
+
+  it('validates the atomic project editor command', async () => {
+    const server = app.getHttpServer() as Server;
+    const path =
+      '/api/v1/admin/projects/00000000-0000-4000-8000-000000000002/editor';
+
+    await request(server)
+      .put(path)
+      .set('x-admin-api-key', process.env.ADMIN_API_KEY ?? '')
+      .send({ expectedProjectVersion: 1 })
+      .expect(400);
+
+    await request(server)
+      .put(path)
+      .set('x-admin-api-key', process.env.ADMIN_API_KEY ?? '')
+      .send({
+        expectedProjectVersion: 1,
+        expectedPageVersion: 1,
+        blocks: [],
+        metadata: {
+          legalSourceUrl: '',
+          legalCheckedAt: '',
+          priceAsOf: '',
+        },
+        requestedPublicationAction: 'NONE',
+      })
+      .expect(200)
+      .expect((response) => {
+        expect(response.body).toMatchObject({
+          contentVersion: 2,
+          page: { version: 2 },
+        });
+      });
   });
 
   it('rate limits public lead submissions', async () => {

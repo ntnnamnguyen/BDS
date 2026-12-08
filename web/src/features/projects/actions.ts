@@ -1,43 +1,30 @@
-'use server'
+"use server";
 
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
-  archiveAdminProject,
   createAdminProject,
-  publishAdminProject,
-  updateAdminProject,
-  updateAdminProjectPage,
+  deleteAdminDraftProject,
+  updateAdminProjectEditor,
 } from "@/features/projects/api.server";
 import {
-  parseUpdateProjectPageInput,
-  publicationStatusSchema,
+  parseUpdateProjectEditorInput,
+  type ProjectDetail,
   type ProjectPageContent,
-  type PublicationStatus,
+  type UpdateProjectEditorInput,
 } from "@/features/projects/schemas";
 import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
 
-export interface SaveProjectPageInput {
-  blocks: unknown;
-  expectedVersion: number;
-  metadata?: {
-    name?: string;
-    slug?: string;
-    thumbnailUrl?: string;
-    publicationStatus?: PublicationStatus;
-    initialPublicationStatus?: PublicationStatus;
-  };
-}
+export type SaveProjectPageInput = UpdateProjectEditorInput;
 
 export type SaveProjectPageResult =
-  | {
-      success: true;
-      page: ProjectPageContent;
-    }
+  | { success: true; project: ProjectDetail; page: ProjectPageContent }
   | {
       success: false;
       error: string;
+      code?: string;
+      conflict?: boolean;
     };
 
 export async function createProject(formData: FormData) {
@@ -47,19 +34,17 @@ export async function createProject(formData: FormData) {
   }
 
   const project = await createAdminProject({ name });
-
   updateTag("admin-projects");
   revalidatePath("/admin/projects");
   redirect(`/admin/projects/${project.id}/edit`);
 }
 
-export async function deleteProject(id: string) {
-  if (!id.trim()) throw new Error("Thiếu mã dự án cần lưu trữ.");
+export async function deleteDraftProject(id: string) {
+  const cleanId = id.trim();
+  if (!cleanId) throw new Error("Thiếu mã dự án cần xóa.");
 
-  await archiveAdminProject(id);
-  updateTag("admin-projects");
-  updateTag("projects");
-  revalidatePath("/admin/projects");
+  await deleteAdminDraftProject(cleanId);
+  invalidateProjectPaths(cleanId);
 }
 
 export async function saveProjectPageAction(
@@ -68,76 +53,46 @@ export async function saveProjectPageAction(
 ): Promise<SaveProjectPageResult> {
   const cleanId = id.trim();
   if (!cleanId) {
-    return {
-      success: false,
-      error: "Thiếu mã dự án cần lưu.",
-    };
+    return { success: false, error: "Thiếu mã dự án cần lưu." };
   }
 
-  let validatedPageInput;
+  let validatedInput: UpdateProjectEditorInput;
   try {
-    validatedPageInput = parseUpdateProjectPageInput({
-      blocks: input.blocks,
-      expectedVersion: input.expectedVersion,
-    });
+    validatedInput = parseUpdateProjectEditorInput(input);
   } catch {
     return {
       success: false,
-      error: "Cấu trúc dữ liệu các khối (Blocks) không hợp lệ. Vui lòng kiểm tra lại.",
+      code: "PROJECT_EDITOR_INPUT_INVALID",
+      error:
+        "Dữ liệu dự án hoặc cấu trúc các khối nội dung không hợp lệ. Vui lòng kiểm tra lại.",
     };
   }
 
   try {
-    const updatedPage = await updateAdminProjectPage(cleanId, validatedPageInput);
-
-    if (input.metadata) {
-      const name = input.metadata.name?.trim();
-      const slug = input.metadata.slug?.trim();
-      const thumbnailUrl = input.metadata.thumbnailUrl?.trim();
-
-      if (name || slug || thumbnailUrl) {
-        await updateAdminProject(cleanId, {
-          ...(name ? { name } : {}),
-          ...(slug ? { slug } : {}),
-          ...(thumbnailUrl ? { thumbnailUrl } : {}),
-        });
-      }
-
-      const nextStatus = input.metadata.publicationStatus;
-      const prevStatus = input.metadata.initialPublicationStatus;
-      if (
-        nextStatus &&
-        nextStatus !== prevStatus &&
-        publicationStatusSchema.safeParse(nextStatus).success
-      ) {
-        if (nextStatus === "PUBLISHED") {
-          await publishAdminProject(cleanId);
-        } else if (nextStatus === "ARCHIVED") {
-          await archiveAdminProject(cleanId);
-        }
-      }
-    }
-
-    updateTag("admin-projects");
-    updateTag("projects");
-    revalidatePath("/admin/projects");
-    revalidatePath(`/admin/projects/${cleanId}/edit`);
-
+    const project = await updateAdminProjectEditor(cleanId, validatedInput);
+    invalidateProjectPaths(cleanId, project.slug);
     return {
       success: true,
-      page: updatedPage,
+      project,
+      page: project.page ?? {
+        blocks: validatedInput.blocks,
+        version: validatedInput.expectedPageVersion + 1,
+      },
     };
   } catch (error: unknown) {
     if (isApiError(error) && error.status === 409) {
       return {
         success: false,
+        code: error.code,
+        conflict: true,
         error:
-          "Trang dự án đã được cập nhật từ phiên làm việc khác. Vui lòng tải lại trang trước khi lưu.",
+          "Dự án đã được cập nhật từ phiên làm việc khác. Bản nháp trên màn hình vẫn được giữ lại; hãy sao chép hoặc tải dữ liệu mới trước khi lưu lại.",
       };
     }
 
     return {
       success: false,
+      code: isApiError(error) ? error.code : undefined,
       error: getApiErrorMessage(
         error,
         "Không thể lưu thay đổi dự án lúc này. Vui lòng thử lại.",
@@ -146,3 +101,12 @@ export async function saveProjectPageAction(
   }
 }
 
+function invalidateProjectPaths(id: string, slug?: string) {
+  updateTag("admin-projects");
+  updateTag("projects");
+  revalidatePath("/admin/projects");
+  revalidatePath(`/admin/projects/${id}/edit`);
+  revalidatePath(`/admin/projects/${id}/preview`);
+  if (slug) revalidatePath(`/projects/${slug}`);
+  revalidatePath("/sitemap.xml");
+}

@@ -1,34 +1,9 @@
-'use client'
+"use client";
 
-import { Trash2, Plus } from 'lucide-react';
-import { deleteProject, createProject } from '@/features/projects/actions';
-import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
-export function DeleteButton({ id }: { id: string }) {
-  const router = useRouter();
-
-  return (
-    <button 
-      onClick={async () => {
-        if (confirm("Bạn có chắc chắn muốn lưu trữ dự án này? Dự án sẽ không còn xuất hiện công khai.")) {
-          try {
-            await deleteProject(id);
-            toast.success("Đã lưu trữ dự án");
-            router.refresh();
-          } catch {
-            toast.error("Không thể lưu trữ dự án. Vui lòng thử lại.");
-          }
-        }
-      }}
-      aria-label="Lưu trữ dự án"
-      title="Lưu trữ dự án"
-      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-all"
-    >
-      <Trash2 size={18} />
-    </button>
-  );
-}
+import { createProject } from "@/features/projects/actions";
 
 export function CreateProjectButton() {
   const handleAdd = async () => {
@@ -37,18 +12,18 @@ export function CreateProjectButton() {
 
     const formData = new FormData();
     formData.append("name", name);
-    
     try {
       await createProject(formData);
     } catch {
-      toast.error("Không thể tạo dự án. Có thể tên bị trùng.");
+      toast.error("Không thể tạo dự án. Tên hoặc slug có thể đã tồn tại.");
     }
   };
 
   return (
-    <button 
+    <button
+      type="button"
       onClick={handleAdd}
-      className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200"
+      className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700"
     >
       <Plus size={18} /> Thêm dự án mới
     </button>

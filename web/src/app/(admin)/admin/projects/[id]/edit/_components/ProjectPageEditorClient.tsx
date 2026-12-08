@@ -38,12 +38,16 @@ import {
 } from "@/components/ui/dialog";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
-import { saveProjectPageAction } from "@/features/projects/actions";
+import {
+  deleteDraftProject,
+  saveProjectPageAction,
+} from "@/features/projects/actions";
+import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import type {
   ProjectBlock,
   ProjectBlockType,
   ProjectDetail,
-  PublicationStatus,
+  ProjectPublicationAction,
 } from "@/features/projects/schemas";
 
 import {
@@ -53,6 +57,10 @@ import {
   getBlockTitle,
 } from "./block-defaults";
 import { BlockEditorDialog } from "./BlockEditorDialog";
+import {
+  ProjectQualityEditor,
+  type ProjectQualityDraft,
+} from "./ProjectQualityEditor";
 
 const blockIcons: Record<string, React.ReactNode> = {
   HERO: <ImageIcon size={18} />,
@@ -77,6 +85,21 @@ function ensureStableBlockIds(blocks: readonly ProjectBlock[]): ProjectBlock[] {
   });
 }
 
+function toDateInput(value: string | null | undefined): string {
+  return value ? value.slice(0, 10) : "";
+}
+
+function toIsoDate(value: string): string | null {
+  return value ? `${value}T00:00:00.000Z` : null;
+}
+
+function splitLines(value: string): string[] {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 interface ProjectPageEditorClientProps {
   project: ProjectDetail;
   showMockData: boolean;
@@ -93,21 +116,72 @@ export function ProjectPageEditorClient({
   const [expectedVersion, setExpectedVersion] = useState<number>(
     project.page?.version ?? 1,
   );
+  const [expectedProjectVersion, setExpectedProjectVersion] = useState<number>(
+    project.contentVersion,
+  );
   const [name, setName] = useState<string>(project.name);
   const [slug, setSlug] = useState<string>(project.slug);
   const [thumbnailUrl, setThumbnailUrl] = useState<string>(
     project.thumbnailUrl ?? "",
   );
-  const [publicationStatus, setPublicationStatus] = useState<PublicationStatus>(
+  const [quality, setQuality] = useState<ProjectQualityDraft>(() => ({
+    description: project.description ?? "",
+    location: project.location ?? "",
+    priceRange: project.priceRange ?? "",
+    priceAsOf: toDateInput(project.priceAsOf),
+    salesStatus: project.salesStatus ?? "COMING_SOON",
+    legalStatus: project.legalStatus ?? "",
+    legalSourceUrl: project.legalSourceUrl ?? "",
+    legalCheckedAt: toDateInput(project.legalCheckedAt),
+    expectedYield: project.expectedYield ?? "",
+    yieldAssumptions: project.yieldAssumptions ?? "",
+    analystName: project.analystName ?? "",
+    reviewerName: project.reviewerName ?? "",
+    pros: project.analysis?.pros.join("\n") ?? "",
+    cons: project.analysis?.cons.join("\n") ?? "",
+    investmentTarget: project.analysis?.investmentTarget ?? "",
+    commercialDisclosure: project.commercialDisclosure ?? "",
+    imageRightsConfirmed: project.imageRightsConfirmed,
+    seoTitle: project.seoTitle ?? "",
+    seoDescription: project.seoDescription ?? "",
+  }));
+  const [publicationStatus, setPublicationStatus] = useState(
     project.publicationStatus,
   );
-  const [savedPublicationStatus, setSavedPublicationStatus] =
-    useState<PublicationStatus>(project.publicationStatus);
   const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [hasConflict, setHasConflict] = useState<boolean>(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
+
+  const qualityIssues = getProjectCompletenessIssues({
+    ...project,
+    name,
+    slug,
+    thumbnailUrl: thumbnailUrl.trim() || null,
+    description: quality.description.trim() || null,
+    location: quality.location.trim() || null,
+    priceRange: quality.priceRange.trim() || null,
+    priceAsOf: toIsoDate(quality.priceAsOf),
+    salesStatus: quality.salesStatus,
+    legalStatus: quality.legalStatus.trim() || null,
+    legalSourceUrl: quality.legalSourceUrl.trim() || null,
+    legalCheckedAt: toIsoDate(quality.legalCheckedAt),
+    expectedYield: quality.expectedYield.trim() || null,
+    yieldAssumptions: quality.yieldAssumptions.trim() || null,
+    analystName: quality.analystName.trim() || null,
+    reviewerName: quality.reviewerName.trim() || null,
+    commercialDisclosure: quality.commercialDisclosure.trim() || null,
+    imageRightsConfirmed: quality.imageRightsConfirmed,
+    analysis: {
+      pros: splitLines(quality.pros),
+      cons: splitLines(quality.cons),
+      investmentTarget: quality.investmentTarget.trim(),
+    },
+  });
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return;
@@ -151,26 +225,51 @@ export function ProjectPageEditorClient({
     setIsDirty(true);
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = (
+    requestedPublicationAction: ProjectPublicationAction = "NONE",
+  ) => {
     if (isPending) return;
 
     startTransition(async () => {
       const result = await saveProjectPageAction(project.id, {
         blocks,
-        expectedVersion,
+        expectedProjectVersion,
+        expectedPageVersion: expectedVersion,
+        requestedPublicationAction,
         metadata: {
           name,
           slug,
-          thumbnailUrl: thumbnailUrl.trim() || undefined,
-          publicationStatus,
-          initialPublicationStatus: savedPublicationStatus,
+          thumbnailUrl: thumbnailUrl.trim() || null,
+          description: quality.description.trim() || null,
+          location: quality.location.trim() || null,
+          priceRange: quality.priceRange.trim() || null,
+          priceAsOf: toIsoDate(quality.priceAsOf),
+          salesStatus: quality.salesStatus,
+          legalStatus: quality.legalStatus.trim() || null,
+          legalSourceUrl: quality.legalSourceUrl.trim() || null,
+          legalCheckedAt: toIsoDate(quality.legalCheckedAt),
+          expectedYield: quality.expectedYield.trim() || null,
+          yieldAssumptions: quality.yieldAssumptions.trim() || null,
+          analystName: quality.analystName.trim() || null,
+          reviewerName: quality.reviewerName.trim() || null,
+          commercialDisclosure: quality.commercialDisclosure.trim() || null,
+          imageRightsConfirmed: quality.imageRightsConfirmed,
+          analysis: {
+            pros: splitLines(quality.pros),
+            cons: splitLines(quality.cons),
+            investmentTarget: quality.investmentTarget.trim(),
+          },
+          seoTitle: quality.seoTitle.trim() || null,
+          seoDescription: quality.seoDescription.trim() || null,
         },
       });
 
       if (result.success) {
         setExpectedVersion(result.page.version);
+        setExpectedProjectVersion(result.project.contentVersion);
         setBlocks(ensureStableBlockIds(result.page.blocks));
-        setSavedPublicationStatus(publicationStatus);
+        setPublicationStatus(result.project.publicationStatus);
+        setHasConflict(false);
         setIsDirty(false);
         toast.success(
           `Đã lưu cấu trúc trang thành công (Phiên bản v${result.page.version}).`,
@@ -179,6 +278,7 @@ export function ProjectPageEditorClient({
         return;
       }
 
+      if (result.conflict) setHasConflict(true);
       toast.error(result.error);
     });
   };
@@ -213,16 +313,25 @@ export function ProjectPageEditorClient({
 
         <div className="flex items-center gap-3">
           <Link
-            href={`/projects/${slug}`}
+            href={`/admin/projects/${project.id}/preview`}
             target="_blank"
             className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 text-slate-700 transition-all"
           >
             <Eye size={16} /> Xem trang dự án
           </Link>
+          {publicationStatus === "PUBLISHED" && (
+            <Link
+              href={`/projects/${slug}`}
+              target="_blank"
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-emerald-200 rounded-lg text-sm font-medium hover:bg-emerald-50 text-emerald-700 transition-all"
+            >
+              <Eye size={16} /> Xem công khai
+            </Link>
+          )}
           <button
             type="button"
             disabled={isPending}
-            onClick={handleSaveChanges}
+            onClick={() => handleSaveChanges("NONE")}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-60 shadow-lg shadow-indigo-100 transition-all cursor-pointer"
           >
             {isPending ? (
@@ -234,6 +343,40 @@ export function ProjectPageEditorClient({
           </button>
         </div>
       </div>
+
+      {hasConflict && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <p className="font-semibold">Có phiên bản mới hơn trên máy chủ.</p>
+          <p className="mt-1">
+            Bản nháp trên màn hình vẫn được giữ. Hãy sao chép trước khi tải lại
+            nếu bạn cần đối chiếu thay đổi.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(
+                  JSON.stringify({ name, slug, thumbnailUrl, quality, blocks }, null, 2),
+                );
+                toast.success("Đã sao chép bản nháp cục bộ.");
+              }}
+              className="rounded-lg border border-amber-400 bg-white px-3 py-2 font-medium"
+            >
+              Sao chép bản nháp
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-amber-900 px-3 py-2 font-medium text-white"
+            >
+              Tải dữ liệu mới
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* --- CỘT TRÁI: QUẢN LÝ BLOCKS (DRAG & DROP) --- */}
@@ -388,18 +531,58 @@ export function ProjectPageEditorClient({
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                   Trạng thái xuất bản
                 </label>
-                <select
-                  value={publicationStatus}
-                  onChange={(e) => {
-                    setPublicationStatus(e.target.value as PublicationStatus);
-                    setIsDirty(true);
-                  }}
-                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer"
-                >
-                  <option value="DRAFT">Bản nháp (Draft)</option>
-                  <option value="PUBLISHED">Công khai (Published)</option>
-                  <option value="ARCHIVED">Đã lưu trữ (Archived)</option>
-                </select>
+                <div className="mt-2 space-y-3">
+                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
+                    {publicationStatus}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {publicationStatus === "DRAFT" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isPending || qualityIssues.length > 0}
+                          onClick={() => handleSaveChanges("PUBLISH")}
+                          className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          title={
+                            qualityIssues.length > 0
+                              ? "Hoàn tất checklist chất lượng trước khi xuất bản"
+                              : "Lưu và xuất bản"
+                          }
+                        >
+                          Xuất bản
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => setIsDeleteDialogOpen(true)}
+                          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
+                        >
+                          Xóa bản nháp
+                        </button>
+                      </>
+                    )}
+                    {publicationStatus === "PUBLISHED" && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleSaveChanges("ARCHIVE")}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50"
+                      >
+                        Lưu trữ
+                      </button>
+                    )}
+                    {publicationStatus === "ARCHIVED" && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleSaveChanges("RESTORE_DRAFT")}
+                        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                      >
+                        Khôi phục về bản nháp
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -436,6 +619,15 @@ export function ProjectPageEditorClient({
               </div>
             </div>
           </div>
+
+          <ProjectQualityEditor
+            value={quality}
+            issues={qualityIssues}
+            onChange={(patch) => {
+              setQuality((current) => ({ ...current, ...patch }));
+              setIsDirty(true);
+            }}
+          />
 
           <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm shadow-indigo-900/10 text-white">
             <div className="flex items-center gap-2 mb-3">
@@ -496,6 +688,61 @@ export function ProjectPageEditorClient({
       </Dialog>
 
       {/* --- DIALOG CHỈNH SỬA CHI TIẾT BLOCK --- */}
+      <Dialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeleteConfirmation("");
+        }}
+      >
+        <DialogContent className="bg-white p-6 sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Xóa vĩnh viễn bản nháp</DialogTitle>
+            <DialogDescription>
+              Thao tác này không thể hoàn tác. Nhập chính xác slug
+              <strong className="mx-1 font-mono text-slate-900">{slug}</strong>
+              để xác nhận.
+            </DialogDescription>
+          </DialogHeader>
+          <input
+            type="text"
+            value={deleteConfirmation}
+            onChange={(event) => setDeleteConfirmation(event.target.value)}
+            autoComplete="off"
+            className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
+            aria-label="Nhập slug để xác nhận xóa"
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsDeleteDialogOpen(false)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={isPending || deleteConfirmation !== slug}
+              onClick={() => {
+                startTransition(async () => {
+                  try {
+                    await deleteDraftProject(project.id);
+                    toast.success("Đã xóa vĩnh viễn bản nháp.");
+                    router.push("/admin/projects");
+                    router.refresh();
+                  } catch {
+                    toast.error("Không thể xóa dự án. Chỉ bản nháp mới được xóa.");
+                  }
+                });
+              }}
+              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Xóa vĩnh viễn
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <BlockEditorDialog
         block={activeBlock}
         open={editingIndex !== null}

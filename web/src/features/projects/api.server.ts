@@ -5,6 +5,7 @@ import { cache } from "react";
 import {
   parseCreateProjectInput,
   parseProjectListQuery,
+  parseUpdateProjectEditorInput,
   parseUpdateProjectMetadataInput,
   parseUpdateProjectPageInput,
   projectDetailPayloadSchema,
@@ -16,6 +17,7 @@ import {
   type ProjectListResponse,
   type ProjectPageContent,
   type UpdateProjectMetadataInput,
+  type UpdateProjectEditorInput,
   type UpdateProjectPageInput,
 } from "@/features/projects/schemas";
 import { apiRequest } from "@/lib/api/client.server";
@@ -26,9 +28,63 @@ import {
   MOCK_PROJECTS,
   MOCK_PUBLIC_PROJECTS,
 } from "@/lib/mocks/projects";
+import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 
 const PUBLIC_PROJECT_REVALIDATE_SECONDS = 60;
 const mockProjectOverrides = new Map<string, ProjectDetail>();
+const mockDeletedProjectIds = new Set<string>();
+
+function normalizeNullableText(value: string | null | undefined) {
+  return typeof value === "string" ? value.trim() || null : value;
+}
+
+function normalizeMockMetadata(
+  input: UpdateProjectMetadataInput,
+): UpdateProjectMetadataInput {
+  return {
+    ...input,
+    ...(input.description !== undefined
+      ? { description: normalizeNullableText(input.description) }
+      : {}),
+    ...(input.thumbnailUrl !== undefined
+      ? { thumbnailUrl: normalizeNullableText(input.thumbnailUrl) }
+      : {}),
+    ...(input.location !== undefined
+      ? { location: normalizeNullableText(input.location) }
+      : {}),
+    ...(input.priceRange !== undefined
+      ? { priceRange: normalizeNullableText(input.priceRange) }
+      : {}),
+    ...(input.legalStatus !== undefined
+      ? { legalStatus: normalizeNullableText(input.legalStatus) }
+      : {}),
+    ...(input.expectedYield !== undefined
+      ? { expectedYield: normalizeNullableText(input.expectedYield) }
+      : {}),
+    ...(input.yieldAssumptions !== undefined
+      ? { yieldAssumptions: normalizeNullableText(input.yieldAssumptions) }
+      : {}),
+    ...(input.analystName !== undefined
+      ? { analystName: normalizeNullableText(input.analystName) }
+      : {}),
+    ...(input.reviewerName !== undefined
+      ? { reviewerName: normalizeNullableText(input.reviewerName) }
+      : {}),
+    ...(input.commercialDisclosure !== undefined
+      ? {
+          commercialDisclosure: normalizeNullableText(
+            input.commercialDisclosure,
+          ),
+        }
+      : {}),
+    ...(input.seoTitle !== undefined
+      ? { seoTitle: normalizeNullableText(input.seoTitle) }
+      : {}),
+    ...(input.seoDescription !== undefined
+      ? { seoDescription: normalizeNullableText(input.seoDescription) }
+      : {}),
+  };
+}
 
 function getMockProjectWithOverride(project: ProjectDetail): ProjectDetail {
   return mockProjectOverrides.get(project.id) ?? project;
@@ -39,6 +95,9 @@ function getMockProjects(
   query: ProjectListQuery,
 ): ProjectListResponse {
   let projects = [...source];
+  projects = projects.filter(
+    (project) => !mockDeletedProjectIds.has(project.id),
+  );
 
   if (query.featured !== undefined) {
     projects = projects.filter((project) => project.featured === query.featured);
@@ -179,7 +238,8 @@ export async function getAdminProjects(
 export async function getAdminProject(id: string): Promise<ProjectDetail> {
   if (isApiMockFallbackEnabled()) {
     const project = MOCK_PROJECTS.map(getMockProjectWithOverride).find(
-      (candidate) => candidate.id === id,
+      (candidate) =>
+        candidate.id === id && !mockDeletedProjectIds.has(candidate.id),
     );
     if (project) return project;
 
@@ -219,13 +279,11 @@ export async function updateAdminProject(
 
   if (isApiMockFallbackEnabled()) {
     const current = await getAdminProject(id);
+    const normalizedInput = normalizeMockMetadata(validatedInput);
     const updated: ProjectDetail = {
       ...current,
-      ...(validatedInput.name !== undefined ? { name: validatedInput.name } : {}),
-      ...(validatedInput.slug !== undefined ? { slug: validatedInput.slug } : {}),
-      ...(validatedInput.thumbnailUrl !== undefined
-        ? { thumbnailUrl: validatedInput.thumbnailUrl }
-        : {}),
+      ...normalizedInput,
+      contentVersion: current.contentVersion + 1,
       updatedAt: new Date().toISOString(),
     };
     mockProjectOverrides.set(id, updated);
@@ -288,13 +346,148 @@ export async function updateAdminProjectPage(
   return decodeProjectPage(payload);
 }
 
+function resolveMockPublication(
+  current: ProjectDetail,
+  action: UpdateProjectEditorInput["requestedPublicationAction"],
+): Pick<ProjectDetail, "publicationStatus" | "publishedAt"> {
+  if (action === "NONE") {
+    return {
+      publicationStatus: current.publicationStatus,
+      publishedAt: current.publishedAt,
+    };
+  }
+
+  const transitions = {
+    PUBLISH: { from: "DRAFT", to: "PUBLISHED" },
+    ARCHIVE: { from: "PUBLISHED", to: "ARCHIVED" },
+    RESTORE_DRAFT: { from: "ARCHIVED", to: "DRAFT" },
+  } as const;
+  const transition = transitions[action];
+  if (current.publicationStatus !== transition.from) {
+    throw new ApiError("Chuyển trạng thái dự án không hợp lệ.", {
+      status: 400,
+      code: "PROJECT_TRANSITION_INVALID",
+      details: { currentStatus: current.publicationStatus, action },
+    });
+  }
+
+  return {
+    publicationStatus: transition.to,
+    publishedAt: action === "PUBLISH" ? new Date().toISOString() : null,
+  };
+}
+
+export async function updateAdminProjectEditor(
+  id: string,
+  input: UpdateProjectEditorInput,
+): Promise<ProjectDetail> {
+  const validatedInput = parseUpdateProjectEditorInput(input);
+
+  if (isApiMockFallbackEnabled()) {
+    const current = await getAdminProject(id);
+    const currentPageVersion = current.page?.version ?? 1;
+    if (
+      current.contentVersion !== validatedInput.expectedProjectVersion ||
+      currentPageVersion !== validatedInput.expectedPageVersion
+    ) {
+      throw new ApiError(
+        "Dự án đã được thay đổi ở phiên làm việc khác.",
+        {
+          status: 409,
+          code: "PROJECT_VERSION_CONFLICT",
+          details: {
+            serverState: {
+              projectVersion: current.contentVersion,
+              pageVersion: currentPageVersion,
+            },
+          },
+        },
+      );
+    }
+
+    const publication = resolveMockPublication(
+      current,
+      validatedInput.requestedPublicationAction,
+    );
+    const normalizedMetadata = validatedInput.metadata
+      ? normalizeMockMetadata(validatedInput.metadata)
+      : undefined;
+    const candidate: ProjectDetail = {
+      ...current,
+      ...normalizedMetadata,
+      ...publication,
+      contentVersion: current.contentVersion + 1,
+      page: {
+        blocks: validatedInput.blocks,
+        version: currentPageVersion + 1,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (
+      validatedInput.requestedPublicationAction === "PUBLISH" &&
+      getProjectCompletenessIssues(candidate).length > 0
+    ) {
+      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
+        status: 400,
+        code: "PROJECT_INCOMPLETE",
+        details: { issues: getProjectCompletenessIssues(candidate) },
+      });
+    }
+
+    mockProjectOverrides.set(id, candidate);
+    return candidate;
+  }
+
+  const payload = await apiRequest(
+    `/admin/projects/${encodeURIComponent(id)}/editor`,
+    {
+      method: "PUT",
+      admin: true,
+      cache: "no-store",
+      body: validatedInput,
+    },
+  );
+  return decodeProjectDetail(payload);
+}
+
+export async function deleteAdminDraftProject(id: string): Promise<void> {
+  if (isApiMockFallbackEnabled()) {
+    const current = await getAdminProject(id);
+    if (current.publicationStatus !== "DRAFT") {
+      throw new ApiError("Chỉ có thể xóa vĩnh viễn bản nháp.", {
+        status: 409,
+        code: "PROJECT_DELETE_REQUIRES_DRAFT",
+      });
+    }
+    mockProjectOverrides.delete(id);
+    mockDeletedProjectIds.add(id);
+    return;
+  }
+
+  await apiRequest(`/admin/projects/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    admin: true,
+    cache: "no-store",
+  });
+}
+
 export async function publishAdminProject(id: string): Promise<ProjectDetail> {
   if (isApiMockFallbackEnabled()) {
     const current = await getAdminProject(id);
+    const publication = resolveMockPublication(current, "PUBLISH");
+    const issues = getProjectCompletenessIssues(current);
+    if (issues.length > 0) {
+      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
+        status: 400,
+        code: "PROJECT_INCOMPLETE",
+        details: { issues },
+      });
+    }
     const updated: ProjectDetail = {
       ...current,
-      publicationStatus: "PUBLISHED",
-      publishedAt: new Date().toISOString(),
+      ...publication,
+      contentVersion: current.contentVersion + 1,
       updatedAt: new Date().toISOString(),
     };
     mockProjectOverrides.set(id, updated);
@@ -315,10 +508,11 @@ export async function publishAdminProject(id: string): Promise<ProjectDetail> {
 export async function archiveAdminProject(id: string): Promise<void> {
   if (isApiMockFallbackEnabled()) {
     const current = await getAdminProject(id);
+    const publication = resolveMockPublication(current, "ARCHIVE");
     mockProjectOverrides.set(id, {
       ...current,
-      publicationStatus: "ARCHIVED",
-      publishedAt: null,
+      ...publication,
+      contentVersion: current.contentVersion + 1,
       updatedAt: new Date().toISOString(),
     });
     return;

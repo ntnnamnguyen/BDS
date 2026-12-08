@@ -19,6 +19,7 @@ import { CreateProjectDto } from './dto/create-project.dto.js';
 import { AdminProjectsQueryDto } from './dto/projects-query.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { UpdateProjectPageDto } from './dto/update-project-page.dto.js';
+import { UpdateProjectEditorDto } from './dto/update-project-editor.dto.js';
 import { ProjectsService } from './projects.service.js';
 
 @ApiTags('admin/projects')
@@ -64,6 +65,17 @@ export class AdminProjectsController {
     return this.projectsService.updatePage(id, dto);
   }
 
+  @Put(':id/editor')
+  @ApiOperation({
+    summary: 'Atomically update project metadata, page and publication state',
+  })
+  updateEditor(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProjectEditorDto,
+  ) {
+    return this.projectsService.updateEditor(id, dto);
+  }
+
   @Post(':id/publish')
   @ApiOperation({ summary: 'Publish a project' })
   publish(@Param('id', ParseUUIDPipe) id: string) {
@@ -74,6 +86,12 @@ export class AdminProjectsController {
   @ApiOperation({ summary: 'Archive a project' })
   archive(@Param('id', ParseUUIDPipe) id: string) {
     return this.projectsService.archive(id);
+  }
+
+  @Post(':id/restore-draft')
+  @ApiOperation({ summary: 'Restore an archived project to draft' })
+  restoreDraft(@Param('id', ParseUUIDPipe) id: string) {
+    return this.projectsService.restoreDraft(id);
   }
 
   @Delete(':id')

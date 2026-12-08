@@ -4,10 +4,12 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsEnum,
   IsInt,
   IsOptional,
   IsString,
+  IsUrl,
   Matches,
   Max,
   MaxLength,
@@ -69,9 +71,54 @@ export class CreateProjectDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(2_000)
+  legalSourceUrl?: string;
+
+  @ApiPropertyOptional({ example: '2026-11-29T00:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  legalCheckedAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-11-29T00:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  priceAsOf?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
   @MaxLength(160)
   expectedYield?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2_000)
+  yieldAssumptions?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  analystName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  reviewerName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2_000)
+  commercialDisclosure?: string;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  imageRightsConfirmed?: boolean;
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()

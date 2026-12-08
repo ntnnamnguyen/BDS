@@ -1,22 +1,20 @@
 'use client';
-import React, { useRef, useTransition } from 'react'; // Thay useState bằng useTransition
+import Link from 'next/link';
+import { useRef, useTransition } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Headphones, Music, MessageCircle, ShieldCheck,
-  Mail, Phone, ArrowUpRight
-} from 'lucide-react';
-import {
-  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner"; // Hoặc alert/toast tùy bạn dùng
+import { toast } from "sonner";
 
-// Import action đã tạo
 import { submitContact } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
+import {
+  trackAnalyticsEvent,
+  trackAnalyticsEventOnce,
+} from "@/lib/analytics/events";
 
 interface ContactPageClientProps {
   mockConfig: LeadMockUiConfig;
@@ -27,13 +25,6 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const requestIdRef = useRef<string | null>(null);
 
-  const socialLinks = [
-    { name: 'LinkedIn', icon: <Headphones className="w-5 h-5" />, url: '#', color: 'hover:text-blue-600' },
-    { name: 'Zalo', icon: <MessageCircle className="w-5 h-5" />, url: '#', color: 'hover:text-blue-500' },
-    { name: 'Facebook', icon: <Music className="w-5 h-5" />, url: '#', color: 'hover:text-blue-700' },
-  ];
-
-  // Hàm xử lý Form
   const clientAction = async (formData: FormData) => {
     requestIdRef.current ??= crypto.randomUUID();
     formData.set('clientRequestId', requestIdRef.current);
@@ -43,6 +34,7 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
         const result = await submitContact(formData);
 
         if (result.success) {
+          trackAnalyticsEvent("submit_lead", { source_page: "/contact" });
           toast.success("Thông tin của bạn đã được gửi riêng tư đến tôi.");
           requestIdRef.current = null;
           formRef.current?.reset();
@@ -56,13 +48,11 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
   };
 
   return (
-    <section className="min-h-screen bg-[#0A0A0A] text-white py-24 px-6 relative overflow-hidden">
-      {/* Background Decor */}
+    <main className="min-h-screen bg-[#0A0A0A] text-white py-24 px-6 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-luxury-bronze/5 blur-[120px] rounded-full -z-10" />
 
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-start">
 
-        {/* CỘT TRÁI: THÔNG TIN KẾT NỐI (Giữ nguyên) */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -71,61 +61,33 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
         >
           <div className="space-y-6">
             <h1 className="text-5xl md:text-6xl font-serif leading-tight">
-              Kết nối <br />
-              <span className="text-luxury-bronze italic">Riêng tư</span>
+              Trao đổi nhu cầu <br />
+              <span className="text-[#C7AA88] italic">đầu tư</span>
             </h1>
-            <p className="text-white/50 font-light text-lg max-w-md leading-relaxed">
-              Mọi cuộc đối thoại về đầu tư và bất động sản đều cần sự bảo mật tuyệt đối. Hãy để lại lời nhắn, tôi sẽ trực tiếp phản hồi bạn.
+            <p className="text-white/70 font-light text-lg max-w-md leading-relaxed">
+              Gửi bối cảnh, dự án hoặc bài toán dòng tiền đang quan tâm. Thông
+              tin sẽ được dùng để xác định phạm vi phân tích và phản hồi qua số
+              liên hệ bạn cung cấp.
             </p>
           </div>
 
-          <div className="space-y-4">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-white/30 font-bold">Mạng xã hội cá nhân</p>
-            <div className="flex gap-6">
-              <TooltipProvider delayDuration={200}>
-                <div className="flex gap-6">
-                  {socialLinks.map((social) => (
-                    <Tooltip key={social.name}>
-                      <TooltipTrigger asChild>
-                        <a href={social.url} target="_blank" rel="noopener noreferrer" className={`p-4 border border-white/10 rounded-full transition-all duration-300 hover:bg-white hover:border-white group ${social.color}`}>
-                          <div className="group-hover:scale-110 transition-transform text-white group-hover:text-black">
-                            {social.icon}
-                          </div>
-                        </a>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" className="bg-white text-black text-[10px] uppercase tracking-widest font-bold border-none rounded-none px-3 py-1.5">
-                        <p>{social.name}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  ))}
+          <div className="space-y-6 border-t border-white/10 pt-8">
+            {[
+              ["01", "Gửi bối cảnh", "Mục tiêu, dự án, mức vốn hoặc vấn đề cần làm rõ."],
+              ["02", "Xác định phạm vi", "Phân biệt dữ kiện sẵn có, dữ liệu cần bổ sung và giới hạn phân tích."],
+              ["03", "Phản hồi qua kênh đã cung cấp", "Không hiển thị hotline hoặc social chưa được xác minh."],
+            ].map(([index, title, description]) => (
+              <div key={index} className="grid grid-cols-[42px_1fr] gap-4">
+                <span className="font-sans text-xs tracking-[0.25em] text-[#C7AA88]">{index}</span>
+                <div>
+                  <h2 className="font-serif text-xl">{title}</h2>
+                  <p className="mt-2 text-xs leading-relaxed text-white/70">{description}</p>
                 </div>
-              </TooltipProvider>
-            </div>
-          </div>
-
-          <div className="space-y-6 pt-8 border-t border-white/10">
-            <div className="flex items-center gap-4 group cursor-pointer">
-              <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-luxury-bronze/20 transition-colors">
-                <Mail className="w-5 h-5 text-luxury-bronze" />
               </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-widest text-white/30">Email trực tiếp</p>
-                <p className="text-lg font-light">contact@hanoiestate.com</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 group cursor-pointer">
-              <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-luxury-bronze/20 transition-colors">
-                <Phone className="w-5 h-5 text-luxury-bronze" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-widest text-white/30">Hotline cá nhân</p>
-                <p className="text-lg font-light">+84 90 123 4567</p>
-              </div>
-            </div>
+            ))}
           </div>
         </motion.div>
 
-        {/* CỘT PHẢI: FORM ĐĂNG KÝ (Đã tích hợp Action) */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -133,12 +95,20 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
           className="relative"
         >
           <div className="bg-[#111] p-8 md:p-12 border border-white/5 shadow-2xl relative z-10">
-            {/* Thêm id và thay action */}
-            <form ref={formRef} action={clientAction} className="space-y-8">
+            <form
+              ref={formRef}
+              action={clientAction}
+              className="space-y-8"
+              onFocusCapture={() =>
+                trackAnalyticsEventOnce("contact", "start_lead", {
+                  source_page: "/contact",
+                })
+              }
+            >
               <input type="hidden" name="sourcePath" value="/contact" />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <label htmlFor="contact-name" className="text-[10px] uppercase tracking-widest text-white/50 ml-1">Danh xưng</label>
+                  <label htmlFor="contact-name" className="text-xs uppercase tracking-widest text-white/70 ml-1">Danh xưng</label>
                   <Input
                     id="contact-name"
                     name="name"
@@ -148,7 +118,7 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="contact-phone" className="text-[10px] uppercase tracking-widest text-white/50 ml-1">Số điện thoại (Zalo)</label>
+                  <label htmlFor="contact-phone" className="text-xs uppercase tracking-widest text-white/70 ml-1">Số điện thoại (Zalo)</label>
                   <Input
                     id="contact-phone"
                     name="phone_number"
@@ -161,7 +131,7 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="contact-message" className="text-[10px] uppercase tracking-widest text-white/50 ml-1">Nội dung quan tâm</label>
+                <label htmlFor="contact-message" className="text-xs uppercase tracking-widest text-white/70 ml-1">Nội dung quan tâm</label>
                 <Textarea
                   id="contact-message"
                   name="message"
@@ -176,13 +146,15 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
                 theme="dark"
               />
 
-              {/* THÔNG BÁO BẢO MẬT (Giữ nguyên thiết kế) */}
               <div className="flex gap-4 p-4 bg-luxury-bronze/5 border border-luxury-bronze/20 rounded-sm">
-                <ShieldCheck className="w-6 h-6 text-luxury-bronze shrink-0" />
+                <ShieldCheck className="w-6 h-6 text-[#C7AA88] shrink-0" />
                 <p className="text-[11px] text-white/60 font-light leading-relaxed italic">
-                  <span className="text-luxury-bronze font-bold uppercase tracking-tighter mr-1">Cam kết bảo mật:</span>
-                  Thông tin chỉ được sử dụng để phản hồi yêu cầu tư vấn và không
-                  được chia sẻ cho bên thứ ba ngoài mục đích này.
+                  Thông tin được xử lý để phản hồi yêu cầu theo{' '}
+                  <Link href="/privacy" className="border-b border-luxury-bronze text-white">
+                    chính sách bảo mật
+                  </Link>
+                  . Không hệ thống truyền hoặc lưu trữ nào có thể được cam kết
+                  an toàn tuyệt đối.
                 </p>
               </div>
 
@@ -197,11 +169,10 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
             </form>
           </div>
 
-          {/* Trang trí: Khung viền chạy sau Card */}
           <div className="absolute -top-4 -right-4 w-full h-full border border-luxury-bronze/20 -z-0" />
         </motion.div>
 
       </div>
-    </section>
+    </main>
   );
 }

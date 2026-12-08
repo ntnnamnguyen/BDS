@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +15,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { LuxuryButton } from "@/components/ui/luxury-button";
+import {
+  trackAnalyticsEvent,
+  trackAnalyticsEventOnce,
+} from "@/lib/analytics/events";
 
 interface PrivateContactFormClientProps {
   mockConfig: LeadMockUiConfig;
@@ -40,6 +45,9 @@ export function PrivateContactFormClient({
         const result = await submitContact(formData);
 
         if (result.success) {
+          trackAnalyticsEvent("submit_lead", {
+            source_page: sourcePath || "/projects",
+          });
           toast.success("Yêu cầu tư vấn đã được gửi riêng tư.");
           requestIdRef.current = null;
           formRef.current?.reset();
@@ -73,6 +81,13 @@ export function PrivateContactFormClient({
           ref={formRef}
           action={clientAction}
           className="space-y-8 mt-8"
+          onFocusCapture={() =>
+            trackAnalyticsEventOnce(
+              `private:${sourcePath || projectId || "project"}`,
+              "start_lead",
+              { source_page: sourcePath || "/projects" },
+            )
+          }
         >
           {projectId && (
             <input type="hidden" name="projectId" value={projectId} />
@@ -130,8 +145,15 @@ export function PrivateContactFormClient({
             disabled={isPending}
             className="w-full mt-4"
           >
-            {isPending ? "Đang gửi..." : "Gửi yêu cầu bảo mật"}
+            {isPending ? "Đang gửi..." : "Gửi yêu cầu tư vấn"}
           </LuxuryButton>
+          <p className="text-[11px] leading-relaxed text-luxury-stone">
+            Khi gửi biểu mẫu, anh/chị xác nhận đã đọc{' '}
+            <Link href="/privacy" className="border-b border-luxury-bronze text-luxury-ink">
+              chính sách bảo mật
+            </Link>
+            .
+          </p>
         </form>
       </DialogContent>
     </Dialog>

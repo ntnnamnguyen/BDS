@@ -42,7 +42,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
   const listPosts = filteredPosts.slice(1);
 
   return (
-    <section className="bg-white min-h-screen">
+    <main className="bg-white min-h-screen">
       
       {/* SECTION 1: HERO - FEATURED POST */}
       <AnimatePresence mode="wait">
@@ -98,7 +98,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
             </div>
           </motion.div>
         ) : (
-          <div className="h-[40vh] flex items-center justify-center bg-slate-50 text-slate-400 font-serif italic">
+          <div className="h-[40vh] flex items-center justify-center bg-slate-50 text-slate-600 font-serif italic">
             Không tìm thấy bài viết nổi bật...
           </div>
         )}
@@ -114,7 +114,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
                 className={`text-[10px] uppercase tracking-[0.2em] font-bold transition-all relative pb-2 ${
-                  activeCategory === cat ? 'text-luxury-bronze' : 'text-slate-400 hover:text-slate-600'
+                  activeCategory === cat ? 'text-luxury-bronze' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {cat}
@@ -197,7 +197,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
             ) : null
           ) : (
             <div className="text-center py-20 border border-dashed border-slate-200">
-              <p className="font-serif italic text-slate-400">Không có bài viết nào khớp với tiêu chí của bạn.</p>
+              <p className="font-serif italic text-slate-600">Không có bài viết nào khớp với tiêu chí của bạn.</p>
               <button 
                 onClick={() => {setActiveCategory('Tất cả'); setSearchQuery('');}}
                 className="mt-4 text-[10px] uppercase tracking-widest text-luxury-bronze font-bold"
@@ -208,6 +208,6 @@ export function InsightsExplorer({ initialPosts }: Props) {
           )}
         </div>
       </div>
-    </section>
+    </main>
   );
 }

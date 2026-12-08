@@ -16,4 +16,3 @@ import { MEDIA_STORAGE_PORT } from './ports/media-storage.port.js';
   exports: [MediaService],
 })
 export class MediaModule {}
-

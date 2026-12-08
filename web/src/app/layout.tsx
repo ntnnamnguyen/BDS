@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 import "@/app/globals.css";
+import { siteConfig } from "@/config/site";
 
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-inter", // tên biến thực để @theme inline map đúng
   display: "swap",
 });
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-serif",
+  variable: "--font-cormorant", // tên biến thực để @theme inline map đúng
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Hanoi Estate",
-  description:
-    "Giải pháp đầu tư và phân tích dòng tiền bất động sản cao cấp tại Hà Nội.",
+  metadataBase: siteConfig.metadataBase,
+  applicationName: siteConfig.name,
+  title: siteConfig.name,
+  description: siteConfig.description,
+  referrer: "origin-when-cross-origin",
 };
 
 export default function RootLayout({
@@ -30,6 +32,7 @@ export default function RootLayout({
     <html lang="vi" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${cormorant.variable} min-h-screen font-sans antialiased`}
+        // suppressHydrationWarning needed for next-themes to inject class without mismatch
       >
         {children}
       </body>

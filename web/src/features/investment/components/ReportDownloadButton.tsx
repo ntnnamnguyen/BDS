@@ -4,6 +4,7 @@ import { PDFDownloadLink } from "@react-pdf/renderer";
 
 import type { InvestmentReportData } from "@/features/investment/calculator";
 import { InvestmentReport } from "@/features/investment/components/InvestmentReport";
+import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 
 interface ReportDownloadButtonProps {
   data: InvestmentReportData;
@@ -18,7 +19,12 @@ export function ReportDownloadButton({
     <PDFDownloadLink
       document={<InvestmentReport data={data} />}
       fileName={fileName}
-      className="flex w-full items-center justify-center bg-luxury-bronze px-8 py-6 font-sans text-[10px] uppercase tracking-luxury text-white transition-colors duration-500 hover:bg-luxury-ink"
+      onClick={() =>
+        trackAnalyticsEventOnce("investment-pdf", "download_report", {
+          report_type: "investment_scenario",
+        })
+      }
+      className="flex w-full items-center justify-center bg-luxury-bronze px-8 py-6 font-sans text-xs font-semibold uppercase tracking-luxury text-white transition-colors duration-500 hover:bg-luxury-ink"
     >
       {({ loading }) =>
         loading ? "Đang khởi tạo PDF..." : "Tải báo cáo PDF chi tiết"

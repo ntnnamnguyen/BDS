@@ -1,12 +1,17 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 
 import { MockDataBadge } from '@/components/ui/mock-data-badge';
+import { absoluteUrl, safeAbsoluteHttpUrl, siteConfig } from '@/config/site';
 import { PostLayout } from '@/features/insights/components/PostLayout';
 import { getAllPosts, getPostBySlug } from '@/features/insights/content.server';
 import { mdxComponents } from '@/features/insights/mdx/components';
 import { isUiMockModeEnabled } from '@/lib/mocks/config';
 import { getMockInsightArticle } from '@/lib/mocks/insights';
+import { isPostIndexable } from '@/features/insights/editorial';
+import { serializeJsonLd } from '@/lib/seo/json-ld';
+import { createPageMetadata } from '@/lib/seo/metadata';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -30,38 +35,32 @@ export async function generateStaticParams() {
 }
 
 // 2. SEO Metadata động: Tự động lấy dữ liệu từ Frontmatter của MDX
-export async function generateMetadata({ params }: PageProps) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const resolvedPost = await findInsightPost(slug);
   const post = resolvedPost?.post;
 
-  if (!post) return { title: 'Không tìm thấy bài viết | Hanoi Estate' };
+  if (!post) {
+    return {
+      title: 'Không tìm thấy bài viết',
+      robots: { index: false, follow: false },
+    };
+  }
 
-  return {
-    title: `${post.metadata.title} | Hanoi Estate Insights`,
+  const indexable = isPostIndexable(post.metadata) && !resolvedPost.isMock;
+
+  return createPageMetadata({
+    title: post.metadata.title,
     description: post.metadata.excerpt,
-    openGraph: {
-      title: post.metadata.title,
-      description: post.metadata.excerpt,
-      images: [
-        {
-          url: post.metadata.cover,
-          width: 1200,
-          height: 630,
-          alt: post.metadata.title,
-        },
-      ],
-      type: 'article',
-      publishedTime: post.metadata.date,
-      authors: [post.metadata.author || 'Hanoi Estate'],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: post.metadata.title,
-      description: post.metadata.excerpt,
-      images: [post.metadata.cover],
-    },
-  };
+    path: `/expert-insights/${slug}`,
+    type: 'article',
+    image: post.metadata.cover,
+    imageAlt: post.metadata.title,
+    publishedTime: post.metadata.date,
+    modifiedTime: post.metadata.updated,
+    authors: post.metadata.author ? [post.metadata.author] : undefined,
+    noIndex: !indexable,
+  });
 }
 
 // 3. Render trang chi tiết bài viết
@@ -75,9 +74,38 @@ export default async function PostPage({ params }: PageProps) {
   }
 
   const { post, isMock } = resolvedPost;
+  const indexable = isPostIndexable(post.metadata) && !isMock;
+  const canonical = absoluteUrl(`/expert-insights/${slug}`);
+  const image = safeAbsoluteHttpUrl(post.metadata.cover);
+  const articleSchema = indexable
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: post.metadata.title,
+        description: post.metadata.excerpt,
+        mainEntityOfPage: canonical,
+        ...(image ? { image } : {}),
+        datePublished: post.metadata.date,
+        dateModified: post.metadata.updated,
+        author: {
+          "@type": "Person",
+          name: post.metadata.author,
+          url: absoluteUrl(post.metadata.authorUrl || "/about"),
+        },
+        publisher: {
+          "@id": `${absoluteUrl("/")}#organization`,
+          "@type": "Organization",
+          name: siteConfig.name,
+          url: absoluteUrl("/"),
+        },
+      }
+    : null;
 
   return (
     <>
+      {articleSchema && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleSchema) }} />
+      )}
       {isMock && (
         <div className="fixed bottom-6 right-6 z-50 rounded-sm bg-white/95 p-2 shadow-lg backdrop-blur-sm">
           <MockDataBadge />

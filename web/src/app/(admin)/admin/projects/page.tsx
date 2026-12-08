@@ -1,7 +1,7 @@
 import { Edit3, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { CreateProjectButton, DeleteButton } from '@/app/(admin)/admin/projects/_components/ProjectActions';
+import { CreateProjectButton } from '@/app/(admin)/admin/projects/_components/ProjectActions';
 import Link from 'next/link';
 import type { ProjectSummary } from '@/features/projects/schemas';
 import { getApiErrorMessage } from '@/lib/api/errors';
@@ -86,21 +86,24 @@ export default async function ProjectListPage() {
                   {formatUpdatedAt(p.updatedAt)}
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex justify-end gap-1">
                     <Link 
-                      href={`/projects/${p.slug}`} 
+                      href={p.publicationStatus === 'PUBLISHED' ? `/projects/${p.slug}` : `/admin/projects/${p.id}/preview`}
                       target="_blank"
+                      aria-label={p.publicationStatus === 'PUBLISHED' ? `Xem công khai ${p.name}` : `Xem trước ${p.name}`}
+                      title={p.publicationStatus === 'PUBLISHED' ? 'Xem công khai' : 'Xem trước bảo vệ'}
                       className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-all"
                     >
                       <Eye size={18} />
                     </Link>
                     <Link 
                       href={`/admin/projects/${p.id}/edit`}
+                      aria-label={`Chỉnh sửa ${p.name}`}
+                      title="Chỉnh sửa"
                       className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-all"
                     >
                       <Edit3 size={18} />
                     </Link>
-                    <DeleteButton id={p.id} />
                   </div>
                 </td>
               </tr>

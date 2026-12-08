@@ -1,10 +1,17 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { LayoutDashboard, Building2, Users, Image as ImageIcon, Settings, LogOut } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Hanoi Estate - Admin Panel',
   description: 'Hệ thống quản trị bất động sản hạng sang',
+  robots: {
+    index: false,
+    follow: false,
+    noarchive: true,
+    nocache: true,
+  },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

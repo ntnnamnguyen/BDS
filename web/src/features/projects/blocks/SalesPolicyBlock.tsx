@@ -56,7 +56,6 @@ export default function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData 
                   fill 
                   sizes="(min-width: 1024px) 50vw, 100vw"
                   className="object-cover transition-transform duration-1000 hover:scale-105"
-                  priority
                 />
                 {/* Lớp phủ mờ tinh tế */}
                 <div className="absolute inset-0 bg-black/5" />

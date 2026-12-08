@@ -8,9 +8,9 @@ export function Header({ data }: { data: readonly NavItem[] }) {
         <Link
           href="/"
           className="justify-self-start font-serif text-2xl tracking-tighter text-luxury-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
-          aria-label="Hanoi Estate - Trang chủ"
         >
           HANOI<span className="font-light italic text-luxury-bronze">ESTATE</span>
+          <span className="sr-only"> - Trang chủ</span>
         </Link>
 
         <LuxuryNavigation data={data} includeContact />

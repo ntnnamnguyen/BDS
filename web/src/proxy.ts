@@ -8,7 +8,11 @@ import {
 } from "@/lib/admin-basic-auth";
 
 export function proxy(request: NextRequest) {
-  if (!isAdminUiAuthRequired()) return NextResponse.next();
+  if (!isAdminUiAuthRequired()) {
+    const response = NextResponse.next();
+    response.headers.set("cache-control", "private, no-store");
+    return response;
+  }
 
   const credentials = getAdminUiCredentials();
   if (!credentials) {

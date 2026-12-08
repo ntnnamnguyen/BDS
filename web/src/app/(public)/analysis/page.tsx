@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import Link from 'next/link'
 import { MockDataBadge } from "@/components/ui/mock-data-badge"
 import { SectionHeading } from "@/components/ui/section-heading"
 import { Slider } from "@/components/ui/slider"
@@ -16,25 +17,24 @@ import {
   findMatchingMockInvestmentScenario,
   mockInvestmentScenarios,
 } from "@/lib/mocks/investment"
-import dynamic from 'next/dynamic';
-
-const ReportDownloadButton = dynamic(
-  () => import('@/features/investment/components/ReportDownloadButton').then((module) => module.ReportDownloadButton),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full bg-luxury-bronze px-8 py-6 text-center text-[10px] uppercase tracking-luxury text-white">
-        Đang chuẩn bị công cụ xuất PDF...
-      </div>
-    ),
-  },
-);
+import { LazyReportDownloadButton } from '@/features/investment/components/LazyReportDownloadButton'
+import { trackAnalyticsEvent } from '@/lib/analytics/events'
 
 const sliderValue = (values: number[], fallback: number) =>
   values[0] ?? fallback;
 
 export default function AnalysisPage() {
   const mockModeEnabled = isUiMockModeEnabled();
+  const hasTrackedInteraction = useRef(false);
+
+  const trackCalculatorInteraction = () => {
+    if (hasTrackedInteraction.current) return;
+    hasTrackedInteraction.current = true;
+    trackAnalyticsEvent("use_calculator", { scenario_bucket: "custom" });
+    trackAnalyticsEvent("complete_calculation", {
+      scenario_category: "investment_cashflow",
+    });
+  };
 
   // --- STATE ĐẦU VÀO ---
 
@@ -62,6 +62,7 @@ export default function AnalysisPage() {
     : undefined;
 
   const applyMockScenario = (input: Readonly<InvestmentCalculatorInput>) => {
+    trackCalculatorInteraction();
     setPrice(input.price);
     setLoanPcnt(input.loanPcnt);
     setInterest(input.interest);
@@ -75,9 +76,14 @@ export default function AnalysisPage() {
   const results = calculateInvestment(investmentInput);
   const reportData = createInvestmentReportData(investmentInput, results);
   return (
-    <main className="min-h-screen bg-luxury-base pt-32 pb-20">
+    <section
+      className="bg-luxury-base pb-20 pt-16"
+      aria-labelledby="calculator-controls-heading"
+    >
       <div className="container mx-auto px-6">
-        <SectionHeading subtitle="Advanced Analysis" title="Phân tích Bài toán Đầu tư" />
+        <div id="calculator-controls-heading">
+          <SectionHeading subtitle="Mô hình tương tác" title="Điều chỉnh kịch bản đầu tư" />
+        </div>
 
         {mockModeEnabled && (
           <div className="mt-8 flex flex-col gap-4 border border-dashed border-luxury-bronze/40 bg-white/70 p-5 md:flex-row md:items-end md:justify-between">
@@ -121,7 +127,7 @@ export default function AnalysisPage() {
 
           {/* CỘT TRÁI: ĐIỀU CHỈNH BIẾN SỐ */}
           <div className="lg:col-span-5 space-y-10 bg-white/40 p-10 border border-luxury-taupe/20 backdrop-blur-sm">
-            <h3 className="font-serif text-2xl text-luxury-ink border-b border-luxury-taupe/30 pb-4">Thông số giả định</h3>
+            <h2 className="font-serif text-2xl text-luxury-ink border-b border-luxury-taupe/30 pb-4">Thông số giả định</h2>
 
             <div className="space-y-8">
               {/* Nhóm 1: Giá trị & Vay */}
@@ -131,7 +137,7 @@ export default function AnalysisPage() {
                     <Label>Giá trị tài sản</Label>
                     <span className="font-serif text-lg text-luxury-bronze">{formatVND(price)}</span>
                   </div>
-                  <Slider value={[price]} min={2000000000} max={150000000000} step={500000000} onValueChange={(values) => setPrice(sliderValue(values, price))} />
+                  <Slider aria-label="Giá trị tài sản" value={[price]} min={2000000000} max={150000000000} step={500000000} onValueChange={(values) => { trackCalculatorInteraction(); setPrice(sliderValue(values, price)); }} />
                 </div>
 
                 <div className="space-y-4">
@@ -139,7 +145,7 @@ export default function AnalysisPage() {
                     <Label>Tỷ lệ vay ({loanPcnt}%)</Label>
                     <span className="font-serif text-lg text-luxury-ink">{formatVND(results.loanAmount)}</span>
                   </div>
-                  <Slider value={[loanPcnt]} min={0} max={80} step={5} onValueChange={(values) => setLoanPcnt(sliderValue(values, loanPcnt))} />
+                  <Slider aria-label="Tỷ lệ vay" value={[loanPcnt]} min={0} max={80} step={5} onValueChange={(values) => { trackCalculatorInteraction(); setLoanPcnt(sliderValue(values, loanPcnt)); }} />
                 </div>
               </div>
 
@@ -147,12 +153,12 @@ export default function AnalysisPage() {
               {loanPcnt > 0 && (
                 <div className="grid grid-cols-2 gap-6 p-6 bg-luxury-ink/[0.02] border border-luxury-taupe/10">
                   <div className="space-y-3">
-                    <Label className="text-[9px] uppercase tracking-widest opacity-60">Lãi suất ({interest}%)</Label>
-                    <Slider value={[interest]} min={5} max={15} step={0.1} onValueChange={(values) => setInterest(sliderValue(values, interest))} />
+                    <Label className="text-xs uppercase tracking-widest text-luxury-stone">Lãi suất ({interest}%)</Label>
+                    <Slider aria-label="Lãi suất năm" value={[interest]} min={5} max={15} step={0.1} onValueChange={(values) => { trackCalculatorInteraction(); setInterest(sliderValue(values, interest)); }} />
                   </div>
                   <div className="space-y-3">
-                    <Label className="text-[9px] uppercase tracking-widest opacity-60">Thời hạn ({loanTerm} năm)</Label>
-                    <Slider value={[loanTerm]} min={5} max={35} step={1} onValueChange={(values) => setLoanTerm(sliderValue(values, loanTerm))} />
+                    <Label className="text-xs uppercase tracking-widest text-luxury-stone">Thời hạn ({loanTerm} năm)</Label>
+                    <Slider aria-label="Thời hạn vay" value={[loanTerm]} min={5} max={35} step={1} onValueChange={(values) => { trackCalculatorInteraction(); setLoanTerm(sliderValue(values, loanTerm)); }} />
                   </div>
                 </div>
               )}
@@ -162,11 +168,11 @@ export default function AnalysisPage() {
                 <div className="grid grid-cols-2 gap-6 text-[10px] uppercase tracking-widest font-bold">
                   <div className="space-y-3 text-luxury-bronze">
                     <Label>Tăng giá ({appreciation}%/năm)</Label>
-                    <Slider value={[appreciation]} min={0} max={15} step={0.5} onValueChange={(values) => setAppreciation(sliderValue(values, appreciation))} />
+                    <Slider aria-label="Tỷ lệ tăng giá mỗi năm" value={[appreciation]} min={0} max={15} step={0.5} onValueChange={(values) => { trackCalculatorInteraction(); setAppreciation(sliderValue(values, appreciation)); }} />
                   </div>
                   <div className="space-y-3 text-luxury-ink">
                     <Label>Thuế & Phí ({opexPcnt}%)</Label>
-                    <Slider value={[opexPcnt]} min={0} max={20} step={0.1} onValueChange={(values) => setOpexPcnt(sliderValue(values, opexPcnt))} />
+                    <Slider aria-label="Tỷ lệ thuế và chi phí vận hành" value={[opexPcnt]} min={0} max={20} step={0.1} onValueChange={(values) => { trackCalculatorInteraction(); setOpexPcnt(sliderValue(values, opexPcnt)); }} />
                   </div>
                 </div>
 
@@ -175,19 +181,19 @@ export default function AnalysisPage() {
                     <Label>Giá thuê / tháng</Label>
                     <span className="font-serif text-lg text-luxury-bronze">{formatVND(rent)}</span>
                   </div>
-                  <Slider value={[rent]} min={0} max={200000000} step={1000000} onValueChange={(values) => setRent(sliderValue(values, rent))} />
+                  <Slider aria-label="Giá thuê mỗi tháng" value={[rent]} min={0} max={200000000} step={1000000} onValueChange={(values) => { trackCalculatorInteraction(); setRent(sliderValue(values, rent)); }} />
                 </div>
 
                 <div className="space-y-4 pt-2">
-                  <Label className="text-[10px] uppercase tracking-widest opacity-60 italic">Dự báo trong vòng {forecastYears} năm</Label>
-                  <Slider value={[forecastYears]} min={1} max={20} step={1} onValueChange={(values) => setForecastYears(sliderValue(values, forecastYears))} />
+                  <Label className="text-xs uppercase tracking-widest text-luxury-stone italic">Dự báo trong vòng {forecastYears} năm</Label>
+                  <Slider aria-label="Số năm dự báo" value={[forecastYears]} min={1} max={20} step={1} onValueChange={(values) => { trackCalculatorInteraction(); setForecastYears(sliderValue(values, forecastYears)); }} />
                 </div>
               </div>
             </div>
           </div>
 
           {/* CỘT PHẢI: KẾT QUẢ */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-8" aria-live="polite" aria-atomic="true">
 
             {/* 1. BÁO CÁO CƠ BẢN (GỒM THUẾ PHÍ) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -212,9 +218,9 @@ export default function AnalysisPage() {
             {/* 2. CHỈ SỐ QUYẾT ĐỊNH */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="p-8 bg-luxury-ink text-white shadow-2xl">
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-bronze font-bold mb-4">ROE trung bình hàng năm</p>
+                <p className="font-sans text-xs uppercase tracking-[0.2em] text-[#C7AA88] font-bold mb-4">ROE trung bình hàng năm</p>
                 <p className="font-serif text-6xl">{results.roe.toFixed(1)}%</p>
-                <p className="text-[9px] opacity-40 uppercase tracking-widest mt-2 italic">Sau khi đã trừ thuế, phí & lãi vay</p>
+                <p className="text-xs text-white/70 uppercase tracking-widest mt-2 italic">Sau khi đã trừ thuế, phí & lãi vay</p>
               </div>
 
               <div className={`p-8 border border-luxury-bronze/20 flex flex-col justify-center ${results.netCashflow >= 0 ? 'bg-white' : 'bg-rose-50'}`}>
@@ -222,7 +228,7 @@ export default function AnalysisPage() {
                 <p className={`font-serif text-3xl ${results.netCashflow >= 0 ? 'text-luxury-ink' : 'text-rose-900'}`}>
                   {formatVND(results.netCashflow)} <span className="text-xs font-sans text-luxury-stone italic">/tháng</span>
                 </p>
-                <p className="text-[8px] uppercase tracking-widest mt-2 opacity-50">Lợi nhuận cuối cùng bỏ túi</p>
+                <p className="text-xs uppercase tracking-widest mt-2 text-luxury-stone">Lợi nhuận cuối cùng bỏ túi</p>
               </div>
             </div>
 
@@ -230,7 +236,7 @@ export default function AnalysisPage() {
             <div className="p-10 border border-luxury-taupe/30 space-y-8 bg-white/20 backdrop-blur-sm">
               <div className="flex justify-between items-end border-b border-luxury-taupe/20 pb-6">
                 <div>
-                  <h4 className="font-serif text-2xl uppercase tracking-tighter">Báo cáo dự phóng tài sản</h4>
+                  <h2 className="font-serif text-2xl uppercase tracking-tighter">Báo cáo dự phóng tài sản</h2>
                   <p className="text-[9px] text-luxury-stone uppercase tracking-widest mt-1">Dựa trên kịch bản {forecastYears} năm</p>
                 </div>
                 <div className="text-right text-luxury-bronze font-serif text-3xl">
@@ -241,11 +247,11 @@ export default function AnalysisPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-4 font-sans text-xs">
                   <div className="flex justify-between pb-2 border-b border-luxury-taupe/10">
-                    <span className="uppercase opacity-60">Lợi nhuận tăng giá nhà</span>
+                    <span className="uppercase text-luxury-stone">Lợi nhuận tăng giá nhà</span>
                     <span className="font-bold">{formatVND(results.totalCapitalGain)}</span>
                   </div>
                   <div className="flex justify-between pb-2 border-b border-luxury-taupe/10">
-                    <span className="uppercase opacity-60">Dòng tiền thuê tích lũy (Sau thuế/phí)</span>
+                    <span className="uppercase text-luxury-stone">Dòng tiền thuê tích lũy (Sau thuế/phí)</span>
                     <span className="font-bold">{formatVND(results.totalNetRentAccumulated)}</span>
                   </div>
                   <div className="flex justify-between pt-2">
@@ -264,15 +270,29 @@ export default function AnalysisPage() {
                 </div>
               </div>
 
-              <ReportDownloadButton
+              <LazyReportDownloadButton
                 data={reportData}
                 fileName={`Bao-cao-dau-tu-${forecastYears}-nam.pdf`}
               />
             </div>
           </div>
         </div>
+
+        <section className="mt-16 border-t border-luxury-taupe/30 pt-10" aria-labelledby="calculator-next-heading">
+          <h2 id="calculator-next-heading" className="font-serif text-3xl text-luxury-ink">
+            Kiểm tra giả định trước khi áp dụng
+          </h2>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-luxury-stone">
+            Kết quả phụ thuộc hoàn toàn vào giá mua, lãi suất, tỷ lệ trống, chi phí và mức tăng giá do người dùng nhập. Hãy đối chiếu với dữ liệu của dự án cụ thể.
+          </p>
+          <nav className="mt-6 flex flex-wrap gap-6 text-sm" aria-label="Bước tiếp theo sau khi tính dòng tiền">
+            <Link href="/methodology" className="border-b border-luxury-bronze">Xem phương pháp thẩm định</Link>
+            <Link href="/projects" className="border-b border-luxury-bronze">Đối chiếu dự án</Link>
+            <Link href="/contact" className="border-b border-luxury-bronze">Gửi kịch bản cần làm rõ</Link>
+          </nav>
+        </section>
       </div>
 
-    </main>
+    </section>
   )
 }
