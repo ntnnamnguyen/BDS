@@ -1,148 +1,926 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Bed, Bath, Compass, ChevronRight, ZoomIn } from 'lucide-react';
-import Link from 'next/link';
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Building2,
+  Compass,
+  Layers,
+  Map as MapIcon,
+  Maximize2,
+} from "lucide-react";
 
-// Shadcn UI
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import type { FloorPlanBlockData } from '@/features/projects/schemas';
-import { ImageGallery } from '@/components/ui/image-gallery';
+import { SafeImage } from "@/components/ui/safe-image";
+import {
+  collectTowerUnitTypes,
+  normalizeFloorPlanZones,
+} from "@/features/projects/floor-plan";
+import { getProjectImageSource } from "@/features/projects/image";
+import type { FloorPlanBlockData } from "@/features/projects/schemas";
+import { cn } from "@/lib/utils";
+
+type BlueprintViewMode = "unit" | "floorPlate" | "masterPlan";
 
 export function FloorPlanBlock({ data }: { data: FloorPlanBlockData }) {
-  const { heading, description, tabs } = data;
+  const zones = useMemo(() => normalizeFloorPlanZones(data), [data]);
 
-  const [activeTabIdx, setActiveTabIdx] = useState(0);
+  const [activeZoneIdx, setActiveZoneIdx] = useState(0);
+  const [activeTowerIdx, setActiveTowerIdx] = useState(0);
+  const [activeUnitType, setActiveUnitType] = useState<string>("ALL");
   const [activePlanIdx, setActivePlanIdx] = useState(0);
+  const [activePlateIdx, setActivePlateIdx] = useState(0);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [requestedViewMode, setRequestedViewMode] =
+    useState<BlueprintViewMode>("unit");
 
-  const currentTab = tabs[activeTabIdx];
-  const currentPlan = currentTab?.plans[activePlanIdx];
+  const currentZone = zones[activeZoneIdx] ?? zones[0];
+  const towers = currentZone?.towers ?? [];
+  const currentTower = towers[activeTowerIdx] ?? towers[0];
 
-  if (!currentTab || !currentPlan) return null;
+  const unitTypes = useMemo(
+    () => (currentTower ? collectTowerUnitTypes(currentTower) : []),
+    [currentTower],
+  );
+
+  const effectiveUnitType =
+    activeUnitType === "ALL" || unitTypes.includes(activeUnitType)
+      ? activeUnitType
+      : "ALL";
+
+  const filteredPlans = useMemo(() => {
+    const allPlans = currentTower?.plans ?? [];
+    if (effectiveUnitType === "ALL") return allPlans;
+    return allPlans.filter(
+      (plan) => plan.unitType?.trim() === effectiveUnitType,
+    );
+  }, [currentTower, effectiveUnitType]);
+
+  if (!currentZone || !currentTower) return null;
+
+  const floorPlates = currentTower.floorPlates ?? [];
+  const activeMasterPlan =
+    currentZone.masterPlanImage ?? data.masterPlanImage ?? undefined;
+
+  // Tự động chọn chế độ hiển thị khả dụng cho tòa/khu hiện tại
+  const effectiveViewMode: BlueprintViewMode = (() => {
+    if (requestedViewMode === "masterPlan" && activeMasterPlan) {
+      return "masterPlan";
+    }
+    if (requestedViewMode === "floorPlate" && floorPlates.length > 0) {
+      return "floorPlate";
+    }
+    if (filteredPlans.length > 0) {
+      return "unit";
+    }
+    if (floorPlates.length > 0) {
+      return "floorPlate";
+    }
+    if (activeMasterPlan) {
+      return "masterPlan";
+    }
+    return "unit";
+  })();
+
+  const currentPlan = filteredPlans[activePlanIdx] ?? filteredPlans[0];
+  const currentPlate = floorPlates[activePlateIdx] ?? floorPlates[0];
+
+  if (effectiveViewMode === "unit" && !currentPlan) return null;
+
+  const hasMultipleZones = zones.length > 1;
+  const hasMultipleTowers = towers.length > 1;
+  const towerShort = currentTower.shortCode?.trim();
+  const towerSummary = currentTower.summary?.trim();
+  const towerSpecItems = [
+    currentTower.floors?.trim()
+      ? { label: "Quy mô tầng", value: currentTower.floors.trim() }
+      : null,
+    currentTower.unitsPerFloor?.trim()
+      ? { label: "Mật độ bố trí", value: currentTower.unitsPerFloor.trim() }
+      : null,
+    currentTower.elevators?.trim()
+      ? { label: "Giao thông đứng", value: currentTower.elevators.trim() }
+      : null,
+    currentTower.handoverStandard?.trim()
+      ? { label: "Tiêu chuẩn", value: currentTower.handoverStandard.trim() }
+      : null,
+  ].filter((item): item is { label: string; value: string } => item !== null);
+
+  const showTowerHeaderPanel =
+    hasMultipleTowers ||
+    towerSpecItems.length > 0 ||
+    Boolean(towerSummary) ||
+    floorPlates.length > 0 ||
+    Boolean(activeMasterPlan);
+
+  const handleSelectZone = (idx: number) => {
+    setActiveZoneIdx(idx);
+    setActiveTowerIdx(0);
+    setActiveUnitType("ALL");
+    setActivePlanIdx(0);
+    setActivePlateIdx(0);
+    setActiveImageIdx(0);
+  };
+
+  const handleSelectTower = (idx: number) => {
+    setActiveTowerIdx(idx);
+    setActiveUnitType("ALL");
+    setActivePlanIdx(0);
+    setActivePlateIdx(0);
+    setActiveImageIdx(0);
+    if (requestedViewMode === "masterPlan") {
+      setRequestedViewMode("unit");
+    }
+  };
+
+  const handleSelectUnitType = (nextType: string) => {
+    setActiveUnitType(nextType);
+    setActivePlanIdx(0);
+    setActiveImageIdx(0);
+    setRequestedViewMode("unit");
+  };
+
+  const handleSelectPlan = (idx: number) => {
+    setActivePlanIdx(idx);
+    setActiveImageIdx(0);
+    setRequestedViewMode("unit");
+  };
+
+  const planImages =
+    currentPlan && currentPlan.images.length > 0
+      ? currentPlan.images
+      : [
+          {
+            src: "/window.svg",
+            alt: currentPlan?.title || "Mặt bằng",
+          },
+        ];
+  const activePlanImage = planImages[activeImageIdx] ?? planImages[0]!;
 
   return (
-    <section className="py-24 bg-[#FAF9F6]">
-      <div className="max-w-7xl mx-auto px-6">
-
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-          <div className="max-w-2xl">
-            <h2 className="text-4xl md:text-5xl font-serif text-slate-900 mb-6">{heading}</h2>
-            <p className="text-slate-500 font-light leading-relaxed">{description}</p>
+    <section
+      id="floor-plan"
+      className="border-y border-[#DCD6CE] bg-[#F6F4F0] py-20 md:py-28"
+    >
+      <div className="mx-auto max-w-7xl px-6">
+        {/* 1. Tiêu đề kiến trúc & CTA tài liệu */}
+        <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl space-y-3">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.28em] text-luxury-bronze">
+              {data.tagline?.trim() || "Quy hoạch phân khu & Mặt bằng kiến trúc"}
+            </p>
+            <h2 className="font-serif text-4xl leading-tight text-luxury-ink md:text-5xl">
+              {data.heading}
+            </h2>
+            {data.description && (
+              <p className="font-sans text-sm leading-relaxed text-luxury-stone md:text-base">
+                {data.description}
+              </p>
+            )}
           </div>
-          <Button asChild variant="outline" className="rounded-none border-slate-300 hover:bg-slate-900 hover:text-white transition-all uppercase tracking-widest text-[10px] h-12">
-            <Link href="/contact">Yêu cầu Brochure Mặt Bằng</Link>
-          </Button>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {activeMasterPlan && (
+              <button
+                type="button"
+                onClick={() =>
+                  setRequestedViewMode(
+                    effectiveViewMode === "masterPlan" ? "unit" : "masterPlan",
+                  )
+                }
+                className={cn(
+                  "inline-flex h-11 items-center gap-2 border px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors",
+                  effectiveViewMode === "masterPlan"
+                    ? "border-luxury-ink bg-luxury-ink text-[#F6F4F0]"
+                    : "border-[#C9C1B6] bg-white text-luxury-ink hover:border-luxury-bronze hover:text-luxury-bronze",
+                )}
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                {effectiveViewMode === "masterPlan"
+                  ? "Đang xem tổng mặt bằng"
+                  : "Mặt bằng tổng thể"}
+              </button>
+            )}
+
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-none border-[#C9C1B6] bg-transparent px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-ink hover:border-luxury-ink hover:bg-luxury-ink hover:text-white"
+            >
+              <Link href="/contact">
+                Tải bộ bản vẽ chi tiết
+                <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
         </div>
 
-        <Tabs defaultValue="0" className="w-full" onValueChange={(v) => { setActiveTabIdx(parseInt(v)); setActivePlanIdx(0); }}>
-          <TabsList className="bg-transparent h-auto p-0 flex-wrap gap-8 border-b border-slate-200 w-full justify-start rounded-none mb-12">
-            {tabs.map((tab, idx) => (
-              <TabsTrigger
-                key={idx}
-                value={idx.toString()}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-luxury-bronze data-[state=active]:bg-transparent data-[state=active]:text-luxury-bronze pb-4 px-0 text-sm tracking-widest uppercase font-medium transition-all"
-              >
-                {tab.tabName}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            {/* Sidebar (Giữ nguyên như cũ) */}
-            <div className="lg:col-span-4 order-2 lg:order-1 space-y-6">
-              <div className="grid grid-cols-1 gap-2">
-                {currentTab.plans.map((plan, pIdx) => (
-                  <button
-                    key={plan.id}
-                    onClick={() => setActivePlanIdx(pIdx)}
-                    className={`group w-full flex items-center justify-between p-4 transition-all duration-300 border ${activePlanIdx === pIdx
-                      ? 'border-luxury-bronze bg-white shadow-lg translate-x-2'
-                      : 'border-transparent bg-white/50 hover:bg-white hover:shadow-sm'
-                      }`}
-                  >
-                    <span className={`text-sm font-medium ${activePlanIdx === pIdx ? 'text-luxury-bronze' : 'text-slate-600'}`}>
-                      {plan.title}
-                    </span>
-                    <ChevronRight className={`w-4 h-4 transition-transform ${activePlanIdx === pIdx ? 'text-luxury-bronze translate-x-1' : 'text-slate-300'}`} />
-                  </button>
-                ))}
-              </div>
-
-              <Card className="border-none shadow-xl bg-white rounded-none overflow-hidden">
-                <CardContent className="p-8 space-y-8">
-                  <div className="grid grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-bold">Thông thủy</p>
-                      <p className="font-serif text-2xl text-slate-800">{currentPlan.areaNet}</p>
-                    </div>
-                    <div className="space-y-2 border-l pl-8 border-slate-100">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-bold">Tim tường</p>
-                      <p className="font-serif text-2xl text-slate-800">{currentPlan.areaGross}</p>
-                    </div>
-                  </div>
-                  <Separator className="bg-slate-100" />
-                  <div className="flex justify-between items-center px-2">
-                    <div className="flex flex-col items-center gap-2">
-                      <Bed className="w-5 h-5 text-luxury-bronze/70" />
-                      <span className="text-xs text-slate-500 font-medium">{currentPlan.bedroom} PN</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-2">
-                      <Bath className="w-5 h-5 text-luxury-bronze/70" />
-                      <span className="text-xs text-slate-500 font-medium">{currentPlan.bathroom} WC</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-2">
-                      <Compass className="w-5 h-5 text-luxury-bronze/70" />
-                      <span className="text-xs text-slate-500 font-medium">{currentPlan.direction}</span>
-                    </div>
-                  </div>
-                  <Button asChild className="w-full bg-slate-900 hover:bg-luxury-bronze text-white rounded-none h-14 uppercase tracking-[0.2em] text-[10px] font-bold">
-                    <Link href="/contact">Yêu cầu tư vấn căn này</Link>
-                  </Button>
-                </CardContent>
-              </Card>
+        {/* 2. Cấp 1 — Bộ chọn Phân khu / Khu (chỉ hiện khi dự án chia từ 2 phân khu trở lên) */}
+        {hasMultipleZones && (
+          <div className="mb-8 border-b border-[#D8D1C7]">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-luxury-stone">
+                Chọn Phân khu / Khu quy hoạch
+              </span>
+              <span className="font-sans text-[11px] text-luxury-stone">
+                {zones.length} phân khu
+              </span>
             </div>
 
-            {/* Khu vực ảnh với tính năng Zoom */}
-            <div className="lg:col-span-8 order-1 lg:order-2">
-              <div className="relative bg-white shadow-inner border border-slate-100 flex items-center justify-center p-4 md:p-12 group overflow-hidden">
+            <div
+              role="tablist"
+              aria-label="Phân khu dự án"
+              className="flex gap-2 overflow-x-auto pb-px"
+            >
+              {zones.map((zone, zIdx) => {
+                const isActive = zIdx === activeZoneIdx;
+                const zonePlanCount = zone.towers.reduce(
+                  (sum, t) => sum + t.plans.length,
+                  0,
+                );
+                return (
+                  <button
+                    key={zone.id || zIdx}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => handleSelectZone(zIdx)}
+                    className={cn(
+                      "group relative shrink-0 border-b-2 px-5 py-3.5 text-left transition-colors",
+                      isActive
+                        ? "border-luxury-bronze bg-white"
+                        : "border-transparent bg-transparent hover:bg-white/60",
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      {zone.zoneType?.trim() && (
+                        <span
+                          className={cn(
+                            "border px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.18em]",
+                            isActive
+                              ? "border-luxury-bronze/40 bg-luxury-bronze/10 text-luxury-bronze"
+                              : "border-[#D5CEC4] text-luxury-stone",
+                          )}
+                        >
+                          {zone.zoneType.trim()}
+                        </span>
+                      )}
+                      <span className="font-sans text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                        {zone.towers.length} tòa/khu • {zonePlanCount} mẫu căn
+                      </span>
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-1 font-serif text-xl transition-colors",
+                        isActive
+                          ? "text-luxury-ink"
+                          : "text-luxury-stone group-hover:text-luxury-ink",
+                      )}
+                    >
+                      {zone.name}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-                {/* Overlay Hint cho khách hàng */}
-                <div className="absolute top-6 right-6 z-10 flex items-center gap-2 text-[10px] uppercase tracking-widest text-slate-400 font-bold bg-white/80 backdrop-blur px-3 py-2 rounded-full border border-slate-100 transition-opacity group-hover:opacity-100 md:opacity-0">
-                  <ZoomIn className="w-3 h-3" /> Click để phóng to
+        {/* 3. Cấp 2 — Bộ chọn Tòa / Tiểu khu & Thanh thông số kỹ thuật của Tòa */}
+        {showTowerHeaderPanel && (
+          <div className="mb-10 border border-[#D8D1C7] bg-white">
+            {/* Hàng chọn Tòa (nếu có nhiều tòa) + Chế độ xem bản vẽ */}
+            <div className="flex flex-col justify-between gap-4 border-b border-[#EAE5DD] p-4 lg:flex-row lg:items-center lg:px-6">
+              {hasMultipleTowers ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-2 inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
+                    <Building2 className="h-3.5 w-3.5 text-luxury-bronze" />
+                    Tòa / Tiểu khu:
+                  </span>
+                  {towers.map((tower, tIdx) => {
+                    const isSelected = tIdx === activeTowerIdx;
+                    return (
+                      <button
+                        key={tower.id || tIdx}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleSelectTower(tIdx)}
+                        className={cn(
+                          "inline-flex items-center gap-2.5 border px-4 py-2.5 text-left transition-all",
+                          isSelected
+                            ? "border-luxury-ink bg-luxury-ink text-[#F6F4F0]"
+                            : "border-[#DDD6CC] bg-[#FAF9F6] text-luxury-ink hover:border-luxury-bronze",
+                        )}
+                      >
+                        {tower.shortCode?.trim() && (
+                          <span
+                            className={cn(
+                              "font-sans text-[10px] font-bold uppercase tracking-[0.2em]",
+                              isSelected
+                                ? "text-[#E6D5C1]"
+                                : "text-luxury-bronze",
+                            )}
+                          >
+                            {tower.shortCode.trim()}
+                          </span>
+                        )}
+                        <span className="font-sans text-xs font-medium">
+                          {tower.name}
+                        </span>
+                        <span
+                          className={cn(
+                            "font-sans text-[10px]",
+                            isSelected ? "text-white/70" : "text-luxury-stone",
+                          )}
+                        >
+                          ({tower.plans.length})
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="relative aspect-[4/3] w-full">
-                  <ImageGallery images={currentPlan.images}></ImageGallery>
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  <Building2 className="h-4 w-4 text-luxury-bronze" />
+                  <div>
+                    <p className="font-serif text-xl text-luxury-ink">
+                      {currentTower.name}
+                    </p>
+                    {currentZone.summary && (
+                      <p className="font-sans text-xs text-luxury-stone">
+                        {currentZone.summary}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                {/* Grid trang trí */}
-                <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[url('https://www.transparenttextures.com/patterns/graphy.png')]" />
+              )}
+
+              {/* Chuyển đổi giữa Mặt bằng căn hộ / Mặt bằng tầng điển hình / Tổng mặt bằng */}
+              {(floorPlates.length > 0 || activeMasterPlan) && (
+                <div className="flex flex-wrap items-center gap-1.5 border border-[#E2DCD3] bg-[#F6F4F0] p-1">
+                  {currentTower.plans.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRequestedViewMode("unit")}
+                      className={cn(
+                        "px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                        effectiveViewMode === "unit"
+                          ? "bg-white text-luxury-ink shadow-2xs"
+                          : "text-luxury-stone hover:text-luxury-ink",
+                      )}
+                    >
+                      Mặt bằng căn ({currentTower.plans.length})
+                    </button>
+                  )}
+                  {floorPlates.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRequestedViewMode("floorPlate")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                        effectiveViewMode === "floorPlate"
+                          ? "bg-white text-luxury-ink shadow-2xs"
+                          : "text-luxury-stone hover:text-luxury-ink",
+                      )}
+                    >
+                      <Layers className="h-3 w-3 text-luxury-bronze" />
+                      Mặt bằng tầng ({floorPlates.length})
+                    </button>
+                  )}
+                  {activeMasterPlan && (
+                    <button
+                      type="button"
+                      onClick={() => setRequestedViewMode("masterPlan")}
+                      className={cn(
+                        "px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                        effectiveViewMode === "masterPlan"
+                          ? "bg-white text-luxury-ink shadow-2xs"
+                          : "text-luxury-stone hover:text-luxury-ink",
+                      )}
+                    >
+                      Tổng mặt bằng
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Thanh thông số đặc trưng của Tòa đang chọn */}
+            {(towerSummary || towerSpecItems.length > 0) && (
+              <div className="grid grid-cols-1 divide-y divide-[#EAE5DD] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                {towerSummary && (
+                  <div
+                    className={cn(
+                      "p-4 lg:px-6",
+                      towerSpecItems.length > 0
+                        ? "lg:col-span-5"
+                        : "lg:col-span-12",
+                    )}
+                  >
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+                      Đặc trưng {towerShort || currentTower.name}
+                    </p>
+                    <p className="mt-1 font-sans text-xs leading-relaxed text-luxury-stone">
+                      {towerSummary}
+                    </p>
+                  </div>
+                )}
+
+                {towerSpecItems.length > 0 && (
+                  <div
+                    className={cn(
+                      "grid grid-cols-2 divide-x divide-y divide-[#EAE5DD] sm:grid-cols-4 sm:divide-y-0",
+                      towerSummary ? "lg:col-span-7" : "lg:col-span-12",
+                    )}
+                  >
+                    {towerSpecItems.map((spec) => (
+                      <div key={spec.label} className="p-4 lg:px-5">
+                        <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-luxury-stone">
+                          {spec.label}
+                        </p>
+                        <p className="mt-1 font-serif text-lg font-medium text-luxury-ink">
+                          {spec.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4A. CHẾ ĐỘ XEM MẶT BẰNG TỔNG THỂ DỰ ÁN / PHÂN KHU */}
+        {effectiveViewMode === "masterPlan" && activeMasterPlan && (
+          <div className="border border-[#D8D1C7] bg-white">
+            <div className="flex flex-col justify-between gap-3 border-b border-[#EAE5DD] px-6 py-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-bronze">
+                  Tổng mặt bằng quy hoạch
+                </p>
+                <h3 className="font-serif text-2xl text-luxury-ink">
+                  {currentZone.masterPlanImage
+                    ? currentZone.name
+                    : data.heading}
+                </h3>
+              </div>
+              <div className="inline-flex items-center gap-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                <Maximize2 className="h-3.5 w-3.5 text-luxury-bronze" />
+                Nhấn vào bản vẽ để phóng to chi tiết
+              </div>
+            </div>
+
+            <div
+              className="p-4 md:p-10"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, rgba(26,26,26,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,26,26,0.035) 1px, transparent 1px)",
+                backgroundSize: "32px 32px",
+              }}
+            >
+              <SafeImage
+                src={getProjectImageSource(activeMasterPlan.src)}
+                alt={activeMasterPlan.alt}
+                caption={activeMasterPlan.caption}
+                className="my-0"
+                imageClassName="aspect-[16/10] object-contain bg-white p-2 md:p-4"
+              />
+            </div>
+
+            {/* Lối tắt chuyển nhanh vào từng Tòa từ Tổng mặt bằng */}
+            {towers.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE5DD] bg-[#FAF9F6] px-6 py-4">
+                <span className="font-sans text-xs text-luxury-stone">
+                  Chọn tòa / tiểu khu để bóc tách mặt bằng chi tiết:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {towers.map((tower, idx) => (
+                    <button
+                      key={tower.id || idx}
+                      type="button"
+                      onClick={() => {
+                        handleSelectTower(idx);
+                        setRequestedViewMode("unit");
+                      }}
+                      className="border border-[#CFC7BC] bg-white px-3.5 py-2 font-sans text-[11px] font-medium text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze"
+                    >
+                      {tower.shortCode
+                        ? `${tower.shortCode} · ${tower.name}`
+                        : tower.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4B. CHẾ ĐỘ XEM MẶT BẰNG TẦNG ĐIỂN HÌNH CỦA TÒA */}
+        {effectiveViewMode === "floorPlate" && currentPlate && (
+          <div className="border border-[#D8D1C7] bg-white">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#EAE5DD] px-6 py-4 md:flex-row md:items-center">
+              <div>
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-bronze">
+                  Mặt bằng bố trí mặt sàn • {currentTower.name}
+                </p>
+                <h3 className="font-serif text-2xl text-luxury-ink">
+                  {currentPlate.label}
+                  {currentPlate.floorRange
+                    ? ` (${currentPlate.floorRange})`
+                    : ""}
+                </h3>
               </div>
 
-              <div className="mt-4 flex justify-center lg:justify-end">
-                <p className="text-[11px] text-slate-400 italic">
-                  * Lưu ý: Hình ảnh mặt bằng mang tính chất minh họa và có thể thay đổi theo thiết kế chi tiết.
-                </p>
+              {floorPlates.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {floorPlates.map((plate, pIdx) => (
+                    <button
+                      key={plate.id || pIdx}
+                      type="button"
+                      onClick={() => setActivePlateIdx(pIdx)}
+                      className={cn(
+                        "border px-3.5 py-2 font-sans text-[11px] font-medium transition-colors",
+                        pIdx === activePlateIdx
+                          ? "border-luxury-ink bg-luxury-ink text-white"
+                          : "border-[#D8D1C7] bg-[#FAF9F6] text-luxury-ink hover:border-luxury-bronze",
+                      )}
+                    >
+                      {plate.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div
+              className="p-4 md:p-10"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, rgba(26,26,26,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,26,26,0.035) 1px, transparent 1px)",
+                backgroundSize: "32px 32px",
+              }}
+            >
+              <SafeImage
+                src={getProjectImageSource(currentPlate.image.src)}
+                alt={currentPlate.image.alt}
+                caption={currentPlate.image.caption}
+                className="my-0"
+                imageClassName="aspect-[16/10] object-contain bg-white p-2 md:p-4"
+              />
+            </div>
+
+            {currentTower.plans.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE5DD] bg-[#FAF9F6] px-6 py-4">
+                <span className="font-sans text-xs text-luxury-stone">
+                  Xem chi tiết từng mã căn trên mặt sàn {currentTower.name}:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {currentTower.plans.map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveUnitType("ALL");
+                        const targetIdx = currentTower.plans.findIndex(
+                          (item) => item.id === plan.id,
+                        );
+                        setActivePlanIdx(targetIdx >= 0 ? targetIdx : 0);
+                        setActiveImageIdx(0);
+                        setRequestedViewMode("unit");
+                      }}
+                      className="border border-[#CFC7BC] bg-white px-3 py-1.5 font-sans text-[11px] font-medium text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze"
+                    >
+                      {plan.unitCode
+                        ? `${plan.unitCode} · ${plan.title}`
+                        : plan.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4C. CHẾ ĐỘ XEM BÓC TÁCH TỪNG CĂN HỘ / SẢN PHẨM TRONG TÒA */}
+        {effectiveViewMode === "unit" && currentPlan && (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Cột trái (4/12): Bộ lọc loại căn + Danh sách mã căn + Bảng thông số */}
+            <div className="order-2 space-y-6 lg:order-1 lg:col-span-4">
+              {/* Lọc nhanh theo loại hình sản phẩm trong tòa (nếu tòa có >= 2 nhóm) */}
+              {unitTypes.length > 1 && (
+                <div className="space-y-2">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
+                    Loại hình tại {currentTower.shortCode || currentTower.name}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectUnitType("ALL")}
+                      className={cn(
+                        "border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                        effectiveUnitType === "ALL"
+                          ? "border-luxury-bronze bg-luxury-bronze text-white"
+                          : "border-[#D8D1C7] bg-white text-luxury-stone hover:border-luxury-ink hover:text-luxury-ink",
+                      )}
+                    >
+                      Tất cả ({currentTower.plans.length})
+                    </button>
+                    {unitTypes.map((typeName) => {
+                      const count = currentTower.plans.filter(
+                        (p) => p.unitType?.trim() === typeName,
+                      ).length;
+                      const active = effectiveUnitType === typeName;
+                      return (
+                        <button
+                          key={typeName}
+                          type="button"
+                          onClick={() => handleSelectUnitType(typeName)}
+                          className={cn(
+                            "border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                            active
+                              ? "border-luxury-bronze bg-luxury-bronze text-white"
+                              : "border-[#D8D1C7] bg-white text-luxury-stone hover:border-luxury-ink hover:text-luxury-ink",
+                          )}
+                        >
+                          {typeName} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Danh sách chọn mã căn / mẫu mặt bằng */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
+                    Danh mục mặt bằng ({filteredPlans.length})
+                  </p>
+                  {floorPlates.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRequestedViewMode("floorPlate")}
+                      className="font-sans text-[11px] font-medium text-luxury-bronze underline-offset-4 hover:underline"
+                    >
+                      Xem vị trí trên mặt sàn
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                  {filteredPlans.map((plan, pIdx) => {
+                    const isSelected = pIdx === activePlanIdx;
+                    return (
+                      <button
+                        key={plan.id || pIdx}
+                        type="button"
+                        onClick={() => handleSelectPlan(pIdx)}
+                        className={cn(
+                          "w-full border px-4 py-3 text-left transition-all",
+                          isSelected
+                            ? "border-l-4 border-[#D8D1C7] border-l-luxury-bronze bg-white shadow-xs"
+                            : "border-transparent bg-white/65 hover:border-[#DED8CE] hover:bg-white",
+                        )}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span
+                            className={cn(
+                              "font-sans text-sm font-medium",
+                              isSelected
+                                ? "text-luxury-ink"
+                                : "text-luxury-stone",
+                            )}
+                          >
+                            {plan.title}
+                          </span>
+                          {plan.unitCode?.trim() && (
+                            <span
+                              className={cn(
+                                "shrink-0 font-sans text-[10px] font-semibold uppercase tracking-[0.16em]",
+                                isSelected
+                                  ? "text-luxury-bronze"
+                                  : "text-luxury-stone",
+                              )}
+                            >
+                              {plan.unitCode.trim()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 font-sans text-[11px] text-luxury-stone">
+                          {plan.areaNet}
+                          {plan.bedroom > 0 ? ` · ${plan.bedroom} PN` : ""}
+                          {plan.direction ? ` · ${plan.direction}` : ""}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Phiếu thông số kỹ thuật căn hộ / sản phẩm */}
+              <div className="border border-[#D8D1C7] bg-white p-6 md:p-7">
+                <div className="border-b border-[#EAE5DD] pb-4">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+                    {hasMultipleZones ? `${currentZone.name} · ` : ""}
+                    {towerShort || currentTower.name}
+                    {currentPlan.unitCode?.trim()
+                      ? ` · ${currentPlan.unitCode.trim()}`
+                      : ""}
+                  </p>
+                  <h3 className="mt-1 font-serif text-2xl text-luxury-ink">
+                    {currentPlan.title}
+                  </h3>
+                  {currentPlan.floorRange?.trim() && (
+                    <p className="mt-1 font-sans text-xs text-luxury-stone">
+                      Phạm vi phân bổ: {currentPlan.floorRange.trim()}
+                    </p>
+                  )}
+                </div>
+
+                {/* Diện tích Thông thủy / Tim tường */}
+                <div className="grid grid-cols-2 gap-6 border-b border-[#EAE5DD] py-5">
+                  <div>
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                      DT Thông thủy / Đất
+                    </p>
+                    <p className="mt-1.5 font-serif text-2xl font-medium text-luxury-ink">
+                      {currentPlan.areaNet}
+                    </p>
+                  </div>
+                  <div className="border-l border-[#EAE5DD] pl-6">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                      DT Tim tường / Sàn
+                    </p>
+                    <p className="mt-1.5 font-serif text-2xl font-medium text-luxury-ink">
+                      {currentPlan.areaGross}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Thông số công năng & Hướng */}
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-[#EAE5DD] py-5 font-sans text-xs">
+                  <div>
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      Phòng ngủ
+                    </dt>
+                    <dd className="mt-1 font-medium text-luxury-ink">
+                      {currentPlan.bedroom > 0
+                        ? `${currentPlan.bedroom} Phòng ngủ`
+                        : "Không gian mở / Thương mại"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      Phòng tắm
+                    </dt>
+                    <dd className="mt-1 font-medium text-luxury-ink">
+                      {currentPlan.bathroom} WC
+                    </dd>
+                  </div>
+                  <div className={currentPlan.view?.trim() ? "" : "col-span-2"}>
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      Hướng chính
+                    </dt>
+                    <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-luxury-ink">
+                      <Compass className="h-3.5 w-3.5 text-luxury-bronze" />
+                      {currentPlan.direction || "Đang cập nhật"}
+                    </dd>
+                  </div>
+                  {currentPlan.view?.trim() && (
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                        Tầm nhìn
+                      </dt>
+                      <dd className="mt-1 font-medium text-luxury-ink">
+                        {currentPlan.view.trim()}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
+                {/* Điểm nhấn thiết kế */}
+                {currentPlan.highlights && currentPlan.highlights.length > 0 && (
+                  <div className="border-b border-[#EAE5DD] py-5">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                      Điểm nhấn không gian
+                    </p>
+                    <ul className="mt-2.5 space-y-1.5">
+                      {currentPlan.highlights.map((item, hIdx) => (
+                        <li
+                          key={hIdx}
+                          className="flex items-start gap-2 font-sans text-xs leading-relaxed text-luxury-ink/90"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="mt-1.5 h-1 w-2.5 shrink-0 bg-luxury-bronze"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="pt-5">
+                  <Button
+                    asChild
+                    className="h-12 w-full rounded-none bg-luxury-ink font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-white hover:bg-luxury-bronze"
+                  >
+                    <Link href="/contact">
+                      Nhận bảng giá & quỹ căn{" "}
+                      {currentPlan.unitCode ||
+                        currentTower.shortCode ||
+                        currentTower.name}
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Cột phải (8/12): Khung bản vẽ kiến trúc + Chuyển ảnh 2D/3D + Zoom HD */}
+            <div className="order-1 lg:order-2 lg:col-span-8">
+              <div className="border border-[#D8D1C7] bg-white">
+                {/* Thanh tiêu đề bản vẽ */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE5DD] px-5 py-3.5 md:px-7">
+                  <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
+                    <span className="font-semibold uppercase tracking-[0.18em] text-luxury-bronze">
+                      {currentTower.shortCode || currentTower.name}
+                    </span>
+                    <span className="text-[#C8C0B4]">/</span>
+                    <span className="font-medium text-luxury-ink">
+                      {currentPlan.title}
+                    </span>
+                    {currentPlan.unitCode && (
+                      <span className="border border-[#DDD6CC] bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-luxury-stone">
+                        {currentPlan.unitCode}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {planImages.length > 1 && (
+                      <div className="flex items-center gap-1 border border-[#E2DCD3] bg-[#F6F4F0] p-0.5">
+                        {planImages.map((img, iIdx) => (
+                          <button
+                            key={iIdx}
+                            type="button"
+                            onClick={() => setActiveImageIdx(iIdx)}
+                            className={cn(
+                              "px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
+                              iIdx === activeImageIdx
+                                ? "bg-white text-luxury-ink shadow-2xs"
+                                : "text-luxury-stone hover:text-luxury-ink",
+                            )}
+                          >
+                            {img.caption?.trim() || `Bản vẽ ${iIdx + 1}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <span className="hidden items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-luxury-stone sm:inline-flex">
+                      <Maximize2 className="h-3 w-3 text-luxury-bronze" />
+                      Phóng to
+                    </span>
+                  </div>
+                </div>
+
+                {/* Vùng hiển thị bản vẽ với lưới kiến trúc CSS thuần */}
+                <div
+                  className="p-4 md:p-10"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(to right, rgba(26,26,26,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(26,26,26,0.035) 1px, transparent 1px)",
+                    backgroundSize: "32px 32px",
+                  }}
+                >
+                  <SafeImage
+                    key={`${currentTower.id}-${currentPlan.id}-${activeImageIdx}`}
+                    src={getProjectImageSource(activePlanImage.src)}
+                    alt={activePlanImage.alt || currentPlan.title}
+                    caption={activePlanImage.caption}
+                    className="my-0"
+                    imageClassName="aspect-[16/11] object-contain bg-white p-2 md:p-5"
+                  />
+                </div>
+
+                {/* Chú thích pháp lý / kỹ thuật ở chân bản vẽ */}
+                <div className="flex flex-col justify-between gap-2 border-t border-[#EAE5DD] bg-[#FAF9F6] px-5 py-3 font-sans text-[11px] text-luxury-stone sm:flex-row sm:items-center md:px-7">
+                  <span>
+                    * Thông số diện tích và bản vẽ mang tính tham khảo theo hồ sơ
+                    thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua
+                    bán.
+                  </span>
+                  <span className="shrink-0 font-medium text-luxury-ink">
+                    {activeImageIdx + 1} / {planImages.length} bản vẽ
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </Tabs>
+        )}
       </div>
-
-      {/* Tùy chỉnh CSS cho thư viện Zoom để hợp style Luxury */}
-      <style jsx global>{`
-        [data-rmiz-modal-overlay="visible"] {
-          background-color: rgba(255, 255, 255, 0.98) !important;
-          backdrop-filter: blur(10px);
-        }
-        [data-rmiz-btn-unzoom] {
-          background-color: #000 !important;
-          color: #fff !important;
-          border-radius: 0 !important; /* Vuông vức sang trọng */
-        }
-      `}</style>
     </section>
   );
 }

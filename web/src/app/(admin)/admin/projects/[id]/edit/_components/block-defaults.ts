@@ -1,4 +1,7 @@
 import {
+  summarizeFloorPlanStructure,
+} from "@/features/projects/floor-plan";
+import {
   projectBlockSchema,
   type ProjectBlock,
   type ProjectBlockType,
@@ -36,8 +39,8 @@ export const CREATABLE_BLOCK_TYPES: readonly BlockTypeMeta[] = [
   },
   {
     type: "FLOOR_PLAN",
-    label: "Mặt bằng căn hộ (FLOOR_PLAN)",
-    description: "Các tab phân khu/loại hình kèm thông số diện tích, phòng ngủ, hướng và ảnh mặt bằng.",
+    label: "Quy hoạch & Mặt bằng Khu / Tòa (FLOOR_PLAN)",
+    description: "Phân cấp Phân khu -> Tòa/Tiểu khu -> Mặt bằng tầng điển hình, tổng mặt bằng và bóc tách căn hộ.",
   },
   {
     type: "TIMELINE_PROGRESS",
@@ -77,11 +80,12 @@ export function getBlockSummary(block: ProjectBlock): string {
     case "FACILITIES_GRID":
       return `Bố cục ${block.data.layout} • ${block.data.items.length} tiện ích nội khu`;
     case "FLOOR_PLAN": {
-      const planCount = block.data.tabs.reduce(
-        (sum, tab) => sum + tab.plans.length,
-        0,
-      );
-      return `${block.data.tabs.length} phân nhóm • ${planCount} mặt bằng căn hộ`;
+      const stats = summarizeFloorPlanStructure(block.data);
+      const zonePart =
+        stats.zoneCount > 1 ? `${stats.zoneCount} phân khu • ` : "";
+      const platePart =
+        stats.plateCount > 0 ? ` • ${stats.plateCount} mặt sàn` : "";
+      return `${zonePart}${stats.towerCount} tòa/tiểu khu${platePart} • ${stats.planCount} mặt bằng căn`;
     }
     case "TIMELINE_PROGRESS":
       return `${block.data.currentStatus || "Đang cập nhật"} • ${block.data.steps.length} cột mốc`;
@@ -211,32 +215,70 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
         id,
         type: "FLOOR_PLAN",
         data: {
-          heading: "Mặt bằng điển hình",
-          description: "Thiết kế tối ưu công năng và thông gió tự nhiên.",
-          tabs: [
+          tagline: "Quy hoạch & Mặt bằng kiến trúc",
+          heading: "Mặt bằng phân khu & Tòa tháp điển hình",
+          description:
+            "Bố trí không gian tối ưu thông gió tự nhiên, tầm nhìn mở rộng và tách biệt giao thông cư dân theo từng tòa.",
+          zones: [
             {
-              tabName: "Căn hộ 2 phòng ngủ",
-              plans: [
+              id: `zone-${Date.now().toString(36)}`,
+              name: "Phân khu Cao tầng",
+              zoneType: "Cao tầng",
+              summary: "Tổ hợp tháp căn hộ hạng sang với sảnh đón riêng biệt.",
+              towers: [
                 {
-                  id: `plan-${Date.now().toString(36)}`,
-                  title: "Căn hộ Deluxe 2PN",
-                  images: [
+                  id: `tower-a-${Date.now().toString(36)}`,
+                  shortCode: "TÒA A",
+                  name: "Tòa A — Lakeview",
+                  summary:
+                    "Tháp căn hộ trực diện mặt hồ, mật độ thấp và thang máy sảnh riêng.",
+                  floors: "32 tầng nổi • 3 hầm",
+                  unitsPerFloor: "8 căn / sàn",
+                  elevators: "5 thang khách • 1 thang hàng",
+                  handoverStandard: "Hoàn thiện liền tường cao cấp",
+                  floorPlates: [
                     {
-                      src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
-                      alt: "Mặt bằng căn hộ 2 phòng ngủ",
-                      caption: "Phối cảnh mặt bằng",
+                      id: `plate-a-${Date.now().toString(36)}`,
+                      label: "Mặt bằng tầng điển hình",
+                      floorRange: "Tầng 6 – 30",
+                      image: {
+                        src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
+                        alt: "Mặt bằng tầng điển hình Tòa A",
+                        caption: "Sơ đồ bố trí 8 căn hộ trên một mặt sàn Tòa A",
+                      },
                     },
                   ],
-                  areaNet: "70 m²",
-                  areaGross: "78 m²",
-                  bedroom: 2,
-                  bathroom: 2,
-                  direction: "Đông Nam",
-                  highlights: ["Logia thoáng rộng", "Bếp tách biệt"],
+                  plans: [
+                    {
+                      id: `plan-${Date.now().toString(36)}`,
+                      unitCode: "A-02",
+                      unitType: "2 Phòng ngủ",
+                      floorRange: "Tầng 6 – 30",
+                      view: "Hướng hồ & Công viên nội khu",
+                      title: "Căn hộ Deluxe 2PN",
+                      images: [
+                        {
+                          src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
+                          alt: "Mặt bằng căn hộ 2 phòng ngủ Tòa A",
+                          caption: "Bản vẽ mặt bằng 2D",
+                        },
+                      ],
+                      areaNet: "70,5 m²",
+                      areaGross: "78,0 m²",
+                      bedroom: 2,
+                      bathroom: 2,
+                      direction: "Đông Nam",
+                      highlights: [
+                        "Logia dài kết nối phòng khách",
+                        "Khu bếp tách biệt có thông gió tự nhiên",
+                      ],
+                    },
+                  ],
                 },
               ],
             },
           ],
+          tabs: [],
         },
       });
 

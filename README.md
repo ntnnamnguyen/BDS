@@ -1,49 +1,60 @@
 # Hanoi Estate
 
-Workspace này gồm hai ứng dụng triển khai độc lập:
+Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` — sử dụng **Next.js 16 App Router** thông qua **`vinext` trên Cloudflare Workers**, kết hợp:
 
-- `web/`: Next.js, phụ trách giao diện web, SSR và SEO.
-- `server/`: NestJS, sở hữu API, nghiệp vụ và PostgreSQL.
+- **Cloudflare D1 (SQLite) + Prisma**: Lưu trữ dự án, trang chi tiết block, bài viết phân tích, lead, media metadata, người dùng quản trị, phiên đăng nhập và audit log (`web/prisma/schema.prisma`).
+- **Cloudflare R2**: Lưu trữ tệp ảnh và tài liệu qua binding `MEDIA_BUCKET`, phân phối qua `/api/media/[...key]` hoặc custom domain `R2_PUBLIC_BASE_URL`.
+- **Cloudflare Turnstile**: Bảo vệ các biểu mẫu liên hệ và đăng ký tư vấn công khai.
 
-Hai ứng dụng dùng chung một Git repository tại thư mục BDS; mỗi ứng dụng vẫn
-có thể build và triển khai độc lập. Quy trình commit và push nằm tại
-[`GITHUB.md`](GITHUB.md).
+Quy trình làm việc với Git nằm tại [`GITHUB.md`](GITHUB.md). Các nguyên tắc bắt buộc khi phát triển nằm tại [`AGENTS.md`](AGENTS.md).
 
-Tài liệu kiến trúc và quy tắc phân chia trách nhiệm nằm tại
-[`server/docs/architecture.md`](server/docs/architecture.md). Quy trình triển
-khai migration an toàn nằm tại
-[`server/docs/migration-runbook.md`](server/docs/migration-runbook.md).
-
-## Luồng chạy local
+## Kiến trúc tổng quan
 
 ```text
-Browser -> Next.js :3000 -> NestJS :3001 -> PostgreSQL
-Mobile  ----------------^             |
-                                      +-> AI provider/worker (giai đoạn sau)
+Browser -> Cloudflare Workers (vinext / Next.js App Router :3001)
+             ├── src/app/        (Public SSR/SEO routes, Admin routes, Route Handlers)
+             ├── src/features/   (UI Components, Server Actions, Zod Schemas)
+             └── src/server/     (Domain Services, Policies, Prisma D1, R2, Turnstile)
+                    ├── D1 Binding: DB (hanoi-estate-db)
+                    └── R2 Binding: MEDIA_BUCKET (hanoi-estate-media)
 ```
 
-Khởi động mỗi ứng dụng trong một terminal riêng:
+## Chạy local
 
-```bash
-cd server
-pnpm install
-pnpm prisma:generate
-pnpm run start:dev
-```
+Từ thư mục gốc, chuyển vào `web/`:
 
 ```bash
 cd web
+cp .env.example .env.local
 pnpm install
-pnpm run dev
+pnpm typecheck
+pnpm dev
 ```
 
-Sao chép `.env.example` trong từng ứng dụng thành `.env` hoặc `.env.local` và
-điền giá trị phù hợp. Không commit secret.
+*(Sau lần khởi chạy `pnpm dev` đầu tiên tạo `.cloudflare/state`, chạy `pnpm d1:init:local` trong một terminal khác nếu muốn nạp sẵn schema & bài viết mẫu vào D1 local thay vì dùng mock fallback.)*
 
-## Quy tắc quan trọng
+Ứng dụng chạy mặc định tại `http://localhost:3001`. Không commit các tệp `.env` hoặc `.env.local` chứa secret thật.
 
-- Chỉ `server/` được truy cập PostgreSQL và quản lý Prisma migrations.
-- `web/` gọi REST API; không import Prisma Client.
-- Mobile dùng cùng REST API với web.
-- Không chạy `prisma db push` trên database dùng chung.
-- Migration phải được tạo và triển khai từ `server/`.
+## Kiểm tra chất lượng & Triển khai
+
+Chạy trong thư mục `web/`:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm seo:release-check
+```
+
+Triển khai lên Cloudflare Workers:
+
+```bash
+pnpm deploy
+```
+
+## Quy tắc cốt lõi
+
+- Tách lớp rõ ràng: UI, Server Components và Server Actions đặt tại `web/src/features/` và `web/src/app/`; nghiệp vụ, phân quyền (`ADMIN` / `EDITOR`), kiểm tra dữ liệu và truy cập Prisma D1/R2 đặt tại `web/src/server/`.
+- Tương thích Cloudflare Workers: Không ghi/đọc `fs` ở runtime và không dùng thư viện yêu cầu runtime `eval` (như `next-mdx-remote`).
+- Bảo mật & SEO: Mọi thao tác quản trị đều kiểm tra session/RBAC và ghi nhận `audit_logs`; dự án và bài viết chỉ được public/index khi vượt qua Quality Gate & Editorial Gate.

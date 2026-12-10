@@ -1,73 +1,62 @@
-# Hanoi Estate Web
+# Hanoi Estate Web (Unified Cloudflare Workers App)
 
-Next.js 16 frontend cho website Hanoi Estate. Ứng dụng này chịu trách nhiệm
-giao diện, SSR và SEO; toàn bộ dữ liệu nghiệp vụ được đọc/ghi qua REST API của
-NestJS. Next.js không kết nối trực tiếp PostgreSQL.
+Ứng dụng hợp nhất của Hanoi Estate chạy trên **Next.js 16 App Router** qua **`vinext` + `@vinext/cloudflare`** trên Cloudflare Workers, kết hợp **Cloudflare D1** (qua Prisma ORM), **Cloudflare R2** và **Cloudflare Turnstile**.
 
-## Kiến trúc dữ liệu
+## Kiến trúc phân lớp
 
 ```text
-Browser -> Next.js Server Components / Server Actions -> NestJS REST API
-Mobile  -----------------------------------------------> NestJS REST API
-                                                        -> PostgreSQL
+Browser -> App Router Pages / Route Handlers (src/app/)
+        -> Feature UI & Server Actions (src/features/)
+        -> Domain Services, RBAC, Audit & Policies (src/server/)
+        -> Cloudflare D1 (Prisma) / Cloudflare R2 / Cloudflare Turnstile
 ```
 
-- Public pages gọi API từ Server Components qua `src/lib/api`.
-- Form và thao tác admin gọi các Server Actions mỏng; admin key không được gửi
-  xuống browser.
-- DTO dùng tại biên API nằm trong `src/contracts`.
-- Prisma schema/migrations cũ của web được lưu chỉ để tham khảo tại
-  `legacy/prisma`; không còn được chạy bởi ứng dụng này.
-- Ba project từng hard-code trong `src/lib/data.ts` chỉ còn làm mock cho local.
-  Production lấy catalog từ Nest; runbook của server có importer idempotent để
-  bảo toàn chúng dưới dạng draft, chờ duyệt trước khi publish.
+- `src/app/(public)`: Các trang công khai chuẩn SSR & SEO (`/`, `/projects`, `/projects/[slug]`, `/expert-insights`, `/expert-insights/[slug]`, `/analysis`, `/contact`, ...).
+- `src/app/(admin)` & `src/app/(admin-auth)`: Hệ thống quản trị bảo vệ bằng cookie session `HttpOnly` + RBAC 2 vai trò (`ADMIN`, `EDITOR`) và kiểm tra CSRF tại `src/proxy.ts`.
+- `src/app/api/`: Route handlers cho `/api/health` và `/api/media/[...key]` (stream media từ R2).
+- `src/features/`: Component theo miền nghiệp vụ, Zod schemas và Server Actions/data adapters mỏng.
+- `src/server/`: Toàn bộ domain services (`projects`, `articles`, `leads`, `media`, `auth`, `audit`, `dashboard`, `security/turnstile`, `db/prisma`).
+- `prisma/`: Schema SQLite/D1 (`schema.prisma`) và SQL migrations (`prisma/migrations/`).
 
 ## Chạy local
 
-Yêu cầu Node.js phù hợp với Next.js 16 và pnpm.
+Yêu cầu Node.js tương thích Next.js 16 / Vite 8 và `pnpm`.
 
 ```bash
 cp .env.example .env.local
 pnpm install
+pnpm typecheck
 pnpm dev
 ```
 
-Mặc định:
+*(Sau khi `pnpm dev` khởi tạo `.cloudflare/state` lần đầu, có thể chạy `pnpm d1:init:local` để áp dụng SQL migrations & seed dữ liệu mẫu cho D1 local.)*
 
-- Web: `http://localhost:3000`
-- NestJS API: `http://localhost:3001/api/v1`
+Mặc định dev server chạy tại `http://localhost:3001`.
 
-Các biến môi trường:
+### Các biến môi trường chính (`.env.example`)
 
-- `API_BASE_URL`: base URL server-side của NestJS; bắt buộc ở production.
-- `BACKEND_ADMIN_API_KEY`: key tối thiểu 32 ký tự, phải trùng
-  `server.ADMIN_API_KEY`; production từ chối giá trị mẫu `replace-*`.
-- `ADMIN_UI_USERNAME` và `ADMIN_UI_PASSWORD`: lớp HTTP Basic Auth chuyển tiếp
-  cho `/admin`; production yêu cầu mật khẩu tối thiểu 16 ký tự, HTTPS và từ
-  chối mọi giá trị mẫu `replace-*`.
-- `NEXT_PUBLIC_UI_ENABLE_MOCKS`: công tắc mock tổng. Development mặc định bật
-  nếu bỏ qua biến này; production luôn vô hiệu hóa mock.
-- `API_ENABLE_MOCK_FALLBACK`: mock project/lead phía server; mặc định bật theo
-  công tắc tổng ở development. Đặt `false` nếu muốn gọi backend thật nhưng vẫn
-  giữ các bộ chọn kịch bản UI.
-- `API_MOCK_LEAD_RESULT`: kết quả mặc định của form mock (`success`, `conflict`
-  hoặc `error`); người phát triển cũng có thể chọn trực tiếp trên giao diện.
-- `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`: public token dành cho Mapbox trong browser.
+- `DATABASE_URL`: Đường dẫn SQLite phục vụ Prisma CLI ở local (`file:./prisma/dev.db`); runtime Workers dùng D1 binding `DB` khai báo trong `cloudflare.config.ts`.
+- `NEXT_PUBLIC_SITE_URL`: Origin canonical dùng cho metadata, `robots.txt` và `sitemap.xml`.
+- `ADMIN_UI_SESSION_SECRET`: Khóa ký/mã hóa phiên quản trị (tối thiểu 32 ký tự ở production).
+- `ADMIN_UI_USERNAME` / `ADMIN_UI_PASSWORD`: Thông tin Basic Auth dự phòng khi cấu hình `ADMIN_AUTH_MODE=basic` trong môi trường chuyển tiếp/dev.
+- `R2_PUBLIC_BASE_URL` *(tùy chọn)*: Custom domain công khai cho bucket R2 (mặc định dùng `/api/media/...`).
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`: Cấu hình xác thực Cloudflare Turnstile cho form liên hệ công khai.
+- `NEXT_PUBLIC_UI_ENABLE_MOCKS`, `API_ENABLE_MOCK_FALLBACK`, `API_MOCK_LEAD_RESULT`: Công tắc dữ liệu mô phỏng phục vụ phát triển khi D1 local chưa khởi tạo (luôn tự động tắt ở production).
+- `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`: Public browser token cho bản đồ Mapbox.
+- `NEXT_PUBLIC_ANALYTICS_ENABLED`, `NEXT_PUBLIC_GA_MEASUREMENT_ID`: Cấu hình analytics opt-in (không chứa PII).
 
-Không đặt `API_BASE_URL` hoặc admin key dưới tiền tố `NEXT_PUBLIC_`.
-
-Basic Auth chỉ là lớp bảo vệ tạm thời cho giai đoạn chuyển đổi. Trước khi có
-nhiều quản trị viên hoặc ứng dụng mobile quản trị, thay nó bằng đăng nhập có
-session và phân quyền theo vai trò. Mọi lời gọi admin trong data-access layer
-đều kiểm tra lại Basic Auth trước khi đính kèm `BACKEND_ADMIN_API_KEY`.
-
-## Kiểm tra
+## Kiểm tra & Build
 
 ```bash
 pnpm typecheck
 pnpm lint
+pnpm test
 pnpm build
+pnpm seo:release-check
 ```
 
-Backend nên chạy khi kiểm thử luồng dữ liệu thực. Các public route được SSR ở
-runtime và cache request API trong thời gian ngắn; admin luôn dùng dữ liệu mới.
+Deploy lên Cloudflare Workers:
+
+```bash
+pnpm deploy
+```

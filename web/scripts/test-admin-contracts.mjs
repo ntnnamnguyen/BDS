@@ -135,4 +135,7 @@ test("Cloudflare Workers migration: no NestJS BFF or runtime MDX eval remains", 
   const envServer = await readFile(path.join(root, "src/lib/env.server.ts"), "utf8");
   assert.ok(!envServer.includes("API_BASE_URL"), "Old API_BASE_URL BFF config must be removed");
   assert.ok(!envServer.includes("BACKEND_ADMIN_API_KEY"), "Old BACKEND_ADMIN_API_KEY must be removed");
+
+  const nextConfig = await readFile(path.join(root, "next.config.ts"), "utf8");
+  assert.ok(!nextConfig.includes("next-mdx-remote"), "next.config.ts must not transpile next-mdx-remote");
 });

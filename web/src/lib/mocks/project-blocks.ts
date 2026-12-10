@@ -185,79 +185,340 @@ const RAW_MOCK_PROJECT_BLOCKS = [
     id: "mock-floor-plan",
     type: "FLOOR_PLAN",
     data: {
-      heading: "Thiết kế tối ưu công năng",
+      tagline: "Quy hoạch phân khu & Mặt bằng chi tiết",
+      heading: "Cấu trúc phân khu & Thiết kế mặt bằng theo tòa",
       description:
-        "Nhiều nhóm căn hộ và phương án mặt bằng giúp kiểm tra đầy đủ tab chọn sản phẩm.",
-      tabs: [
+        "Tổ hợp được quy hoạch tách biệt giữa phân khu tháp căn hộ ven hồ mật độ thấp và phân khu biệt thự bán đảo khép kín, tối ưu tầm nhìn cùng luồng giao thông riêng tư.",
+      masterPlanImage: {
+        src: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop",
+        alt: "Tổng mặt bằng quy hoạch phân khu dự án",
+        caption: "Sơ đồ tổng thể bố trí Khu Cao tầng The Lake và Khu Thấp tầng The Peninsula",
+      },
+      zones: [
         {
-          tabName: "Căn hộ 2 phòng ngủ",
-          plans: [
+          id: "zone-highrise-lake",
+          name: "Phân khu The Lake Residences",
+          zoneType: "Cao tầng",
+          summary:
+            "2 tòa tháp căn hộ hạng sang ôm trọn tầm nhìn Hồ Tây với sảnh thang máy riêng.",
+          towers: [
             {
-              id: "plan-2br-a1",
-              title: "Căn hộ Deluxe A1",
-              images: [
+              id: "tower-l1",
+              shortCode: "TÒA L1",
+              name: "Tháp L1 — Lakefront",
+              summary:
+                "Tòa tháp trực diện mặt hồ, mật độ giới hạn 6 căn/sàn với 100% căn hộ có sảnh thang máy riêng.",
+              floors: "36 tầng nổi • 3 hầm",
+              unitsPerFloor: "6 căn / sàn",
+              elevators: "6 thang khách • 1 thang hàng",
+              handoverStandard: "Sảnh thang riêng • Liền tường",
+              floorPlates: [
                 {
-                  src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
-                  alt: "Không gian tham khảo căn hộ hai phòng ngủ",
-                  caption: "Phối cảnh nội thất tham khảo",
+                  id: "plate-l1-typical",
+                  label: "Mặt bằng tầng điển hình",
+                  floorRange: "Tầng 6 – 28",
+                  image: {
+                    src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
+                    alt: "Mặt bằng tầng điển hình Tòa L1",
+                    caption: "Mặt sàn điển hình 6 căn hộ trục hồ Tòa L1",
+                  },
+                },
+                {
+                  id: "plate-l1-sky",
+                  label: "Mặt bằng tầng Sky Residence",
+                  floorRange: "Tầng 29 – 36",
+                  image: {
+                    src: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop",
+                    alt: "Mặt bằng tầng Sky Residence Tòa L1",
+                    caption: "Mặt sàn giới hạn 4 căn Sky Suite & Penthouse mỗi tầng",
+                  },
                 },
               ],
-              areaNet: "68,5 m²",
-              areaGross: "75,2 m²",
-              bedroom: 2,
-              bathroom: 2,
-              direction: "Đông Nam",
-              highlights: [
-                "Phòng khách đón ánh sáng tự nhiên",
-                "Logia rộng kết nối khu bếp",
+              plans: [
+                {
+                  id: "plan-l1-2br",
+                  unitCode: "L1-02 · L1-05",
+                  unitType: "2 Phòng ngủ",
+                  floorRange: "Tầng 6 – 28",
+                  view: "Trực diện Hồ Tây",
+                  title: "Căn hộ Lake Deluxe 2PN",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng căn hộ 2 phòng ngủ Tòa L1",
+                      caption: "Mặt bằng bố trí 2D",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Phối cảnh không gian căn hộ 2 phòng ngủ Tòa L1",
+                      caption: "Không gian nội thất",
+                    },
+                  ],
+                  areaNet: "76,5 m²",
+                  areaGross: "84,2 m²",
+                  bedroom: 2,
+                  bathroom: 2,
+                  direction: "Đông Nam",
+                  highlights: [
+                    "Sảnh thang máy riêng mở trực tiếp vào tiền sảnh căn hộ",
+                    "Logia kính tràn dài 6,4m kết nối phòng khách và phòng ngủ chính",
+                    "Khu bếp ướt tách biệt kèm sân phơi kín đáo",
+                  ],
+                },
+                {
+                  id: "plan-l1-3br",
+                  unitCode: "L1-01 · L1-06",
+                  unitType: "3 Phòng ngủ",
+                  floorRange: "Tầng 6 – 34",
+                  view: "Góc 270° Hồ Tây & Vườn nội khu",
+                  title: "Căn góc Grand Lake Suite 3PN",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng căn góc 3 phòng ngủ Tòa L1",
+                      caption: "Mặt bằng căn góc 2 mặt thoáng",
+                    },
+                  ],
+                  areaNet: "118,4 m²",
+                  areaGross: "129,0 m²",
+                  bedroom: 3,
+                  bathroom: 3,
+                  direction: "Đông Nam – Đông Bắc",
+                  highlights: [
+                    "Căn góc hai mặt thoáng kính Low-E kịch trần",
+                    "Phòng Master có phòng thay đồ Walk-in Closet và bồn tắm nằm hướng hồ",
+                    "Phòng đa năng linh hoạt làm phòng làm việc hoặc phòng gia nhân",
+                  ],
+                },
+                {
+                  id: "plan-l1-penthouse",
+                  unitCode: "L1-PH01",
+                  unitType: "Penthouse",
+                  floorRange: "Tầng 35 – 36",
+                  view: "Panorama toàn cảnh Hồ Tây & Sông Hồng",
+                  title: "Sky Penthouse Duplex",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng Penthouse thông tầng Tòa L1",
+                      caption: "Mặt bằng thông tầng & Sân vườn trên không",
+                    },
+                  ],
+                  areaNet: "268,0 m²",
+                  areaGross: "294,5 m²",
+                  bedroom: 4,
+                  bathroom: 5,
+                  direction: "Đông Nam",
+                  highlights: [
+                    "Thông tầng chiều cao trần phòng khách 6,8m",
+                    "Sân vườn riêng và bể sục ngoài trời trên cao",
+                  ],
+                },
               ],
             },
             {
-              id: "plan-2br-b2",
-              title: "Căn góc Suite B2",
-              images: [
+              id: "tower-l2",
+              shortCode: "TÒA L2",
+              name: "Tháp L2 — Heritage Park",
+              summary:
+                "Tòa tháp hướng công viên trung tâm và quảng trường nhạc nước, cơ cấu diện tích linh hoạt cho gia đình trẻ & chuyên gia thuê ở.",
+              floors: "32 tầng nổi • 3 hầm",
+              unitsPerFloor: "9 căn / sàn",
+              elevators: "5 thang khách • 1 thang hàng",
+              handoverStandard: "Hoàn thiện tiêu chuẩn quốc tế",
+              floorPlates: [
                 {
-                  src: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?q=80&w=1600&auto=format&fit=crop",
-                  alt: "Không gian tham khảo căn hộ góc",
+                  id: "plate-l2-typical",
+                  label: "Mặt bằng tầng điển hình Tòa L2",
+                  floorRange: "Tầng 5 – 32",
+                  image: {
+                    src: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop",
+                    alt: "Mặt bằng tầng điển hình Tòa L2",
+                    caption: "Bố trí mặt sàn chữ L đón gió tự nhiên Tòa L2",
+                  },
                 },
               ],
-              areaNet: "72,8 m²",
-              areaGross: "80,5 m²",
-              bedroom: 2,
-              bathroom: 2,
-              direction: "Tây Bắc",
-              highlights: [
-                "Căn góc hai mặt thoáng",
-                "Phòng ngủ chính có ban công riêng",
+              plans: [
+                {
+                  id: "plan-l2-1br-plus",
+                  unitCode: "L2-03 · L2-04",
+                  unitType: "1PN + 1",
+                  floorRange: "Tầng 5 – 32",
+                  view: "Công viên nội khu & Bể bơi",
+                  title: "Căn hộ Executive 1PN+1",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng căn hộ 1PN+1 Tòa L2",
+                    },
+                  ],
+                  areaNet: "54,2 m²",
+                  areaGross: "59,8 m²",
+                  bedroom: 1,
+                  bathroom: 1,
+                  direction: "Tây Nam",
+                  highlights: [
+                    "Không gian +1 linh hoạt bố trí bàn làm việc hoặc giường phụ",
+                    "Tối ưu suất đầu tư và thanh khoản khai thác cho thuê chuyên gia",
+                  ],
+                },
+                {
+                  id: "plan-l2-2br",
+                  unitCode: "L2-07 · L2-08",
+                  unitType: "2 Phòng ngủ",
+                  floorRange: "Tầng 5 – 32",
+                  view: "Quảng trường trung tâm",
+                  title: "Căn hộ Park Suite 2PN",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng căn hộ 2 phòng ngủ Tòa L2",
+                    },
+                  ],
+                  areaNet: "71,0 m²",
+                  areaGross: "78,4 m²",
+                  bedroom: 2,
+                  bathroom: 2,
+                  direction: "Đông Bắc",
+                  highlights: [
+                    "Mặt bằng vuông vức không góc chết",
+                    "2 phòng ngủ đều tiếp xúc ánh sáng tự nhiên trực tiếp",
+                  ],
+                },
+                {
+                  id: "plan-l2-3br-dual",
+                  unitCode: "L2-09",
+                  unitType: "3 Phòng ngủ",
+                  floorRange: "Tầng 10 – 32",
+                  view: "Góc công viên & Hồ Tây",
+                  title: "Căn góc Dual-Key 3PN",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng căn hộ Dual-Key 3PN Tòa L2",
+                    },
+                  ],
+                  areaNet: "106,5 m²",
+                  areaGross: "116,8 m²",
+                  bedroom: 3,
+                  bathroom: 3,
+                  direction: "Đông Nam",
+                  highlights: [
+                    "Thiết kế 2 lối vào độc lập (1 căn 2PN + 1 căn Studio khép kín)",
+                    "Phù hợp gia đình đa thế hệ hoặc vừa ở vừa cho thuê",
+                  ],
+                },
               ],
             },
           ],
         },
         {
-          tabName: "Căn hộ 3 phòng ngủ",
-          plans: [
+          id: "zone-lowrise-peninsula",
+          name: "Phân khu The Peninsula",
+          zoneType: "Thấp tầng",
+          summary:
+            "Quần thể biệt thự bán đảo và nhà phố thương mại giới hạn, bảo vệ an ninh đa lớp.",
+          towers: [
             {
-              id: "plan-3br-c1",
-              title: "Căn hộ Grand Suite C1",
-              images: [
+              id: "cluster-v1",
+              shortCode: "KHU V1",
+              name: "Tiểu khu Biệt thự Ven hồ",
+              summary:
+                "Dãy biệt thự đơn lập và song lập sở hữu sân vườn cảnh quan riêng cùng hầm để xe kết nối trực tiếp.",
+              floors: "3 tầng nổi • 1 tum • 1 hầm",
+              unitsPerFloor: "18 căn giới hạn",
+              elevators: "Hố chờ thang máy kính trong nhà",
+              handoverStandard: "Hoàn thiện mặt ngoài đá tự nhiên",
+              plans: [
                 {
-                  src: "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?q=80&w=1600&auto=format&fit=crop",
-                  alt: "Không gian tham khảo căn hộ ba phòng ngủ",
+                  id: "plan-villa-detached",
+                  unitCode: "V1-01 → V1-08",
+                  unitType: "Biệt thự Đơn lập",
+                  floorRange: "3 tầng + 1 tum + 1 hầm",
+                  view: "Mặt hồ cảnh quan & Công viên",
+                  title: "Biệt thự Đơn lập Mẫu V1-A",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng Biệt thự Đơn lập Mẫu V1-A",
+                      caption: "Mặt bằng tổng thể sân vườn & tầng 1",
+                    },
+                  ],
+                  areaNet: "320,0 m² đất",
+                  areaGross: "540,0 m² sàn XD",
+                  bedroom: 5,
+                  bathroom: 6,
+                  direction: "Đông Nam",
+                  highlights: [
+                    "4 mặt thoáng bao quanh bởi sân vườn và hồ cá Koi",
+                    "Hầm riêng đỗ 3 ô tô tích hợp hầm rượu & phòng giải trí",
+                  ],
+                },
+                {
+                  id: "plan-villa-semi",
+                  unitCode: "V1-09 → V1-18",
+                  unitType: "Biệt thự Song lập",
+                  floorRange: "3 tầng + 1 tum + 1 hầm",
+                  view: "Vườn dạo bộ nội khu",
+                  title: "Biệt thự Song lập Mẫu V1-B",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng Biệt thự Song lập Mẫu V1-B",
+                    },
+                  ],
+                  areaNet: "198,0 m² đất",
+                  areaGross: "385,0 m² sàn XD",
+                  bedroom: 4,
+                  bathroom: 5,
+                  direction: "Tây Bắc",
+                  highlights: [
+                    "3 mặt sân vườn thoáng rộng, mặt tiền rộng 10m",
+                    "Phòng khách thông tầng kết nối hiên trà ngoài trời",
+                  ],
                 },
               ],
-              areaNet: "105,2 m²",
-              areaGross: "115,8 m²",
-              bedroom: 3,
-              bathroom: 2,
-              direction: "Đông Bắc",
-              highlights: [
-                "Tầm nhìn rộng hướng công viên",
-                "Khu thay đồ riêng trong phòng ngủ chính",
+            },
+            {
+              id: "cluster-sh",
+              shortCode: "KHU SH",
+              name: "Tiểu khu Boutique Shophouse",
+              summary:
+                "Dãy nhà phố thương mại hai mặt tiền tiếp giáp trục đại lộ chính và phố đi bộ nội khu.",
+              floors: "4,5 tầng nổi • 1 hầm",
+              unitsPerFloor: "24 căn mặt đại lộ",
+              elevators: "Thang máy riêng tách lối kinh doanh & ở",
+              handoverStandard: "Mặt dựng kính khổ lớn tầng 1–2",
+              plans: [
+                {
+                  id: "plan-shophouse-01",
+                  unitCode: "SH-01 → SH-24",
+                  unitType: "Boutique Shophouse",
+                  floorRange: "Tầng 1–2 thương mại • Tầng 3–5 lưu trú",
+                  view: "Đại lộ chính & Quảng trường",
+                  title: "Boutique Shophouse Hai Mặt Tiền",
+                  images: [
+                    {
+                      src: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Mặt bằng Boutique Shophouse",
+                    },
+                  ],
+                  areaNet: "135,0 m² đất",
+                  areaGross: "460,0 m² sàn XD",
+                  bedroom: 3,
+                  bathroom: 5,
+                  direction: "Đông Bắc – Tây Nam",
+                  highlights: [
+                    "Hai mặt tiền trước sau độc lập lối đi khách hàng và gia chủ",
+                    "Mặt tiền ngang 7,5m lý tưởng cho showroom, nhà hàng fine-dining",
+                  ],
+                },
               ],
             },
           ],
         },
       ],
+      tabs: [],
     },
   },
   {

@@ -102,7 +102,7 @@ export const facilitiesBlockDataSchema = z
   })
   .catchall(jsonValueSchema);
 
-const floorPlanImageSchema = z
+export const floorPlanImageSchema = z
   .object({
     src: z.string(),
     alt: z.string(),
@@ -110,10 +110,14 @@ const floorPlanImageSchema = z
   })
   .catchall(jsonValueSchema);
 
-const floorPlanSchema = z
+export const floorPlanUnitSchema = z
   .object({
     id: z.string(),
     title: z.string(),
+    unitCode: z.string().optional(),
+    unitType: z.string().optional(),
+    floorRange: z.string().optional(),
+    view: z.string().optional(),
     images: z.array(floorPlanImageSchema),
     areaNet: z.string(),
     areaGross: z.string(),
@@ -124,18 +128,56 @@ const floorPlanSchema = z
   })
   .catchall(jsonValueSchema);
 
+export const floorPlanPlateSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    floorRange: z.string().optional(),
+    image: floorPlanImageSchema,
+  })
+  .catchall(jsonValueSchema);
+
+export const floorPlanTowerSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    shortCode: z.string().optional(),
+    summary: z.string().optional(),
+    floors: z.string().optional(),
+    unitsPerFloor: z.string().optional(),
+    elevators: z.string().optional(),
+    handoverStandard: z.string().optional(),
+    floorPlates: z.array(floorPlanPlateSchema).optional(),
+    plans: z.array(floorPlanUnitSchema),
+  })
+  .catchall(jsonValueSchema);
+
+export const floorPlanZoneSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    zoneType: z.string().optional(),
+    summary: z.string().optional(),
+    masterPlanImage: floorPlanImageSchema.optional(),
+    towers: z.array(floorPlanTowerSchema),
+  })
+  .catchall(jsonValueSchema);
+
+export const floorPlanLegacyTabSchema = z
+  .object({
+    tabName: z.string(),
+    plans: z.array(floorPlanUnitSchema),
+  })
+  .catchall(jsonValueSchema);
+
 export const floorPlanBlockDataSchema = z
   .object({
+    tagline: z.string().optional(),
     heading: z.string(),
     description: z.string(),
-    tabs: z.array(
-      z
-        .object({
-          tabName: z.string(),
-          plans: z.array(floorPlanSchema),
-        })
-        .catchall(jsonValueSchema),
-    ),
+    masterPlanImage: floorPlanImageSchema.optional(),
+    zones: z.array(floorPlanZoneSchema).optional(),
+    tabs: z.array(floorPlanLegacyTabSchema).default([]),
   })
   .catchall(jsonValueSchema);
 
@@ -329,6 +371,11 @@ export const projectPagePayloadSchema = z
 
 export type LocationBlockData = z.output<typeof locationBlockDataSchema>;
 export type FacilitiesBlockData = z.output<typeof facilitiesBlockDataSchema>;
+export type FloorPlanImage = z.output<typeof floorPlanImageSchema>;
+export type FloorPlanUnit = z.output<typeof floorPlanUnitSchema>;
+export type FloorPlanPlate = z.output<typeof floorPlanPlateSchema>;
+export type FloorPlanTower = z.output<typeof floorPlanTowerSchema>;
+export type FloorPlanZone = z.output<typeof floorPlanZoneSchema>;
 export type FloorPlanBlockData = z.output<typeof floorPlanBlockDataSchema>;
 export type TimelineBlockData = z.output<typeof timelineBlockDataSchema>;
 export type PricingBlockData = z.output<typeof pricingBlockDataSchema>;

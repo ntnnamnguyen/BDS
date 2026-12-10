@@ -3,7 +3,15 @@ import test from "node:test";
 
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
-import type { ProjectSummary } from "@/features/projects/schemas";
+import {
+  collectTowerUnitTypes,
+  normalizeFloorPlanZones,
+  summarizeFloorPlanStructure,
+} from "@/features/projects/floor-plan";
+import {
+  floorPlanBlockDataSchema,
+  type ProjectSummary,
+} from "@/features/projects/schemas";
 import { hasAdminPermission } from "@/lib/rbac";
 import { redactAuditPayload } from "@/server/audit/audit-redaction";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
@@ -239,4 +247,204 @@ test("editorial gate requires reviewer on high-risk categories and RBAC stays 2-
   assert.equal(hasAdminPermission("ADMIN", "content:publish"), true);
   assert.equal(hasAdminPermission("EDITOR", "content:publish"), false);
   assert.equal(hasAdminPermission("EDITOR", "content:write"), true);
+});
+
+test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / multi-tower blocks", () => {
+  const legacyUnitGroups = floorPlanBlockDataSchema.parse({
+    heading: "Mặt bằng cũ",
+    description: "Dữ liệu lưu theo định dạng tabs cũ",
+    tabs: [
+      {
+        tabName: "Căn hộ 2 phòng ngủ",
+        plans: [
+          {
+            id: "legacy-2br",
+            title: "Căn 2PN A1",
+            images: [{ src: "/window.svg", alt: "2PN" }],
+            areaNet: "70 m²",
+            areaGross: "78 m²",
+            bedroom: 2,
+            bathroom: 2,
+            direction: "Đông Nam",
+            highlights: ["Vuông vắn"],
+          },
+        ],
+      },
+      {
+        tabName: "Căn hộ 3 phòng ngủ",
+        plans: [
+          {
+            id: "legacy-3br",
+            title: "Căn 3PN B1",
+            images: [{ src: "/window.svg", alt: "3PN" }],
+            areaNet: "105 m²",
+            areaGross: "115 m²",
+            bedroom: 3,
+            bathroom: 2,
+            direction: "Đông Bắc",
+            highlights: ["Căn góc"],
+          },
+        ],
+      },
+    ],
+  });
+
+  const normalizedLegacy = normalizeFloorPlanZones(legacyUnitGroups);
+  assert.equal(normalizedLegacy.length, 1);
+  assert.equal(normalizedLegacy[0]?.towers.length, 1);
+  assert.deepEqual(
+    collectTowerUnitTypes(normalizedLegacy[0]!.towers[0]!),
+    ["Căn hộ 2 phòng ngủ", "Căn hộ 3 phòng ngủ"],
+  );
+
+  const legacyTowerTabs = floorPlanBlockDataSchema.parse({
+    heading: "Mặt bằng theo tòa kiểu cũ",
+    description: "Tab đặt tên theo Tòa",
+    tabs: [
+      {
+        tabName: "Tòa A",
+        plans: [
+          {
+            id: "ta-1",
+            title: "Căn A1",
+            images: [{ src: "/window.svg", alt: "A1" }],
+            areaNet: "68 m²",
+            areaGross: "75 m²",
+            bedroom: 2,
+            bathroom: 2,
+            direction: "Nam",
+            highlights: [],
+          },
+        ],
+      },
+      {
+        tabName: "Tòa B",
+        plans: [
+          {
+            id: "tb-1",
+            title: "Căn B1",
+            images: [{ src: "/window.svg", alt: "B1" }],
+            areaNet: "98 m²",
+            areaGross: "108 m²",
+            bedroom: 3,
+            bathroom: 2,
+            direction: "Đông",
+            highlights: [],
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(normalizeFloorPlanZones(legacyTowerTabs)[0]?.towers.length, 2);
+
+  const hierarchical = floorPlanBlockDataSchema.parse({
+    tagline: "Quy hoạch phân khu",
+    heading: "Mặt bằng Khu & Tòa",
+    description: "Hỗ trợ đa phân khu và đa tòa",
+    masterPlanImage: {
+      src: "/api/media/hanoi-estate/floor-plans/master.png",
+      alt: "Tổng mặt bằng",
+    },
+    zones: [
+      {
+        id: "zone-1",
+        name: "Phân khu Cao tầng",
+        zoneType: "Cao tầng",
+        towers: [
+          {
+            id: "tower-l1",
+            shortCode: "TÒA L1",
+            name: "Tháp L1",
+            floors: "36 tầng",
+            floorPlates: [
+              {
+                id: "plate-1",
+                label: "Mặt bằng tầng 6-28",
+                image: {
+                  src: "/api/media/hanoi-estate/floor-plans/l1-plate.png",
+                  alt: "Mặt sàn L1",
+                },
+              },
+            ],
+            plans: [
+              {
+                id: "plan-1",
+                unitCode: "L1-02",
+                unitType: "2 Phòng ngủ",
+                title: "Căn 2PN",
+                images: [
+                  {
+                    src: "/api/media/hanoi-estate/floor-plans/l1-02.png",
+                    alt: "L1-02",
+                  },
+                ],
+                areaNet: "76 m²",
+                areaGross: "84 m²",
+                bedroom: 2,
+                bathroom: 2,
+                direction: "Đông Nam",
+                highlights: ["Sảnh thang riêng"],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "zone-2",
+        name: "Phân khu Thấp tầng",
+        zoneType: "Thấp tầng",
+        towers: [
+          {
+            id: "cluster-v1",
+            shortCode: "KHU V1",
+            name: "Tiểu khu Biệt thự",
+            plans: [
+              {
+                id: "villa-1",
+                unitCode: "V1-01",
+                unitType: "Đơn lập",
+                title: "Biệt thự Đơn lập",
+                images: [{ src: "/window.svg", alt: "V1" }],
+                areaNet: "300 m² đất",
+                areaGross: "500 m² sàn",
+                bedroom: 5,
+                bathroom: 6,
+                direction: "Đông Nam",
+                highlights: ["Sân vườn riêng"],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const stats = summarizeFloorPlanStructure(hierarchical);
+  assert.deepEqual(stats, {
+    zoneCount: 2,
+    towerCount: 2,
+    plateCount: 1,
+    planCount: 2,
+  });
+
+  const plateMediaRefs = findMediaReferencesInContent(
+    {
+      id: "m-plate",
+      url: "/api/media/hanoi-estate/floor-plans/l1-plate.png",
+      publicId: "hanoi-estate/floor-plans/l1-plate.png",
+    },
+    [
+      {
+        id: "p1",
+        name: "Dự án A",
+        slug: "du-an-a",
+        publicationStatus: "PUBLISHED",
+        thumbnailUrl: null,
+        page: {
+          blocks: [{ id: "b-fp", type: "FLOOR_PLAN", data: hierarchical }],
+        },
+      },
+    ],
+  );
+  assert.equal(plateMediaRefs.length, 1);
 });

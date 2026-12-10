@@ -1,43 +1,32 @@
 # Đưa code lên GitHub
 
-`web/` và `server/` dùng chung một Git repository tại thư mục BDS. Chạy lệnh
-Git tại BDS để commit cả hai ứng dụng; mỗi ứng dụng vẫn deploy độc lập.
-
-Khi chuyển sang repository chung, các thư mục `.git` cũ được chuyển vào
-`backups/git-repositories/`. Thư mục này được ignore và chỉ lưu trên máy.
-Lịch sử và trạng thái Git cũ vẫn nằm trong bản sao lưu, nhưng không được nhập
-vào lịch sử repository chung. Không tạo thêm repository Git trong `web/`
-hoặc `server/`.
+Toàn bộ dự án hợp nhất trong `web/` (Next.js App Router qua `vinext` trên Cloudflare Workers, D1, R2, Turnstile) và tài liệu đi kèm dùng chung một Git repository tại thư mục gốc `BDS`. Không tạo thêm repository Git con bên trong `web/`.
 
 ## Các file được loại trừ
 
 - Thư viện và cache: `node_modules/`, `.pnpm-store/`, `.cache/`.
-- Kết quả build: `.next/`, `dist/`, `build/`, `out/`, `*.tsbuildinfo`.
-- Log, báo cáo kiểm thử, file tạm và database/backup cục bộ.
-- `.env` và các biến thể, khóa riêng, `.aws/`, `.ssh/`.
-- Cấu hình triển khai cục bộ, IDE và công cụ agent.
+- Kết quả build & runtime cục bộ: `.next/`, `.vinext/`, `.cloudflare/`, `dist/`, `build/`, `out/`, `*.tsbuildinfo`.
+- Prisma Client sinh tự động (`/web/src/generated/prisma/`) và SQLite/D1 cục bộ (`*.db`, `*.sqlite*`).
+- Log, báo cáo kiểm thử, file tạm, `.codex/`, `.agents/`.
+- `.env` và các biến thể (`.env.local`, `.env.production`...), khóa riêng, `.aws/`, `.ssh/`.
 
-Vẫn commit `pnpm-lock.yaml`, mã nguồn, tài nguyên giao diện, cấu hình ứng dụng,
-Prisma schema và migration SQL. `.env.example` được phép commit và chỉ nên chứa
-giá trị mẫu; không điền mật khẩu, token hoặc khóa thật vào file này.
+Vẫn commit `web/pnpm-lock.yaml`, mã nguồn, tài nguyên giao diện, cấu hình Cloudflare/Vite/Next (`cloudflare.config.ts`, `vite.config.ts`, `next.config.ts`), Prisma schema và migration SQL trong `web/prisma/`. File `web/.env.example` được phép commit nhưng chỉ chứa giá trị mẫu; tuyệt đối không điền mật khẩu, token hoặc khóa thật.
 
 ## Kiểm tra và push
 
-Thực hiện tại thư mục BDS:
+Thực hiện tại thư mục gốc `BDS`:
 
 ```bash
-cd /home/namnt/CodeSpace/bds
 git status --short
 git add .
 git diff --cached --stat
 git diff --cached
-git commit -m "Prepare project for GitHub"
+git commit -m "Describe changes"
 git remote -v
 git branch --show-current
 ```
 
-Kiểm tra nội dung đã stage trước khi commit, đặc biệt với file cấu hình và
-`.env.example`. Nếu chưa có remote `origin`, thêm URL repository của bạn:
+Kiểm tra kỹ nội dung đã stage trước khi commit, đặc biệt với file cấu hình và `web/.env.example`. Nếu chưa có remote `origin`, thêm URL repository:
 
 ```bash
 git remote add origin https://github.com/USERNAME/REPOSITORY.git
@@ -49,24 +38,14 @@ Push nhánh hiện tại và thiết lập upstream:
 git push -u origin HEAD
 ```
 
-Chỉ cần một URL repository cho cả hai ứng dụng. Nếu `origin` đã tồn tại, dùng
-URL hiện có hoặc sửa bằng `git remote set-url origin URL` khi cần.
-
-Sau lần push đầu tiên, mỗi lần cập nhật chạy `git add .`, kiểm tra
-`git diff --cached`, rồi `git commit -m "Describe changes"` và `git push`.
-
 ## File đã được Git theo dõi
 
-`.gitignore` chỉ ngăn thêm file chưa được theo dõi. Kiểm tra các file đã được
-theo dõi nhưng nay khớp quy tắc ignore bằng:
+`.gitignore` chỉ ngăn thêm file chưa được theo dõi. Kiểm tra các file đã được theo dõi nhưng nay khớp quy tắc ignore bằng:
 
 ```bash
 git ls-files -ci --exclude-standard
 ```
 
-Nếu lệnh trả về đường dẫn không nên commit, bỏ riêng đường dẫn đó khỏi index
-bằng `git rm --cached -- DUONG_DAN` (thêm `-r` nếu là thư mục), rồi commit thay
-đổi. File vẫn nằm trên máy. Không cần xóa toàn bộ index.
+Nếu lệnh trả về đường dẫn không nên commit, bỏ riêng đường dẫn đó khỏi index bằng `git rm --cached -- DUONG_DAN` (thêm `-r` nếu là thư mục), rồi commit thay đổi. File vẫn nằm trên máy.
 
-Nếu một secret từng được commit, bỏ theo dõi file không xóa secret khỏi lịch
-sử Git; cần thu hồi/đổi secret đó.
+Nếu một secret từng được commit, bỏ theo dõi file không xóa secret khỏi lịch sử Git; bắt buộc phải thu hồi/xoay secret đó ngay.

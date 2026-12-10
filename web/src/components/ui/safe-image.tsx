@@ -16,6 +16,7 @@ interface SafeImageProps {
   caption?: string
   blurDataURL?: string // base64 blur (optional nhưng nên có)
   className?: string
+  imageClassName?: string
 }
 
 export const SafeImage = ({
@@ -24,7 +25,8 @@ export const SafeImage = ({
   alt,
   caption,
   blurDataURL,
-  className
+  className,
+  imageClassName
 }: SafeImageProps) => {
   const [open, setOpen] = useState(false)
   const [loadedHD, setLoadedHD] = useState(false)
@@ -96,7 +98,8 @@ export const SafeImage = ({
           blurDataURL={blurDataURL}
           className={cn(
             "w-full h-auto object-cover",
-            "transition-transform duration-700 group-hover:scale-105"
+            "transition-transform duration-700 group-hover:scale-105",
+            imageClassName
           )}
         />
 
