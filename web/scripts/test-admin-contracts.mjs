@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const root = process.cwd();
+
+test("RBAC matrix covers simplified 2-role model without dangerous EDITOR defaults", async () => {
+  const rbacSource = await readFile(
+    path.join(root, "src/lib/rbac.ts"),
+    "utf8",
+  );
+  for (const role of ["ADMIN", "EDITOR"]) {
+    assert.ok(rbacSource.includes(role), `Missing role ${role}`);
+  }
+  const editorBlock = rbacSource.split("EDITOR:")[1]?.split("}")[0] ?? "";
+  assert.ok(!editorBlock.includes(":publish"), "EDITOR must not have publish permission");
+  assert.ok(!editorBlock.includes("users:manage"), "EDITOR must not manage users");
+  assert.ok(!editorBlock.includes("audit:read"), "EDITOR must not read audit logs");
+  assert.ok(!editorBlock.includes("leads:anonymize"), "EDITOR must not anonymize leads");
+});
+
+test("block-defaults excludes unrendered HERO and RICH_TEXT types from CREATABLE_BLOCK_TYPES", async () => {
+  const defaultsSource = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-defaults.ts",
+    ),
+    "utf8",
+  );
+  const creatableSection =
+    defaultsSource.split("export const CREATABLE_BLOCK_TYPES")[1]?.split("export function getBlockTitle")[0] ?? "";
+
+  assert.ok(!creatableSection.includes('"HERO"'), "HERO must not be creatable");
+  assert.ok(!creatableSection.includes('"RICH_TEXT"'), "RICH_TEXT must not be creatable");
+});
+
+test("Media upload UI disables SVG uploads", async () => {
+  const librarySource = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/media/_components/MediaLibraryClient.tsx",
+    ),
+    "utf8",
+  );
+  const pickerSource = await readFile(
+    path.join(root, "src/features/media/components/MediaPickerInput.tsx"),
+    "utf8",
+  );
+
+  assert.ok(!librarySource.includes("image/svg+xml"), "MediaLibraryClient must not accept SVG");
+  assert.ok(!pickerSource.includes("image/svg+xml"), "MediaPickerInput must not accept SVG");
+});
+
+test("Admin layout and navigation contain no dead /admin/settings route and implement real logout", async () => {
+  const shellSource = await readFile(
+    path.join(root, "src/components/admin/AdminShell.tsx"),
+    "utf8",
+  );
+  assert.ok(!shellSource.includes("/admin/settings"), "Dead /admin/settings route must be removed");
+  assert.ok(shellSource.includes("logoutAction"), "Real logoutAction must be wired");
+  assert.ok(shellSource.includes("/admin/audit"), "Audit route must be linked");
+  assert.ok(shellSource.includes("/admin/users"), "Users route must be linked");
+});
+
+test("Track B: atomic editor exposes featured, sortOrder, and features fields", async () => {
+  const qualityEditor = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectQualityEditor.tsx",
+    ),
+    "utf8",
+  );
+  const projectSchemas = await readFile(
+    path.join(root, "src/features/projects/schemas.ts"),
+    "utf8",
+  );
+  assert.ok(qualityEditor.includes("featured"), "featured control missing");
+  assert.ok(qualityEditor.includes("sortOrder"), "sortOrder control missing");
+  assert.ok(qualityEditor.includes("features"), "features control missing");
+  assert.ok(projectSchemas.includes("featured: z.boolean()"), "featured schema missing");
+  assert.ok(projectSchemas.includes("sortOrder: z.number()"), "sortOrder schema missing");
+  assert.ok(projectSchemas.includes("features: z.array("), "features schema missing");
+});
+
+test("Track B: public /projects uses server search/filter/pagination and /analysis bridges interestData", async () => {
+  const projectsPage = await readFile(
+    path.join(root, "src/app/(public)/projects/page.tsx"),
+    "utf8",
+  );
+  const explorer = await readFile(
+    path.join(root, "src/features/projects/components/ProjectsExplorer.tsx"),
+    "utf8",
+  );
+  const analysisClient = await readFile(
+    path.join(root, "src/features/investment/components/AnalysisClient.tsx"),
+    "utf8",
+  );
+  const leadActions = await readFile(
+    path.join(root, "src/features/leads/actions.ts"),
+    "utf8",
+  );
+  const leadDetail = await readFile(
+    path.join(root, "src/app/(admin)/admin/leads/[id]/page.tsx"),
+    "utf8",
+  );
+
+  assert.ok(projectsPage.includes("searchParams"), "/projects must accept searchParams");
+  assert.ok(explorer.includes('action="/projects"'), "ProjectsExplorer must submit server search");
+  assert.ok(explorer.includes("Phân trang danh mục dự án"), "ProjectsExplorer must include pagination");
+  assert.ok(analysisClient.includes("interestData"), "AnalysisClient must pass interestData");
+  assert.ok(leadActions.includes("leadInterestDataSchema"), "submitContact must validate interestData");
+  assert.ok(leadDetail.includes("Kịch bản tài chính đính kèm"), "Admin lead detail must render interestData");
+});
+
+test("Cloudflare Workers migration: no NestJS BFF or runtime MDX eval remains", async () => {
+  const cfConfig = await readFile(path.join(root, "cloudflare.config.ts"), "utf8");
+  assert.ok(cfConfig.includes("bindings.d1"), "Missing D1 binding in cloudflare.config.ts");
+  assert.ok(cfConfig.includes("bindings.r2"), "Missing R2 binding in cloudflare.config.ts");
+  assert.ok(cfConfig.includes("observability"), "Missing observability config in cloudflare.config.ts");
+
+  const insightsSlugPage = await readFile(
+    path.join(root, "src/app/(public)/expert-insights/[slug]/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    !insightsSlugPage.includes("next-mdx-remote"),
+    "next-mdx-remote must not be imported in Workers runtime",
+  );
+  assert.ok(
+    insightsSlugPage.includes("ArticleContentRenderer"),
+    "Insights detail page must use ArticleContentRenderer",
+  );
+
+  const envServer = await readFile(path.join(root, "src/lib/env.server.ts"), "utf8");
+  assert.ok(!envServer.includes("API_BASE_URL"), "Old API_BASE_URL BFF config must be removed");
+  assert.ok(!envServer.includes("BACKEND_ADMIN_API_KEY"), "Old BACKEND_ADMIN_API_KEY must be removed");
+});

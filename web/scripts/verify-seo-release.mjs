@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -23,7 +23,10 @@ async function requireFile(relativePath, patterns = []) {
 }
 
 await requireFile("src/app/robots.ts", [["robots policy", /robots/i]]);
-await requireFile("src/app/sitemap.ts", [["completeness filter", /isProjectComplete/]]);
+await requireFile("src/app/sitemap.ts", [
+  ["completeness filter", /isProjectComplete/],
+  ["editorial indexable gate", /isPostIndexable/],
+]);
 await requireFile("src/app/(admin)/layout.tsx", [["admin noindex", /index:\s*false/]]);
 await requireFile("src/lib/analytics/events.ts", [
   ["PII guard", /PII_KEY_PATTERN/],
@@ -32,22 +35,26 @@ await requireFile("src/lib/analytics/events.ts", [
 await requireFile(".env.example", [
   ["analytics disabled by default", /NEXT_PUBLIC_ANALYTICS_ENABLED=false/],
 ]);
+await requireFile("src/server/articles/articles.service.ts", [
+  ["article editorial gate", /getPostIndexabilityIssues/],
+  ["editorial gate error code", /ARTICLE_EDITORIAL_GATE_FAILED/],
+]);
+await requireFile("prisma/migrations/0002_seed_initial_articles.sql", [
+  ["seeded articles", /INSERT OR IGNORE INTO "articles"/],
+]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");
 if (/pk\.[A-Za-z0-9_-]{20,}/.test(envExample)) {
   failures.push(".env.example: contains a token-like Mapbox value");
 }
 
-const contentDirectory = path.join(root, "content");
-const contentFiles = (await readdir(contentDirectory)).filter((file) =>
-  file.endsWith(".mdx"),
+const seedSql = await readFile(
+  path.join(root, "prisma/migrations/0002_seed_initial_articles.sql"),
+  "utf8",
 );
-
-for (const file of contentFiles) {
-  const content = await readFile(path.join(contentDirectory, file), "utf8");
-  for (const field of ["updated:", "summary:", "methodology:", "sources:", "indexable:"]) {
-    if (!content.includes(field)) failures.push(`content/${file}: missing ${field}`);
-  }
+const seededCount = (seedSql.match(/INSERT OR IGNORE INTO "articles"/g) ?? []).length;
+if (seededCount === 0) {
+  failures.push("prisma/migrations/0002_seed_initial_articles.sql: no seeded articles");
 }
 
 if (failures.length > 0) {
@@ -56,6 +63,6 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `SEO_RELEASE_CHECK_OK content=${contentFiles.length} analytics=opt-in admin=noindex sitemap=quality-gated`,
+    `SEO_RELEASE_CHECK_OK content=${seededCount} analytics=opt-in admin=noindex sitemap=quality-gated`,
   );
 }

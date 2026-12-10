@@ -1,4 +1,7 @@
-import { PrivateContactFormClient } from "@/features/leads/components/PrivateContactFormClient";
+import {
+  PrivateContactFormClient,
+  type LeadInterestPrimitive,
+} from "@/features/leads/components/PrivateContactFormClient";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -8,6 +11,12 @@ import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 interface PrivateContactFormProps {
   projectId?: string;
   sourcePath?: string;
+  interestData?: Record<string, LeadInterestPrimitive>;
+  scenarioSummary?: string;
+  defaultMessage?: string;
+  triggerLabel?: string;
+  triggerVariant?: "primary" | "outline" | "ghost";
+  triggerClassName?: string;
 }
 
 export function PrivateContactForm(props: PrivateContactFormProps) {

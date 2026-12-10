@@ -1,5 +1,8 @@
-ignoredBuiltDependencies:
-  - esbuild
-  - msw
-  - sharp
-  - unrs-resolver
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  msw: false
+  prisma: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true

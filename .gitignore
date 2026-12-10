@@ -14,7 +14,9 @@ build/
 .turbo/
 *.tsbuildinfo
 next-env.d.ts
-/server/src/generated/prisma/
+/web/src/generated/prisma/
+.cloudflare/
+.vinext/
 
 # Tests and logs
 coverage/
@@ -39,6 +41,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .netlify/
 .codex/
 .agents/
+skills-lock.json
 
 # Temporary files and local database backups
 .temp/

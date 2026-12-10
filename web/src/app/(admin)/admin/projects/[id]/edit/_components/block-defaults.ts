@@ -10,6 +10,9 @@ export interface BlockTypeMeta {
   description: string;
 }
 
+export const UNRENDERED_LEGACY_BLOCK_TYPES: ReadonlySet<ProjectBlockType> =
+  new Set(["HERO", "RICH_TEXT", "FINANCIAL_LAB", "RELATED_PROJECTS"]);
+
 export const CREATABLE_BLOCK_TYPES: readonly BlockTypeMeta[] = [
   {
     type: "LOCATION",
@@ -45,16 +48,6 @@ export const CREATABLE_BLOCK_TYPES: readonly BlockTypeMeta[] = [
     type: "SALES_POLICY",
     label: "Chính sách bán hàng (SALES_POLICY)",
     description: "Ưu đãi thanh toán, hỗ trợ lãi suất, quà tặng và tài liệu PDF đính kèm.",
-  },
-  {
-    type: "HERO",
-    label: "Banner mở đầu (HERO)",
-    description: "Khối tiêu đề lớn, thông điệp định vị và hình nền đầu trang.",
-  },
-  {
-    type: "RICH_TEXT",
-    label: "Nội dung bài viết (RICH_TEXT)",
-    description: "Khối văn bản chuyên sâu giới thiệu triết lý kiến trúc hoặc câu chuyện dự án.",
   },
 ] as const;
 

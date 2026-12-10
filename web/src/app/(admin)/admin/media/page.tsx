@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Image as ImageIcon, Search } from "lucide-react";
 
 import { MediaLibraryClient } from "@/app/(admin)/admin/media/_components/MediaLibraryClient";
+import { PaginationBar } from "@/components/admin/PaginationBar";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { getAdminMedia } from "@/features/media/api.server";
 import {
@@ -17,13 +18,19 @@ interface AdminMediaPageProps {
   searchParams?: Promise<{
     folder?: string;
     search?: string;
+    page?: string;
   }>;
 }
 
-function buildFilterHref(params: { folder?: string; search?: string }): string {
+function buildFilterHref(params: {
+  folder?: string;
+  search?: string;
+  page?: number;
+}): string {
   const query = new URLSearchParams();
   if (params.folder) query.set("folder", params.folder);
   if (params.search) query.set("search", params.search);
+  if (params.page && params.page > 1) query.set("page", String(params.page));
   const qs = query.toString();
   return qs ? `/admin/media?${qs}` : "/admin/media";
 }
@@ -34,21 +41,26 @@ export default async function AdminMediaPage({
   const resolvedParams = (await searchParams) ?? {};
   const activeFolder = resolvedParams.folder?.trim() || undefined;
   const searchQuery = resolvedParams.search?.trim() || undefined;
+  const parsedPage = Number(resolvedParams.page);
+  const currentPage =
+    Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   let items: MediaItem[] = [];
   let totalItems = 0;
+  let totalPages = 1;
   let usingMock = false;
   let backendError: string | null = null;
 
   try {
     const result = await getAdminMedia({
-      page: 1,
-      limit: 60,
+      page: currentPage,
+      limit: 24,
       folder: activeFolder,
       search: searchQuery,
     });
     items = result.response.data;
     totalItems = result.response.meta.total;
+    totalPages = result.response.meta.totalPages;
     usingMock = result.usingMock;
   } catch (error) {
     backendError = getApiErrorMessage(error);
@@ -61,10 +73,10 @@ export default async function AdminMediaPage({
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-800">
-              Thư viện Media (Cloudinary)
+              Thư viện Media (Cloudflare R2)
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
-              <ImageIcon size={14} />
+              <ImageIcon size={14} aria-hidden="true" />
               {totalItems} tệp
             </span>
             {usingMock && (
@@ -72,26 +84,28 @@ export default async function AdminMediaPage({
             )}
           </div>
           <p className="text-slate-500 text-sm mt-1">
-            Quản lý tập trung hình ảnh phối cảnh, mặt bằng và tài liệu PDF trên Cloudinary
+            Quản lý tập trung hình ảnh phối cảnh, mặt bằng và tài liệu PDF trên Cloudflare R2
           </p>
         </div>
 
         {/* Search box */}
-        <form action="/admin/media" method="GET" className="flex items-center gap-2">
+        <form action="/admin/media" method="GET" className="flex flex-wrap items-center gap-2">
           {activeFolder && (
             <input type="hidden" name="folder" value={activeFolder} />
           )}
           <div className="relative">
             <Search
               size={16}
+              aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
               type="search"
               name="search"
+              aria-label="Tìm tên file hoặc publicId"
               defaultValue={searchQuery ?? ""}
               placeholder="Tìm tên file, publicId..."
-              className="w-64 rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-64 max-w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
           <button
@@ -152,10 +166,19 @@ export default async function AdminMediaPage({
       )}
 
       <MediaLibraryClient
-        key={`${activeFolder ?? "all"}-${searchQuery ?? ""}-${items.length}`}
+        key={`${currentPage}-${activeFolder ?? "all"}-${searchQuery ?? ""}-${items.length}`}
         initialItems={items}
+      />
+
+      <PaginationBar
+        page={currentPage}
+        totalPages={totalPages}
+        total={totalItems}
+        itemLabel="tệp"
+        hrefForPage={(page) =>
+          buildFilterHref({ folder: activeFolder, search: searchQuery, page })
+        }
       />
     </div>
   );
 }
-

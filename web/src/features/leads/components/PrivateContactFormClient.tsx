@@ -6,6 +6,10 @@ import { toast } from "sonner";
 
 import { submitContact } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
+import {
+  isTurnstileConfiguredClient,
+  TurnstileWidget,
+} from "@/features/leads/components/TurnstileWidget";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import {
   Dialog,
@@ -20,25 +24,45 @@ import {
   trackAnalyticsEventOnce,
 } from "@/lib/analytics/events";
 
+export type LeadInterestPrimitive = string | number | boolean | null;
+
 interface PrivateContactFormClientProps {
   mockConfig: LeadMockUiConfig;
   projectId?: string;
   sourcePath?: string;
+  interestData?: Record<string, LeadInterestPrimitive>;
+  scenarioSummary?: string;
+  defaultMessage?: string;
+  triggerLabel?: string;
+  triggerVariant?: "primary" | "outline" | "ghost";
+  triggerClassName?: string;
 }
 
 export function PrivateContactFormClient({
   mockConfig,
   projectId,
   sourcePath,
+  interestData,
+  scenarioSummary,
+  defaultMessage,
+  triggerLabel = "Kết nối riêng tư",
+  triggerVariant = "primary",
+  triggerClassName,
 }: PrivateContactFormClientProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
+  const turnstileEnabled = isTurnstileConfiguredClient();
   const formRef = useRef<HTMLFormElement>(null);
   const requestIdRef = useRef<string | null>(null);
 
   const clientAction = (formData: FormData) => {
     requestIdRef.current ??= crypto.randomUUID();
     formData.set("clientRequestId", requestIdRef.current);
+    if (turnstileToken) {
+      formData.set("cf-turnstile-response", turnstileToken);
+    }
 
     startTransition(async () => {
       try {
@@ -58,6 +82,8 @@ export function PrivateContactFormClient({
         toast.error(result.error);
       } catch {
         toast.error("Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.");
+      } finally {
+        setTurnstileResetCounter((c) => c + 1);
       }
     });
   };
@@ -65,9 +91,11 @@ export function PrivateContactFormClient({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <LuxuryButton>Kết nối riêng tư</LuxuryButton>
+        <LuxuryButton variant={triggerVariant} className={triggerClassName}>
+          {triggerLabel}
+        </LuxuryButton>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] bg-luxury-base border-none rounded-none p-10">
+      <DialogContent className="sm:max-w-[460px] bg-luxury-base border-none rounded-none p-10">
         <DialogHeader className="space-y-4">
           <DialogTitle className="font-serif text-3xl text-luxury-ink">
             Yêu cầu tư vấn
@@ -77,10 +105,19 @@ export function PrivateContactFormClient({
           </p>
         </DialogHeader>
 
+        {scenarioSummary && (
+          <div className="mt-4 border-l-2 border-luxury-bronze bg-luxury-taupe/10 p-3 text-xs leading-relaxed text-luxury-ink">
+            <p className="font-semibold uppercase tracking-wider text-[10px] text-luxury-bronze mb-1">
+              Kịch bản đính kèm
+            </p>
+            <p>{scenarioSummary}</p>
+          </div>
+        )}
+
         <form
           ref={formRef}
           action={clientAction}
-          className="space-y-8 mt-8"
+          className="space-y-8 mt-6"
           onFocusCapture={() =>
             trackAnalyticsEventOnce(
               `private:${sourcePath || projectId || "project"}`,
@@ -94,6 +131,13 @@ export function PrivateContactFormClient({
           )}
           {sourcePath && (
             <input type="hidden" name="sourcePath" value={sourcePath} />
+          )}
+          {interestData && (
+            <input
+              type="hidden"
+              name="interestData"
+              value={JSON.stringify(interestData)}
+            />
           )}
 
           <div className="space-y-2 group">
@@ -130,6 +174,7 @@ export function PrivateContactFormClient({
             <textarea
               name="message"
               id="private-contact-message"
+              defaultValue={defaultMessage}
               className="w-full bg-transparent border-b border-luxury-taupe py-2 focus:outline-none focus:border-luxury-bronze transition-all font-serif text-lg min-h-[100px] resize-none"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
@@ -140,9 +185,16 @@ export function PrivateContactFormClient({
             controlId="private-contact-lead-mock-outcome"
           />
 
+          <TurnstileWidget
+            action="contact"
+            theme="light"
+            resetCounter={turnstileResetCounter}
+            onTokenChange={setTurnstileToken}
+          />
+
           <LuxuryButton
             type="submit"
-            disabled={isPending}
+            disabled={isPending || (turnstileEnabled && !turnstileToken)}
             className="w-full mt-4"
           >
             {isPending ? "Đang gửi..." : "Gửi yêu cầu tư vấn"}

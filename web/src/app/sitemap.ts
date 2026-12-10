@@ -91,28 +91,37 @@ async function getProjectEntries(): Promise<MetadataRoute.Sitemap> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const indexablePosts = getAllPosts().filter((post) => isPostIndexable(post));
-  const insightEntries: MetadataRoute.Sitemap = indexablePosts.map((post) => {
-    const image = safeAbsoluteHttpUrl(post.cover);
-    return {
-      url: absoluteUrl(`/expert-insights/${post.slug}`),
-      lastModified: post.updated || post.date,
-      changeFrequency: "monthly",
-      priority: 0.7,
-      ...(image ? { images: [image] } : {}),
-    };
-  });
+  let insightEntries: MetadataRoute.Sitemap = [];
+  let hasIndexablePosts = false;
+  if (!isApiMockFallbackEnabled()) {
+    try {
+      const allPosts = await getAllPosts();
+      const indexablePosts = allPosts.filter((post) => isPostIndexable(post));
+      hasIndexablePosts = indexablePosts.length > 0;
+      insightEntries = indexablePosts.map((post) => {
+        const image = safeAbsoluteHttpUrl(post.cover);
+        return {
+          url: absoluteUrl(`/expert-insights/${post.slug}`),
+          lastModified: post.updated || post.date,
+          changeFrequency: "monthly",
+          priority: 0.7,
+          ...(image ? { images: [image] } : {}),
+        };
+      });
+    } catch {
+      insightEntries = [];
+    }
+  }
 
-  const insightHubEntries: MetadataRoute.Sitemap =
-    indexablePosts.length > 0
-      ? [
-          {
-            url: absoluteUrl("/expert-insights"),
-            changeFrequency: "weekly",
-            priority: 0.8,
-          },
-        ]
-      : [];
+  const insightHubEntries: MetadataRoute.Sitemap = hasIndexablePosts
+    ? [
+        {
+          url: absoluteUrl("/expert-insights"),
+          changeFrequency: "weekly",
+          priority: 0.8,
+        },
+      ]
+    : [];
 
   return [
     ...staticRoutes,

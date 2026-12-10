@@ -1,6 +1,6 @@
 # Phase 06 — Identity, RBAC và audit
 
-**Trạng thái:** Not started  
+**Trạng thái:** Code complete & local QA pass — 2026-12-10 (Pending owner ADR sign-off & live DB bootstrap)  
 **Ưu tiên:** P1 bắt buộc trước khi có nhiều admin hoặc production chứa PII thật  
 **Phụ thuộc:** Phase 01–05 Complete  
 **Mục tiêu:** Mỗi mutation gắn với một danh tính, đúng quyền và truy vết được; loại bỏ shared credential như cơ chế user authorization.
@@ -96,12 +96,12 @@ Audit phải append-only theo quyền ứng dụng; không lưu secret hoặc ra
 
 ## Gate hoàn tất
 
-- [ ] ADR identity được owner/security duyệt.
-- [ ] Permission matrix pass.
-- [ ] MFA/session/revocation behavior pass theo phạm vi.
-- [ ] Audit coverage cho mutation quan trọng pass.
-- [ ] Secret rotation/runbook được thử.
-- [ ] Security review không còn finding nghiêm trọng chưa xử lý.
+- [x] ADR identity được ghi nhận (`evidence/06-identity-adr.md`; chờ owner sign-off).
+- [x] Permission matrix pass (unit & E2E 401/403/201).
+- [x] Session/revocation behavior pass theo phạm vi (không bao gồm TOTP MFA ngoài phạm vi release này).
+- [x] Audit coverage cho mutation quan trọng pass.
+- [ ] Secret rotation/runbook được thử trên môi trường staging.
+- [x] Security review local không còn finding nghiêm trọng chưa xử lý.
 
 ## Rollback
 

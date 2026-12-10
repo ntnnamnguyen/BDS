@@ -1,213 +1,257 @@
+import Link from "next/link";
+import { formatDistanceToNow } from "date-fns";
+import { vi } from "date-fns/locale";
 import {
+  AlertTriangle,
+  ArrowRight,
   Building2,
-  Cloud,
   Clock,
-  Minus,
-  MousePointerClick,
-  TrendingDown,
-  TrendingUp,
+  HardDrive,
+  Image as ImageIcon,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 
-import {
-  adminDashboardFixture,
-  type AdminDashboardStatKind,
-  type AdminResourceState,
-} from "@/lib/mocks/admin-dashboard";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { getAdminDashboardSummary } from "@/features/dashboard/api.server";
+import { getApiErrorMessage } from "@/lib/api/errors";
 
-const statPresentation = {
-  projects: { icon: Building2, color: "bg-blue-500" },
-  views: { icon: MousePointerClick, color: "bg-indigo-500" },
-  storage: { icon: Cloud, color: "bg-sky-500" },
-  leads: { icon: Users, color: "bg-emerald-500" },
-} satisfies Record<
-  AdminDashboardStatKind,
-  { icon: LucideIcon; color: string }
->;
+export const dynamic = "force-dynamic";
 
-const trendPresentation = {
-  up: { icon: TrendingUp, color: "text-emerald-500" },
-  down: { icon: TrendingDown, color: "text-red-500" },
-  stable: { icon: Minus, color: "text-slate-400" },
-} as const;
+function formatStorageSize(bytes: number): string {
+  if (bytes <= 0) return "0 MB";
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1024) return `${mb.toFixed(1)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
+}
 
-const resourceStatePresentation = {
-  healthy: {
-    progress: "bg-emerald-500",
-    panel: "border-emerald-100 bg-emerald-50",
-    heading: "text-emerald-800",
-    text: "text-emerald-700",
-  },
-  warning: {
-    progress: "bg-amber-500",
-    panel: "border-amber-100 bg-amber-50",
-    heading: "text-amber-800",
-    text: "text-amber-700",
-  },
-  critical: {
-    progress: "bg-red-500",
-    panel: "border-red-100 bg-red-50",
-    heading: "text-red-800",
-    text: "text-red-700",
-  },
-} satisfies Record<
-  AdminResourceState,
-  { progress: string; panel: string; heading: string; text: string }
->;
+function formatRelativeTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Không xác định";
+  return formatDistanceToNow(date, { addSuffix: true, locale: vi });
+}
 
-export default function AdminDashboard() {
-  const showMockData = isApiMockFallbackEnabled();
+export default async function AdminDashboard() {
+  let summary = null;
+  let usingMock = false;
+  let backendError: string | null = null;
 
-  if (!showMockData) {
+  try {
+    const result = await getAdminDashboardSummary();
+    summary = result.summary;
+    usingMock = result.usingMock;
+  } catch (error) {
+    backendError = getApiErrorMessage(error);
+  }
+
+  if (backendError || !summary) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8">
+      <div className="space-y-6">
         <h1 className="text-2xl font-bold text-slate-800">Tổng quan</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">
-          Dữ liệu thống kê thật chưa được kết nối. Bật mock data trong môi trường
-          development để kiểm tra giao diện dashboard.
-        </p>
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+        >
+          <p className="font-semibold">
+            Không tải được số liệu vận hành từ backend.
+          </p>
+          <p className="mt-1 text-xs text-red-600">{backendError}</p>
+        </div>
       </div>
     );
   }
 
-  const { stats, recentActivities, storage, optimization } =
-    adminDashboardFixture;
-  const storageStyle = resourceStatePresentation[storage.state];
-  const optimizationStyle = resourceStatePresentation[optimization.state];
-
   return (
     <div className="space-y-8">
-      {/* Header chào hỏi */}
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-slate-800">
-            Chào buổi sáng, Admin
+            Tổng quan hệ thống
           </h1>
-          <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
+          {usingMock && (
+            <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
+          )}
         </div>
-        <p className="text-slate-500">Dưới đây là tình hình hoạt động của Hanoi Estate hôm nay.</p>
+        <p className="text-slate-500 text-sm mt-1">
+          Số liệu thực tế về dự án, khách hàng tiềm năng và thư viện tài nguyên.
+        </p>
       </div>
 
-      {/* Grid thống kê nhanh */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => {
-          const { icon: StatIcon, color } = statPresentation[stat.kind];
-          const { icon: TrendIcon, color: trendColor } =
-            trendPresentation[stat.trend.direction];
-
-          return (
-            <div key={stat.id} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-xl text-white ${color}`}>
-                  <StatIcon aria-hidden="true" />
-                </div>
-                <span className={`flex items-center gap-1 text-sm font-medium ${trendColor}`}>
-                  <TrendIcon aria-hidden="true" size={16} />
-                  {stat.trend.label}
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-slate-800">{stat.value}</div>
-              <div className="text-slate-500 text-sm">{stat.label}</div>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <Link
+          href="/admin/projects"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-3 rounded-xl text-white bg-blue-600">
+              <Building2 size={20} aria-hidden="true" />
             </div>
-          );
-        })}
+            <span className="text-xs font-semibold text-slate-500">
+              {summary.projects.published} đã xuất bản
+            </span>
+          </div>
+          <div className="text-2xl font-bold text-slate-800">
+            {summary.projects.total}
+          </div>
+          <div className="text-slate-500 text-sm mt-1">
+            Tổng Dự án ({summary.projects.draft} nháp · {summary.projects.archived} lưu trữ)
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/leads?status=NEW"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-3 rounded-xl text-white bg-emerald-600">
+              <Users size={20} aria-hidden="true" />
+            </div>
+            <span className="text-xs font-semibold text-emerald-700">
+              +{summary.leads.recent7Days} trong 7 ngày
+            </span>
+          </div>
+          <div className="text-2xl font-bold text-slate-800">
+            {summary.leads.total}
+          </div>
+          <div className="text-slate-500 text-sm mt-1">
+            Khách hàng ({summary.leads.newCount} mới · {summary.leads.followingCount} đang theo dõi)
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/media"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-3 rounded-xl text-white bg-indigo-600">
+              <ImageIcon size={20} aria-hidden="true" />
+            </div>
+            <span className="text-xs font-semibold text-slate-500">
+              {summary.media.totalItems} tệp
+            </span>
+          </div>
+          <div className="text-2xl font-bold text-slate-800">
+            {formatStorageSize(summary.media.totalBytes)}
+          </div>
+          <div className="text-slate-500 text-sm mt-1">
+            Dung lượng Media đã lưu
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/media"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div
+              className={`p-3 rounded-xl text-white ${
+                summary.media.deleteFailedCount + summary.media.pendingReconciliations > 0
+                  ? "bg-amber-600"
+                  : "bg-slate-700"
+              }`}
+            >
+              {summary.media.deleteFailedCount + summary.media.pendingReconciliations > 0 ? (
+                <AlertTriangle size={20} aria-hidden="true" />
+              ) : (
+                <HardDrive size={20} aria-hidden="true" />
+              )}
+            </div>
+            <span className="text-xs font-semibold text-slate-500">
+              Đồng bộ storage
+            </span>
+          </div>
+          <div className="text-2xl font-bold text-slate-800">
+            {summary.media.deleteFailedCount + summary.media.pendingReconciliations}
+          </div>
+          <div className="text-slate-500 text-sm mt-1">
+            Tác vụ media cần xử lý lại
+          </div>
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Hoạt động gần đây */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-50">
-            <h3 className="font-bold text-slate-800">Hoạt động gần đây</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Dự án cập nhật gần đây */}
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="font-bold text-slate-800">Dự án cập nhật gần đây</h2>
+            <Link
+              href="/admin/projects"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+            >
+              Xem tất cả <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-          <div className="divide-y divide-slate-50">
-            {recentActivities.map((activity) => (
-              <div key={activity.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="w-2 h-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.6)]"></div>
-                  <div>
-                    <div className="text-sm font-semibold text-slate-700">{activity.project}</div>
-                    <div className="text-xs text-slate-500">{activity.action}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 text-xs text-slate-400">
-                  <Clock aria-hidden="true" size={12} /> {activity.time}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="p-4 bg-slate-50/50 text-center">
-            <button type="button" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-              Xem tất cả hoạt động
-            </button>
-          </div>
-        </div>
-
-        {/* Trạng thái Cloudinary */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-          <h3 className="font-bold text-slate-800">Tối ưu tài nguyên</h3>
-          
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-medium">
-                <span className="text-slate-500 uppercase">{storage.label}</span>
-                <span className="text-slate-800">
-                  {storage.used} / {storage.limit} {storage.unit}
-                </span>
-              </div>
-              <div
-                aria-label={`${storage.label}: ${storage.percentage}%`}
-                aria-valuemax={100}
-                aria-valuemin={0}
-                aria-valuenow={storage.percentage}
-                className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
-                role="progressbar"
-              >
-                <div
-                  className={`h-full rounded-full ${storageStyle.progress}`}
-                  style={{ width: `${storage.percentage}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-medium">
-                <span className="text-slate-500 uppercase">{optimization.label}</span>
-                <span className="text-slate-800">
-                  {optimization.used} / {optimization.limit} {optimization.unit}
-                </span>
-              </div>
-              <div
-                aria-label={`${optimization.label}: ${optimization.percentage}%`}
-                aria-valuemax={100}
-                aria-valuemin={0}
-                aria-valuenow={optimization.percentage}
-                className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
-                role="progressbar"
-              >
-                <div
-                  className={`h-full rounded-full ${optimizationStyle.progress}`}
-                  style={{ width: `${optimization.percentage}%` }}
-                />
-              </div>
-            </div>
-
-            <div className={`p-4 rounded-xl border ${optimizationStyle.panel}`}>
-              <h4 className={`text-sm font-bold mb-1 ${optimizationStyle.heading}`}>
-                {optimization.tipTitle}
-              </h4>
-              <p className={`text-xs leading-relaxed ${optimizationStyle.text}`}>
-                {optimization.tip}
+          <div className="divide-y divide-slate-100">
+            {summary.recentProjects.length === 0 ? (
+              <p className="p-6 text-sm text-slate-400 italic">
+                Chưa có dự án nào.
               </p>
-            </div>
-
-            <button type="button" className="w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors">
-              {optimization.actionLabel}
-            </button>
+            ) : (
+              summary.recentProjects.map((project) => (
+                <Link
+                  key={project.id}
+                  href={`/admin/projects/${project.id}/edit`}
+                  className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-800 truncate">
+                      {project.name}
+                    </div>
+                    <div className="text-xs text-slate-500 font-mono">
+                      /{project.slug} · {project.publicationStatus}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
+                    <Clock size={12} aria-hidden="true" />
+                    {formatRelativeTime(project.updatedAt)}
+                  </div>
+                </Link>
+              ))
+            )}
           </div>
-        </div>
+        </section>
+
+        {/* Khách hàng mới nhất */}
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="font-bold text-slate-800">Khách hàng tiềm năng mới</h2>
+            <Link
+              href="/admin/leads"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+            >
+              Quản lý Leads <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {summary.recentLeads.length === 0 ? (
+              <p className="p-6 text-sm text-slate-400 italic">
+                Chưa có khách hàng nào.
+              </p>
+            ) : (
+              summary.recentLeads.map((lead) => (
+                <Link
+                  key={lead.id}
+                  href="/admin/leads"
+                  className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-800 truncate">
+                      {lead.fullName}
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">
+                      {lead.project?.name || "Tư vấn danh mục chung"} ·{" "}
+                      {lead.status}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
+                    <Clock size={12} aria-hidden="true" />
+                    {formatRelativeTime(lead.createdAt)}
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

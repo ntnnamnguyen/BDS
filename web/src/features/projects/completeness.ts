@@ -23,60 +23,65 @@ function isHttpUrl(value: string | null | undefined): boolean {
   }
 }
 
+function isMediaUrl(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return isHttpUrl(value) || value.trim().startsWith("/api/media/");
+}
+
 export function getProjectCompletenessIssues(
   project: ProjectSummary,
 ): ProjectCompletenessIssue[] {
   const issues: ProjectCompletenessIssue[] = [];
-  const require = (condition: boolean, field: string, label: string) => {
+  const ensureField = (condition: boolean, field: string, label: string) => {
     if (!condition) issues.push({ field, label });
   };
 
-  require(hasText(project.name, 2), "name", "Tên dự án");
-  require(
+  ensureField(hasText(project.name, 2), "name", "Tên dự án");
+  ensureField(
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug),
     "slug",
     "Slug hợp lệ",
   );
-  require(hasText(project.description, 80), "description", "Mô tả nguyên bản");
-  require(hasText(project.location), "location", "Địa điểm");
-  require(hasText(project.priceRange), "priceRange", "Khoảng/trạng thái giá");
-  require(hasDate(project.priceAsOf), "priceAsOf", "Thời điểm cập nhật giá");
-  require(hasText(project.legalStatus), "legalStatus", "Tình trạng pháp lý");
-  require(
+  ensureField(hasText(project.description, 80), "description", "Mô tả nguyên bản");
+  ensureField(hasText(project.location), "location", "Địa điểm");
+  ensureField(hasText(project.priceRange), "priceRange", "Khoảng/trạng thái giá");
+  ensureField(hasDate(project.priceAsOf), "priceAsOf", "Thời điểm cập nhật giá");
+  ensureField(hasText(project.legalStatus), "legalStatus", "Tình trạng pháp lý");
+  ensureField(
     isHttpUrl(project.legalSourceUrl),
     "legalSourceUrl",
     "Nguồn pháp lý HTTP(S)",
   );
-  require(
+  ensureField(
     hasDate(project.legalCheckedAt),
     "legalCheckedAt",
     "Ngày kiểm tra pháp lý",
   );
-  require(
+  ensureField(
     hasText(project.yieldAssumptions, 20),
     "yieldAssumptions",
     "Giả định/giới hạn lợi suất",
   );
-  require(isHttpUrl(project.thumbnailUrl), "thumbnailUrl", "Ảnh đại diện hợp lệ");
-  require(
+  ensureField(isMediaUrl(project.thumbnailUrl), "thumbnailUrl", "Ảnh đại diện hợp lệ");
+  ensureField(
     project.imageRightsConfirmed === true,
     "imageRightsConfirmed",
     "Xác nhận quyền sử dụng ảnh",
   );
-  require(
+  ensureField(
     Boolean(project.analysis?.cons.some((item) => item.trim().length > 0)),
     "analysis.cons",
     "Ghi chú rủi ro",
   );
-  require(hasText(project.analystName), "analystName", "Người phân tích");
-  require(hasText(project.reviewerName), "reviewerName", "Người kiểm duyệt");
-  require(
+  ensureField(hasText(project.analystName), "analystName", "Người phân tích");
+  ensureField(hasText(project.reviewerName), "reviewerName", "Người kiểm duyệt");
+  ensureField(
     hasText(project.commercialDisclosure, 20),
     "commercialDisclosure",
     "Công bố quan hệ thương mại",
   );
-  require(hasDate(project.publishedAt), "publishedAt", "Ngày xuất bản");
-  require(hasDate(project.updatedAt), "updatedAt", "Ngày cập nhật");
+  ensureField(hasDate(project.publishedAt), "publishedAt", "Ngày xuất bản");
+  ensureField(hasDate(project.updatedAt), "updatedAt", "Ngày cập nhật");
 
   return issues;
 }

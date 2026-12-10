@@ -453,9 +453,7 @@ export const projectDetailSchema = projectSummarySchema.extend({
 export type ProjectDetail = z.output<typeof projectDetailSchema>;
 
 /**
- * Transitional response contract: NestJS currently returns the project
- * directly, while older adapters may still receive `{ data: project }`.
- * The schema always normalizes either representation to `ProjectDetail`.
+ * Response contract: normalizes direct ProjectDetail or `{ data: project }` envelopes.
  */
 export const projectDetailPayloadSchema = z
   .union([
@@ -480,6 +478,19 @@ export const projectListQuerySchema = z
   .strict();
 
 export type ProjectListQuery = z.output<typeof projectListQuerySchema>;
+
+export const COMPLETENESS_FILTERS = ["complete", "incomplete"] as const;
+export const completenessFilterSchema = z.enum(COMPLETENESS_FILTERS);
+export type CompletenessFilter = z.output<typeof completenessFilterSchema>;
+
+export const adminProjectListQuerySchema = projectListQuerySchema
+  .extend({
+    publicationStatus: publicationStatusSchema.optional(),
+    completeness: completenessFilterSchema.optional(),
+  })
+  .strict();
+
+export type AdminProjectListQuery = z.output<typeof adminProjectListQuerySchema>;
 
 export const createProjectInputSchema = z
   .object({
@@ -533,6 +544,12 @@ export function safeParseProjectListResponse(input: unknown) {
 
 export function parseProjectListQuery(input: unknown): ProjectListQuery {
   return projectListQuerySchema.parse(input);
+}
+
+export function parseAdminProjectListQuery(
+  input: unknown,
+): AdminProjectListQuery {
+  return adminProjectListQuerySchema.parse(input);
 }
 
 export function parseCreateProjectInput(input: unknown): CreateProjectInput {
@@ -602,6 +619,9 @@ export const updateProjectMetadataInputSchema = z
     analysis: projectAnalysisSchema.nullable().optional(),
     seoTitle: z.string().trim().max(160).nullable().optional(),
     seoDescription: z.string().trim().max(320).nullable().optional(),
+    featured: z.boolean().optional(),
+    sortOrder: z.number().int().min(0).max(100_000).optional(),
+    features: z.array(z.string().trim().min(1).max(200)).max(30).optional(),
   })
   .strict();
 

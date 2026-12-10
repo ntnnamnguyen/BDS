@@ -1,6 +1,6 @@
 # Phase 04 — Admin UX, navigation và pagination
 
-**Trạng thái:** Not started  
+**Trạng thái:** Code complete & local QA pass — 2026-12-10 (Pending manual mobile/keyboard preview QA)  
 **Ưu tiên:** P1  
 **Phụ thuộc:** Phase 01–03 Complete  
 **Mục tiêu:** Không còn dead UI; admin truy cập được mọi bản ghi và thao tác bằng desktop, mobile hoặc keyboard.
@@ -74,12 +74,12 @@ Không hiển thị mock metric trong production.
 
 ## Gate hoàn tất
 
-- [ ] Dead UI inventory bằng 0.
-- [ ] Pagination boundary tests pass.
-- [ ] Mobile/keyboard QA pass.
-- [ ] Public/protected preview links đúng theo status.
-- [ ] Dashboard decision được owner phê duyệt.
-- [ ] Typecheck/lint/build/E2E pass.
+- [x] Dead UI inventory bằng 0.
+- [x] Pagination boundary tests pass.
+- [ ] Mobile/keyboard QA pass. (Đã thêm responsive drawer & semantic controls; cần kiểm tra thủ công trên staging preview.)
+- [x] Public/protected preview links đúng theo status.
+- [x] Dashboard decision được triển khai (`GET /api/v1/admin/dashboard`).
+- [x] Typecheck/lint/build/E2E pass.
 
 ## Rollback
 

@@ -55,6 +55,7 @@ import {
   createDefaultBlock,
   getBlockSummary,
   getBlockTitle,
+  UNRENDERED_LEGACY_BLOCK_TYPES,
 } from "./block-defaults";
 import { BlockEditorDialog } from "./BlockEditorDialog";
 import {
@@ -103,11 +104,15 @@ function splitLines(value: string): string[] {
 interface ProjectPageEditorClientProps {
   project: ProjectDetail;
   showMockData: boolean;
+  canPublish?: boolean;
+  canDeleteDraft?: boolean;
 }
 
 export function ProjectPageEditorClient({
   project,
   showMockData,
+  canPublish = true,
+  canDeleteDraft = true,
 }: ProjectPageEditorClientProps) {
   const router = useRouter();
   const [blocks, setBlocks] = useState<ProjectBlock[]>(() =>
@@ -144,6 +149,9 @@ export function ProjectPageEditorClient({
     imageRightsConfirmed: project.imageRightsConfirmed,
     seoTitle: project.seoTitle ?? "",
     seoDescription: project.seoDescription ?? "",
+    featured: project.featured,
+    sortOrder: project.sortOrder,
+    features: (project.features ?? []).join("\n"),
   }));
   const [publicationStatus, setPublicationStatus] = useState(
     project.publicationStatus,
@@ -261,6 +269,9 @@ export function ProjectPageEditorClient({
           },
           seoTitle: quality.seoTitle.trim() || null,
           seoDescription: quality.seoDescription.trim() || null,
+          featured: quality.featured,
+          sortOrder: quality.sortOrder,
+          features: splitLines(quality.features),
         },
       });
 
@@ -442,13 +453,18 @@ export function ProjectPageEditorClient({
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
+                                  <div className="flex flex-wrap items-center gap-2 mb-1">
                                     <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest leading-none">
                                       {block.type}
                                     </span>
                                     <span className="text-[10px] text-slate-400 font-mono">
                                       #{index + 1}
                                     </span>
+                                    {UNRENDERED_LEGACY_BLOCK_TYPES.has(block.type) && (
+                                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                        Legacy · không hiển thị công khai
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="text-sm font-bold text-slate-700 truncate">
                                     {getBlockTitle(block)}
@@ -538,30 +554,34 @@ export function ProjectPageEditorClient({
                   <div className="flex flex-wrap gap-2">
                     {publicationStatus === "DRAFT" && (
                       <>
-                        <button
-                          type="button"
-                          disabled={isPending || qualityIssues.length > 0}
-                          onClick={() => handleSaveChanges("PUBLISH")}
-                          className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                          title={
-                            qualityIssues.length > 0
-                              ? "Hoàn tất checklist chất lượng trước khi xuất bản"
-                              : "Lưu và xuất bản"
-                          }
-                        >
-                          Xuất bản
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => setIsDeleteDialogOpen(true)}
-                          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
-                        >
-                          Xóa bản nháp
-                        </button>
+                        {canPublish && (
+                          <button
+                            type="button"
+                            disabled={isPending || qualityIssues.length > 0}
+                            onClick={() => handleSaveChanges("PUBLISH")}
+                            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            title={
+                              qualityIssues.length > 0
+                                ? "Hoàn tất checklist chất lượng trước khi xuất bản"
+                                : "Lưu và xuất bản"
+                            }
+                          >
+                            Xuất bản
+                          </button>
+                        )}
+                        {canDeleteDraft && (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => setIsDeleteDialogOpen(true)}
+                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
+                          >
+                            Xóa bản nháp
+                          </button>
+                        )}
                       </>
                     )}
-                    {publicationStatus === "PUBLISHED" && (
+                    {publicationStatus === "PUBLISHED" && canPublish && (
                       <button
                         type="button"
                         disabled={isPending}
@@ -571,7 +591,7 @@ export function ProjectPageEditorClient({
                         Lưu trữ
                       </button>
                     )}
-                    {publicationStatus === "ARCHIVED" && (
+                    {publicationStatus === "ARCHIVED" && canPublish && (
                       <button
                         type="button"
                         disabled={isPending}

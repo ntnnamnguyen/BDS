@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 
 import { ProjectPageEditorClient } from "@/app/(admin)/admin/projects/[id]/edit/_components/ProjectPageEditorClient";
 import { getAdminProject } from "@/features/projects/api.server";
+import { getCurrentAdminActor } from "@/lib/admin-access.server";
 import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { hasAdminPermission } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +38,20 @@ export default async function ProjectEditPage({
     );
   }
 
+  const actor = await getCurrentAdminActor();
+  const canPublish = actor
+    ? hasAdminPermission(actor.role, "projects:publish")
+    : false;
+  const canDeleteDraft = actor
+    ? hasAdminPermission(actor.role, "projects:delete_draft")
+    : false;
+
   return (
-    <ProjectPageEditorClient project={project} showMockData={showMockData} />
+    <ProjectPageEditorClient
+      project={project}
+      showMockData={showMockData}
+      canPublish={canPublish}
+      canDeleteDraft={canDeleteDraft}
+    />
   );
 }

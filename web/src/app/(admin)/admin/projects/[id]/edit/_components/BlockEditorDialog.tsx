@@ -816,7 +816,7 @@ function GalleryFields({
             className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-start"
           >
             <div className="md:col-span-5">
-              <label className={labelClass}>Hình ảnh (Cloudinary / URL)</label>
+              <label className={labelClass}>Hình ảnh (R2 / URL)</label>
               <MediaPickerInput
                 value={img.url}
                 folder="projects"

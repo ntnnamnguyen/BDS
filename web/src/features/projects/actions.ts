@@ -27,6 +27,33 @@ export type SaveProjectPageResult =
       conflict?: boolean;
     };
 
+export async function createProjectAction(
+  rawName: string,
+): Promise<{ success: true; id: string } | { success: false; error: string }> {
+  const name = rawName.trim();
+  if (name.length < 2 || name.length > 160) {
+    return {
+      success: false,
+      error: "Tên dự án phải có từ 2 đến 160 ký tự.",
+    };
+  }
+
+  try {
+    const project = await createAdminProject({ name });
+    updateTag("admin-projects");
+    revalidatePath("/admin/projects");
+    return { success: true, id: project.id };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: getApiErrorMessage(
+        error,
+        "Không thể tạo dự án. Tên hoặc slug có thể đã tồn tại.",
+      ),
+    };
+  }
+}
+
 export async function createProject(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   if (name.length < 2) {
@@ -104,6 +131,8 @@ export async function saveProjectPageAction(
 function invalidateProjectPaths(id: string, slug?: string) {
   updateTag("admin-projects");
   updateTag("projects");
+  revalidatePath("/");
+  revalidatePath("/projects");
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${id}/edit`);
   revalidatePath(`/admin/projects/${id}/preview`);

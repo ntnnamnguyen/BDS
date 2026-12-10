@@ -33,7 +33,11 @@ Kế hoạch này chỉ mô tả công việc. Một phase chỉ được đánh
 | 00 — Baseline và contract | Complete 2026-11-30 | Workflow, null contract, error catalogue, test matrix trong `evidence/` |
 | 01 — Atomic project save | Complete 2026-11-30 | Atomic endpoint, dual version lock, nullable clear, migration và tests |
 | 02 — Lifecycle và preview | Complete 2026-11-30 | State machine, action UI, protected preview, draft-only delete |
-| 03–07 | Chưa triển khai | Thực hiện theo thứ tự lộ trình bên dưới |
+| 03 — Media integrity và security | Code complete & local QA pass 2026-12-10 | Magic-byte validation, no-SVG, compensation/reconciliation, `MEDIA_IN_USE` guard trong `evidence/03-07-implementation-evidence.md` |
+| 04 — Admin UX, navigation & pagination | Code complete & local QA pass 2026-12-10 | Responsive `AdminShell`, dashboard thật, search/filter/pagination Projects/Leads/Media, bỏ dead UI & unrendered blocks |
+| 05 — Lead & content operations | Code complete & local QA pass 2026-12-10 | Lead lifecycle policy, `lead_activities`, follow-up, anonymize, `/admin/content` MDX inventory (`05-content-source-decision.md`) |
+| 06 — Identity, RBAC & audit | Code complete & local QA pass 2026-12-10 | `admin_users`, `admin_sessions`, `audit_logs`, `/admin/login`, `/admin/users`, `/admin/audit`, RBAC 5 roles (`06-identity-adr.md`) |
+| 07 — Automated QA & production release | Local QA pass 2026-12-10 (Pending live DB/staging) | Automated unit/E2E/contract/build pass; chờ PostgreSQL migration rehearsal & staging/production smoke (`AI/report/admin-implementation-report-2026-12-10.md`) |
 
 ## Nguyên tắc bắt buộc
 

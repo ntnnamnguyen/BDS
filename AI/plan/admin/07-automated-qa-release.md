@@ -1,6 +1,6 @@
 # Phase 07 — Automated QA và production release
 
-**Trạng thái:** Not started  
+**Trạng thái:** Local QA pass — 2026-12-10 (Pending live PostgreSQL migration rehearsal & staging/production smoke)  
 **Ưu tiên:** P0 release gate  
 **Phụ thuộc:** Phase 00–06 Complete hoặc exception được owner phê duyệt  
 **Mục tiêu:** Chứng minh admin đúng dữ liệu, đúng quyền và rollback được trước production.
@@ -123,13 +123,13 @@ Bổ sung browser E2E command sau khi chọn Playwright/Cypress; không coi manu
 
 ## Gate hoàn tất
 
-- [ ] Unit/integration/E2E pass.
-- [ ] Migration rehearsal pass.
-- [ ] Admin QA matrix pass.
-- [ ] Security/RBAC/audit evidence pass.
-- [ ] Feature flag và rollback test pass.
+- [x] Unit/integration/E2E pass (local suite + `next start` auth/noindex smoke).
+- [ ] Migration rehearsal pass (chờ PostgreSQL staging DB).
+- [ ] Admin QA matrix pass (chờ preview full-stack có DB/Cloudinary).
+- [x] Security/RBAC/audit evidence pass.
+- [ ] Feature flag và rollback test pass trên staging.
 - [ ] Production smoke và monitoring pass.
-- [ ] Release record được lưu trong `AI/report` hoặc evidence tương ứng.
+- [x] Release record được lưu trong `AI/report/admin-implementation-report-2026-12-10.md` và `evidence/03-07-implementation-evidence.md`.
 
 ## Rollback
 

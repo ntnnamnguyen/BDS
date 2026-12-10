@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRef, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,10 @@ import { toast } from "sonner";
 
 import { submitContact } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
+import {
+  isTurnstileConfiguredClient,
+  TurnstileWidget,
+} from "@/features/leads/components/TurnstileWidget";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import {
   trackAnalyticsEvent,
@@ -22,12 +26,18 @@ interface ContactPageClientProps {
 
 export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
   const [isPending, startTransition] = useTransition();
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
+  const turnstileEnabled = isTurnstileConfiguredClient();
   const formRef = useRef<HTMLFormElement>(null);
   const requestIdRef = useRef<string | null>(null);
 
   const clientAction = async (formData: FormData) => {
     requestIdRef.current ??= crypto.randomUUID();
     formData.set('clientRequestId', requestIdRef.current);
+    if (turnstileToken) {
+      formData.set("cf-turnstile-response", turnstileToken);
+    }
 
     startTransition(async () => {
       try {
@@ -43,6 +53,8 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
         }
       } catch {
         toast.error("Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.");
+      } finally {
+        setTurnstileResetCounter((c) => c + 1);
       }
     });
   };
@@ -146,6 +158,13 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
                 theme="dark"
               />
 
+              <TurnstileWidget
+                action="contact"
+                theme="dark"
+                resetCounter={turnstileResetCounter}
+                onTokenChange={setTurnstileToken}
+              />
+
               <div className="flex gap-4 p-4 bg-luxury-bronze/5 border border-luxury-bronze/20 rounded-sm">
                 <ShieldCheck className="w-6 h-6 text-[#C7AA88] shrink-0" />
                 <p className="text-[11px] text-white/60 font-light leading-relaxed italic">
@@ -160,7 +179,7 @@ export function ContactPageClient({ mockConfig }: ContactPageClientProps) {
 
               <Button
                 type="submit"
-                disabled={isPending}
+                disabled={isPending || (turnstileEnabled && !turnstileToken)}
                 className="w-full bg-white hover:bg-luxury-bronze text-black hover:text-white h-16 rounded-none uppercase tracking-[0.3em] text-xs font-bold transition-all duration-500 group"
               >
                 {isPending ? 'Đang gửi thông tin...' : 'Gửi yêu cầu kết nối'}

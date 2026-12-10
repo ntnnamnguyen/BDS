@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+import { isoDateTimeSchema } from "@/lib/api/schemas";
+
+export const ARTICLE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+export const articleStatusSchema = z.enum(ARTICLE_STATUSES);
+export type ArticleStatus = z.output<typeof articleStatusSchema>;
+
+export const ARTICLE_PUBLICATION_ACTIONS = [
+  "NONE",
+  "PUBLISH",
+  "ARCHIVE",
+  "RESTORE_DRAFT",
+] as const;
+export type ArticlePublicationAction =
+  (typeof ARTICLE_PUBLICATION_ACTIONS)[number];
+
 export const contentSourceSchema = z.object({
   title: z.string().trim().min(1),
   url: z
@@ -42,3 +57,49 @@ export const postSummarySchema = postMetadataSchema.extend({
 });
 
 export type PostSummary = z.infer<typeof postSummarySchema>;
+
+export const adminArticleSchema = postSummarySchema.extend({
+  id: z.string().min(1),
+  content: z.string(),
+  status: articleStatusSchema,
+  publishedAt: isoDateTimeSchema.nullable().optional(),
+  createdAt: isoDateTimeSchema.optional(),
+  updatedAt: isoDateTimeSchema.optional(),
+});
+
+export type AdminArticle = z.output<typeof adminArticleSchema>;
+
+export const createArticleInputSchema = z
+  .object({
+    title: z.string().trim().min(3).max(200),
+    category: z.string().trim().min(2).max(80).default("Thị trường"),
+  })
+  .strict();
+
+export type CreateArticleInput = z.output<typeof createArticleInputSchema>;
+
+export const updateArticleInputSchema = z
+  .object({
+    title: z.string().trim().min(3).max(200),
+    slug: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug chỉ gồm chữ thường, số và dấu gạch ngang."),
+    category: z.string().trim().min(2).max(80),
+    readTime: z.string().trim().min(1).max(60),
+    cover: z.string().trim().min(1).max(1000),
+    excerpt: z.string().trim().max(600).default(""),
+    summary: z.string().trim().max(2000).default(""),
+    methodology: z.string().trim().max(2000).default(""),
+    content: z.string().min(1).max(150_000),
+    author: z.string().trim().max(160).nullable().optional(),
+    authorUrl: z.string().trim().max(500).nullable().optional(),
+    reviewer: z.string().trim().max(160).nullable().optional(),
+    reviewerUrl: z.string().trim().max(500).nullable().optional(),
+    sources: z.array(contentSourceSchema).max(30).default([]),
+    indexable: z.boolean().default(false),
+    requestedAction: z.enum(ARTICLE_PUBLICATION_ACTIONS).default("NONE"),
+  })
+  .strict();
+
+export type UpdateArticleInput = z.output<typeof updateArticleInputSchema>;

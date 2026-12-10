@@ -1,6 +1,6 @@
 # Phase 03 — Media integrity và upload security
 
-**Trạng thái:** Not started  
+**Trạng thái:** Code complete & local QA pass — 2026-12-10 (Pending live DB migration & Cloudinary staging smoke)  
 **Ưu tiên:** P0  
 **Phụ thuộc:** Phase 00 Complete; có thể triển khai song song Phase 01–02  
 **Mục tiêu:** Không tạo orphan asset, broken image hoặc upload nguy hiểm; delete luôn biết asset đang được dùng ở đâu.
@@ -85,12 +85,12 @@ Thiết kế dài hạn:
 
 ## Gate hoàn tất
 
-- [ ] Upload security tests pass.
-- [ ] Compensation/reconciliation tests pass.
-- [ ] Media usage guard pass.
-- [ ] Không có destructive force delete mặc định.
-- [ ] UI hiển thị dependency và lỗi rõ.
-- [ ] Typecheck/lint/test/build pass.
+- [x] Upload security tests pass.
+- [x] Compensation/reconciliation tests pass.
+- [x] Media usage guard pass.
+- [x] Không có destructive force delete mặc định.
+- [x] UI hiển thị dependency và lỗi rõ.
+- [x] Typecheck/lint/test/build pass.
 
 ## Rollback
 

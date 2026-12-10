@@ -1,2 +1,0 @@
-ALTER TABLE "projects"
-ADD COLUMN "content_version" INTEGER NOT NULL DEFAULT 1;

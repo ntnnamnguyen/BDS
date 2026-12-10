@@ -21,6 +21,9 @@ export interface ProjectQualityDraft {
   imageRightsConfirmed: boolean;
   seoTitle: string;
   seoDescription: string;
+  featured: boolean;
+  sortOrder: number;
+  features: string;
 }
 
 interface ProjectQualityEditorProps {
@@ -158,6 +161,57 @@ export function ProjectQualityEditor({
       <div>
         <label htmlFor="project-seo-description" className={labelClass}>SEO description tùy chọn</label>
         <textarea id="project-seo-description" value={value.seoDescription} onChange={(event) => onChange({ seoDescription: event.target.value })} rows={3} className={inputClass} />
+      </div>
+
+      <div className="border-t border-slate-100 pt-5 space-y-4">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+          Hiển thị danh mục & Giá trị độc bản
+        </h4>
+
+        <div className="grid gap-4 sm:grid-cols-2 items-center">
+          <label className="flex items-center gap-2.5 rounded-lg border border-slate-200 p-3 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={value.featured}
+              onChange={(event) => onChange({ featured: event.target.checked })}
+            />
+            <span>Hiển thị nổi bật trên Trang chủ</span>
+          </label>
+
+          <div>
+            <label htmlFor="project-sort-order" className={labelClass}>
+              Thứ tự hiển thị (số nhỏ ưu tiên trước)
+            </label>
+            <input
+              id="project-sort-order"
+              type="number"
+              min={0}
+              max={100000}
+              value={value.sortOrder}
+              onChange={(event) => {
+                const parsed = Number.parseInt(event.target.value, 10);
+                onChange({
+                  sortOrder: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
+                });
+              }}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="project-features" className={labelClass}>
+            Giá trị độc bản (features) — mỗi dòng một ý
+          </label>
+          <textarea
+            id="project-features"
+            value={value.features}
+            onChange={(event) => onChange({ features: event.target.value })}
+            rows={4}
+            placeholder="Sảnh thang máy riêng cho từng căn hộ&#10;Bể bơi vô cực nước ấm trên cao"
+            className={inputClass}
+          />
+        </div>
       </div>
     </section>
   );

@@ -1,19 +1,22 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import { InsightsExplorer } from '@/features/insights/components/InsightsExplorer';
-import { getAllPosts } from '@/features/insights/content.server';
-import { MockDataBadge } from '@/components/ui/mock-data-badge';
-import { isUiMockModeEnabled } from '@/lib/mocks/config';
+import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { InsightsExplorer } from "@/features/insights/components/InsightsExplorer";
+import { getAllPosts } from "@/features/insights/content.server";
+import { isPostIndexable } from "@/features/insights/editorial";
+import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import {
   isMockInsightViewState,
   mockInsightViewStateNames,
   mockInsightViewStates,
-} from '@/lib/mocks/insights';
-import { createPageMetadata } from '@/lib/seo/metadata';
-import { isPostIndexable } from '@/features/insights/editorial';
+} from "@/lib/mocks/insights";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
-export function generateMetadata() {
-  const hasIndexablePosts = getAllPosts().some((post) => isPostIndexable(post));
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const posts = await getAllPosts().catch(() => []);
+  const hasIndexablePosts = posts.some((post) => isPostIndexable(post));
   return createPageMetadata({
     title: "Báo cáo và phân tích bất động sản Hà Nội",
     description:
@@ -33,9 +36,10 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
   const mockModeEnabled = isUiMockModeEnabled();
 
   if (!mockModeEnabled) {
+    const posts = await getAllPosts();
     return (
       <InsightsExplorer
-        initialPosts={getAllPosts().filter((post) => isPostIndexable(post))}
+        initialPosts={posts.filter((post) => isPostIndexable(post))}
       />
     );
   }
@@ -46,23 +50,26 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
     : requestedStateParam;
   const mockState = isMockInsightViewState(requestedState)
     ? requestedState
-    : 'populated';
+    : "populated";
   const posts = mockInsightViewStates[mockState];
 
   return (
     <>
       <div className="fixed bottom-6 right-6 z-50 flex max-w-[calc(100vw-3rem)] flex-col gap-2 rounded-sm bg-white/95 p-3 shadow-lg backdrop-blur-sm">
         <MockDataBadge />
-        <nav aria-label="Chọn trạng thái mock của bài viết" className="flex flex-wrap gap-1">
+        <nav
+          aria-label="Chọn trạng thái mock của bài viết"
+          className="flex flex-wrap gap-1"
+        >
           {mockInsightViewStateNames.map((state) => (
             <Link
               key={state}
-              href={{ pathname: '/expert-insights', query: { mockState: state } }}
-              aria-current={state === mockState ? 'page' : undefined}
+              href={{ pathname: "/expert-insights", query: { mockState: state } }}
+              aria-current={state === mockState ? "page" : undefined}
               className={`px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${
                 state === mockState
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
               }`}
             >
               {state}

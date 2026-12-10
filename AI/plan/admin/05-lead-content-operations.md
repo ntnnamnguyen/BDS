@@ -1,6 +1,6 @@
 # Phase 05 — Lead và content operations
 
-**Trạng thái:** Not started  
+**Trạng thái:** Code complete & local QA pass — 2026-12-10 (Pending live DB migration & owner privacy retention approval)  
 **Ưu tiên:** P1  
 **Phụ thuộc:** Phase 04 Complete  
 **Mục tiêu:** Admin hỗ trợ công việc vận hành thật thay vì chỉ đổi enum; content SEO có owner/source/review workflow rõ.
@@ -80,11 +80,11 @@ Khuyến nghị ngắn hạn: giữ MDX + Git review; không cho runtime admin g
 
 ## Gate hoàn tất
 
-- [ ] Lead workflow và privacy policy được duyệt.
-- [ ] Activity/history tests pass.
-- [ ] Content source-of-truth decision được lưu.
-- [ ] Editorial inventory/gate pass.
-- [ ] Không có PII leak trong log/event/export URL.
+- [ ] Lead workflow và privacy policy được duyệt. (Đã code anonymize & policy; chờ owner xác nhận thời hạn lưu trữ.)
+- [x] Activity/history tests pass.
+- [x] Content source-of-truth decision được lưu (`evidence/05-content-source-decision.md`).
+- [x] Editorial inventory/gate pass (`/admin/content`).
+- [x] Không có PII leak trong log/event/export URL.
 
 ## Rollback
 
