@@ -20,5 +20,4 @@ export const PUBLIC_NAVIGATION_ITEMS = [
     link: "/methodology",
     slug: "methodology",
   },
-  { id: "contact", name: "Liên hệ", link: "/contact", slug: "contact" },
 ] satisfies readonly NavItem[];

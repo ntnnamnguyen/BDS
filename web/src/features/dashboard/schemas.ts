@@ -16,7 +16,18 @@ export const adminDashboardSummarySchema = z.object({
     closedCount: z.number().int().nonnegative(),
     cancelledCount: z.number().int().nonnegative(),
     recent7Days: z.number().int().nonnegative(),
+    watchlistCount: z.number().int().nonnegative().default(0),
   }),
+  watchlistDemand: z
+    .array(
+      z.object({
+        projectId: z.string().uuid(),
+        projectName: z.string(),
+        projectSlug: z.string(),
+        subscriberCount: z.number().int().nonnegative(),
+      }),
+    )
+    .default([]),
   media: z.object({
     totalItems: z.number().int().nonnegative(),
     totalBytes: z.number().int().nonnegative(),

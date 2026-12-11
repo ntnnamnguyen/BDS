@@ -14,9 +14,14 @@ export interface BlockTypeMeta {
 }
 
 export const UNRENDERED_LEGACY_BLOCK_TYPES: ReadonlySet<ProjectBlockType> =
-  new Set(["HERO", "RICH_TEXT", "FINANCIAL_LAB", "RELATED_PROJECTS"]);
+  new Set(["HERO", "RICH_TEXT", "RELATED_PROJECTS"]);
 
 export const CREATABLE_BLOCK_TYPES: readonly BlockTypeMeta[] = [
+  {
+    type: "PROJECT_OVERVIEW",
+    label: "Tổng quan dự án (PROJECT_OVERVIEW)",
+    description: "Bảng thông số quy mô (chủ đầu tư, mật độ, sở hữu) và bài viết tổng quan định vị dự án.",
+  },
   {
     type: "LOCATION",
     label: "Vị trí & Bản đồ POI (LOCATION)",
@@ -48,6 +53,11 @@ export const CREATABLE_BLOCK_TYPES: readonly BlockTypeMeta[] = [
     description: "Các cột mốc thi công và bàn giao theo thời gian thực tế.",
   },
   {
+    type: "FINANCIAL_LAB",
+    label: "Bài toán tài chính & Stress-test (FINANCIAL_LAB)",
+    description: "So sánh 3 phương án thanh toán, mô phỏng HTLS 0% và stress-test lãi suất thả nổi theo căn.",
+  },
+  {
     type: "SALES_POLICY",
     label: "Chính sách bán hàng (SALES_POLICY)",
     description: "Ưu đãi thanh toán, hỗ trợ lãi suất, quà tặng và tài liệu PDF đính kèm.",
@@ -65,6 +75,8 @@ export function getBlockTitle(block: ProjectBlock): string {
 
 export function getBlockSummary(block: ProjectBlock): string {
   switch (block.type) {
+    case "PROJECT_OVERVIEW":
+      return `${block.data.keyFacts.length} thông số quy mô • ${block.data.highlights.length} điểm nhấn`;
     case "LOCATION":
     case "LOCATION_MAP": {
       const poiCount = block.data.poiGroups.reduce(
@@ -89,6 +101,8 @@ export function getBlockSummary(block: ProjectBlock): string {
     }
     case "TIMELINE_PROGRESS":
       return `${block.data.currentStatus || "Đang cập nhật"} • ${block.data.steps.length} cột mốc`;
+    case "FINANCIAL_LAB":
+      return `Mặc định ${(block.data.defaultPropertyPrice / 1_000_000_000).toFixed(1)} tỷ • HTLS ${block.data.paymentOptions.gracePeriodMonths} tháng • Vay tối đa ${block.data.paymentOptions.maxLtvPercent}%`;
     case "SALES_POLICY":
       return `${block.data.policies.length} chính sách ưu đãi${block.data.policyFileUrl ? " • Có tài liệu PDF" : ""}`;
     default: {
@@ -106,6 +120,35 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
   const id = `block-${type.toLowerCase().replace(/_/g, "-")}-${Date.now().toString(36)}`;
 
   switch (type) {
+    case "PROJECT_OVERVIEW":
+      return projectBlockSchema.parse({
+        id,
+        type: "PROJECT_OVERVIEW",
+        data: {
+          tagline: "Tổng quan dự án",
+          heading: "Quy hoạch tổng thể & Định vị giá trị",
+          leadParagraph:
+            "Tổ hợp căn hộ hạng sang được phát triển theo chuẩn mực kiến trúc bền vững, chú trọng tỷ lệ không gian xanh và sự riêng tư cho cư dân.",
+          content:
+            "Dự án tọa lạc tại trục kết nối trọng điểm với hạ tầng đồng bộ, kết hợp hệ thống tiện ích khép kín và tiêu chuẩn bàn giao cao cấp.\n\nCơ cấu sản phẩm được phân bổ hợp lý giữa nhóm căn hộ ở thực diện tích lớn và nhóm căn hộ khai thác cho thuê chuyên gia.",
+          image:
+            "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
+          imageAlt: "Phối cảnh tổng thể dự án",
+          keyFacts: [
+            { label: "Chủ đầu tư", value: "Đang cập nhật" },
+            { label: "Quy mô khu đất", value: "1,8 ha" },
+            { label: "Mật độ xây dựng", value: "38%" },
+            { label: "Quy mô sản phẩm", value: "2 tháp · 380 căn hộ" },
+            { label: "Hình thức sở hữu", value: "Lâu dài (người Việt Nam)" },
+            { label: "Đơn vị quản lý vận hành", value: "Tiêu chuẩn quốc tế" },
+          ],
+          highlights: [
+            "Mật độ căn hộ thấp, tối đa 8 căn/sàn",
+            "Tách biệt lối giao thông thương mại và khu cư dân",
+          ],
+        },
+      });
+
     case "LOCATION":
     case "LOCATION_MAP":
       return projectBlockSchema.parse({
@@ -298,6 +341,39 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
               description: "Đảm bảo chất lượng và tiến độ theo cam kết.",
               status: "ongoing",
             },
+          ],
+        },
+      });
+
+    case "FINANCIAL_LAB":
+      return projectBlockSchema.parse({
+        id,
+        type: "FINANCIAL_LAB",
+        data: {
+          tagline: "Phòng thí nghiệm dòng tiền",
+          heading: "Bài toán tài chính & Stress-test hết ân hạn",
+          description:
+            "Chọn trực tiếp mã căn từ Mặt bằng hoặc tùy chỉnh thông số để so sánh 3 phương án thanh toán và áp lực lãi suất thả nổi.",
+          defaultPropertyPrice: 6_800_000_000,
+          defaultMonthlyRent: 24_000_000,
+          paymentOptions: {
+            earlyDiscountPercent: 10,
+            gracePeriodMonths: 24,
+            maxLtvPercent: 70,
+            promoInterestRate: 0,
+            floatingInterestRate: 10.5,
+            loanTermYears: 20,
+            installmentMilestones: [
+              { label: "Đặt cọc & Ký HĐMB", monthOffset: 0, percent: 25 },
+              { label: "Đợt 2 — Thi công phần thân", monthOffset: 6, percent: 20 },
+              { label: "Đợt 3 — Cất nóc", monthOffset: 12, percent: 25 },
+              { label: "Đợt 4 — Bàn giao", monthOffset: 24, percent: 25 },
+              { label: "Đợt 5 — Nhận Sổ hồng", monthOffset: 30, percent: 5 },
+            ],
+          },
+          riskNotes: [
+            "Lãi suất thả nổi sau hết thời gian HTLS phụ thuộc vào mặt bằng lãi suất ngân hàng tại thời điểm điều chỉnh.",
+            "Cần dự phòng phí trả nợ trước hạn (thường 1%–3% trong 3–5 năm đầu) nếu tất toán sớm.",
           ],
         },
       });

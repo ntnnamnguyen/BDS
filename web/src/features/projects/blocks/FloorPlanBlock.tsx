@@ -13,9 +13,13 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/ui/safe-image";
+import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
+import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
+import { formatVND } from "@/features/investment/calculator";
 import {
   collectTowerUnitTypes,
   normalizeFloorPlanZones,
+  type FloorPlanSelectableUnit,
 } from "@/features/projects/floor-plan";
 import { getProjectImageSource } from "@/features/projects/image";
 import type { FloorPlanBlockData } from "@/features/projects/schemas";
@@ -23,7 +27,15 @@ import { cn } from "@/lib/utils";
 
 type BlueprintViewMode = "unit" | "floorPlate" | "masterPlan";
 
-export function FloorPlanBlock({ data }: { data: FloorPlanBlockData }) {
+export function FloorPlanBlock({
+  data,
+  onSelectUnitForFinancialLab,
+  leadContext,
+}: {
+  data: FloorPlanBlockData;
+  onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
+  leadContext?: ProjectBlockLeadContext;
+}) {
   const zones = useMemo(() => normalizeFloorPlanZones(data), [data]);
 
   const [activeZoneIdx, setActiveZoneIdx] = useState(0);
@@ -797,6 +809,26 @@ export function FloorPlanBlock({ data }: { data: FloorPlanBlockData }) {
                       </dd>
                     </div>
                   )}
+                  {typeof currentPlan.estimatedPrice === "number" && (
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                        Giá tham khảo
+                      </dt>
+                      <dd className="mt-1 font-medium text-luxury-ink">
+                        {formatVND(currentPlan.estimatedPrice)}
+                      </dd>
+                    </div>
+                  )}
+                  {typeof currentPlan.pricePerSqm === "number" && (
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                        Đơn giá / m²
+                      </dt>
+                      <dd className="mt-1 font-medium text-luxury-ink">
+                        {formatVND(currentPlan.pricePerSqm)}/m²
+                      </dd>
+                    </div>
+                  )}
                 </dl>
 
                 {/* Điểm nhấn thiết kế */}
@@ -822,7 +854,7 @@ export function FloorPlanBlock({ data }: { data: FloorPlanBlockData }) {
                   </div>
                 )}
 
-                <div className="pt-5">
+                <div className="space-y-2.5 pt-5">
                   <Button
                     asChild
                     className="h-12 w-full rounded-none bg-luxury-ink font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-white hover:bg-luxury-bronze"
@@ -834,6 +866,52 @@ export function FloorPlanBlock({ data }: { data: FloorPlanBlockData }) {
                         currentTower.name}
                     </Link>
                   </Button>
+                  {onSelectUnitForFinancialLab && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        onSelectUnitForFinancialLab({
+                          id: currentPlan.id,
+                          zoneId: currentZone.id,
+                          zoneName: currentZone.name,
+                          towerId: currentTower.id,
+                          towerName: currentTower.name,
+                          towerShortCode: currentTower.shortCode,
+                          unitCode: currentPlan.unitCode,
+                          unitTitle: currentPlan.title,
+                          unitType: currentPlan.unitType,
+                          areaNet: currentPlan.areaNet,
+                          estimatedPrice: currentPlan.estimatedPrice,
+                          pricePerSqm: currentPlan.pricePerSqm,
+                          estimatedRentMonthly: currentPlan.estimatedRentMonthly,
+                        })
+                      }
+                      className="h-11 w-full rounded-none border-[#C8B8A6] bg-white font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-ink hover:border-luxury-bronze hover:bg-[#FAF9F6] hover:text-luxury-bronze"
+                    >
+                      Tính dòng tiền &amp; lịch trả nợ căn này
+                    </Button>
+                  )}
+                  {!leadContext?.preview && leadContext?.projectId && (
+                    <ProjectWatchlistWidget
+                      projectId={leadContext.projectId}
+                      projectName={leadContext.projectName ?? "Dự án"}
+                      sourcePath={leadContext.sourcePath ?? "/projects"}
+                      mockConfig={
+                        leadContext.leadMockConfig ?? {
+                          enabled: false,
+                          defaultOutcome: "success",
+                        }
+                      }
+                      towerName={currentTower.name}
+                      variant="dialog"
+                      triggerLabel={
+                        leadContext.salesStatus === "COMING_SOON"
+                          ? `Sắp mở bán · Nhận thông báo ${currentTower.shortCode || currentTower.name}`
+                          : `Theo dõi bảng giá ${currentTower.shortCode || currentTower.name}`
+                      }
+                    />
+                  )}
                 </div>
               </div>
             </div>

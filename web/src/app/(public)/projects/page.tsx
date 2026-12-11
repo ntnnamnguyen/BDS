@@ -1,31 +1,30 @@
+import type { Metadata } from "next";
+
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
 import { getProjects } from "@/features/projects/api.server";
 import { salesStatusSchema, type SalesStatus } from "@/features/projects/schemas";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { createCollectionPageSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = createPageMetadata({
-  title: "Dự án bất động sản Hà Nội được phân tích",
-  description:
-    "Danh mục dự án bất động sản Hà Nội được phân tích về pháp lý, dữ liệu thị trường, dòng tiền và các kịch bản rủi ro trước khi đầu tư.",
-  path: "/projects",
-});
+const PROJECTS_PAGE_TITLE = "Dự án bất động sản Hà Nội được phân tích";
+const PROJECTS_PAGE_DESCRIPTION =
+  "Danh mục dự án bất động sản Hà Nội được phân tích về pháp lý, dữ liệu thị trường, dòng tiền và các kịch bản rủi ro trước khi đầu tư.";
 
-interface ProjectsPageProps {
-  searchParams?: Promise<{
-    search?: string;
-    salesStatus?: string;
-    featured?: string;
-    page?: string;
-  }>;
+interface ProjectsSearchParams {
+  search?: string;
+  salesStatus?: string;
+  featured?: string;
+  page?: string;
 }
 
-export default async function ProjectsPage({
-  searchParams,
-}: ProjectsPageProps) {
-  const resolved = (await searchParams) ?? {};
+interface ProjectsPageProps {
+  searchParams?: Promise<ProjectsSearchParams>;
+}
+
+function parseProjectsQuery(resolved: ProjectsSearchParams) {
   const searchQuery = resolved.search?.trim() || undefined;
   const parsedSales = salesStatusSchema.safeParse(resolved.salesStatus);
   const activeSalesStatus: SalesStatus | undefined = parsedSales.success
@@ -35,6 +34,48 @@ export default async function ProjectsPage({
   const parsedPage = Number(resolved.page);
   const currentPage =
     Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const isFiltered = Boolean(searchQuery || activeSalesStatus || activeFeatured);
+
+  return {
+    searchQuery,
+    activeSalesStatus,
+    activeFeatured,
+    currentPage,
+    isFiltered,
+  };
+}
+
+export async function generateMetadata({
+  searchParams,
+}: ProjectsPageProps): Promise<Metadata> {
+  const resolved = (await searchParams) ?? {};
+  const { currentPage, isFiltered } = parseProjectsQuery(resolved);
+  const pageSuffix = currentPage > 1 ? ` - Trang ${currentPage}` : "";
+
+  return createPageMetadata({
+    title: isFiltered
+      ? `Lọc ${PROJECTS_PAGE_TITLE.toLowerCase()}`
+      : `${PROJECTS_PAGE_TITLE}${pageSuffix}`,
+    description:
+      !isFiltered && currentPage > 1
+        ? `${PROJECTS_PAGE_DESCRIPTION} (Trang ${currentPage})`
+        : PROJECTS_PAGE_DESCRIPTION,
+    path: !isFiltered && currentPage > 1 ? `/projects?page=${currentPage}` : "/projects",
+    noIndex: isFiltered || isApiMockFallbackEnabled(),
+  });
+}
+
+export default async function ProjectsPage({
+  searchParams,
+}: ProjectsPageProps) {
+  const resolved = (await searchParams) ?? {};
+  const {
+    searchQuery,
+    activeSalesStatus,
+    activeFeatured,
+    currentPage,
+    isFiltered,
+  } = parseProjectsQuery(resolved);
 
   const response = await getProjects({
     page: currentPage,
@@ -44,16 +85,42 @@ export default async function ProjectsPage({
     featured: activeFeatured,
   });
 
+  const isMock = isApiMockFallbackEnabled();
+  const collectionSchema =
+    !isFiltered && !isMock && response.data.length > 0
+      ? createCollectionPageSchema({
+          name:
+            currentPage > 1
+              ? `${PROJECTS_PAGE_TITLE} - Trang ${currentPage}`
+              : PROJECTS_PAGE_TITLE,
+          description: PROJECTS_PAGE_DESCRIPTION,
+          path: currentPage > 1 ? `/projects?page=${currentPage}` : "/projects",
+          items: response.data.map((project) => ({
+            name: project.name,
+            path: `/projects/${project.slug}`,
+            description: project.description,
+          })),
+        })
+      : null;
+
   return (
-    <ProjectsExplorer
-      projects={response.data}
-      meta={response.meta}
-      filters={{
-        search: searchQuery,
-        salesStatus: activeSalesStatus,
-        featured: activeFeatured,
-      }}
-      showMockData={isApiMockFallbackEnabled()}
-    />
+    <>
+      {collectionSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionSchema) }}
+        />
+      )}
+      <ProjectsExplorer
+        projects={response.data}
+        meta={response.meta}
+        filters={{
+          search: searchQuery,
+          salesStatus: activeSalesStatus,
+          featured: activeFeatured,
+        }}
+        showMockData={isMock}
+      />
+    </>
   );
 }

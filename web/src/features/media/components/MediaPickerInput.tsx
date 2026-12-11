@@ -40,10 +40,21 @@ interface MediaPickerInputProps {
 }
 
 function isPdfUrl(url: string): boolean {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
   return (
-    url.toLowerCase().endsWith(".pdf") ||
+    clean.endsWith(".pdf") ||
     url.startsWith("data:application/pdf")
   );
+}
+
+function isPreviewableImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed || isPdfUrl(trimmed)) return false;
+  if (trimmed.startsWith("data:image/")) return true;
+  if (trimmed.startsWith("/api/media/")) return true;
+  const clean = trimmed.split("?")[0]?.toLowerCase() ?? "";
+  return /\.(jpe?g|png|webp|avif|gif|bmp)$/.test(clean) ||
+    trimmed.includes("images.unsplash.com");
 }
 
 export function MediaPickerInput({
@@ -139,13 +150,15 @@ export function MediaPickerInput({
           <div className="w-9 h-9 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
             {isPdfUrl(value) ? (
               <FileText size={16} className="text-red-500" aria-hidden="true" />
-            ) : (
+            ) : isPreviewableImageUrl(value) ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={value}
                 alt="Preview"
                 className="w-full h-full object-cover"
               />
+            ) : (
+              <FileText size={16} className="text-indigo-600" aria-hidden="true" />
             )}
           </div>
         )}

@@ -17,6 +17,7 @@ import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import {
   projectBlockSchema,
   type FacilitiesBlockData,
+  type FinancialLabBlockData,
   type FloorPlanBlockData,
   type FloorPlanTower,
   type FloorPlanZone,
@@ -24,6 +25,7 @@ import {
   type LocationBlockData,
   type PricingBlockData,
   type ProjectBlock,
+  type ProjectOverviewBlockData,
   type SalesPolicyBlockData,
   type TimelineBlockData,
 } from "@/features/projects/schemas";
@@ -188,6 +190,15 @@ function BlockEditorForm({
           </div>
         ) : (
           <>
+            {draft.type === "PROJECT_OVERVIEW" && (
+              <ProjectOverviewFields
+                data={draft.data}
+                onChange={(next) =>
+                  updateData<ProjectOverviewBlockData>(() => next)
+                }
+              />
+            )}
+
             {(draft.type === "LOCATION" || draft.type === "LOCATION_MAP") && (
               <LocationFields
                 data={draft.data}
@@ -230,6 +241,15 @@ function BlockEditorForm({
               />
             )}
 
+            {draft.type === "FINANCIAL_LAB" && (
+              <FinancialLabFields
+                data={draft.data}
+                onChange={(next) =>
+                  updateData<FinancialLabBlockData>(() => next)
+                }
+              />
+            )}
+
             {draft.type === "SALES_POLICY" && (
               <SalesPolicyFields
                 data={draft.data}
@@ -239,7 +259,6 @@ function BlockEditorForm({
 
             {(draft.type === "HERO" ||
               draft.type === "RICH_TEXT" ||
-              draft.type === "FINANCIAL_LAB" ||
               draft.type === "RELATED_PROJECTS") && (
               <GenericOpaqueFields
                 data={draft.data as Record<string, unknown>}
@@ -271,6 +290,196 @@ function BlockEditorForm({
         </button>
       </DialogFooter>
     </form>
+  );
+}
+
+/* ============================================================================
+ * 0. PROJECT_OVERVIEW (Tổng quan dự án)
+ * ========================================================================== */
+function ProjectOverviewFields({
+  data,
+  onChange,
+}: {
+  data: ProjectOverviewBlockData;
+  onChange: (next: ProjectOverviewBlockData) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>Tagline</label>
+          <input
+            type="text"
+            value={data.tagline ?? ""}
+            onChange={(e) => onChange({ ...data, tagline: e.target.value })}
+            placeholder="Tổng quan dự án"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Tiêu đề chính</label>
+          <input
+            type="text"
+            required
+            value={data.heading}
+            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className={labelClass}>Đoạn mở đầu nổi bật (Lead paragraph)</label>
+        <textarea
+          rows={2}
+          value={data.leadParagraph}
+          onChange={(e) => onChange({ ...data, leadParagraph: e.target.value })}
+          className={inputClass}
+        />
+      </div>
+
+      <div>
+        <label className={labelClass}>Nội dung tổng quan chi tiết (phân tách đoạn bằng xuống dòng)</label>
+        <textarea
+          rows={5}
+          value={data.content}
+          onChange={(e) => onChange({ ...data, content: e.target.value })}
+          className={inputClass}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>Ảnh phối cảnh tổng thể (URL / R2)</label>
+          <MediaPickerInput
+            value={data.image ?? ""}
+            folder="projects"
+            onChange={(url) => onChange({ ...data, image: url })}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Mô tả ảnh (Alt)</label>
+          <input
+            type="text"
+            value={data.imageAlt ?? ""}
+            onChange={(e) => onChange({ ...data, imageAlt: e.target.value })}
+            placeholder="Phối cảnh tổng thể dự án"
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className={labelClass}>
+            Thông số quy mô dự án ({data.keyFacts.length} dòng)
+          </label>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...data,
+                keyFacts: [
+                  ...data.keyFacts,
+                  { label: "Chỉ tiêu mới", value: "Đang cập nhật" },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+          >
+            <Plus size={13} /> Thêm thông số
+          </button>
+        </div>
+
+        {data.keyFacts.map((fact, idx) => (
+          <div
+            key={idx}
+            className="grid grid-cols-12 gap-2 items-end rounded-lg border border-slate-200 bg-slate-50/50 p-2.5"
+          >
+            <div className="col-span-4">
+              <label className={labelClass}>Tên thông số</label>
+              <input
+                type="text"
+                value={fact.label}
+                onChange={(e) => {
+                  const next = [...data.keyFacts];
+                  next[idx] = { ...fact, label: e.target.value };
+                  onChange({ ...data, keyFacts: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-4">
+              <label className={labelClass}>Giá trị</label>
+              <input
+                type="text"
+                value={fact.value}
+                onChange={(e) => {
+                  const next = [...data.keyFacts];
+                  next[idx] = { ...fact, value: e.target.value };
+                  onChange({ ...data, keyFacts: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-3">
+              <label className={labelClass}>Ghi chú phụ</label>
+              <input
+                type="text"
+                value={fact.note ?? ""}
+                onChange={(e) => {
+                  const next = [...data.keyFacts];
+                  const val = e.target.value;
+                  if (val) {
+                    next[idx] = { ...fact, note: val };
+                  } else {
+                    const updated = { ...fact };
+                    delete updated.note;
+                    next[idx] = updated;
+                  }
+                  onChange({ ...data, keyFacts: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...data,
+                    keyFacts: data.keyFacts.filter((_, i) => i !== idx),
+                  })
+                }
+                className="rounded-lg p-2 text-slate-400 hover:text-red-600"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <label className={labelClass}>
+          Điểm nhấn quy hoạch &amp; định vị (mỗi dòng 1 ý)
+        </label>
+        <textarea
+          rows={3}
+          value={data.highlights.join("\n")}
+          onChange={(e) =>
+            onChange({
+              ...data,
+              highlights: e.target.value
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean),
+            })
+          }
+          className={inputClass}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -2132,6 +2341,90 @@ function FloorPlanFields({
                             </div>
                           </div>
 
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                              <label className={labelClass}>
+                                Giá ước tính (VNĐ)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={100_000_000}
+                                value={plan.estimatedPrice ?? ""}
+                                placeholder="8500000000"
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const parsed = Number(raw);
+                                  patchPlan((p) => {
+                                    const next = { ...p };
+                                    if (raw === "" || Number.isNaN(parsed)) {
+                                      delete next.estimatedPrice;
+                                      return next;
+                                    }
+                                    next.estimatedPrice = Math.max(0, parsed);
+                                    return next;
+                                  });
+                                }}
+                                className={inputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>
+                                Đơn giá (VNĐ/m²)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1_000_000}
+                                value={plan.pricePerSqm ?? ""}
+                                placeholder="115000000"
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const parsed = Number(raw);
+                                  patchPlan((p) => {
+                                    const next = { ...p };
+                                    if (raw === "" || Number.isNaN(parsed)) {
+                                      delete next.pricePerSqm;
+                                      return next;
+                                    }
+                                    next.pricePerSqm = Math.max(0, parsed);
+                                    return next;
+                                  });
+                                }}
+                                className={inputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>
+                                Giá thuê dự kiến / tháng (VNĐ)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1_000_000}
+                                value={plan.estimatedRentMonthly ?? ""}
+                                placeholder="32000000"
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const parsed = Number(raw);
+                                  patchPlan((p) => {
+                                    const next = { ...p };
+                                    if (raw === "" || Number.isNaN(parsed)) {
+                                      delete next.estimatedRentMonthly;
+                                      return next;
+                                    }
+                                    next.estimatedRentMonthly = Math.max(
+                                      0,
+                                      parsed,
+                                    );
+                                    return next;
+                                  });
+                                }}
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
                               <label className={labelClass}>
@@ -2495,7 +2788,314 @@ function SalesPolicyFields({
 }
 
 /* ============================================================================
- * 8. GENERIC BLOCKS (HERO, RICH_TEXT, FINANCIAL_LAB, RELATED_PROJECTS)
+ * 7B. FINANCIAL LAB BLOCK
+ * ========================================================================== */
+function FinancialLabFields({
+  data,
+  onChange,
+}: {
+  data: FinancialLabBlockData;
+  onChange: (next: FinancialLabBlockData) => void;
+}) {
+  const milestones = data.paymentOptions.installmentMilestones ?? [];
+  const updatePaymentOptions = (
+    patch: Record<string, FinancialLabBlockData["paymentOptions"][keyof FinancialLabBlockData["paymentOptions"]]>,
+  ) =>
+    onChange({
+      ...data,
+      paymentOptions: {
+        ...data.paymentOptions,
+        ...patch,
+      } as FinancialLabBlockData["paymentOptions"],
+    });
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>Tagline</label>
+          <input
+            type="text"
+            value={data.tagline ?? ""}
+            onChange={(e) => onChange({ ...data, tagline: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Tiêu đề chính</label>
+          <input
+            type="text"
+            required
+            value={data.heading}
+            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className={labelClass}>Mô tả</label>
+        <textarea
+          rows={2}
+          required
+          value={data.description}
+          onChange={(e) => onChange({ ...data, description: e.target.value })}
+          className={inputClass}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>Giá căn mặc định (VNĐ)</label>
+          <input
+            type="number"
+            min={0}
+            step={100_000_000}
+            value={data.defaultPropertyPrice}
+            onChange={(e) =>
+              onChange({
+                ...data,
+                defaultPropertyPrice: Math.max(0, Number(e.target.value) || 0),
+              })
+            }
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Giá thuê mặc định / tháng (VNĐ)</label>
+          <input
+            type="number"
+            min={0}
+            step={1_000_000}
+            value={data.defaultMonthlyRent}
+            onChange={(e) =>
+              onChange({
+                ...data,
+                defaultMonthlyRent: Math.max(0, Number(e.target.value) || 0),
+              })
+            }
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+          Chính sách vay &amp; chiết khấu mặc định
+        </p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div>
+            <label className={labelClass}>CK TT sớm (%)</label>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              step={0.5}
+              value={data.paymentOptions.earlyDiscountPercent}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  earlyDiscountPercent: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Ân hạn / HTLS (tháng)</label>
+            <input
+              type="number"
+              min={0}
+              max={120}
+              value={data.paymentOptions.gracePeriodMonths}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  gracePeriodMonths: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Vay tối đa (%)</label>
+            <input
+              type="number"
+              min={0}
+              max={95}
+              value={data.paymentOptions.maxLtvPercent}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  maxLtvPercent: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>LS trong HTLS (%/năm)</label>
+            <input
+              type="number"
+              min={0}
+              max={30}
+              step={0.1}
+              value={data.paymentOptions.promoInterestRate}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  promoInterestRate: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>LS thả nổi cơ sở (%/năm)</label>
+            <input
+              type="number"
+              min={0}
+              max={30}
+              step={0.1}
+              value={data.paymentOptions.floatingInterestRate}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  floatingInterestRate: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Kỳ hạn vay (năm)</label>
+            <input
+              type="number"
+              min={1}
+              max={40}
+              value={data.paymentOptions.loanTermYears}
+              onChange={(e) =>
+                updatePaymentOptions({
+                  loanTermYears: Math.max(1, Number(e.target.value) || 1),
+                })
+              }
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className={labelClass}>Lịch thanh toán theo tiến độ ({milestones.length} đợt)</label>
+          <button
+            type="button"
+            onClick={() =>
+              updatePaymentOptions({
+                installmentMilestones: [
+                  ...milestones,
+                  {
+                    label: `Đợt ${milestones.length + 1}`,
+                    monthOffset: milestones.length * 6,
+                    percent: 10,
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+          >
+            <Plus size={13} /> Thêm đợt
+          </button>
+        </div>
+
+        {milestones.map((item, idx) => (
+          <div
+            key={idx}
+            className="grid grid-cols-12 gap-2 items-end rounded-lg border border-slate-200 bg-slate-50/50 p-2.5"
+          >
+            <div className="col-span-6">
+              <label className={labelClass}>Tên đợt</label>
+              <input
+                type="text"
+                value={item.label}
+                onChange={(e) => {
+                  const next = [...milestones];
+                  next[idx] = { ...item, label: e.target.value };
+                  updatePaymentOptions({ installmentMilestones: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-3">
+              <label className={labelClass}>Tháng thứ</label>
+              <input
+                type="number"
+                min={0}
+                value={item.monthOffset}
+                onChange={(e) => {
+                  const next = [...milestones];
+                  next[idx] = {
+                    ...item,
+                    monthOffset: Math.max(0, Number(e.target.value) || 0),
+                  };
+                  updatePaymentOptions({ installmentMilestones: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-2">
+              <label className={labelClass}>Tỷ lệ (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={item.percent}
+                onChange={(e) => {
+                  const next = [...milestones];
+                  next[idx] = {
+                    ...item,
+                    percent: Math.max(0, Number(e.target.value) || 0),
+                  };
+                  updatePaymentOptions({ installmentMilestones: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="col-span-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() =>
+                  updatePaymentOptions({
+                    installmentMilestones: milestones.filter((_, i) => i !== idx),
+                  })
+                }
+                className="rounded-lg p-2 text-slate-400 hover:text-red-600"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <label className={labelClass}>Lưu ý rủi ro &amp; giả định (mỗi dòng 1 ý)</label>
+        <textarea
+          rows={3}
+          value={(data.riskNotes ?? []).join("\n")}
+          onChange={(e) =>
+            onChange({
+              ...data,
+              riskNotes: e.target.value
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean),
+            })
+          }
+          className={inputClass}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 8. GENERIC BLOCKS (HERO, RICH_TEXT, RELATED_PROJECTS)
  * ========================================================================== */
 function GenericOpaqueFields({
   data,

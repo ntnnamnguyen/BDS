@@ -21,6 +21,61 @@ const RAW_MOCK_PROJECTS = [
     location: "Lạc Long Quân, Tây Hồ, Hà Nội",
     priceRange: "Từ 140 triệu/m²",
     legalStatus: "Sở hữu lâu dài theo quy định",
+    legalSourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake",
+    legalCheckedAt: "2026-07-30T00:00:00.000Z",
+    legalDossier: {
+      summaryNote:
+        "Hồ sơ pháp lý mẫu phục vụ kiểm tra hiển thị 6 cột mốc kiểm chứng.",
+      milestones: [
+        {
+          key: "INVESTMENT_POLICY",
+          label: "Chấp thuận chủ trương đầu tư",
+          status: "VERIFIED",
+          documentNumber: "QĐ 218/QĐ-UBND (Mock)",
+          issuedAt: "2021-03-15",
+          sourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake/chu-truong",
+          note: "Chấp thuận đầu tư tổ hợp thương mại dịch vụ và căn hộ cao cấp.",
+        },
+        {
+          key: "MASTER_PLAN_1_500",
+          label: "Phê duyệt quy hoạch chi tiết 1/500",
+          status: "VERIFIED",
+          documentNumber: "QĐ 1042/QĐ-UBND (Mock)",
+          issuedAt: "2021-08-20",
+          note: "Đã phê duyệt chỉ tiêu mật độ xây dựng và tầng cao.",
+        },
+        {
+          key: "LAND_ALLOCATION_TAX",
+          label: "Giao đất / Chuyển mục đích & Hoàn thành nghĩa vụ tài chính",
+          status: "VERIFIED",
+          documentNumber: "TB 459/TB-CTHN (Mock)",
+          issuedAt: "2022-01-12",
+          note: "Đã xác nhận hoàn thành nghĩa vụ tiền sử dụng đất.",
+        },
+        {
+          key: "CONSTRUCTION_PERMIT",
+          label: "Giấy phép xây dựng",
+          status: "VERIFIED",
+          documentNumber: "GPXD 68/GPXD-SXD (Mock)",
+          issuedAt: "2022-05-10",
+          sourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake/gpxd",
+        },
+        {
+          key: "FUTURE_HOME_ELIGIBILITY",
+          label:
+            "Văn bản đủ điều kiện bán nhà ở hình thành trong tương lai / Bảo lãnh ngân hàng",
+          status: "VERIFIED",
+          documentNumber: "CV 3120/SXD-QLN (Mock)",
+          issuedAt: "2023-04-05",
+        },
+        {
+          key: "HANDOVER_AND_TITLE",
+          label: "Nghiệm thu đưa vào sử dụng & Tiến độ cấp Sổ hồng",
+          status: "PENDING",
+          note: "Đang hoàn thiện nghiệm thu PCCC và hạ tầng kỹ thuật trước bàn giao.",
+        },
+      ],
+    },
     expectedYield: "5,5%–6,2%/năm (giả lập)",
     features: [
       "Bể bơi vô cực nước ấm trên cao",
@@ -37,6 +92,10 @@ const RAW_MOCK_PROJECTS = [
       cons: [
         "Tổng giá trị tài sản thuộc phân khúc cao",
         "Lợi suất thực tế phụ thuộc thời điểm và phương án vận hành",
+      ],
+      notSuitableFor: [
+        "Nhà đầu tư kỳ vọng lướt sóng ngắn hạn dưới 6 tháng vì thanh khoản phân khúc siêu sang cần thời gian chọn lọc khách.",
+        "Khách hàng phụ thuộc đòn bẩy trên 70% mà không có nguồn thu nhập dự phòng khi kết thúc thời gian hỗ trợ lãi suất 0%.",
       ],
       investmentTarget:
         "Khách hàng mua tích sản hoặc khai thác cho thuê dài hạn.",
@@ -67,6 +126,7 @@ const RAW_MOCK_PROJECTS = [
     location: "Hoàn Kiếm, Hà Nội",
     priceRange: null,
     legalStatus: null,
+    legalDossier: null,
     expectedYield: null,
     features: [],
     analysis: null,
@@ -94,11 +154,15 @@ const RAW_MOCK_PROJECTS = [
     location: "Nguyễn Tuân, Thanh Xuân, Hà Nội",
     priceRange: "Từ 85 triệu/m²",
     legalStatus: "Đã bàn giao hồ sơ theo tiến độ",
+    legalDossier: null,
     expectedYield: "6,0%–7,0%/năm (giả lập)",
     features: ["Căn hộ đã bàn giao", "Tiện ích nội khu khép kín"],
     analysis: {
       pros: ["Có thể khảo sát sản phẩm thực tế", "Khu vực có nhu cầu ở thật"],
       cons: ["Mật độ xây dựng xung quanh cao"],
+      notSuitableFor: [
+        "Khách hàng ưu tiên không gian yên tĩnh tuyệt đối hoặc mật độ cư dân thấp.",
+      ],
       investmentTarget:
         "Khách hàng ưu tiên tài sản đã hình thành và dòng tiền cho thuê.",
     },
@@ -129,6 +193,7 @@ const RAW_MOCK_PROJECTS = [
     location: "Nam Từ Liêm, Hà Nội",
     priceRange: "Đang cập nhật",
     legalStatus: "Đang cập nhật",
+    legalDossier: null,
     expectedYield: null,
     features: ["Dữ liệu chỉ hiển thị trong quản trị"],
     analysis: null,
@@ -159,6 +224,7 @@ const RAW_MOCK_PROJECTS = [
     location: "Long Biên, Hà Nội",
     priceRange: null,
     legalStatus: null,
+    legalDossier: null,
     expectedYield: null,
     features: [],
     analysis: null,

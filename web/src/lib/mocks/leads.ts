@@ -140,6 +140,7 @@ const RAW_MOCK_ADMIN_LEADS = [
       totalProfit: 13842426000,
     },
     sourcePath: "/analysis",
+    intent: "FINANCIAL_SCENARIO",
     status: "CLOSED",
     createdAt: "2026-10-18T08:00:00.000Z",
     updatedAt: "2026-10-20T17:45:00.000Z",
@@ -160,6 +161,30 @@ const RAW_MOCK_ADMIN_LEADS = [
     status: "CANCELLED",
     createdAt: "2026-10-15T11:15:00.000Z",
     updatedAt: "2026-10-16T09:00:00.000Z",
+  },
+  {
+    id: "6d7e8f90-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+    fullName: "Nguyễn Thu Hà",
+    phone: "",
+    email: "thuha.research@example.com",
+    message:
+      "Đăng ký nhận cập nhật: Bảng giá & Quỹ căn mới, Cập nhật văn bản pháp lý. (Không gọi điện sales)",
+    projectId: "11111111-1111-4111-8111-111111111111",
+    project: {
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "The Heritage West Lake",
+      slug: "heritage-west-lake",
+    },
+    intent: "WATCHLIST",
+    watchlistTopics: ["PRICE_UPDATE", "LEGAL_MILESTONE"],
+    interestData: {
+      kind: "project_watchlist",
+      noSalesCallPreferred: true,
+    },
+    sourcePath: "/projects/heritage-west-lake",
+    status: "NEW",
+    createdAt: "2026-10-24T04:00:00.000Z",
+    updatedAt: "2026-10-24T04:00:00.000Z",
   },
 ] as const;
 

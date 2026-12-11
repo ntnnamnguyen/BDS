@@ -2,6 +2,7 @@ import "server-only";
 
 import type { AdminDashboardSummary } from "@/features/dashboard/schemas";
 import {
+  LeadIntent,
   LeadStatus,
   MediaStatus,
   PublicationStatus,
@@ -21,6 +22,7 @@ export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
     pendingReconciliations,
     recentProjects,
     recentLeads,
+    watchlistLeads,
   ] = await Promise.all([
     prisma.project.groupBy({
       by: ["publicationStatus"],
@@ -67,6 +69,13 @@ export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
         project: { select: { name: true } },
       },
     }),
+    prisma.lead.findMany({
+      where: { intent: LeadIntent.WATCHLIST },
+      select: {
+        projectId: true,
+        project: { select: { id: true, name: true, slug: true } },
+      },
+    }),
   ]);
 
   const projectCounts = {
@@ -96,7 +105,30 @@ export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
     closedCount: 0,
     cancelledCount: 0,
     recent7Days: recentLeads7Days,
+    watchlistCount: watchlistLeads.length,
   };
+
+  const demandMap = new Map<
+    string,
+    { projectId: string; projectName: string; projectSlug: string; subscriberCount: number }
+  >();
+  for (const row of watchlistLeads) {
+    if (!row.project) continue;
+    const existing = demandMap.get(row.project.id);
+    if (existing) {
+      existing.subscriberCount += 1;
+    } else {
+      demandMap.set(row.project.id, {
+        projectId: row.project.id,
+        projectName: row.project.name,
+        projectSlug: row.project.slug,
+        subscriberCount: 1,
+      });
+    }
+  }
+  const watchlistDemand = Array.from(demandMap.values())
+    .sort((a, b) => b.subscriberCount - a.subscriberCount)
+    .slice(0, 5);
   for (const row of leadGroups) {
     const count =
       (typeof row._count === "object" && row._count ? row._count._all : 0) ?? 0;
@@ -116,6 +148,7 @@ export async function getDashboardSummary(): Promise<AdminDashboardSummary> {
   return {
     projects: projectCounts,
     leads: leadCounts,
+    watchlistDemand,
     media: {
       totalItems:
         (typeof mediaStats._count === "object" && mediaStats._count

@@ -139,3 +139,170 @@ test("Cloudflare Workers migration: no NestJS BFF or runtime MDX eval remains", 
   const nextConfig = await readFile(path.join(root, "next.config.ts"), "utf8");
   assert.ok(!nextConfig.includes("next-mdx-remote"), "next.config.ts must not transpile next-mdx-remote");
 });
+
+test("P0 Phase 01 & 02 contracts: FINANCIAL_LAB creatable, legalDossier/notSuitableFor editable, lead scenario formatted", async () => {
+  const defaultsSource = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-defaults.ts",
+    ),
+    "utf8",
+  );
+  const creatableSection =
+    defaultsSource.split("export const CREATABLE_BLOCK_TYPES")[1]?.split("export function getBlockTitle")[0] ?? "";
+  const unrenderedSection =
+    defaultsSource.split("export const UNRENDERED_LEGACY_BLOCK_TYPES")[1]?.split("export const CREATABLE_BLOCK_TYPES")[0] ?? "";
+
+  assert.ok(creatableSection.includes('"FINANCIAL_LAB"'), "FINANCIAL_LAB must be creatable");
+  assert.ok(!unrenderedSection.includes('"FINANCIAL_LAB"'), "FINANCIAL_LAB must not be in UNRENDERED_LEGACY_BLOCK_TYPES");
+
+  const qualityEditor = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectQualityEditor.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(qualityEditor.includes("legalDossier"), "ProjectQualityEditor must edit legalDossier");
+  assert.ok(qualityEditor.includes("notSuitableFor"), "ProjectQualityEditor must edit notSuitableFor");
+
+  const leadDetail = await readFile(
+    path.join(root, "src/app/(admin)/admin/leads/[id]/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    leadDetail.includes("project_unit_financial_scenario"),
+    "Admin lead detail must format project_unit_financial_scenario",
+  );
+  assert.ok(
+    leadDetail.includes("project_comparison_scenario"),
+    "Admin lead detail must format project_comparison_scenario",
+  );
+});
+
+test("P1 Phase 03 contracts: /projects/compare is noindex and ProjectsExplorer enables compare tray", async () => {
+  const comparePage = await readFile(
+    path.join(root, "src/app/(public)/projects/compare/page.tsx"),
+    "utf8",
+  );
+  assert.ok(comparePage.includes("index: false"), "/projects/compare must set index: false");
+  assert.ok(comparePage.includes("follow: true"), "/projects/compare must set follow: true");
+
+  const explorer = await readFile(
+    path.join(root, "src/features/projects/components/ProjectsExplorer.tsx"),
+    "utf8",
+  );
+  assert.ok(explorer.includes("enableCompare"), "ProjectsExplorer must enable compare on cards");
+});
+
+test("P1 Phase 04 contracts: subscribeProjectWatchlist verifies Turnstile and admin surfaces intent & demand", async () => {
+  const leadActions = await readFile(
+    path.join(root, "src/features/leads/actions.ts"),
+    "utf8",
+  );
+  assert.ok(
+    leadActions.includes("subscribeProjectWatchlist"),
+    "Missing subscribeProjectWatchlist Server Action",
+  );
+  const watchlistBlock = leadActions.split("export async function subscribeProjectWatchlist")[1] ?? "";
+  assert.ok(
+    watchlistBlock.includes("verifyTurnstileToken"),
+    "subscribeProjectWatchlist must verify Turnstile token",
+  );
+  assert.ok(
+    watchlistBlock.includes('expectedAction: "watchlist"'),
+    "subscribeProjectWatchlist must validate watchlist action",
+  );
+
+  const watchlistWidget = await readFile(
+    path.join(root, "src/features/leads/components/ProjectWatchlistWidget.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    watchlistWidget.includes('action="watchlist"'),
+    "ProjectWatchlistWidget must mount TurnstileWidget with action=watchlist",
+  );
+  assert.ok(
+    watchlistWidget.includes("/privacy"),
+    "ProjectWatchlistWidget must link to /privacy",
+  );
+
+  const adminLeads = await readFile(
+    path.join(root, "src/app/(admin)/admin/leads/page.tsx"),
+    "utf8",
+  );
+  assert.ok(adminLeads.includes("LEAD_INTENTS"), "Admin leads page must filter by LEAD_INTENTS");
+
+  const adminDashboard = await readFile(
+    path.join(root, "src/app/(admin)/admin/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    adminDashboard.includes("watchlistDemand"),
+    "Admin dashboard must display watchlistDemand",
+  );
+});
+
+test("QA regressions: LuxuryButton outline contrast, empty-D1 mock fallback, and MediaPickerInput preview guard", async () => {
+  const luxuryButton = await readFile(
+    path.join(root, "src/components/ui/luxury-button.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    luxuryButton.includes("bg-transparent") && luxuryButton.includes("variant={"),
+    "LuxuryButton must pass variant and keep outline background transparent",
+  );
+
+  const projectsApi = await readFile(
+    path.join(root, "src/features/projects/api.server.ts"),
+    "utf8",
+  );
+  assert.ok(
+    projectsApi.includes("shouldServeMockProjects"),
+    "projects api.server must fall back to mocks when D1 has 0 persisted projects",
+  );
+
+  const mediaPicker = await readFile(
+    path.join(root, "src/features/media/components/MediaPickerInput.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    mediaPicker.includes("isPreviewableImageUrl"),
+    "MediaPickerInput must guard <img> preview rendering for non-image document URLs",
+  );
+});
+
+test("PROJECT_OVERVIEW tab & editor contracts: creatable, registered in ProjectDetailTabs and BlockRenderer", async () => {
+  const defaultsSource = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-defaults.ts",
+    ),
+    "utf8",
+  );
+  const creatableSection =
+    defaultsSource.split("export const CREATABLE_BLOCK_TYPES")[1]?.split("export function getBlockTitle")[0] ?? "";
+  assert.ok(
+    creatableSection.includes('"PROJECT_OVERVIEW"'),
+    "PROJECT_OVERVIEW must be creatable",
+  );
+
+  const tabsSource = await readFile(
+    path.join(root, "src/features/projects/blocks/ProjectDetailTabs.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    tabsSource.includes("slug: 'overview'") && tabsSource.includes("'PROJECT_OVERVIEW'"),
+    "ProjectDetailTabs must register overview tab for PROJECT_OVERVIEW",
+  );
+
+  const rendererSource = await readFile(
+    path.join(root, "src/features/projects/blocks/BlockRenderer.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    rendererSource.includes("case 'PROJECT_OVERVIEW'") &&
+      rendererSource.includes("ProjectOverviewBlock"),
+    "BlockRenderer must render ProjectOverviewBlock for PROJECT_OVERVIEW",
+  );
+});

@@ -7,7 +7,7 @@ import { CheckCircle2, Clock, Construction, Camera } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import type { TimelineBlockData } from '@/features/projects/schemas';
 
-export default function TimelineBlock({ data }: { data: TimelineBlockData }) {
+export function TimelineBlock({ data }: { data: TimelineBlockData }) {
   const { heading, subHeading, currentStatus, steps } = data;
 
   return (
@@ -123,16 +123,6 @@ export default function TimelineBlock({ data }: { data: TimelineBlockData }) {
           </div>
         </div>
       </div>
-
-      <style jsx global>{`
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 8s linear infinite;
-        }
-      `}</style>
     </section>
   );
 }

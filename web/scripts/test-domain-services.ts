@@ -1,15 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  createBreadcrumbSchema,
+  createCollectionPageSchema,
+} from "@/lib/seo/json-ld";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
+import { calculateProjectPaymentComparison } from "@/features/investment/calculator";
+import {
+  adminLeadSchema,
+  createLeadInputSchema,
+  subscribeWatchlistInputSchema,
+} from "@/features/leads/schemas";
+import {
+  computeComparisonBenchmark,
+  extractProjectComparisonMetrics,
+  normalizeCompareSlugs,
+  parseAreaSqmValue,
+} from "@/features/projects/compare";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import {
+  collectFloorPlanUnits,
   collectTowerUnitTypes,
   normalizeFloorPlanZones,
   summarizeFloorPlanStructure,
 } from "@/features/projects/floor-plan";
 import {
+  formatLegalDossierProgressLabel,
+  normalizeLegalDossier,
+} from "@/features/projects/legal-dossier";
+import {
+  financialLabBlockDataSchema,
   floorPlanBlockDataSchema,
+  legalDossierInputSchema,
+  projectAnalysisSchema,
+  projectBlockSchema,
+  projectOverviewBlockDataSchema,
+  type ProjectDetail,
   type ProjectSummary,
 } from "@/features/projects/schemas";
 import { hasAdminPermission } from "@/lib/rbac";
@@ -39,6 +66,7 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     legalStatus: "Sổ hồng lâu dài",
     legalSourceUrl: "https://hanoiestate.vn/phap-ly/heritage",
     legalCheckedAt: "2026-10-01T00:00:00.000Z",
+    legalDossier: null,
     priceAsOf: "2026-10-01T00:00:00.000Z",
     expectedYield: "5.5%",
     yieldAssumptions: "Giả định công suất lấp đầy 85% trong 12 tháng đầu.",
@@ -50,6 +78,7 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     analysis: {
       pros: ["Vị trí ven hồ"],
       cons: ["Tổng giá trị tài sản lớn"],
+      notSuitableFor: [],
       investmentTarget: "Nhà đầu tư tích sản dài hạn",
     },
     featured: true,
@@ -447,4 +476,490 @@ test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / mult
     ],
   );
   assert.equal(plateMediaRefs.length, 1);
+});
+
+test("financial-lab comparison calculates 2-stage HTLS, +2%/+4% stress-test, early discount and boundaries", () => {
+  const result = calculateProjectPaymentComparison({
+    propertyPrice: 10_000_000_000,
+    monthlyRent: 35_000_000,
+    opexPercent: 0,
+    earlyDiscountPercent: 10,
+    gracePeriodMonths: 24,
+    ltvPercent: 70,
+    promoInterestRate: 0,
+    floatingInterestRate: 10,
+    loanTermYears: 20,
+  });
+
+  assert.equal(result.earlyPayment.effectivePrice, 9_000_000_000);
+  assert.equal(result.earlyPayment.discountAmount, 1_000_000_000);
+  assert.equal(result.htlsLoan.loanAmount, 7_000_000_000);
+  assert.equal(result.htlsLoan.equityRequired, 3_000_000_000);
+  assert.equal(result.htlsLoan.promoMonthlyPayment, 0);
+  assert.equal(result.htlsLoan.promoNetMonthlyCashflow, 35_000_000);
+  assert.ok(result.htlsLoan.postGraceBase.monthlyPayment > 60_000_000);
+  assert.ok(
+    result.htlsLoan.postGracePlus2.monthlyPayment >
+      result.htlsLoan.postGraceBase.monthlyPayment,
+  );
+  assert.ok(
+    result.htlsLoan.postGracePlus4.monthlyPayment >
+      result.htlsLoan.postGracePlus2.monthlyPayment,
+  );
+  assert.equal(
+    result.htlsLoan.paymentJumpAmount,
+    result.htlsLoan.postGraceBase.monthlyPayment,
+  );
+
+  // Boundary: zero property price, zero LTV, zero grace period
+  const zeroPrice = calculateProjectPaymentComparison({
+    propertyPrice: 0,
+    monthlyRent: 0,
+    earlyDiscountPercent: 10,
+    gracePeriodMonths: 0,
+    ltvPercent: 0,
+    promoInterestRate: 0,
+    floatingInterestRate: 10,
+    loanTermYears: 20,
+  });
+  assert.equal(zeroPrice.earlyPayment.effectivePrice, 0);
+  assert.equal(zeroPrice.htlsLoan.loanAmount, 0);
+  assert.equal(zeroPrice.htlsLoan.postGraceBase.monthlyPayment, 0);
+  assert.equal(zeroPrice.htlsLoan.postGracePlus4.monthlyPayment, 0);
+  assert.equal(zeroPrice.earlyPayment.paybackYears, null);
+
+  // Boundary: LTV 0% on non-zero price -> no bank debt
+  const zeroLoan = calculateProjectPaymentComparison({
+    propertyPrice: 5_000_000_000,
+    monthlyRent: 20_000_000,
+    earlyDiscountPercent: 8,
+    gracePeriodMonths: 0,
+    ltvPercent: 0,
+    promoInterestRate: 0,
+    floatingInterestRate: 11,
+    loanTermYears: 15,
+  });
+  assert.equal(zeroLoan.htlsLoan.equityRequired, 5_000_000_000);
+  assert.equal(zeroLoan.htlsLoan.postGraceBase.monthlyPayment, 0);
+  assert.equal(zeroLoan.htlsLoan.postGracePlus2.monthlyPayment, 0);
+
+  // Backward-compatible FINANCIAL_LAB block parsing for legacy opaque objects
+  const legacyParsed = financialLabBlockDataSchema.parse({
+    heading: "Legacy Lab",
+  });
+  assert.equal(legacyParsed.paymentOptions.gracePeriodMonths, 24);
+  assert.equal(legacyParsed.paymentOptions.maxLtvPercent, 70);
+
+  // collectFloorPlanUnits extracts pricing metadata for FloorPlan -> FinancialLab sync
+  const floorPlanSample = floorPlanBlockDataSchema.parse({
+    heading: "Mặt bằng",
+    description: "Mô tả",
+    zones: [
+      {
+        id: "z1",
+        name: "Phân khu A",
+        towers: [
+          {
+            id: "t1",
+            name: "Tòa T1",
+            plans: [
+              {
+                id: "u1",
+                unitCode: "T1-01",
+                title: "Căn 2PN",
+                images: [],
+                areaNet: "75 m²",
+                areaGross: "82 m²",
+                bedroom: 2,
+                bathroom: 2,
+                direction: "Đông Nam",
+                highlights: [],
+                estimatedPrice: 7_500_000_000,
+                pricePerSqm: 100_000_000,
+                estimatedRentMonthly: 28_000_000,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const selectableUnits = collectFloorPlanUnits([floorPlanSample]);
+  assert.equal(selectableUnits.length, 1);
+  assert.equal(selectableUnits[0]?.estimatedPrice, 7_500_000_000);
+  assert.equal(selectableUnits[0]?.estimatedRentMonthly, 28_000_000);
+});
+
+test("legal-dossier rejects VERIFIED milestones without evidence and detects R2 PDF usage", () => {
+  // Backward compatibility: legacy analysis without notSuitableFor defaults to []
+  const legacyAnalysis = projectAnalysisSchema.parse({
+    pros: ["Ưu điểm 1"],
+    cons: ["Rủi ro 1"],
+    investmentTarget: "Tích sản",
+  });
+  assert.deepEqual(legacyAnalysis.notSuitableFor, []);
+
+  const unverifiedGreenDossier = normalizeLegalDossier({
+    milestones: [
+      {
+        key: "CONSTRUCTION_PERMIT",
+        label: "Giấy phép xây dựng",
+        status: "VERIFIED",
+      },
+    ],
+  });
+
+  // Completeness gate rejects VERIFIED milestone lacking documentNumber & sourceUrl
+  const incompleteIssues = getProjectCompletenessIssues(
+    buildCompleteProject({ legalDossier: unverifiedGreenDossier }),
+  );
+  assert.ok(incompleteIssues.some((issue) => issue.field === "legalDossier"));
+
+  // Input schema also rejects VERIFIED milestone lacking evidence
+  const inputCheck = legalDossierInputSchema.safeParse(unverifiedGreenDossier);
+  assert.equal(inputCheck.success, false);
+
+  // Valid R2 PDF URL satisfies evidence requirement and is detected by media-usage
+  const r2LegalDossier = normalizeLegalDossier({
+    milestones: [
+      {
+        key: "CONSTRUCTION_PERMIT",
+        label: "Giấy phép xây dựng",
+        status: "VERIFIED",
+        sourceUrl: "/api/media/hanoi-estate/legal/gpxd-so-68.pdf",
+      },
+    ],
+  });
+  const completeIssues = getProjectCompletenessIssues(
+    buildCompleteProject({ legalDossier: r2LegalDossier }),
+  );
+  assert.equal(completeIssues.length, 0);
+  assert.equal(legalDossierInputSchema.safeParse(r2LegalDossier).success, true);
+
+  const legalMediaRefs = findMediaReferencesInContent(
+    {
+      id: "m-legal",
+      url: "/api/media/hanoi-estate/legal/gpxd-so-68.pdf",
+      publicId: "hanoi-estate/legal/gpxd-so-68.pdf",
+    },
+    [
+      {
+        id: "p-legal",
+        name: "Dự án Pháp lý",
+        slug: "du-an-phap-ly",
+        publicationStatus: "PUBLISHED",
+        thumbnailUrl: null,
+        legalDossier: r2LegalDossier,
+      },
+    ],
+  );
+  assert.equal(legalMediaRefs.length, 1);
+  assert.ok(
+    legalMediaRefs[0]?.locations.some((loc) => loc.startsWith("legalDossier.")),
+  );
+});
+
+test("project-compare extracts metrics from modern/legacy FLOOR_PLAN, legalDossier, and minimal projects", () => {
+  assert.equal(parseAreaSqmValue("76,5 m²"), 76.5);
+  assert.equal(parseAreaSqmValue("320,0 m² đất"), 320);
+  assert.equal(parseAreaSqmValue(null), null);
+
+  assert.deepEqual(
+    normalizeCompareSlugs(" heritage-west-lake , metropole, heritage-west-lake, third, fourth "),
+    ["heritage-west-lake", "metropole", "third"],
+  );
+
+  const modernProject: ProjectDetail = {
+    ...buildCompleteProject({
+      slug: "heritage-west-lake",
+      legalDossier: normalizeLegalDossier({
+        milestones: [
+          {
+            key: "INVESTMENT_POLICY",
+            label: "Chấp thuận chủ trương đầu tư",
+            status: "VERIFIED",
+            documentNumber: "QĐ 218",
+          },
+          {
+            key: "CONSTRUCTION_PERMIT",
+            label: "Giấy phép xây dựng",
+            status: "VERIFIED",
+            documentNumber: "GPXD 68",
+          },
+        ],
+      }),
+      analysis: {
+        pros: ["Ven hồ"],
+        cons: ["Giá cao"],
+        notSuitableFor: ["Lướt sóng ngắn hạn"],
+        investmentTarget: "Tích sản",
+      },
+    }),
+    page: {
+      version: 1,
+      blocks: [
+        {
+          id: "fp-modern",
+          type: "FLOOR_PLAN",
+          data: {
+            heading: "Mặt bằng",
+            description: "Chi tiết",
+            tabs: [],
+            zones: [
+              {
+                id: "z1",
+                name: "Cao tầng",
+                towers: [
+                  {
+                    id: "t1",
+                    name: "Tòa L1",
+                    floors: "36 tầng",
+                    unitsPerFloor: "8 căn / sàn",
+                    elevators: "6 thang khách",
+                    plans: [
+                      {
+                        id: "p1",
+                        title: "2PN",
+                        unitType: "2 Phòng ngủ",
+                        images: [],
+                        areaNet: "76,5 m²",
+                        areaGross: "84 m²",
+                        bedroom: 2,
+                        bathroom: 2,
+                        direction: "Đông Nam",
+                        highlights: [],
+                        pricePerSqm: 150_000_000,
+                      },
+                      {
+                        id: "p2",
+                        title: "3PN",
+                        unitType: "3 Phòng ngủ",
+                        images: [],
+                        areaNet: "118,4 m²",
+                        areaGross: "129 m²",
+                        bedroom: 3,
+                        bathroom: 3,
+                        direction: "Đông Bắc",
+                        highlights: [],
+                        estimatedPrice: 18_944_000_000,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const legacyProject: ProjectDetail = {
+    ...buildCompleteProject({
+      id: "22222222-2222-4222-8222-222222222222",
+      slug: "legacy-project",
+      name: "Legacy Tower",
+      legalDossier: null,
+    }),
+    page: {
+      version: 1,
+      blocks: [
+        {
+          id: "fp-legacy",
+          type: "FLOOR_PLAN",
+          data: {
+            heading: "Mặt bằng cũ",
+            description: "Legacy tabs",
+            tabs: [
+              {
+                tabName: "Tòa A",
+                plans: [
+                  {
+                    id: "lp1",
+                    title: "Căn 1PN",
+                    images: [],
+                    areaNet: "54,2 m²",
+                    areaGross: "60 m²",
+                    bedroom: 1,
+                    bathroom: 1,
+                    direction: "Nam",
+                    highlights: [],
+                    pricePerSqm: 90_000_000,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const minimalProject: ProjectDetail = {
+    ...buildCompleteProject({
+      id: "33333333-3333-4333-8333-333333333333",
+      slug: "minimal-project",
+      name: "Minimal Project",
+      legalDossier: null,
+      analysis: null,
+    }),
+    page: null,
+  };
+
+  const m1 = extractProjectComparisonMetrics(modernProject);
+  assert.equal(m1.zoneCount, 1);
+  assert.equal(m1.towerCount, 1);
+  assert.equal(m1.unitDensitySummary, "8 căn / sàn");
+  assert.equal(m1.elevatorSummary, "6 thang khách");
+  assert.equal(m1.areaRangeLabel, "76,5 – 118,4 m²");
+  assert.equal(m1.legalVerifiedCount, 2);
+  assert.equal(m1.legalApplicableCount, 6);
+  assert.equal(m1.referencePricePerSqm, 155_000_000);
+  assert.deepEqual(m1.notSuitableFor, ["Lướt sóng ngắn hạn"]);
+
+  const m2 = extractProjectComparisonMetrics(legacyProject);
+  assert.equal(m2.towerCount, 1);
+  assert.equal(m2.areaRangeLabel, "54,2 m²");
+  assert.equal(m2.legalVerifiedCount, null);
+  assert.equal(m2.referencePricePerSqm, 90_000_000);
+
+  const m3 = extractProjectComparisonMetrics(minimalProject);
+  assert.equal(m3.towerCount, 0);
+  assert.equal(m3.areaRangeLabel, null);
+  assert.equal(m3.referencePricePerSqm, null);
+
+  const benchmark = computeComparisonBenchmark([m1, m2, m3]);
+  assert.equal(benchmark.itemsWithPriceCount, 2);
+  assert.equal(benchmark.minPricePerSqm, 90_000_000);
+  assert.equal(benchmark.maxPricePerSqm, 155_000_000);
+  assert.equal(benchmark.averagePricePerSqm, 122_500_000);
+});
+
+test("watchlist lead schemas enforce intent rules, email-or-phone requirement, and backward-compatible AdminLead", () => {
+  // CONSULTATION still requires valid phone
+  assert.equal(
+    createLeadInputSchema.safeParse({
+      fullName: "Nguyễn Văn A",
+      email: "a@example.com",
+      phone: "",
+    }).success,
+    false,
+  );
+
+  // WATCHLIST allows email alone or phone alone, rejects when both missing
+  const emailOnlyWatchlist = createLeadInputSchema.safeParse({
+    fullName: "Khách theo dõi",
+    intent: "WATCHLIST",
+    email: "watch@example.com",
+    watchlistTopics: ["PRICE_UPDATE", "LEGAL_MILESTONE"],
+  });
+  assert.equal(emailOnlyWatchlist.success, true);
+
+  const phoneOnlyWatchlist = subscribeWatchlistInputSchema.safeParse({
+    phone: "0912345678",
+    projectId: "11111111-1111-4111-8111-111111111111",
+    watchlistTopics: ["CONSTRUCTION_PROGRESS"],
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(phoneOnlyWatchlist.success, true);
+  if (phoneOnlyWatchlist.success) {
+    assert.equal(phoneOnlyWatchlist.data.fullName, "Khách theo dõi dự án");
+  }
+
+  const missingContactWatchlist = subscribeWatchlistInputSchema.safeParse({
+    projectId: "11111111-1111-4111-8111-111111111111",
+    watchlistTopics: ["PRICE_UPDATE"],
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(missingContactWatchlist.success, false);
+
+  const emptyTopicsWatchlist = subscribeWatchlistInputSchema.safeParse({
+    email: "watch@example.com",
+    projectId: "11111111-1111-4111-8111-111111111111",
+    watchlistTopics: [],
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(emptyTopicsWatchlist.success, false);
+
+  // Legacy AdminLead row without intent/watchlistTopics defaults cleanly
+  const legacyLead = adminLeadSchema.parse({
+    id: "92c88ec3-0f14-4706-9a86-36cbf68e1cdb",
+    fullName: "Legacy Lead",
+    phone: "0901234567",
+    status: "NEW",
+    createdAt: "2026-10-01T00:00:00.000Z",
+  });
+  assert.equal(legacyLead.intent, "CONSULTATION");
+  assert.equal(legacyLead.watchlistTopics, null);
+});
+
+test("PROJECT_OVERVIEW block schema parses full overview and defaults safely", () => {
+  const minimal = projectOverviewBlockDataSchema.parse({});
+  assert.ok(minimal.heading.length > 0);
+  assert.deepEqual(minimal.keyFacts, []);
+  assert.deepEqual(minimal.highlights, []);
+
+  const block = projectBlockSchema.parse({
+    id: "ov-1",
+    type: "PROJECT_OVERVIEW",
+    data: {
+      tagline: "Tổng quan",
+      heading: "Quy hoạch tổng thể",
+      leadParagraph: "Mô tả nổi bật",
+      content: "Đoạn 1\n\nĐoạn 2",
+      keyFacts: [{ label: "Chủ đầu tư", value: "CapitaLand" }],
+      highlights: ["Mật độ thấp"],
+    },
+  });
+  assert.equal(block.type, "PROJECT_OVERVIEW");
+  if (block.type === "PROJECT_OVERVIEW") {
+    assert.equal(block.data.keyFacts.length, 1);
+    assert.equal(block.data.highlights[0], "Mật độ thấp");
+  }
+});
+
+test("SEO JSON-LD builders emit valid BreadcrumbList and CollectionPage schemas", () => {
+  const breadcrumb = createBreadcrumbSchema([
+    { name: "Trang chủ", path: "/" },
+    { name: "Dự án", path: "/projects" },
+  ]);
+  assert.equal(breadcrumb["@type"], "BreadcrumbList");
+  assert.equal(breadcrumb.itemListElement.length, 2);
+  assert.equal(breadcrumb.itemListElement[0]?.position, 1);
+  assert.ok(breadcrumb.itemListElement[1]?.item.endsWith("/projects"));
+
+  const collection = createCollectionPageSchema({
+    name: "Danh mục",
+    description: "Mô tả",
+    path: "/projects",
+    items: [{ name: "Dự án A", path: "/projects/du-an-a", description: "Chi tiết" }],
+  });
+  assert.equal(collection["@type"], "CollectionPage");
+  assert.equal(collection.mainEntity["@type"], "ItemList");
+  assert.equal(collection.mainEntity.numberOfItems, 1);
+  assert.ok(collection.mainEntity.itemListElement[0]?.url.endsWith("/projects/du-an-a"));
+});
+
+test("formatLegalDossierProgressLabel returns formatted milestone count or null", () => {
+  assert.equal(formatLegalDossierProgressLabel(null), null);
+  assert.equal(
+    formatLegalDossierProgressLabel({ milestones: [], summaryNote: "" }),
+    null,
+  );
+  const label = formatLegalDossierProgressLabel({
+    milestones: [
+      {
+        key: "INVESTMENT_POLICY",
+        label: "Chủ trương",
+        status: "VERIFIED",
+        documentNumber: "QD-123",
+      },
+      {
+        key: "MASTER_PLAN_1_500",
+        label: "1/500",
+        status: "PENDING",
+      },
+    ],
+  });
+  assert.ok(label && label.includes("1/"));
 });

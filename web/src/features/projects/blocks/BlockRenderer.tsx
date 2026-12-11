@@ -1,15 +1,33 @@
 'use client';
 
+import type { FloorPlanSelectableUnit } from '@/features/projects/floor-plan';
 import type { ProjectBlock } from '@/features/projects/schemas';
 import { FacilitiesBlock } from './FacilitiesBlock';
+import { FinancialLabBlock } from './FinancialLabBlock';
 import { FloorPlanBlock } from './FloorPlanBlock';
-import GalleryBlock from './GalleryBlock';
-import LocationBlock from './LocationBlock';
-import PricingBlock from './PricingBlock';
-import SalesPolicyBlock from './SalesPolicyBlock';
-import TimelineBlock from './TimelineBlock';
+import { GalleryBlock } from './GalleryBlock';
+import { LocationBlock } from './LocationBlock';
+import { PricingBlock } from './PricingBlock';
+import { ProjectOverviewBlock } from './ProjectOverviewBlock';
+import { SalesPolicyBlock } from './SalesPolicyBlock';
+import { TimelineBlock } from './TimelineBlock';
+import type { ProjectBlockLeadContext } from './types';
 
-export default function BlockRenderer({ blocks }: { blocks: readonly ProjectBlock[] }) {
+interface BlockRendererProps {
+  blocks: readonly ProjectBlock[];
+  floorPlanUnits?: readonly FloorPlanSelectableUnit[];
+  selectedUnitId?: string;
+  onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
+  leadContext?: ProjectBlockLeadContext;
+}
+
+export default function BlockRenderer({
+  blocks,
+  floorPlanUnits = [],
+  selectedUnitId,
+  onSelectUnitForFinancialLab,
+  leadContext,
+}: BlockRendererProps) {
   if (!blocks || blocks.length === 0) return null;
 
   return (
@@ -18,6 +36,9 @@ export default function BlockRenderer({ blocks }: { blocks: readonly ProjectBloc
         const key = block.id || `${block.type}-${index}`;
 
         switch (block.type) {
+          case 'PROJECT_OVERVIEW':
+            return <ProjectOverviewBlock key={key} data={block.data} />;
+
           case 'IMAGE_GALLERY':
             return <GalleryBlock key={key} data={block.data} />;
 
@@ -29,10 +50,28 @@ export default function BlockRenderer({ blocks }: { blocks: readonly ProjectBloc
             return <LocationBlock key={key} data={block.data} />;
 
           case 'FLOOR_PLAN':
-            return <FloorPlanBlock key={key} data={block.data} />;
+            return (
+              <FloorPlanBlock
+                key={key}
+                data={block.data}
+                onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
+                leadContext={leadContext}
+              />
+            );
 
           case 'PRICING_TABLE':
             return <PricingBlock key={key} data={block.data} />;
+
+          case 'FINANCIAL_LAB':
+            return (
+              <FinancialLabBlock
+                key={`${key}-${selectedUnitId || 'default'}`}
+                data={block.data}
+                units={floorPlanUnits}
+                initialUnitId={selectedUnitId}
+                leadContext={leadContext}
+              />
+            );
 
           case 'SALES_POLICY':
             return <SalesPolicyBlock key={key} data={block.data} />;

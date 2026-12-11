@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
+import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
+import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   getSalesStatusLabel,
   SALES_STATUSES,
@@ -103,23 +105,17 @@ export function ProjectsExplorer({
               />
             </div>
 
-            <select
-              name="salesStatus"
-              aria-label="Lọc theo trạng thái bán hàng"
+            <SalesStatusSelect
               defaultValue={activeSalesStatus ?? ""}
-              className="h-10 border border-luxury-taupe bg-luxury-base px-3 font-sans text-xs uppercase tracking-widest text-luxury-ink focus:border-luxury-bronze focus:outline-none"
-            >
-              <option value="">Tất cả trạng thái</option>
-              {SALES_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {getSalesStatusLabel(status)}
-                </option>
-              ))}
-            </select>
+              options={SALES_STATUSES.map((status) => ({
+                value: status,
+                label: getSalesStatusLabel(status),
+              }))}
+            />
 
             <button
               type="submit"
-              className="h-10 bg-luxury-ink px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-luxury-bronze cursor-pointer"
+              className="h-10 cursor-pointer bg-luxury-ink px-5 font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-luxury-bronze"
             >
               Tìm kiếm
             </button>
@@ -127,7 +123,7 @@ export function ProjectsExplorer({
             {hasFilters && (
               <Link
                 href="/projects"
-                className="inline-flex h-10 items-center border border-luxury-taupe/60 px-3 font-sans text-[10px] uppercase tracking-widest text-luxury-stone hover:border-luxury-bronze hover:text-luxury-ink"
+                className="inline-flex h-10 items-center border border-luxury-taupe/60 px-3 font-sans text-[11px] uppercase tracking-[0.14em] text-luxury-stone hover:border-luxury-bronze hover:text-luxury-ink"
               >
                 Xóa lọc
               </Link>
@@ -140,7 +136,7 @@ export function ProjectsExplorer({
           aria-label="Lọc nhanh theo quận Hà Nội"
           className="mb-14 flex flex-wrap items-center gap-2 border-y border-luxury-taupe/30 py-4"
         >
-          <span className="mr-2 font-sans text-[10px] uppercase tracking-[0.25em] text-luxury-stone">
+          <span className="mr-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-luxury-stone">
             Khu vực:
           </span>
           <Link
@@ -178,31 +174,26 @@ export function ProjectsExplorer({
           })}
         </nav>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16">
           {projects.map((project) => (
             <div
               key={project.id}
               className="animate-in fade-in slide-in-from-bottom-6 duration-700"
             >
               <ProjectCard
+                projectId={project.id}
                 title={project.name}
                 location={project.location || "Hà Nội"}
                 price={project.priceRange || "Liên hệ chuyên gia"}
                 image={project.thumbnailUrl || "/window.svg"}
                 slug={project.slug}
                 salesStatus={project.salesStatus}
+                expectedYield={project.expectedYield}
+                legalSummaryLabel={formatLegalDossierProgressLabel(
+                  project.legalDossier,
+                )}
+                enableCompare
               />
-              <div className="mt-4 flex items-center gap-3 text-[9px] uppercase tracking-widest text-luxury-bronze">
-                {project.expectedYield && (
-                  <span className="px-2 py-0.5 border border-luxury-bronze/30 italic">
-                    Yield: {project.expectedYield}
-                  </span>
-                )}
-                {project.expectedYield && (
-                  <span className="text-luxury-stone/50">|</span>
-                )}
-                <span>{getSalesStatusLabel(project.salesStatus)}</span>
-              </div>
             </div>
           ))}
         </div>

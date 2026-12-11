@@ -7,6 +7,10 @@ import { LeadDetailClient } from "@/app/(admin)/admin/leads/[id]/_components/Lea
 import { LeadStatusSelect } from "@/app/(admin)/admin/leads/_components/LeadStatusSelect";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { getAdminLead } from "@/features/leads/api.server";
+import {
+  getLeadIntentLabel,
+  WATCHLIST_TOPIC_LABELS,
+} from "@/features/leads/schemas";
 import { isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 
@@ -42,6 +46,15 @@ export default async function AdminLeadDetailPage({
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-900">{lead.fullName}</h1>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                lead.intent === "WATCHLIST"
+                  ? "border-teal-200 bg-teal-50 text-teal-800"
+                  : "border-slate-200 bg-slate-100 text-slate-700"
+              }`}
+            >
+              {getLeadIntentLabel(lead.intent ?? "CONSULTATION")}
+            </span>
             {showMockData && (
               <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
             )}
@@ -65,13 +78,19 @@ export default async function AdminLeadDetailPage({
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
             Số điện thoại
           </span>
-          <a
-            href={lead.phone === "REDACTED" ? undefined : `tel:${lead.phone}`}
-            className="mt-1 inline-flex items-center gap-2 text-sm font-mono font-semibold text-slate-800 hover:text-indigo-600"
-          >
-            <Phone size={14} className="text-indigo-500" aria-hidden="true" />
-            {lead.phone}
-          </a>
+          {lead.phone ? (
+            <a
+              href={lead.phone === "REDACTED" ? undefined : `tel:${lead.phone}`}
+              className="mt-1 inline-flex items-center gap-2 text-sm font-mono font-semibold text-slate-800 hover:text-indigo-600"
+            >
+              <Phone size={14} className="text-indigo-500" aria-hidden="true" />
+              {lead.phone}
+            </a>
+          ) : (
+            <span className="mt-1 inline-block rounded bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 border border-teal-200">
+              Không yêu cầu gọi điện (Nhận qua Email)
+            </span>
+          )}
         </div>
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -110,6 +129,23 @@ export default async function AdminLeadDetailPage({
             </span>
           )}
         </div>
+        {lead.watchlistTopics && lead.watchlistTopics.length > 0 && (
+          <div className="md:col-span-3 pt-4 border-t border-slate-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+              Chủ đề theo dõi (Watchlist)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {lead.watchlistTopics.map((topic) => (
+                <span
+                  key={topic}
+                  className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800"
+                >
+                  {WATCHLIST_TOPIC_LABELS[topic]}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         {lead.message && (
           <div className="md:col-span-3 pt-4 border-t border-slate-100">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
@@ -127,7 +163,11 @@ export default async function AdminLeadDetailPage({
         !Array.isArray(lead.interestData) && (
           <section className="bg-white rounded-2xl border border-indigo-100 p-6 shadow-xs space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-indigo-700">
-              Kịch bản tài chính đính kèm
+              {lead.interestData.kind === "project_watchlist"
+                ? "Thông tin đăng ký theo dõi (Watchlist)"
+                : lead.interestData.kind === "project_comparison_scenario"
+                  ? "Kịch bản so sánh dự án đính kèm"
+                  : "Kịch bản tài chính đính kèm"}
             </h2>
             {lead.interestData.kind === "investment_cashflow_scenario" ? (
               <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-sm">
@@ -168,6 +208,106 @@ export default async function AdminLeadDetailPage({
                   <dd className="font-semibold text-indigo-700 mt-0.5">
                     {String(lead.interestData.roe ?? "—")}% / năm (
                     {String(lead.interestData.forecastYears ?? "—")} năm)
+                  </dd>
+                </div>
+              </dl>
+            ) : lead.interestData.kind === "project_unit_financial_scenario" ? (
+              <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-sm">
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Khu / Tòa / Mã căn</dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {[
+                      lead.interestData.zoneName,
+                      lead.interestData.towerName,
+                      lead.interestData.unitCode || lead.interestData.unitTitle,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Giả định chung"}
+                    {lead.interestData.areaNet
+                      ? ` (${String(lead.interestData.areaNet)})`
+                      : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Phương án chọn</dt>
+                  <dd className="font-semibold text-indigo-700 mt-0.5">
+                    {String(lead.interestData.selectedPaymentOption ?? "—")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Giá ước tính</dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {typeof lead.interestData.estimatedPrice === "number"
+                      ? formatVND(lead.interestData.estimatedPrice)
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Vốn tự có (HTLS)</dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {typeof lead.interestData.equity === "number"
+                      ? formatVND(lead.interestData.equity)
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Trả sau HTLS ({String(lead.interestData.floatingInterestRate ?? "—")}%)</dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {typeof lead.interestData.postGraceMonthlyPayment === "number"
+                      ? `${formatVND(lead.interestData.postGraceMonthlyPayment)}/tháng`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Stress-test (+2%)</dt>
+                  <dd className="font-semibold text-rose-700 mt-0.5">
+                    {typeof lead.interestData.stressMonthlyPaymentPlus2 === "number"
+                      ? `${formatVND(lead.interestData.stressMonthlyPaymentPlus2)}/tháng`
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+            ) : lead.interestData.kind === "project_comparison_scenario" ? (
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] text-slate-400 uppercase">
+                    Các dự án đặt lên bàn cân ({String(lead.interestData.projectCount ?? "—")})
+                  </dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {String(lead.interestData.comparedProjects ?? lead.interestData.comparedSlugs ?? "—")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">
+                    Đơn giá tham chiếu TB nhóm
+                  </dt>
+                  <dd className="font-semibold text-indigo-700 mt-0.5">
+                    {typeof lead.interestData.averagePricePerSqm === "number"
+                      ? `${formatVND(lead.interestData.averagePricePerSqm)}/m²`
+                      : "Chưa đủ dữ liệu"}
+                  </dd>
+                </div>
+              </dl>
+            ) : lead.interestData.kind === "project_watchlist" ? (
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">
+                    Phạm vi theo dõi
+                  </dt>
+                  <dd className="font-semibold text-slate-800 mt-0.5">
+                    {lead.interestData.towerName
+                      ? `Tòa ${String(lead.interestData.towerName)}`
+                      : "Toàn bộ dự án"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">
+                    Tùy chọn liên hệ
+                  </dt>
+                  <dd className="font-semibold text-teal-800 mt-0.5">
+                    {lead.interestData.noSalesCallPreferred
+                      ? "Chỉ nhận thông báo cập nhật — không gọi điện sales"
+                      : "Nhận thông báo cập nhật"}
                   </dd>
                 </div>
               </dl>

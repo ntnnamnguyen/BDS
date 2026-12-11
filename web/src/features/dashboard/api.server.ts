@@ -17,6 +17,31 @@ function getMockDashboardSummary(): AdminDashboardSummary {
     0,
   );
 
+  const watchlistLeads = MOCK_ADMIN_LEADS.filter(
+    (lead) => (lead.intent ?? "CONSULTATION") === "WATCHLIST",
+  );
+  const demandMap = new Map<
+    string,
+    { projectId: string; projectName: string; projectSlug: string; subscriberCount: number }
+  >();
+  for (const lead of watchlistLeads) {
+    if (!lead.project) continue;
+    const existing = demandMap.get(lead.project.id);
+    if (existing) {
+      existing.subscriberCount += 1;
+    } else {
+      demandMap.set(lead.project.id, {
+        projectId: lead.project.id,
+        projectName: lead.project.name,
+        projectSlug: lead.project.slug,
+        subscriberCount: 1,
+      });
+    }
+  }
+  const watchlistDemand = Array.from(demandMap.values()).sort(
+    (a, b) => b.subscriberCount - a.subscriberCount,
+  );
+
   return {
     projects: {
       total: MOCK_PROJECTS.length,
@@ -38,7 +63,9 @@ function getMockDashboardSummary(): AdminDashboardSummary {
       cancelledCount: MOCK_ADMIN_LEADS.filter((l) => l.status === "CANCELLED")
         .length,
       recent7Days: MOCK_ADMIN_LEADS.length,
+      watchlistCount: watchlistLeads.length,
     },
+    watchlistDemand,
     media: {
       totalItems: MOCK_MEDIA_ITEMS.length,
       totalBytes,
@@ -70,6 +97,17 @@ export async function getAdminDashboardSummary(): Promise<{
 
   try {
     const summary = await getDashboardSummary();
+    if (
+      isApiMockFallbackEnabled() &&
+      summary.projects.total === 0 &&
+      summary.leads.total === 0 &&
+      summary.media.totalItems === 0
+    ) {
+      return {
+        summary: getMockDashboardSummary(),
+        usingMock: true,
+      };
+    }
     return {
       summary: adminDashboardSummarySchema.parse(summary),
       usingMock: false,

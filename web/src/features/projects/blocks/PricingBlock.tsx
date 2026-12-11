@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import Image from 'next/image';
 import type { PricingBlockData } from "@/features/projects/schemas";
 
-export default function PricingBlock({ data }: { data: PricingBlockData }) {
+export function PricingBlock({ data }: { data: PricingBlockData }) {
   const formatPrice = (p: number) => p >= 1000000000 ? `${(p / 1000000000).toFixed(1)} Tỷ` : `${(p / 1000000).toFixed(0)} Tr`;
   const dataSafe = data
   return (

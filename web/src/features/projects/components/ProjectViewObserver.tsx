@@ -4,15 +4,15 @@ import { useEffect } from "react";
 
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 
-interface ProjectViewTrackerProps {
+interface ProjectViewObserverProps {
   projectId: string;
   projectSlug: string;
 }
 
-export function ProjectViewTracker({
+export function ProjectViewObserver({
   projectId,
   projectSlug,
-}: ProjectViewTrackerProps) {
+}: ProjectViewObserverProps) {
   useEffect(() => {
     trackAnalyticsEventOnce(`project:${projectId}`, "view_project", {
       project_id: projectId,

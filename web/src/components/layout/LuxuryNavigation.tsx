@@ -78,9 +78,9 @@ export function LuxuryNavigation({
     <>
       <NavigationMenu
         aria-label="Điều hướng chính"
-        className={cn('site-nav hidden md:flex', className)}
+        className={cn('site-nav hidden lg:flex', className)}
       >
-        <NavigationMenuList className="gap-8">
+        <NavigationMenuList className="gap-5 xl:gap-8">
           {data.map((item) => {
             const isActive = isItemActive(item);
 
@@ -92,7 +92,7 @@ export function LuxuryNavigation({
                     scroll={item.link.startsWith('?') ? false : undefined}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'relative cursor-pointer bg-transparent pb-1 font-sans text-[10px] uppercase tracking-[0.3em] transition-colors duration-300',
+                      'relative cursor-pointer whitespace-nowrap bg-transparent pb-1 font-sans text-[10px] uppercase tracking-[0.22em] xl:tracking-[0.28em] transition-colors duration-300',
                       'focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze active:bg-transparent',
                       isActive
                         ? 'font-bold text-luxury-bronze'
@@ -114,7 +114,7 @@ export function LuxuryNavigation({
         </NavigationMenuList>
       </NavigationMenu>
 
-      <div ref={mobileContainerRef} className="relative justify-self-end md:hidden">
+      <div ref={mobileContainerRef} className="relative justify-self-end lg:hidden">
         <button
           ref={mobileTriggerRef}
           type="button"

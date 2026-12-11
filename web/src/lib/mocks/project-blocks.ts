@@ -11,6 +11,35 @@ import {
  */
 const RAW_MOCK_PROJECT_BLOCKS = [
   {
+    id: "mock-overview",
+    type: "PROJECT_OVERVIEW",
+    data: {
+      tagline: "Tổng quan quy hoạch",
+      heading: "Di sản kiến trúc ven Hồ Tây với mật độ giới hạn",
+      leadParagraph:
+        "The Heritage West Lake được định vị là tổ hợp căn hộ hạng sang quy mô giới hạn tại Quảng An, ưu tiên sảnh thang máy riêng và tầm nhìn mặt nước không bị che chắn.",
+      content:
+        "Thay vì phát triển đại trà mật độ cao, dự án giới hạn số lượng căn hộ trên mỗi tầng để tối ưu sự yên tĩnh, lưu thông gió tự nhiên từ Hồ Tây và tỷ lệ thang máy phục vụ cư dân.\n\nCấu trúc tiện ích tách biệt hoàn toàn giữa khối đế thương mại, khu vực sảnh cư dân và tầng tiện ích trên cao nhằm kiểm soát tiếng ồn và an ninh đa lớp.",
+      image:
+        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
+      imageAlt: "Phối cảnh tổng quan The Heritage West Lake",
+      keyFacts: [
+        { label: "Chủ đầu tư (Mock)", value: "CapitaLand & Hiền Đức" },
+        { label: "Tổng diện tích khu đất", value: "0,9 ha" },
+        { label: "Mật độ xây dựng", value: "42%" },
+        { label: "Quy mô tòa tháp", value: "25 tầng nổi · 4 tầng hầm" },
+        { label: "Số lượng căn hộ", value: "173 căn giới hạn" },
+        { label: "Hình thức sở hữu", value: "Lâu dài (Việt Nam) · 50 năm (Nước ngoài)" },
+      ],
+      highlights: [
+        "100% căn hộ sở hữu sảnh thang máy riêng",
+        "Bể bơi vô cực nước ấm trên tầng mái hướng Hồ Tây",
+        "4 tầng hầm đỗ xe thông minh tỷ lệ >1 chỗ/căn",
+        "Tiêu chuẩn bàn giao thiết bị châu Âu nhập khẩu",
+      ],
+    },
+  },
+  {
     id: "mock-location",
     type: "LOCATION",
     data: {
@@ -259,6 +288,9 @@ const RAW_MOCK_PROJECT_BLOCKS = [
                   bedroom: 2,
                   bathroom: 2,
                   direction: "Đông Nam",
+                  estimatedPrice: 11_475_000_000,
+                  pricePerSqm: 150_000_000,
+                  estimatedRentMonthly: 42_000_000,
                   highlights: [
                     "Sảnh thang máy riêng mở trực tiếp vào tiền sảnh căn hộ",
                     "Logia kính tràn dài 6,4m kết nối phòng khách và phòng ngủ chính",
@@ -284,6 +316,9 @@ const RAW_MOCK_PROJECT_BLOCKS = [
                   bedroom: 3,
                   bathroom: 3,
                   direction: "Đông Nam – Đông Bắc",
+                  estimatedPrice: 18_944_000_000,
+                  pricePerSqm: 160_000_000,
+                  estimatedRentMonthly: 65_000_000,
                   highlights: [
                     "Căn góc hai mặt thoáng kính Low-E kịch trần",
                     "Phòng Master có phòng thay đồ Walk-in Closet và bồn tắm nằm hướng hồ",
@@ -357,6 +392,9 @@ const RAW_MOCK_PROJECT_BLOCKS = [
                   bedroom: 1,
                   bathroom: 1,
                   direction: "Tây Nam",
+                  estimatedPrice: 7_588_000_000,
+                  pricePerSqm: 140_000_000,
+                  estimatedRentMonthly: 29_000_000,
                   highlights: [
                     "Không gian +1 linh hoạt bố trí bàn làm việc hoặc giường phụ",
                     "Tối ưu suất đầu tư và thanh khoản khai thác cho thuê chuyên gia",
@@ -635,6 +673,37 @@ const RAW_MOCK_PROJECT_BLOCKS = [
         },
       ],
       policyFileUrl: "/documents/mock-sales-policy.pdf",
+    },
+  },
+  {
+    id: "mock-financial-lab",
+    type: "FINANCIAL_LAB",
+    data: {
+      tagline: "Phòng thí nghiệm dòng tiền (Mock)",
+      heading: "Bài toán dòng tiền & Stress-test sau ân hạn 0%",
+      description:
+        "Chọn trực tiếp mã căn từ Mặt bằng hoặc tùy chỉnh tỷ lệ vay để mô phỏng nghĩa vụ trả nợ trước và sau khi hết thời gian HTLS.",
+      defaultPropertyPrice: 11_475_000_000,
+      defaultMonthlyRent: 42_000_000,
+      paymentOptions: {
+        earlyDiscountPercent: 10,
+        gracePeriodMonths: 24,
+        maxLtvPercent: 70,
+        promoInterestRate: 0,
+        floatingInterestRate: 10.5,
+        loanTermYears: 20,
+        installmentMilestones: [
+          { label: "Đặt cọc & Ký HĐMB", monthOffset: 0, percent: 25 },
+          { label: "Đợt 2 — Thi công phần thân", monthOffset: 6, percent: 20 },
+          { label: "Đợt 3 — Cất nóc", monthOffset: 12, percent: 25 },
+          { label: "Đợt 4 — Bàn giao", monthOffset: 24, percent: 25 },
+          { label: "Đợt 5 — Nhận Sổ hồng", monthOffset: 30, percent: 5 },
+        ],
+      },
+      riskNotes: [
+        "Kịch bản mock minh họa bước nhảy dòng tiền ở tháng thứ 25 khi kết thúc HTLS 0%.",
+        "Lợi suất cho thuê thực tế phụ thuộc công suất lấp đầy và chi phí quản lý vận hành.",
+      ],
     },
   },
 ] satisfies ProjectBlock[];

@@ -13,11 +13,25 @@ export const metadata = createPageMetadata({
   path: "/contact",
 });
 
-export default function ContactPage() {
+interface ContactPageProps {
+  searchParams?: Promise<{
+    topic?: string;
+    project?: string;
+  }>;
+}
+
+export default async function ContactPage({ searchParams }: ContactPageProps) {
+  const resolved = (await searchParams) ?? {};
   const mockConfig: LeadMockUiConfig = {
     enabled: isApiMockFallbackEnabled(),
     defaultOutcome: getMockLeadResult(),
   };
 
-  return <ContactPageClient mockConfig={mockConfig} />;
+  return (
+    <ContactPageClient
+      mockConfig={mockConfig}
+      initialTopic={resolved.topic?.trim() || undefined}
+      initialProjectName={resolved.project?.trim() || undefined}
+    />
+  );
 }

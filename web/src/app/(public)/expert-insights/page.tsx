@@ -10,17 +10,21 @@ import {
   mockInsightViewStateNames,
   mockInsightViewStates,
 } from "@/lib/mocks/insights";
+import { createCollectionPageSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
+
+const INSIGHTS_PAGE_TITLE = "Báo cáo và phân tích bất động sản Hà Nội";
+const INSIGHTS_PAGE_DESCRIPTION =
+  "Báo cáo thị trường bất động sản Hà Nội, phân tích quy hoạch, pháp lý, dòng tiền và các giả định có thể ảnh hưởng đến quyết định đầu tư.";
 
 export async function generateMetadata() {
   const posts = await getAllPosts().catch(() => []);
   const hasIndexablePosts = posts.some((post) => isPostIndexable(post));
   return createPageMetadata({
-    title: "Báo cáo và phân tích bất động sản Hà Nội",
-    description:
-      "Báo cáo thị trường bất động sản Hà Nội, phân tích quy hoạch, pháp lý, dòng tiền và các giả định có thể ảnh hưởng đến quyết định đầu tư.",
+    title: INSIGHTS_PAGE_TITLE,
+    description: INSIGHTS_PAGE_DESCRIPTION,
     path: "/expert-insights",
     noIndex: !hasIndexablePosts,
   });
@@ -37,10 +41,33 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
 
   if (!mockModeEnabled) {
     const posts = await getAllPosts();
+    const indexablePosts = posts.filter((post) => isPostIndexable(post));
+    const collectionSchema =
+      indexablePosts.length > 0
+        ? createCollectionPageSchema({
+            name: INSIGHTS_PAGE_TITLE,
+            description: INSIGHTS_PAGE_DESCRIPTION,
+            path: "/expert-insights",
+            items: indexablePosts.map((post) => ({
+              name: post.title,
+              path: `/expert-insights/${post.slug}`,
+              description: post.excerpt || post.summary || undefined,
+            })),
+          })
+        : null;
+
     return (
-      <InsightsExplorer
-        initialPosts={posts.filter((post) => isPostIndexable(post))}
-      />
+      <>
+        {collectionSchema && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: serializeJsonLd(collectionSchema),
+            }}
+          />
+        )}
+        <InsightsExplorer initialPosts={indexablePosts} />
+      </>
     );
   }
 

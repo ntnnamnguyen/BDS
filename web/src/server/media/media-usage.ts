@@ -6,6 +6,7 @@ interface ProjectUsageCandidate {
   slug: string;
   publicationStatus: string;
   thumbnailUrl: string | null;
+  legalDossier?: unknown;
   page?: {
     blocks: unknown;
   } | null;
@@ -65,6 +66,19 @@ export function findMediaReferencesInContent(
         (targetPublicId && project.thumbnailUrl.includes(targetPublicId)))
     ) {
       locations.add("thumbnailUrl");
+    }
+
+    if (project.legalDossier !== undefined && project.legalDossier !== null) {
+      const legalStrings: Array<{ text: string; location: string }> = [];
+      collectStrings(project.legalDossier, "legalDossier", legalStrings);
+      for (const entry of legalStrings) {
+        if (
+          entry.text === targetUrl ||
+          (targetPublicId && entry.text.includes(targetPublicId))
+        ) {
+          locations.add(entry.location);
+        }
+      }
     }
 
     const blocks = project.page?.blocks;

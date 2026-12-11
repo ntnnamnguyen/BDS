@@ -1,3 +1,4 @@
+import { getVerifiedMilestonesWithoutEvidence } from "@/features/projects/legal-dossier";
 import type { ProjectSummary } from "@/features/projects/schemas";
 
 export interface ProjectCompletenessIssue {
@@ -56,6 +57,16 @@ export function getProjectCompletenessIssues(
     hasDate(project.legalCheckedAt),
     "legalCheckedAt",
     "Ngày kiểm tra pháp lý",
+  );
+  const missingEvidenceMilestones = getVerifiedMilestonesWithoutEvidence(
+    project.legalDossier,
+  );
+  ensureField(
+    missingEvidenceMilestones.length === 0,
+    "legalDossier",
+    missingEvidenceMilestones.length > 0
+      ? `Mốc pháp lý đã xác minh thiếu bằng chứng (${missingEvidenceMilestones.map((item) => item.label).join(", ")})`
+      : "Bằng chứng mốc pháp lý",
   );
   ensureField(
     hasText(project.yieldAssumptions, 20),

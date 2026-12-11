@@ -11,6 +11,7 @@ import {
 
 export const PROJECT_BLOCK_TYPES = [
   "HERO",
+  "PROJECT_OVERVIEW",
   "LOCATION",
   "LOCATION_MAP",
   "PRICING_TABLE",
@@ -125,6 +126,9 @@ export const floorPlanUnitSchema = z
     bathroom: z.number().int().nonnegative(),
     direction: z.string(),
     highlights: z.array(z.string()),
+    estimatedPrice: z.number().nonnegative().optional(),
+    pricePerSqm: z.number().nonnegative().optional(),
+    estimatedRentMonthly: z.number().nonnegative().optional(),
   })
   .catchall(jsonValueSchema);
 
@@ -334,14 +338,94 @@ function createOpaqueBlockSchema<TType extends string>(type: TType) {
     .catchall(jsonValueSchema);
 }
 
+export const projectOverviewFactItemSchema = z
+  .object({
+    label: z.string().trim().min(1).max(120),
+    value: z.string().trim().min(1).max(240),
+    note: z.string().trim().max(240).optional(),
+  })
+  .catchall(jsonValueSchema);
+
+export const projectOverviewBlockDataSchema = z
+  .object({
+    tagline: z.string().optional(),
+    heading: z.string().default("Tổng quan quy hoạch & định vị dự án"),
+    leadParagraph: z.string().default(""),
+    content: z.string().default(""),
+    image: z.string().optional(),
+    imageAlt: z.string().optional(),
+    keyFacts: z.array(projectOverviewFactItemSchema).default([]),
+    highlights: z.array(z.string()).default([]),
+  })
+  .catchall(jsonValueSchema);
+
+export const projectOverviewBlockSchema = z
+  .object({
+    ...blockIdentityShape,
+    type: z.literal("PROJECT_OVERVIEW"),
+    data: projectOverviewBlockDataSchema,
+  })
+  .catchall(jsonValueSchema);
+
+export const financialLabInstallmentSchema = z
+  .object({
+    label: z.string().trim().min(1).max(160),
+    monthOffset: z.number().int().min(0).max(120),
+    percent: z.number().min(0).max(100),
+  })
+  .catchall(jsonValueSchema);
+
+export const financialLabPaymentOptionsSchema = z
+  .object({
+    earlyDiscountPercent: z.number().min(0).max(50).default(10),
+    gracePeriodMonths: z.number().int().min(0).max(120).default(24),
+    maxLtvPercent: z.number().min(0).max(95).default(70),
+    promoInterestRate: z.number().min(0).max(30).default(0),
+    floatingInterestRate: z.number().min(0).max(30).default(10.5),
+    loanTermYears: z.number().int().min(1).max(40).default(20),
+    installmentMilestones: z.array(financialLabInstallmentSchema).optional(),
+  })
+  .catchall(jsonValueSchema);
+
+export const financialLabBlockDataSchema = z
+  .object({
+    tagline: z.string().optional(),
+    heading: z.string().default("Bài toán dòng tiền & Stress-test sau ân hạn"),
+    description: z
+      .string()
+      .default(
+        "Mô phỏng 3 phương án thanh toán và áp lực nghĩa vụ trả nợ sau khi hết thời gian hỗ trợ lãi suất 0%.",
+      ),
+    defaultPropertyPrice: z.number().nonnegative().default(6_500_000_000),
+    defaultMonthlyRent: z.number().nonnegative().default(24_000_000),
+    paymentOptions: financialLabPaymentOptionsSchema.default({
+      earlyDiscountPercent: 10,
+      gracePeriodMonths: 24,
+      maxLtvPercent: 70,
+      promoInterestRate: 0,
+      floatingInterestRate: 10.5,
+      loanTermYears: 20,
+    }),
+    riskNotes: z.array(z.string()).optional(),
+  })
+  .catchall(jsonValueSchema);
+
+export const financialLabBlockSchema = z
+  .object({
+    ...blockIdentityShape,
+    type: z.literal("FINANCIAL_LAB"),
+    data: financialLabBlockDataSchema,
+  })
+  .catchall(jsonValueSchema);
+
 export const heroBlockSchema = createOpaqueBlockSchema("HERO");
-export const financialLabBlockSchema = createOpaqueBlockSchema("FINANCIAL_LAB");
 export const richTextBlockSchema = createOpaqueBlockSchema("RICH_TEXT");
 export const relatedProjectsBlockSchema =
   createOpaqueBlockSchema("RELATED_PROJECTS");
 
 export const projectBlockSchema = z.discriminatedUnion("type", [
   heroBlockSchema,
+  projectOverviewBlockSchema,
   locationBlockSchema,
   locationMapBlockSchema,
   pricingBlockSchema,
@@ -369,6 +453,12 @@ export const projectPagePayloadSchema = z
   ])
   .transform((payload) => ("data" in payload ? payload.data : payload));
 
+export type ProjectOverviewFactItem = z.output<
+  typeof projectOverviewFactItemSchema
+>;
+export type ProjectOverviewBlockData = z.output<
+  typeof projectOverviewBlockDataSchema
+>;
 export type LocationBlockData = z.output<typeof locationBlockDataSchema>;
 export type FacilitiesBlockData = z.output<typeof facilitiesBlockDataSchema>;
 export type FloorPlanImage = z.output<typeof floorPlanImageSchema>;
@@ -379,15 +469,24 @@ export type FloorPlanZone = z.output<typeof floorPlanZoneSchema>;
 export type FloorPlanBlockData = z.output<typeof floorPlanBlockDataSchema>;
 export type TimelineBlockData = z.output<typeof timelineBlockDataSchema>;
 export type PricingBlockData = z.output<typeof pricingBlockDataSchema>;
+export type FinancialLabInstallment = z.output<
+  typeof financialLabInstallmentSchema
+>;
+export type FinancialLabPaymentOptions = z.output<
+  typeof financialLabPaymentOptionsSchema
+>;
+export type FinancialLabBlockData = z.output<typeof financialLabBlockDataSchema>;
 export type SalesPolicyBlockData = z.output<typeof salesPolicyBlockDataSchema>;
 export type GalleryBlockData = z.output<typeof galleryBlockDataSchema>;
 
+export type ProjectOverviewBlock = z.output<typeof projectOverviewBlockSchema>;
 export type LocationBlock = z.output<typeof locationBlockSchema>;
 export type LocationMapBlock = z.output<typeof locationMapBlockSchema>;
 export type FacilitiesBlock = z.output<typeof facilitiesBlockSchema>;
 export type FloorPlanBlock = z.output<typeof floorPlanBlockSchema>;
 export type TimelineBlock = z.output<typeof timelineBlockSchema>;
 export type PricingBlock = z.output<typeof pricingBlockSchema>;
+export type FinancialLabBlock = z.output<typeof financialLabBlockSchema>;
 export type SalesPolicyBlock = z.output<typeof salesPolicyBlockSchema>;
 export type PolicyBlock = SalesPolicyBlock;
 export type GalleryBlock = z.output<typeof galleryBlockSchema>;
@@ -447,10 +546,105 @@ export const SALES_STATUSES = [
 export const salesStatusSchema = z.enum(SALES_STATUSES);
 export type SalesStatus = z.output<typeof salesStatusSchema>;
 
+export const LEGAL_MILESTONE_KEYS = [
+  "INVESTMENT_POLICY",
+  "MASTER_PLAN_1_500",
+  "LAND_ALLOCATION_TAX",
+  "CONSTRUCTION_PERMIT",
+  "FUTURE_HOME_ELIGIBILITY",
+  "HANDOVER_AND_TITLE",
+] as const;
+
+export const legalMilestoneKeySchema = z.enum(LEGAL_MILESTONE_KEYS);
+export type LegalMilestoneKey = z.output<typeof legalMilestoneKeySchema>;
+
+export const LEGAL_MILESTONE_STATUSES = [
+  "VERIFIED",
+  "PENDING",
+  "UNAVAILABLE",
+  "NOT_APPLICABLE",
+] as const;
+
+export const legalMilestoneStatusSchema = z.enum(LEGAL_MILESTONE_STATUSES);
+export type LegalMilestoneStatus = z.output<typeof legalMilestoneStatusSchema>;
+
+export function isValidLegalDocumentUrl(
+  value: string | null | undefined,
+): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/api/media/")) return trimmed.length > "/api/media/".length;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export const legalMilestoneSchema = z.object({
+  key: legalMilestoneKeySchema,
+  label: z.string().trim().min(1).max(240),
+  status: legalMilestoneStatusSchema.default("UNAVAILABLE"),
+  documentNumber: z.string().trim().max(160).optional(),
+  issuedAt: z.string().trim().max(64).optional(),
+  sourceUrl: z.string().trim().max(2_000).optional(),
+  note: z.string().trim().max(1_000).optional(),
+});
+
+export type LegalMilestone = z.output<typeof legalMilestoneSchema>;
+
+export const legalDossierSchema = z.object({
+  milestones: z.array(legalMilestoneSchema).max(6),
+  summaryNote: z.string().trim().max(1_000).optional(),
+});
+
+export type LegalDossier = z.output<typeof legalDossierSchema>;
+
+export function hasLegalMilestoneEvidence(milestone: LegalMilestone): boolean {
+  const hasDocNumber =
+    typeof milestone.documentNumber === "string" &&
+    milestone.documentNumber.trim().length >= 2;
+  return hasDocNumber || isValidLegalDocumentUrl(milestone.sourceUrl);
+}
+
+const legalMilestoneInputSchema = legalMilestoneSchema.superRefine(
+  (milestone, ctx) => {
+    if (
+      milestone.sourceUrl &&
+      milestone.sourceUrl.trim().length > 0 &&
+      !isValidLegalDocumentUrl(milestone.sourceUrl)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sourceUrl"],
+        message: "URL tài liệu pháp lý phải là HTTP(S) hoặc đường dẫn R2 /api/media/...",
+      });
+    }
+    if (
+      milestone.status === "VERIFIED" &&
+      !hasLegalMilestoneEvidence(milestone)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["documentNumber"],
+        message: `Mốc "${milestone.label}" ở trạng thái Đã xác minh bắt buộc phải có số hiệu văn bản hoặc tài liệu nguồn hợp lệ.`,
+      });
+    }
+  },
+);
+
+export const legalDossierInputSchema = z.object({
+  milestones: z.array(legalMilestoneInputSchema).max(6),
+  summaryNote: z.string().trim().max(1_000).optional(),
+});
+
 export const projectAnalysisSchema = z.object({
   pros: z.array(z.string()),
   cons: z.array(z.string()),
   investmentTarget: z.string(),
+  notSuitableFor: z.array(z.string()).default([]),
 });
 
 export type ProjectAnalysis = z.output<typeof projectAnalysisSchema>;
@@ -472,6 +666,7 @@ export const projectSummarySchema = z.object({
   legalStatus: nullableTextSchema,
   legalSourceUrl: nullableTextSchema.optional(),
   legalCheckedAt: isoDateTimeSchema.nullable().optional(),
+  legalDossier: legalDossierSchema.nullable().optional().default(null),
   priceAsOf: isoDateTimeSchema.nullable().optional(),
   expectedYield: nullableTextSchema,
   yieldAssumptions: nullableTextSchema.optional(),
@@ -657,6 +852,7 @@ export const updateProjectMetadataInputSchema = z
     legalStatus: z.string().trim().max(300).nullable().optional(),
     legalSourceUrl: nullableHttpUrlInputSchema,
     legalCheckedAt: nullableIsoDateInputSchema,
+    legalDossier: legalDossierInputSchema.nullable().optional(),
     expectedYield: z.string().trim().max(160).nullable().optional(),
     yieldAssumptions: z.string().trim().max(2_000).nullable().optional(),
     analystName: z.string().trim().max(160).nullable().optional(),

@@ -28,6 +28,9 @@ await requireFile("src/app/sitemap.ts", [
   ["editorial indexable gate", /isPostIndexable/],
 ]);
 await requireFile("src/app/(admin)/layout.tsx", [["admin noindex", /index:\s*false/]]);
+await requireFile("src/app/(public)/projects/compare/page.tsx", [
+  ["compare route noindex", /index:\s*false/],
+]);
 await requireFile("src/lib/analytics/events.ts", [
   ["PII guard", /PII_KEY_PATTERN/],
   ["event allowlist", /ALLOWED_PROPERTIES/],
@@ -41,6 +44,19 @@ await requireFile("src/server/articles/articles.service.ts", [
 ]);
 await requireFile("prisma/migrations/0002_seed_initial_articles.sql", [
   ["seeded articles", /INSERT OR IGNORE INTO "articles"/],
+]);
+await requireFile("src/app/layout.tsx", [
+  ["vietnamese font subset", /"vietnamese"/],
+]);
+await requireFile("src/features/projects/blocks/ProjectDetailTabs.tsx", [
+  ["SSR hidden tab panels", /hidden=\{!selected\}/],
+]);
+await requireFile("src/app/(public)/projects/page.tsx", [
+  ["dynamic filter/pagination metadata", /export async function generateMetadata/],
+  ["collection JSON-LD", /createCollectionPageSchema/],
+]);
+await requireFile("src/app/(public)/expert-insights/[slug]/page.tsx", [
+  ["article breadcrumb JSON-LD", /createBreadcrumbSchema/],
 ]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");

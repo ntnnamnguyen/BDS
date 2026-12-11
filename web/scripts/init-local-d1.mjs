@@ -45,8 +45,33 @@ for (const dbFile of sqliteFiles) {
       .get(),
   );
 
+  const projectColumns = new Set(
+    db
+      .prepare('PRAGMA table_info("projects")')
+      .all()
+      .map((column) => String(column.name)),
+  );
+  const leadColumns = new Set(
+    db
+      .prepare('PRAGMA table_info("leads")')
+      .all()
+      .map((column) => String(column.name)),
+  );
+
   for (const file of migrationFiles) {
     if (file === "0001_init.sql" && hasProjects) {
+      continue;
+    }
+    if (
+      file === "0003_legal_dossier_and_suitability.sql" &&
+      projectColumns.has("legal_dossier")
+    ) {
+      continue;
+    }
+    if (
+      file === "0004_lead_intent_watchlist.sql" &&
+      leadColumns.has("intent")
+    ) {
       continue;
     }
     const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");

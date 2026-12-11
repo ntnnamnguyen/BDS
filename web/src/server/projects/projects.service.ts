@@ -45,6 +45,7 @@ const projectSummarySelect = {
   legalStatus: true,
   legalSourceUrl: true,
   legalCheckedAt: true,
+  legalDossier: true,
   priceAsOf: true,
   expectedYield: true,
   yieldAssumptions: true,
@@ -241,6 +242,12 @@ function normalizeEditorMetadata(
       .map((item) => item.trim())
       .filter(Boolean) as Prisma.InputJsonValue;
   }
+  if (Object.prototype.hasOwnProperty.call(metadata, "legalDossier")) {
+    data.legalDossier =
+      metadata.legalDossier === null
+        ? Prisma.DbNull
+        : (metadata.legalDossier as unknown as Prisma.InputJsonValue);
+  }
   if (Object.prototype.hasOwnProperty.call(metadata, "analysis")) {
     data.analysis =
       metadata.analysis === null
@@ -298,6 +305,11 @@ function matchesSearch(
   return [row.name, row.slug, row.location, row.description]
     .filter((value): value is string => typeof value === "string")
     .some((value) => value.toLocaleLowerCase("vi").includes(needle));
+}
+
+export async function hasPersistedProjects(): Promise<boolean> {
+  const prisma = getPrisma();
+  return (await prisma.project.count()) > 0;
 }
 
 export async function findPublishedProjects(
@@ -365,6 +377,31 @@ export async function findPublishedProjectBySlug(
   }
 
   return serializeProjectDetail(row);
+}
+
+export async function findPublishedProjectsBySlugs(
+  slugs: readonly string[],
+): Promise<ProjectDetail[]> {
+  const cleanSlugs = Array.from(
+    new Set(slugs.map((item) => item.trim()).filter(Boolean)),
+  ).slice(0, 3);
+
+  if (cleanSlugs.length === 0) return [];
+
+  const prisma = getPrisma();
+  const rows = await prisma.project.findMany({
+    where: {
+      slug: { in: cleanSlugs },
+      publicationStatus: PublicationStatus.PUBLISHED,
+    },
+    select: publicProjectDetailSelect,
+  });
+
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  return cleanSlugs
+    .map((slug) => bySlug.get(slug))
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .map(serializeProjectDetail);
 }
 
 export async function findAdminProjects(

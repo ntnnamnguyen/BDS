@@ -199,6 +199,28 @@
   cursor: pointer;
 }
 
+[data-rmiz-btn-zoom] {
+  display: none;
+}
+
+.rmiz-container {
+  display: block !important;
+  width: 100%;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+
 /* Hiệu ứng kính lúp đặc thù */
 .cursor-zoom-in:hover::after {
   content: 'CLICK TO ENLARGE';

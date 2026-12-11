@@ -34,6 +34,7 @@ model Project {
   legalStatus          String?           @map("legal_status")
   legalSourceUrl       String?           @map("legal_source_url")
   legalCheckedAt       DateTime?         @map("legal_checked_at")
+  legalDossier         Json?             @map("legal_dossier")
   priceAsOf            DateTime?         @map("price_as_of")
   expectedYield        String?           @map("expected_yield")
   yieldAssumptions     String?           @map("yield_assumptions")
@@ -139,11 +140,13 @@ model Lead {
   legacyCustomerId Int?            @unique @map("legacy_customer_id")
   legacyCustomer   LegacyCustomer? @relation(fields: [legacyCustomerId], references: [id], onDelete: SetNull)
   fullName         String          @map("full_name")
-  phone            String
+  phone            String          @default("")
   email            String?
   message          String?
   projectId        String?         @map("project_id")
   project          Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  intent           LeadIntent      @default(CONSULTATION)
+  watchlistTopics  Json?           @map("watchlist_topics")
   interestData     Json?           @map("interest_data")
   sourcePath       String?         @map("source_path")
   clientRequestId  String?         @unique @map("client_request_id")
@@ -158,6 +161,7 @@ model Lead {
 
   @@index([projectId])
   @@index([status, createdAt])
+  @@index([intent, createdAt])
   @@index([followUpAt])
   @@index([phone])
   @@index([email])
@@ -184,6 +188,13 @@ enum LeadPriority {
   LOW
   NORMAL
   HIGH
+}
+
+enum LeadIntent {
+  CONSULTATION
+  WATCHLIST
+  FINANCIAL_SCENARIO
+  PROJECT_COMPARISON
 }
 
 model AdminUser {

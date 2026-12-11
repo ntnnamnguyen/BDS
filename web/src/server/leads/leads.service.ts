@@ -14,6 +14,7 @@ import {
   type UpdateLeadStatusInput,
 } from "@/features/leads/schemas";
 import {
+  LeadIntent,
   LeadPriority,
   LeadStatus,
   Prisma,
@@ -63,6 +64,8 @@ function serializeAdminLead(row: {
   message: string | null;
   projectId: string | null;
   project?: { id: string; name: string; slug: string } | null;
+  intent: LeadIntent;
+  watchlistTopics: unknown;
   interestData: unknown;
   sourcePath: string | null;
   status: LeadStatus;
@@ -92,6 +95,10 @@ function serializeAdminLead(row: {
     message: row.message,
     projectId: row.projectId,
     project: row.project ?? null,
+    intent: row.intent,
+    watchlistTopics: Array.isArray(row.watchlistTopics)
+      ? row.watchlistTopics
+      : null,
     interestData: row.interestData ?? null,
     sourcePath: row.sourcePath,
     status: row.status,
@@ -106,6 +113,11 @@ function serializeAdminLead(row: {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
+}
+
+export async function hasPersistedLeads(): Promise<boolean> {
+  const prisma = getPrisma();
+  return (await prisma.lead.count()) > 0;
 }
 
 export async function createPublicLead(
@@ -145,10 +157,14 @@ export async function createPublicLead(
     const created = await prisma.lead.create({
       data: {
         fullName: input.fullName.trim(),
-        phone: input.phone,
+        phone: input.phone ?? "",
         email: input.email?.trim().toLowerCase(),
         message: input.message?.trim(),
         projectId: input.projectId,
+        intent: (input.intent ?? "CONSULTATION") as LeadIntent,
+        watchlistTopics: input.watchlistTopics
+          ? (input.watchlistTopics as unknown as Prisma.InputJsonValue)
+          : undefined,
         interestData: input.interestData as Prisma.InputJsonValue | undefined,
         sourcePath: input.sourcePath,
         clientRequestId: input.clientRequestId,
@@ -213,6 +229,7 @@ export async function listAdminLeads(
 
   const where: Prisma.LeadWhereInput = {
     ...(query.status ? { status: query.status } : {}),
+    ...(query.intent ? { intent: query.intent as LeadIntent } : {}),
     ...(query.priority ? { priority: query.priority } : {}),
     ...(query.projectId ? { projectId: query.projectId } : {}),
     ...followUpFilter,
@@ -302,28 +319,59 @@ export async function findAdminLeadById(id: string): Promise<AdminLead> {
   return serializeAdminLead(lead);
 }
 
-export async function updateLeadStatus(
-  id: string,
-  input: UpdateLeadStatusInput,
-  actor?: AdminActorProfile,
-): Promise<AdminLead> {
+async function requireLeadById(id: string) {
   const prisma = getPrisma();
-  const current = await prisma.lead.findUnique({ where: { id } });
-  if (!current) {
+  const lead = await prisma.lead.findUnique({ where: { id } });
+  if (!lead) {
     throw new ApiError("Không tìm thấy khách hàng.", {
       status: 404,
       code: "LEAD_NOT_FOUND",
     });
   }
+  return lead;
+}
 
-  const nextStatus = resolveLeadStatusTransition({
-    currentStatus: current.status,
-    nextStatus: input.status,
-    expectedStatus: input.expectedStatus,
+async function recordLeadActivity({
+  leadId,
+  actor,
+  action,
+  fromStatus,
+  toStatus,
+  note,
+}: {
+  leadId: string;
+  actor?: AdminActorProfile;
+  action: Prisma.LeadActivityCreateInput["action"];
+  fromStatus: Prisma.LeadActivityCreateInput["fromStatus"];
+  toStatus: Prisma.LeadActivityCreateInput["toStatus"];
+  note: string | null;
+}): Promise<void> {
+  const prisma = getPrisma();
+  await prisma.leadActivity.create({
+    data: {
+      leadId,
+      actorId: actor?.id ?? null,
+      actorName: actor?.name ?? "Admin",
+      action,
+      fromStatus,
+      toStatus,
+      note,
+    },
   });
+}
 
+async function updateLeadStatusWithOptimisticLock({
+  id,
+  currentStatus,
+  nextStatus,
+}: {
+  id: string;
+  currentStatus: Prisma.LeadWhereInput["status"];
+  nextStatus: Prisma.LeadUpdateManyMutationInput["status"];
+}): Promise<void> {
+  const prisma = getPrisma();
   const updateRes = await prisma.lead.updateMany({
-    where: { id, status: current.status },
+    where: { id, status: currentStatus },
     data: { status: nextStatus },
   });
   if (updateRes.count !== 1) {
@@ -332,21 +380,66 @@ export async function updateLeadStatus(
       { status: 409, code: "LEAD_STATUS_CONFLICT" },
     );
   }
+}
 
-  await prisma.leadActivity.create({
-    data: {
-      leadId: id,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action: "STATUS_CHANGED",
-      fromStatus: current.status,
-      toStatus: nextStatus,
-      note: input.note?.trim() || null,
-    },
+function buildFollowUpUpdate(input: UpdateLeadFollowUpInput): {
+  data: Prisma.LeadUpdateInput;
+  activityNote: string;
+} {
+  const data: Prisma.LeadUpdateInput = {};
+  const summaryParts: string[] = [];
+
+  if (input.assignedTo !== undefined) {
+    data.assignedTo = input.assignedTo;
+    summaryParts.push(`Phụ trách: ${input.assignedTo || "Chưa phân công"}`);
+  }
+  if (input.followUpAt !== undefined) {
+    data.followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
+    summaryParts.push(
+      `Lịch hẹn: ${input.followUpAt ? input.followUpAt.slice(0, 16) : "Đã xóa lịch"}`,
+    );
+  }
+  if (input.priority !== undefined) {
+    data.priority = input.priority;
+    summaryParts.push(`Mức ưu tiên: ${input.priority}`);
+  }
+  if (input.note?.trim()) {
+    summaryParts.push(input.note.trim());
+  }
+
+  return {
+    data,
+    activityNote: summaryParts.join(" · ") || "Cập nhật lịch chăm sóc",
+  };
+}
+
+export async function updateLeadStatus(
+  id: string,
+  input: UpdateLeadStatusInput,
+  actor?: AdminActorProfile,
+): Promise<AdminLead> {
+  const current = await requireLeadById(id);
+  const nextStatus = resolveLeadStatusTransition({
+    currentStatus: current.status,
+    nextStatus: input.status,
+    expectedStatus: input.expectedStatus,
+  });
+
+  await updateLeadStatusWithOptimisticLock({
+    id,
+    currentStatus: current.status,
+    nextStatus,
+  });
+  await recordLeadActivity({
+    leadId: id,
+    actor,
+    action: "STATUS_CHANGED",
+    fromStatus: current.status,
+    toStatus: nextStatus,
+    note: input.note?.trim() || null,
   });
 
   const lead = await findAdminLeadById(id);
-
   await recordAudit({
     actor,
     action: "LEAD_STATUS_CHANGED",
@@ -364,15 +457,7 @@ export async function reopenLead(
   input: ReopenLeadInput,
   actor?: AdminActorProfile,
 ): Promise<AdminLead> {
-  const prisma = getPrisma();
-  const current = await prisma.lead.findUnique({ where: { id } });
-  if (!current) {
-    throw new ApiError("Không tìm thấy khách hàng.", {
-      status: 404,
-      code: "LEAD_NOT_FOUND",
-    });
-  }
-
+  const current = await requireLeadById(id);
   const { nextStatus, reason } = resolveLeadReopen({
     currentStatus: current.status,
     targetStatus: input.targetStatus,
@@ -380,31 +465,21 @@ export async function reopenLead(
     expectedStatus: input.expectedStatus,
   });
 
-  const updateRes = await prisma.lead.updateMany({
-    where: { id, status: current.status },
-    data: { status: nextStatus },
+  await updateLeadStatusWithOptimisticLock({
+    id,
+    currentStatus: current.status,
+    nextStatus,
   });
-  if (updateRes.count !== 1) {
-    throw new ApiError(
-      "Trạng thái lead vừa bị thay đổi ở phiên khác; hãy tải lại trang.",
-      { status: 409, code: "LEAD_STATUS_CONFLICT" },
-    );
-  }
-
-  await prisma.leadActivity.create({
-    data: {
-      leadId: id,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action: "REOPENED",
-      fromStatus: current.status,
-      toStatus: nextStatus,
-      note: reason,
-    },
+  await recordLeadActivity({
+    leadId: id,
+    actor,
+    action: "REOPENED",
+    fromStatus: current.status,
+    toStatus: nextStatus,
+    note: reason,
   });
 
   const lead = await findAdminLeadById(id);
-
   await recordAudit({
     actor,
     action: "LEAD_REOPENED",
@@ -423,30 +498,15 @@ export async function addLeadNote(
   input: AddLeadNoteInput,
   actor?: AdminActorProfile,
 ): Promise<AdminLead> {
-  const prisma = getPrisma();
-  const current = await prisma.lead.findUnique({
-    where: { id },
-    select: { id: true, status: true },
+  const current = await requireLeadById(id);
+  await recordLeadActivity({
+    leadId: id,
+    actor,
+    action: "NOTE_ADDED",
+    fromStatus: current.status,
+    toStatus: current.status,
+    note: input.note.trim(),
   });
-  if (!current) {
-    throw new ApiError("Không tìm thấy khách hàng.", {
-      status: 404,
-      code: "LEAD_NOT_FOUND",
-    });
-  }
-
-  await prisma.leadActivity.create({
-    data: {
-      leadId: id,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action: "NOTE_ADDED",
-      fromStatus: current.status,
-      toStatus: current.status,
-      note: input.note.trim(),
-    },
-  });
-
   return findAdminLeadById(id);
 }
 
@@ -456,53 +516,20 @@ export async function updateLeadFollowUp(
   actor?: AdminActorProfile,
 ): Promise<AdminLead> {
   const prisma = getPrisma();
-  const current = await prisma.lead.findUnique({ where: { id } });
-  if (!current) {
-    throw new ApiError("Không tìm thấy khách hàng.", {
-      status: 404,
-      code: "LEAD_NOT_FOUND",
-    });
-  }
-
-  const data: Prisma.LeadUpdateInput = {};
-  if (input.assignedTo !== undefined) data.assignedTo = input.assignedTo;
-  if (input.followUpAt !== undefined) {
-    data.followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
-  }
-  if (input.priority !== undefined) data.priority = input.priority;
+  const current = await requireLeadById(id);
+  const { data, activityNote } = buildFollowUpUpdate(input);
 
   await prisma.lead.update({ where: { id }, data });
-
-  const summaryParts: string[] = [];
-  if (input.assignedTo !== undefined) {
-    summaryParts.push(`Phụ trách: ${input.assignedTo || "Chưa phân công"}`);
-  }
-  if (input.followUpAt !== undefined) {
-    summaryParts.push(
-      `Lịch hẹn: ${input.followUpAt ? input.followUpAt.slice(0, 16) : "Đã xóa lịch"}`,
-    );
-  }
-  if (input.priority !== undefined) {
-    summaryParts.push(`Mức ưu tiên: ${input.priority}`);
-  }
-  if (input.note?.trim()) {
-    summaryParts.push(input.note.trim());
-  }
-
-  await prisma.leadActivity.create({
-    data: {
-      leadId: id,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action: "FOLLOW_UP_UPDATED",
-      fromStatus: current.status,
-      toStatus: current.status,
-      note: summaryParts.join(" · ") || "Cập nhật lịch chăm sóc",
-    },
+  await recordLeadActivity({
+    leadId: id,
+    actor,
+    action: "FOLLOW_UP_UPDATED",
+    fromStatus: current.status,
+    toStatus: current.status,
+    note: activityNote,
   });
 
   const lead = await findAdminLeadById(id);
-
   await recordAudit({
     actor,
     action: "LEAD_FOLLOW_UP_UPDATED",
@@ -523,13 +550,7 @@ export async function anonymizeLead(
   actor?: AdminActorProfile,
 ): Promise<AdminLead> {
   const prisma = getPrisma();
-  const current = await prisma.lead.findUnique({ where: { id } });
-  if (!current) {
-    throw new ApiError("Không tìm thấy khách hàng.", {
-      status: 404,
-      code: "LEAD_NOT_FOUND",
-    });
-  }
+  const current = await requireLeadById(id);
 
   await prisma.lead.update({
     where: { id },
@@ -542,21 +563,16 @@ export async function anonymizeLead(
       anonymizedAt: new Date(),
     },
   });
-
-  await prisma.leadActivity.create({
-    data: {
-      leadId: id,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action: "ANONYMIZED",
-      fromStatus: current.status,
-      toStatus: current.status,
-      note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
-    },
+  await recordLeadActivity({
+    leadId: id,
+    actor,
+    action: "ANONYMIZED",
+    fromStatus: current.status,
+    toStatus: current.status,
+    note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
   });
 
   const lead = await findAdminLeadById(id);
-
   await recordAudit({
     actor,
     action: "LEAD_ANONYMIZED",

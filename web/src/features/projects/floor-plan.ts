@@ -102,3 +102,52 @@ export function collectTowerUnitTypes(tower: FloorPlanTower): string[] {
   }
   return Array.from(seen);
 }
+
+export interface FloorPlanSelectableUnit {
+  id: string;
+  zoneId: string;
+  zoneName: string;
+  towerId: string;
+  towerName: string;
+  towerShortCode?: string;
+  unitCode?: string;
+  unitTitle: string;
+  unitType?: string;
+  areaNet: string;
+  estimatedPrice?: number;
+  pricePerSqm?: number;
+  estimatedRentMonthly?: number;
+}
+
+export function collectFloorPlanUnits(
+  blocks: readonly FloorPlanBlockData[],
+): FloorPlanSelectableUnit[] {
+  const units: FloorPlanSelectableUnit[] = [];
+
+  for (const block of blocks) {
+    const zones = normalizeFloorPlanZones(block);
+    for (const zone of zones) {
+      for (const tower of zone.towers) {
+        for (const plan of tower.plans) {
+          units.push({
+            id: plan.id,
+            zoneId: zone.id,
+            zoneName: zone.name,
+            towerId: tower.id,
+            towerName: tower.name,
+            towerShortCode: tower.shortCode,
+            unitCode: plan.unitCode,
+            unitTitle: plan.title,
+            unitType: plan.unitType,
+            areaNet: plan.areaNet,
+            estimatedPrice: plan.estimatedPrice,
+            pricePerSqm: plan.pricePerSqm,
+            estimatedRentMonthly: plan.estimatedRentMonthly,
+          });
+        }
+      }
+    }
+  }
+
+  return units;
+}

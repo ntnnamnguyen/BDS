@@ -9,7 +9,7 @@ import { getPostBySlug } from "@/features/insights/content.server";
 import { isPostIndexable } from "@/features/insights/editorial";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import { getMockInsightArticle } from "@/lib/mocks/insights";
-import { serializeJsonLd } from "@/lib/seo/json-ld";
+import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +69,11 @@ export default async function PostPage({ params }: PageProps) {
   const indexable = isPostIndexable(post.metadata) && !isMock;
   const canonical = absoluteUrl(`/expert-insights/${slug}`);
   const image = safeAbsoluteHttpUrl(post.metadata.cover);
+  const breadcrumbSchema = createBreadcrumbSchema([
+    { name: "Trang chủ", path: "/" },
+    { name: "Góc nhìn chuyên gia", path: "/expert-insights" },
+    { name: post.metadata.title, path: `/expert-insights/${slug}` },
+  ]);
   const articleSchema = indexable
     ? {
         "@context": "https://schema.org",
@@ -95,6 +100,10 @@ export default async function PostPage({ params }: PageProps) {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
+      />
       {articleSchema && (
         <script
           type="application/ld+json"

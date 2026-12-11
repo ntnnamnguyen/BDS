@@ -59,22 +59,132 @@ export const LEAD_STATUS_LABELS = {
   CANCELLED: "Đã hủy",
 } satisfies Record<LeadStatus, string>;
 
+export const LEAD_INTENTS = [
+  "CONSULTATION",
+  "WATCHLIST",
+  "FINANCIAL_SCENARIO",
+  "PROJECT_COMPARISON",
+] as const;
+
+export const leadIntentSchema = z.enum(LEAD_INTENTS);
+export type LeadIntent = z.infer<typeof leadIntentSchema>;
+
+export const LEAD_INTENT_LABELS: Record<LeadIntent, string> = {
+  CONSULTATION: "Tư vấn trực tiếp",
+  WATCHLIST: "Theo dõi dự án (Watchlist)",
+  FINANCIAL_SCENARIO: "Kịch bản tài chính",
+  PROJECT_COMPARISON: "So sánh dự án",
+};
+
+export const WATCHLIST_TOPICS = [
+  "PRICE_UPDATE",
+  "LEGAL_MILESTONE",
+  "CONSTRUCTION_PROGRESS",
+] as const;
+
+export const watchlistTopicSchema = z.enum(WATCHLIST_TOPICS);
+export type WatchlistTopic = z.infer<typeof watchlistTopicSchema>;
+
+export const WATCHLIST_TOPIC_LABELS: Record<WatchlistTopic, string> = {
+  PRICE_UPDATE: "Bảng giá & Quỹ căn mới",
+  LEGAL_MILESTONE: "Cập nhật văn bản pháp lý",
+  CONSTRUCTION_PROGRESS: "Tiến độ xây dựng định kỳ",
+};
+
+export function getLeadIntentLabel(intent: LeadIntent): string {
+  return LEAD_INTENT_LABELS[intent];
+}
+
 export function getLeadStatusLabel(status: LeadStatus): string {
   return LEAD_STATUS_LABELS[status];
 }
 
-export const createLeadInputSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  phone: z.string().regex(/^\+?\d{8,15}$/),
-  email: z.string().trim().email().max(254).optional(),
-  message: z.string().trim().max(2_000).optional(),
-  projectId: z.string().uuid().optional(),
-  interestData: z.record(z.string(), z.unknown()).optional(),
-  sourcePath: z.string().max(500).optional(),
-  clientRequestId: z.string().max(120).optional(),
-});
+export const createLeadInputSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    phone: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || /^\+?\d{8,15}$/.test(value),
+        "Số điện thoại chưa đúng định dạng.",
+      )
+      .optional()
+      .default(""),
+    email: z.string().trim().email().max(254).optional(),
+    message: z.string().trim().max(2_000).optional(),
+    projectId: z.string().uuid().optional(),
+    intent: leadIntentSchema.optional().default("CONSULTATION"),
+    watchlistTopics: z.array(watchlistTopicSchema).max(5).optional(),
+    interestData: z.record(z.string(), z.unknown()).optional(),
+    sourcePath: z.string().max(500).optional(),
+    clientRequestId: z.string().max(120).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasPhone = /^\+?\d{8,15}$/.test(data.phone ?? "");
+    const hasEmail = Boolean(data.email && data.email.trim().length > 0);
+    if (data.intent === "WATCHLIST") {
+      if (!hasPhone && !hasEmail) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["email"],
+          message: "Vui lòng cung cấp Email hoặc Số điện thoại/Zalo để nhận cập nhật.",
+        });
+      }
+      return;
+    }
 
-export type CreateLeadInput = z.infer<typeof createLeadInputSchema>;
+    if (!hasPhone) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["phone"],
+        message: "Số điện thoại bắt buộc đối với yêu cầu tư vấn.",
+      });
+    }
+  });
+
+export type CreateLeadInput = z.input<typeof createLeadInputSchema>;
+export type ParsedCreateLeadInput = z.output<typeof createLeadInputSchema>;
+
+export const subscribeWatchlistInputSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .max(120)
+      .optional()
+      .transform((value) => (value && value.length >= 2 ? value : "Khách theo dõi dự án")),
+    phone: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || /^\+?\d{8,15}$/.test(value),
+        "Số điện thoại/Zalo chưa đúng định dạng.",
+      )
+      .optional()
+      .default(""),
+    email: z.string().trim().email().max(254).optional(),
+    projectId: z.string().uuid(),
+    towerName: z.string().trim().max(120).optional(),
+    watchlistTopics: z.array(watchlistTopicSchema).min(1).max(3),
+    sourcePath: z.string().max(500).optional(),
+    clientRequestId: z.string().uuid(),
+  })
+  .superRefine((data, ctx) => {
+    const hasPhone = /^\+?\d{8,15}$/.test(data.phone ?? "");
+    const hasEmail = Boolean(data.email && data.email.trim().length > 0);
+    if (!hasPhone && !hasEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["email"],
+        message: "Vui lòng nhập Email hoặc Số Zalo/SĐT để nhận thông báo.",
+      });
+    }
+  });
+
+export type SubscribeWatchlistInput = z.output<
+  typeof subscribeWatchlistInputSchema
+>;
 
 export const leadCreatedSchema = z.object({
   id: z.string().uuid(),
@@ -115,6 +225,8 @@ export const adminLeadSchema = z.object({
   message: z.string().nullable().optional(),
   projectId: z.string().uuid().nullable().optional(),
   project: leadProjectRefSchema.nullable().optional(),
+  intent: leadIntentSchema.optional().default("CONSULTATION"),
+  watchlistTopics: z.array(watchlistTopicSchema).nullable().optional().default(null),
   interestData: jsonValueSchema.optional(),
   sourcePath: z.string().nullable().optional(),
   clientRequestId: z.string().nullable().optional(),
@@ -144,6 +256,7 @@ export const adminLeadListQuerySchema = z
     page: z.number().int().min(1).optional(),
     limit: z.number().int().min(1).max(100).optional(),
     status: leadStatusSchema.optional(),
+    intent: leadIntentSchema.optional(),
     priority: leadPrioritySchema.optional(),
     followUp: leadFollowUpFilterSchema.optional(),
     assignedTo: z.string().max(160).optional(),

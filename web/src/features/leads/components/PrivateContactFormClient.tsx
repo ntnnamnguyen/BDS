@@ -145,7 +145,7 @@ export function PrivateContactFormClient({
               Danh xưng & Họ tên
             </label>
             <input
-              name="name"
+              name="fullName"
               id="private-contact-name"
               required
               className="w-full bg-transparent border-b border-luxury-taupe py-2 focus:outline-none focus:border-luxury-bronze transition-all font-serif text-lg"
@@ -158,7 +158,7 @@ export function PrivateContactFormClient({
               Phương thức liên hệ (Zalo/iMessage)
             </label>
             <input
-              name="phone_number"
+              name="phone"
               id="private-contact-phone"
               type="tel"
               required

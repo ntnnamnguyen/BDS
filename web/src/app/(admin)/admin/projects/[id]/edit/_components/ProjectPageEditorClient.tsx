@@ -11,6 +11,8 @@ import {
 } from "@hello-pangea/dnd";
 import {
   BadgePercent,
+  Building2,
+  Calculator,
   ChevronRight,
   Clock,
   Eye,
@@ -43,6 +45,7 @@ import {
   saveProjectPageAction,
 } from "@/features/projects/actions";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import { normalizeLegalDossier } from "@/features/projects/legal-dossier";
 import type {
   ProjectBlock,
   ProjectBlockType,
@@ -65,6 +68,7 @@ import {
 
 const blockIcons: Record<string, React.ReactNode> = {
   HERO: <ImageIcon size={18} />,
+  PROJECT_OVERVIEW: <Building2 size={18} />,
   LOCATION: <MapPin size={18} />,
   LOCATION_MAP: <MapPin size={18} />,
   FACILITIES_GRID: <LayoutGrid size={18} />,
@@ -73,6 +77,7 @@ const blockIcons: Record<string, React.ReactNode> = {
   PRICING_TABLE: <ListOrdered size={18} />,
   FLOOR_PLAN: <FileText size={18} />,
   TIMELINE_PROGRESS: <Clock size={18} />,
+  FINANCIAL_LAB: <Calculator size={18} />,
   SALES_POLICY: <BadgePercent size={18} />,
 };
 
@@ -138,12 +143,16 @@ export function ProjectPageEditorClient({
     legalStatus: project.legalStatus ?? "",
     legalSourceUrl: project.legalSourceUrl ?? "",
     legalCheckedAt: toDateInput(project.legalCheckedAt),
+    legalDossier: project.legalDossier
+      ? normalizeLegalDossier(project.legalDossier)
+      : null,
     expectedYield: project.expectedYield ?? "",
     yieldAssumptions: project.yieldAssumptions ?? "",
     analystName: project.analystName ?? "",
     reviewerName: project.reviewerName ?? "",
     pros: project.analysis?.pros.join("\n") ?? "",
     cons: project.analysis?.cons.join("\n") ?? "",
+    notSuitableFor: (project.analysis?.notSuitableFor ?? []).join("\n"),
     investmentTarget: project.analysis?.investmentTarget ?? "",
     commercialDisclosure: project.commercialDisclosure ?? "",
     imageRightsConfirmed: project.imageRightsConfirmed,
@@ -178,6 +187,9 @@ export function ProjectPageEditorClient({
     legalStatus: quality.legalStatus.trim() || null,
     legalSourceUrl: quality.legalSourceUrl.trim() || null,
     legalCheckedAt: toIsoDate(quality.legalCheckedAt),
+    legalDossier: quality.legalDossier
+      ? normalizeLegalDossier(quality.legalDossier)
+      : null,
     expectedYield: quality.expectedYield.trim() || null,
     yieldAssumptions: quality.yieldAssumptions.trim() || null,
     analystName: quality.analystName.trim() || null,
@@ -187,6 +199,7 @@ export function ProjectPageEditorClient({
     analysis: {
       pros: splitLines(quality.pros),
       cons: splitLines(quality.cons),
+      notSuitableFor: splitLines(quality.notSuitableFor),
       investmentTarget: quality.investmentTarget.trim(),
     },
   });
@@ -256,6 +269,9 @@ export function ProjectPageEditorClient({
           legalStatus: quality.legalStatus.trim() || null,
           legalSourceUrl: quality.legalSourceUrl.trim() || null,
           legalCheckedAt: toIsoDate(quality.legalCheckedAt),
+          legalDossier: quality.legalDossier
+            ? normalizeLegalDossier(quality.legalDossier)
+            : null,
           expectedYield: quality.expectedYield.trim() || null,
           yieldAssumptions: quality.yieldAssumptions.trim() || null,
           analystName: quality.analystName.trim() || null,
@@ -265,6 +281,7 @@ export function ProjectPageEditorClient({
           analysis: {
             pros: splitLines(quality.pros),
             cons: splitLines(quality.cons),
+            notSuitableFor: splitLines(quality.notSuitableFor),
             investmentTarget: quality.investmentTarget.trim(),
           },
           seoTitle: quality.seoTitle.trim() || null,

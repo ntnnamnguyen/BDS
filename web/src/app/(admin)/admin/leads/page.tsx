@@ -2,6 +2,7 @@ import Link from "next/link";
 import { format, formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
+  Bell,
   Building2,
   CalendarClock,
   ExternalLink,
@@ -18,14 +19,19 @@ import { PaginationBar } from "@/components/admin/PaginationBar";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { getAdminLeads } from "@/features/leads/api.server";
 import {
+  getLeadIntentLabel,
   getLeadStatusLabel,
   LEAD_FOLLOW_UP_FILTERS,
+  LEAD_INTENTS,
   LEAD_PRIORITY_LABELS,
   LEAD_STATUSES,
   leadFollowUpFilterSchema,
+  leadIntentSchema,
   leadStatusSchema,
+  WATCHLIST_TOPIC_LABELS,
   type AdminLead,
   type LeadFollowUpFilter,
+  type LeadIntent,
   type LeadStatus,
 } from "@/features/leads/schemas";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -36,7 +42,9 @@ export const dynamic = "force-dynamic";
 interface AdminLeadsPageProps {
   searchParams?: Promise<{
     status?: string;
+    intent?: string;
     followUp?: string;
+    projectId?: string;
     search?: string;
     page?: string;
   }>;
@@ -65,13 +73,17 @@ function formatCreatedAt(value: string): {
 
 function buildFilterHref(params: {
   status?: LeadStatus;
+  intent?: LeadIntent;
   followUp?: LeadFollowUpFilter;
+  projectId?: string;
   search?: string;
   page?: number;
 }): string {
   const query = new URLSearchParams();
   if (params.status) query.set("status", params.status);
+  if (params.intent) query.set("intent", params.intent);
   if (params.followUp) query.set("followUp", params.followUp);
+  if (params.projectId) query.set("projectId", params.projectId);
   if (params.search) query.set("search", params.search);
   if (params.page && params.page > 1) query.set("page", String(params.page));
   const qs = query.toString();
@@ -86,12 +98,17 @@ export default async function AdminLeadsPage({
   const activeStatus: LeadStatus | undefined = parsedStatus.success
     ? parsedStatus.data
     : undefined;
+  const parsedIntent = leadIntentSchema.safeParse(resolvedParams.intent);
+  const activeIntent: LeadIntent | undefined = parsedIntent.success
+    ? parsedIntent.data
+    : undefined;
   const parsedFollowUp = leadFollowUpFilterSchema.safeParse(
     resolvedParams.followUp,
   );
   const activeFollowUp: LeadFollowUpFilter | undefined = parsedFollowUp.success
     ? parsedFollowUp.data
     : undefined;
+  const activeProjectId = resolvedParams.projectId?.trim() || undefined;
   const searchQuery = resolvedParams.search?.trim() || undefined;
   const parsedPage = Number(resolvedParams.page);
   const currentPage =
@@ -108,7 +125,9 @@ export default async function AdminLeadsPage({
       page: currentPage,
       limit: 50,
       status: activeStatus,
+      intent: activeIntent,
       followUp: activeFollowUp,
+      projectId: activeProjectId,
       search: searchQuery,
     });
     leads = response.data;
@@ -145,8 +164,14 @@ export default async function AdminLeadsPage({
           {activeStatus && (
             <input type="hidden" name="status" value={activeStatus} />
           )}
+          {activeIntent && (
+            <input type="hidden" name="intent" value={activeIntent} />
+          )}
           {activeFollowUp && (
             <input type="hidden" name="followUp" value={activeFollowUp} />
+          )}
+          {activeProjectId && (
+            <input type="hidden" name="projectId" value={activeProjectId} />
           )}
           <div className="relative">
             <Search
@@ -169,7 +194,7 @@ export default async function AdminLeadsPage({
           >
             Lọc
           </button>
-          {(activeStatus || activeFollowUp || searchQuery) && (
+          {(activeStatus || activeIntent || activeFollowUp || activeProjectId || searchQuery) && (
             <Link
               href="/admin/leads"
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
@@ -180,11 +205,16 @@ export default async function AdminLeadsPage({
         </form>
       </div>
 
-      {/* Filter Tabs theo trạng thái & lịch hẹn */}
+      {/* Filter Tabs theo trạng thái, phân loại intent & lịch hẹn */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={buildFilterHref({ followUp: activeFollowUp, search: searchQuery })}
+            href={buildFilterHref({
+              intent: activeIntent,
+              followUp: activeFollowUp,
+              projectId: activeProjectId,
+              search: searchQuery,
+            })}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
               !activeStatus
                 ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
@@ -200,7 +230,9 @@ export default async function AdminLeadsPage({
                 key={status}
                 href={buildFilterHref({
                   status,
+                  intent: activeIntent,
                   followUp: activeFollowUp,
+                  projectId: activeProjectId,
                   search: searchQuery,
                 })}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
@@ -217,11 +249,59 @@ export default async function AdminLeadsPage({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+            <Bell size={14} aria-hidden="true" />
+            Phân loại:
+          </span>
+          <Link
+            href={buildFilterHref({
+              status: activeStatus,
+              followUp: activeFollowUp,
+              projectId: activeProjectId,
+              search: searchQuery,
+            })}
+            className={`rounded-md px-2.5 py-1 text-xs font-medium border ${
+              !activeIntent
+                ? "bg-slate-800 text-white border-slate-800"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Tất cả
+          </Link>
+          {LEAD_INTENTS.map((intent) => (
+            <Link
+              key={intent}
+              href={buildFilterHref({
+                status: activeStatus,
+                intent,
+                followUp: activeFollowUp,
+                projectId: activeProjectId,
+                search: searchQuery,
+              })}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium border ${
+                activeIntent === intent
+                  ? intent === "WATCHLIST"
+                    ? "bg-teal-700 text-white border-teal-700"
+                    : "bg-indigo-700 text-white border-indigo-700"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {getLeadIntentLabel(intent)}
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
             <CalendarClock size={14} aria-hidden="true" />
             Lịch hẹn:
           </span>
           <Link
-            href={buildFilterHref({ status: activeStatus, search: searchQuery })}
+            href={buildFilterHref({
+              status: activeStatus,
+              intent: activeIntent,
+              projectId: activeProjectId,
+              search: searchQuery,
+            })}
             className={`rounded-md px-2.5 py-1 text-xs font-medium border ${
               !activeFollowUp
                 ? "bg-slate-800 text-white border-slate-800"
@@ -235,7 +315,9 @@ export default async function AdminLeadsPage({
               key={filter}
               href={buildFilterHref({
                 status: activeStatus,
+                intent: activeIntent,
                 followUp: filter,
+                projectId: activeProjectId,
                 search: searchQuery,
               })}
               className={`rounded-md px-2.5 py-1 text-xs font-medium border ${
@@ -262,22 +344,22 @@ export default async function AdminLeadsPage({
 
       {/* Bảng danh sách Lead */}
       <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left border-collapse">
+        <table className="w-full text-left border-collapse">
           <thead className="bg-slate-50 border-b text-slate-500 text-xs font-sans">
             <tr>
-              <th className="px-6 py-4 font-semibold uppercase tracking-wider">
+              <th className="px-3 py-3.5 font-semibold uppercase tracking-wider">
                 Người gửi
               </th>
-              <th className="px-6 py-4 font-semibold uppercase tracking-wider">
-                Số điện thoại
+              <th className="px-3 py-3.5 font-semibold uppercase tracking-wider">
+                Liên hệ
               </th>
-              <th className="px-6 py-4 font-semibold uppercase tracking-wider">
+              <th className="px-3 py-3.5 font-semibold uppercase tracking-wider">
                 Dự án & Phụ trách
               </th>
-              <th className="px-6 py-4 font-semibold uppercase tracking-wider">
+              <th className="px-3 py-3.5 font-semibold uppercase tracking-wider">
                 Thời gian & Hẹn gọi lại
               </th>
-              <th className="px-6 py-4 font-semibold text-right uppercase tracking-wider">
+              <th className="px-3 py-3.5 font-semibold text-right uppercase tracking-wider">
                 Trạng thái & Thao tác
               </th>
             </tr>
@@ -292,7 +374,7 @@ export default async function AdminLeadsPage({
                   className="hover:bg-slate-50/60 transition-colors align-top"
                 >
                   {/* Người gửi */}
-                  <td className="px-6 py-4 max-w-sm">
+                  <td className="px-3 py-3.5 max-w-[250px]">
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/admin/leads/${lead.id}`}
@@ -337,29 +419,54 @@ export default async function AdminLeadsPage({
                         <History size={12} aria-hidden="true" />
                         Chi tiết & Ghi chú
                       </Link>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold border ${
+                          lead.intent === "WATCHLIST"
+                            ? "bg-teal-50 text-teal-800 border-teal-200"
+                            : "bg-slate-100 text-slate-700 border-slate-200"
+                        }`}
+                      >
+                        {getLeadIntentLabel(lead.intent ?? "CONSULTATION")}
+                      </span>
+                      {lead.intent === "WATCHLIST" &&
+                        lead.watchlistTopics?.map((topic) => (
+                          <span
+                            key={topic}
+                            className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-800 border border-emerald-200"
+                          >
+                            {WATCHLIST_TOPIC_LABELS[topic]}
+                          </span>
+                        ))}
                       {lead.interestData &&
                         typeof lead.interestData === "object" &&
-                        !Array.isArray(lead.interestData) && (
+                        !Array.isArray(lead.interestData) &&
+                        lead.intent !== "WATCHLIST" && (
                           <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-100">
-                            Có kịch bản dòng tiền
+                            Có kịch bản đính kèm
                           </span>
                         )}
                     </div>
                   </td>
 
                   {/* Số điện thoại */}
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <a
-                      href={lead.phone === "REDACTED" ? undefined : `tel:${lead.phone}`}
-                      className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-mono font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
-                    >
-                      <Phone size={14} className="text-indigo-500" aria-hidden="true" />
-                      {lead.phone}
-                    </a>
+                  <td className="px-3 py-3.5 whitespace-nowrap">
+                    {lead.phone ? (
+                      <a
+                        href={lead.phone === "REDACTED" ? undefined : `tel:${lead.phone}`}
+                        className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-mono font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                      >
+                        <Phone size={14} className="text-indigo-500" aria-hidden="true" />
+                        {lead.phone}
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 border border-teal-200">
+                        Chỉ nhận qua Email
+                      </span>
+                    )}
                   </td>
 
                   {/* Dự án & Phụ trách */}
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-3.5 max-w-[200px]">
                     {lead.project ? (
                       <div className="space-y-1">
                         <Link
@@ -383,7 +490,7 @@ export default async function AdminLeadsPage({
                   </td>
 
                   {/* Thời gian tạo & follow-up */}
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-3 py-3.5">
                     <div className="text-sm font-medium text-slate-700">
                       {createdTime.relative}
                     </div>
@@ -401,7 +508,7 @@ export default async function AdminLeadsPage({
                   </td>
 
                   {/* Trạng thái & Thao tác nhanh */}
-                  <td className="px-6 py-4 text-right whitespace-nowrap">
+                  <td className="px-3 py-3.5 text-right">
                     <LeadStatusSelect
                       key={`${lead.id}-${lead.status}`}
                       leadId={lead.id}
@@ -435,7 +542,9 @@ export default async function AdminLeadsPage({
         hrefForPage={(page) =>
           buildFilterHref({
             status: activeStatus,
+            intent: activeIntent,
             followUp: activeFollowUp,
+            projectId: activeProjectId,
             search: searchQuery,
             page,
           })

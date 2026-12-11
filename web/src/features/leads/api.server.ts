@@ -27,11 +27,21 @@ import {
   addLeadNote,
   anonymizeLead,
   findAdminLeadById,
+  hasPersistedLeads,
   listAdminLeads,
   reopenLead,
   updateLeadFollowUp,
   updateLeadStatus,
 } from "@/server/leads/leads.service";
+
+async function shouldServeMockLeads(): Promise<boolean> {
+  if (!isApiMockFallbackEnabled()) return false;
+  try {
+    return !(await hasPersistedLeads());
+  } catch {
+    return true;
+  }
+}
 
 const mockLeadOverrides = new Map<string, AdminLead>();
 
@@ -73,6 +83,11 @@ function getMockAdminLeads(
 
   if (query.status) {
     leads = leads.filter((lead) => lead.status === query.status);
+  }
+  if (query.intent) {
+    leads = leads.filter(
+      (lead) => (lead.intent ?? "CONSULTATION") === query.intent,
+    );
   }
   if (query.priority) {
     leads = leads.filter((lead) => (lead.priority ?? "NORMAL") === query.priority);
@@ -147,12 +162,8 @@ export async function getAdminLeads(
   await requireAdminPermission("leads:read");
   const parsedQuery = parseAdminLeadListQuery(query);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await listAdminLeads(parsedQuery);
-    } catch {
-      return getMockAdminLeads(MOCK_ADMIN_LEADS, parsedQuery);
-    }
+  if (await shouldServeMockLeads()) {
+    return getMockAdminLeads(MOCK_ADMIN_LEADS, parsedQuery);
   }
 
   return listAdminLeads(parsedQuery);
@@ -161,13 +172,8 @@ export async function getAdminLeads(
 export async function getAdminLead(id: string): Promise<AdminLead> {
   await requireAdminPermission("leads:read");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await findAdminLeadById(id);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) throw error;
-      return getMockLead(id);
-    }
+  if (await shouldServeMockLeads()) {
+    return getMockLead(id);
   }
 
   return findAdminLeadById(id);

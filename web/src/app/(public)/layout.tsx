@@ -7,6 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { absoluteUrl, siteConfig } from "@/config/site";
 import { PUBLIC_NAVIGATION_ITEMS } from "@/config/navigation";
 import { Analytics } from "@/components/analytics/Analytics";
+import { CompareTrayBar } from "@/features/projects/components/CompareTrayBar";
+import { CompareTrayProvider } from "@/features/projects/components/CompareTrayContext";
 
 export const metadata: Metadata = {
   title: {
@@ -46,19 +48,21 @@ export default function PublicLayout({
 }>) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
-      <div className="flex min-h-screen flex-col">
-        <a
-          href="#main-content"
-          className="fixed left-4 top-4 z-[100] -translate-y-24 bg-luxury-ink px-4 py-3 text-sm text-white transition-transform focus:translate-y-0"
-        >
-          Bỏ qua điều hướng
-        </a>
-        <Header data={PUBLIC_NAVIGATION_ITEMS} />
-        <div id="main-content" tabIndex={-1} className="flex-1 pt-5">
-          {children}
-        </div>
-        <Footer />
-        <Analytics />
+      <CompareTrayProvider>
+        <div className="flex min-h-screen flex-col">
+          <a
+            href="#main-content"
+            className="fixed left-4 top-4 z-[100] -translate-y-24 bg-luxury-ink px-4 py-3 text-sm text-white transition-transform focus:translate-y-0"
+          >
+            Bỏ qua điều hướng
+          </a>
+          <Header data={PUBLIC_NAVIGATION_ITEMS} />
+          <div id="main-content" tabIndex={-1} className="flex-1 pt-5">
+            {children}
+          </div>
+          <Footer />
+          <CompareTrayBar />
+          <Analytics />
         <Toaster
           theme="light"
           position="top-right"
@@ -78,7 +82,8 @@ export default function PublicLayout({
             },
           }}
         />
-      </div>
+        </div>
+      </CompareTrayProvider>
     </ThemeProvider>
   );
 }

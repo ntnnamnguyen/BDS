@@ -3,12 +3,16 @@ import Script from "next/script";
 import { AnalyticsRuntime } from "@/components/analytics/AnalyticsRuntime";
 
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
-const enabled =
-  process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === "true" &&
-  /^G-[A-Z0-9]+$/.test(measurementId);
+
+export function isPublicAnalyticsEnabled(): boolean {
+  return (
+    process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === "true" &&
+    /^G-[A-Z0-9]+$/.test(measurementId)
+  );
+}
 
 export function Analytics() {
-  if (!enabled) return null;
+  if (!isPublicAnalyticsEnabled()) return null;
 
   return (
     <>

@@ -5,6 +5,7 @@ import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { getProjects } from "@/features/projects/api.server";
+import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import type { ProjectSummary } from "@/features/projects/schemas";
 import { absoluteUrl, siteConfig } from "@/config/site";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
@@ -88,15 +89,20 @@ async function FeaturedProjects({ showMockData }: { showMockData: boolean }) {
       )}
       {featuredProjects.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
-          {featuredProjects.map((project) => (
+            {featuredProjects.map((project) => (
             <ProjectCard
               key={project.id}
+              projectId={project.id}
               title={project.name}
               location={project.location || "Hà Nội"}
               price={project.priceRange || "Liên hệ chuyên gia"}
               image={project.thumbnailUrl || "/window.svg"}
               slug={project.slug}
               salesStatus={project.salesStatus}
+              expectedYield={project.expectedYield}
+              legalSummaryLabel={formatLegalDossierProgressLabel(
+                project.legalDossier,
+              )}
             />
           ))}
         </div>
@@ -119,24 +125,24 @@ export default async function HomePage() {
       <OrganizationSchema />
 
       {/* 1. HERO SECTION */}
-      <section className="relative min-h-[88vh] flex items-center justify-center pt-20" aria-label="Giới thiệu">
+      <section className="relative flex min-h-[68vh] items-center justify-center pt-28 pb-20" aria-label="Giới thiệu">
         <div
           className="absolute inset-0 bg-luxury-taupe/20"
           aria-hidden="true"
         />
 
         <div className="relative container mx-auto max-w-5xl px-6 text-center">
-          <p className="font-sans text-[10px] uppercase tracking-[0.4em] text-luxury-stone mb-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+          <p className="mb-6 font-sans text-[11px] font-medium uppercase tracking-[0.28em] text-luxury-stone">
             Pháp lý · Dòng tiền · Kịch bản rủi ro
           </p>
-          <h1 className="font-serif text-5xl md:text-7xl text-luxury-ink leading-[1.1] mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
+          <h1 className="mb-6 font-serif text-4xl leading-[1.1] text-luxury-ink sm:text-5xl md:text-7xl">
             Cố vấn đầu tư bất động sản Hà Nội dựa trên dữ liệu
           </h1>
-          <p className="mx-auto mb-10 max-w-3xl font-sans text-base leading-relaxed text-luxury-stone md:text-lg">
+          <p className="mx-auto mb-9 max-w-3xl font-sans text-base leading-relaxed text-luxury-stone md:text-lg">
             Phân tích pháp lý, dòng tiền và các kịch bản rủi ro để anh/chị
             hiểu tài sản trước khi đưa ra quyết định.
           </p>
-          <div className="flex flex-col justify-center gap-4 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-500 sm:flex-row sm:gap-6">
+          <div className="flex flex-col justify-center gap-4 sm:flex-row sm:gap-6">
             <LuxuryButton asChild>
               <Link href="/projects">Xem dự án đã phân tích</Link>
             </LuxuryButton>
@@ -144,6 +150,29 @@ export default async function HomePage() {
               <Link href="/methodology">Xem phương pháp thẩm định</Link>
             </LuxuryButton>
           </div>
+          <nav
+            aria-label="Lối tắt nhu cầu đầu tư"
+            className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-luxury-taupe/50 pt-6 font-sans text-xs text-luxury-stone"
+          >
+            <Link
+              href="/projects"
+              className="border-b border-transparent pb-0.5 transition-colors hover:border-luxury-bronze hover:text-luxury-ink"
+            >
+              Khám phá theo quận Hà Nội →
+            </Link>
+            <Link
+              href="/analysis"
+              className="border-b border-transparent pb-0.5 transition-colors hover:border-luxury-bronze hover:text-luxury-ink"
+            >
+              Mô phỏng bài toán dòng tiền →
+            </Link>
+            <Link
+              href="/projects/compare"
+              className="border-b border-transparent pb-0.5 transition-colors hover:border-luxury-bronze hover:text-luxury-ink"
+            >
+              So sánh dự án trực tiếp →
+            </Link>
+          </nav>
         </div>
       </section>
 

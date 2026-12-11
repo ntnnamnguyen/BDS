@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { SalesPolicyBlockData } from '@/features/projects/schemas';
 
-export default function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
+export function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
   const { heading, subHeading, image, policies, policyFileUrl } = data;
 
   const iconRegistry: Record<string, LucideIcon> = {

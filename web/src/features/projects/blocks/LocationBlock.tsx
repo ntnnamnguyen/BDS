@@ -194,7 +194,7 @@ function buildExternalMapUrl(location: NormalizedLocation): string | null {
     : null;
 }
 
-export default function LocationBlock({ data }: LocationBlockProps) {
+export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const location = useMemo(

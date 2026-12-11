@@ -1,19 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useMemo } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
+  collectFloorPlanUnits,
+  type FloorPlanSelectableUnit,
+} from '@/features/projects/floor-plan';
+import {
   isProjectBlock,
+  type FloorPlanBlockData,
   type ProjectBlock,
   type ProjectBlockType,
 } from '@/features/projects/schemas';
 import BlockRenderer from './BlockRenderer';
+import type { ProjectBlockLeadContext } from './types';
 
 interface ProjectDetailTabsProps {
   blocks?: readonly ProjectBlock[] | null;
   queryParam?: string;
+  basePath?: string;
+  initialTabSlug?: string;
+  initialUnitId?: string;
+  leadContext?: ProjectBlockLeadContext;
 }
 
 interface TabDefinition {
@@ -27,12 +37,14 @@ interface TabGroup extends TabDefinition {
 }
 
 const TAB_DEFINITIONS: readonly TabDefinition[] = [
+  { label: 'Tổng quan', slug: 'overview', types: ['PROJECT_OVERVIEW'] },
   { label: 'Vị trí', slug: 'location', types: ['LOCATION', 'LOCATION_MAP'] },
   { label: 'Tiện ích', slug: 'facilities', types: ['FACILITIES_GRID'] },
   { label: 'Hình ảnh', slug: 'gallery', types: ['IMAGE_GALLERY'] },
   { label: 'Mặt bằng', slug: 'floor-plan', types: ['FLOOR_PLAN'] },
   { label: 'Tiến độ', slug: 'timeline', types: ['TIMELINE_PROGRESS'] },
   { label: 'Bảng giá', slug: 'pricing', types: ['PRICING_TABLE'] },
+  { label: 'Bài toán tài chính', slug: 'financial-lab', types: ['FINANCIAL_LAB'] },
   { label: 'Chính sách', slug: 'policy', types: ['SALES_POLICY'] },
 ];
 
@@ -50,23 +62,114 @@ function groupBlocks(blocks: readonly ProjectBlock[]): TabGroup[] {
   });
 }
 
-function TabPanel({ group }: { group: TabGroup }) {
-  return <BlockRenderer blocks={group.blocks} />;
+function resolveTabSlug(groups: readonly TabGroup[], requested?: string): string {
+  if (requested && groups.some((group) => group.slug === requested)) {
+    return requested;
+  }
+  return groups[0]?.slug ?? '';
 }
 
-interface TabsViewProps {
-  activeSlug: string;
-  groups: TabGroup[];
-  hrefFor: (slug: string) => string;
-}
+export default function ProjectDetailTabs({
+  blocks = [],
+  queryParam = 'tab',
+  basePath,
+  initialTabSlug,
+  initialUnitId,
+  leadContext,
+}: ProjectDetailTabsProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const safeBlocks = useMemo(() => (blocks ?? []).filter(isProjectBlock), [blocks]);
+  const groups = useMemo(() => groupBlocks(safeBlocks), [safeBlocks]);
+  const floorPlanUnits = useMemo(() => {
+    const floorPlanData = safeBlocks
+      .filter((block): block is Extract<ProjectBlock, { type: 'FLOOR_PLAN' }> =>
+        block.type === 'FLOOR_PLAN',
+      )
+      .map((block) => block.data as FloorPlanBlockData);
+    return collectFloorPlanUnits(floorPlanData);
+  }, [safeBlocks]);
 
-function TabsView({ activeSlug, groups, hrefFor }: TabsViewProps) {
+  const propSelectionKey = `${initialTabSlug ?? ''}:${initialUnitId ?? ''}`;
+  const [selectionOverride, setSelectionOverride] = useState<{
+    baseKey: string;
+    tab?: string;
+    unitId?: string;
+  } | null>(null);
+
+  const activeOverride =
+    selectionOverride && selectionOverride.baseKey === propSelectionKey
+      ? selectionOverride
+      : null;
+  const activeSlug = resolveTabSlug(
+    groups,
+    activeOverride?.tab ?? initialTabSlug,
+  );
+  const selectedUnitId = activeOverride?.unitId ?? initialUnitId;
+
+  useEffect(() => {
+    const handleSelectTab = (event: Event) => {
+      const requested = (event as CustomEvent<string>).detail;
+      if (typeof requested === 'string') {
+        setSelectionOverride({
+          baseKey: propSelectionKey,
+          tab: requested,
+          unitId: selectedUnitId,
+        });
+      }
+    };
+    window.addEventListener('hanoi-estate:select-project-tab', handleSelectTab);
+    return () => {
+      window.removeEventListener(
+        'hanoi-estate:select-project-tab',
+        handleSelectTab,
+      );
+    };
+  }, [propSelectionKey, selectedUnitId]);
+
+  if (groups.length === 0) return null;
+
   const activeGroup =
     groups.find((group) => group.slug === activeSlug) ?? groups[0];
   if (!activeGroup) return null;
 
+  const targetPath = basePath || pathname;
+  const hasFinancialLab = groups.some((group) => group.slug === 'financial-lab');
+
+  const hrefFor = (slug: string) => {
+    const nextParams = new URLSearchParams();
+    nextParams.set(queryParam, slug);
+    if (selectedUnitId && slug === 'financial-lab') {
+      nextParams.set('unitId', selectedUnitId);
+    }
+    return `${targetPath}?${nextParams.toString()}`;
+  };
+
+  const handleSelectUnitForFinancialLab = hasFinancialLab
+    ? (unit: FloorPlanSelectableUnit) => {
+        setSelectionOverride({
+          baseKey: propSelectionKey,
+          tab: 'financial-lab',
+          unitId: unit.id,
+        });
+        const nextParams = new URLSearchParams(window.location.search);
+        nextParams.set(queryParam, 'financial-lab');
+        nextParams.set('unitId', unit.id);
+        router.replace(`${targetPath}?${nextParams.toString()}`, {
+          scroll: false,
+        });
+        document
+          .getElementById('project-detail-tabs')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    : undefined;
+
   return (
-    <section aria-label="Thông tin chi tiết dự án" className="bg-luxury-base">
+    <section
+      id="project-detail-tabs"
+      aria-label="Thông tin chi tiết dự án"
+      className="scroll-mt-24 bg-luxury-base"
+    >
       <div className="sticky top-20 z-40 border-y border-luxury-taupe/20 bg-luxury-base/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl overflow-x-auto px-6">
           <nav
@@ -78,7 +181,16 @@ function TabsView({ activeSlug, groups, hrefFor }: TabsViewProps) {
 
               return (
                 <Link
+                  id={`project-tab-${group.slug}`}
+                  aria-controls={`project-tab-panel-${group.slug}`}
                   aria-current={selected ? 'page' : undefined}
+                  onClick={() =>
+                    setSelectionOverride({
+                      baseKey: propSelectionKey,
+                      tab: group.slug,
+                      unitId: selectedUnitId,
+                    })
+                  }
                   className={
                     selected
                       ? 'border-b border-luxury-bronze pb-1 text-[10px] font-bold uppercase tracking-[0.25em] text-luxury-bronze'
@@ -96,58 +208,26 @@ function TabsView({ activeSlug, groups, hrefFor }: TabsViewProps) {
         </div>
       </div>
 
-      <div key={activeGroup.slug}>
-        <TabPanel group={activeGroup} />
-      </div>
+      {groups.map((group) => {
+        const selected = group.slug === activeGroup.slug;
+
+        return (
+          <div
+            key={group.slug}
+            id={`project-tab-panel-${group.slug}`}
+            aria-labelledby={`project-tab-${group.slug}`}
+            hidden={!selected}
+          >
+            <BlockRenderer
+              blocks={group.blocks}
+              floorPlanUnits={floorPlanUnits}
+              selectedUnitId={selectedUnitId}
+              onSelectUnitForFinancialLab={handleSelectUnitForFinancialLab}
+              leadContext={leadContext}
+            />
+          </div>
+        );
+      })}
     </section>
-  );
-}
-
-function QueryDrivenTabs({
-  groups,
-  queryParam,
-}: {
-  groups: TabGroup[];
-  queryParam: string;
-}) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const requestedSlug = searchParams.get(queryParam) ?? '';
-  const activeSlug = groups.some((group) => group.slug === requestedSlug)
-    ? requestedSlug
-    : groups[0]?.slug ?? '';
-
-  const hrefFor = (slug: string) => {
-    const nextParams = new URLSearchParams(searchParams.toString());
-    nextParams.set(queryParam, slug);
-    const query = nextParams.toString();
-    return query ? `${pathname}?${query}` : pathname;
-  };
-
-  return (
-    <TabsView activeSlug={activeSlug} groups={groups} hrefFor={hrefFor} />
-  );
-}
-
-export default function ProjectDetailTabs({
-  blocks = [],
-  queryParam = 'tab',
-}: ProjectDetailTabsProps) {
-  const groups = useMemo(() => groupBlocks(blocks ?? []), [blocks]);
-  if (groups.length === 0) return null;
-
-  const firstSlug = groups[0]?.slug ?? '';
-  return (
-    <Suspense
-      fallback={
-        <TabsView
-          activeSlug={firstSlug}
-          groups={groups}
-          hrefFor={(slug) => `?${queryParam}=${encodeURIComponent(slug)}`}
-        />
-      }
-    >
-      <QueryDrivenTabs groups={groups} queryParam={queryParam} />
-    </Suspense>
   );
 }

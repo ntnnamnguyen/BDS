@@ -4,6 +4,7 @@ import { vi } from "date-fns/locale";
 import {
   AlertTriangle,
   ArrowRight,
+  Bell,
   Building2,
   Clock,
   HardDrive,
@@ -114,7 +115,7 @@ export default async function AdminDashboard() {
             {summary.leads.total}
           </div>
           <div className="text-slate-500 text-sm mt-1">
-            Khách hàng ({summary.leads.newCount} mới · {summary.leads.followingCount} đang theo dõi)
+            Khách hàng ({summary.leads.newCount} mới · {summary.leads.watchlistCount} theo dõi Watchlist)
           </div>
         </Link>
 
@@ -168,6 +169,57 @@ export default async function AdminDashboard() {
           </div>
         </Link>
       </div>
+
+      {/* Top dự án được theo dõi (Watchlist demand) */}
+      <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Bell size={18} className="text-teal-700" aria-hidden="true" />
+            <div>
+              <h2 className="font-bold text-slate-800">
+                Top dự án được theo dõi nhiều nhất (Watchlist demand)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Nhu cầu nhận cập nhật bảng giá, pháp lý và tiến độ của nhóm khách nghiên cứu sớm.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/leads?intent=WATCHLIST"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 shrink-0"
+          >
+            Xem danh sách Watchlist <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {summary.watchlistDemand.length === 0 ? (
+            <p className="p-6 text-sm text-slate-400 italic">
+              Chưa có lượt đăng ký theo dõi dự án nào.
+            </p>
+          ) : (
+            summary.watchlistDemand.map((item) => (
+              <Link
+                key={item.projectId}
+                href={`/admin/leads?intent=WATCHLIST&projectId=${item.projectId}`}
+                className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-800 truncate">
+                    {item.projectName}
+                  </div>
+                  <div className="text-xs text-slate-500 font-mono">
+                    /{item.projectSlug}
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 shrink-0">
+                  <Bell size={12} aria-hidden="true" />
+                  {item.subscriberCount} lượt theo dõi
+                </span>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Dự án cập nhật gần đây */}

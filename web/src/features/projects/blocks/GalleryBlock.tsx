@@ -8,7 +8,7 @@ import 'react-medium-image-zoom/dist/styles.css';
 
 import type { GalleryBlockData } from '@/features/projects/schemas';
 
-export default function GalleryBlock({ data }: { data: GalleryBlockData }) {
+export function GalleryBlock({ data }: { data: GalleryBlockData }) {
   const { heading, subHeading, layout, aspectRatio, images } = data;
   const [filter, setFilter] = useState('all');
 
@@ -115,17 +115,6 @@ export default function GalleryBlock({ data }: { data: GalleryBlockData }) {
           </AnimatePresence>
         </motion.div>
       </div>
-
-      <style jsx global>{`
-        /* Tùy chỉnh icon zoom cho Gallery */
-        [data-rmiz-btn-zoom] {
-          display: none; /* Ẩn nút zoom mặc định để trải nghiệm click mượt hơn */
-        }
-        .rmiz-container {
-          display: block !important;
-          width: 100%;
-        }
-      `}</style>
     </section>
   );
 }

@@ -37,12 +37,23 @@ import {
   findAdminProjects,
   findPublishedProjectBySlug,
   findPublishedProjects,
+  findPublishedProjectsBySlugs,
+  hasPersistedProjects,
   publishProject,
   removeDraftProject,
   updateProjectEditor,
   updateProjectMetadata,
   updateProjectPage,
 } from "@/server/projects/projects.service";
+
+async function shouldServeMockProjects(): Promise<boolean> {
+  if (!isApiMockFallbackEnabled()) return false;
+  try {
+    return !(await hasPersistedProjects());
+  } catch {
+    return true;
+  }
+}
 
 const mockProjectOverrides = new Map<string, ProjectDetail>();
 const mockDeletedProjectIds = new Set<string>();
@@ -196,15 +207,11 @@ export async function getProjects(
 ): Promise<ProjectListResponse> {
   const parsedQuery = parseProjectListQuery(query);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await findPublishedProjects(parsedQuery);
-    } catch {
-      return getMockProjects(
-        MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride),
-        parsedQuery,
-      );
-    }
+  if (await shouldServeMockProjects()) {
+    return getMockProjects(
+      MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride),
+      parsedQuery,
+    );
   }
 
   return findPublishedProjects(parsedQuery);
@@ -212,26 +219,45 @@ export async function getProjects(
 
 export const getProjectBySlug = cache(
   async (slug: string): Promise<ProjectDetail> => {
-    if (isApiMockFallbackEnabled()) {
-      try {
-        return await findPublishedProjectBySlug(slug);
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) throw error;
-        const project = MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride).find(
-          (candidate) => candidate.slug === slug,
-        );
-        if (project) return project;
+    if (await shouldServeMockProjects()) {
+      const project = MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride).find(
+        (candidate) => candidate.slug === slug,
+      );
+      if (project) return project;
 
-        throw new ApiError("Không tìm thấy dự án mock.", {
-          status: 404,
-          code: "MOCK_PROJECT_NOT_FOUND",
-        });
-      }
+      throw new ApiError("Không tìm thấy dự án mock.", {
+        status: 404,
+        code: "MOCK_PROJECT_NOT_FOUND",
+      });
     }
 
     return findPublishedProjectBySlug(slug);
   },
 );
+
+export async function getProjectsBySlugsForComparison(
+  slugs: readonly string[],
+): Promise<ProjectDetail[]> {
+  const cleanSlugs = Array.from(
+    new Set(slugs.map((item) => item.trim()).filter(Boolean)),
+  ).slice(0, 3);
+
+  if (cleanSlugs.length === 0) return [];
+
+  if (await shouldServeMockProjects()) {
+    const bySlug = new Map(
+      MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride).map((project) => [
+        project.slug,
+        project,
+      ]),
+    );
+    return cleanSlugs
+      .map((slug) => bySlug.get(slug))
+      .filter((project): project is ProjectDetail => Boolean(project));
+  }
+
+  return findPublishedProjectsBySlugs(cleanSlugs);
+}
 
 export async function getAdminProjects(
   query: AdminProjectListQuery = {},
@@ -239,15 +265,11 @@ export async function getAdminProjects(
   await requireAdminPermission("projects:read");
   const parsedQuery = parseAdminProjectListQuery(query);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await findAdminProjects(parsedQuery);
-    } catch {
-      return getMockProjects(
-        MOCK_PROJECTS.map(getMockProjectWithOverride),
-        parsedQuery,
-      );
-    }
+  if (await shouldServeMockProjects()) {
+    return getMockProjects(
+      MOCK_PROJECTS.map(getMockProjectWithOverride),
+      parsedQuery,
+    );
   }
 
   return findAdminProjects(parsedQuery);
@@ -256,22 +278,17 @@ export async function getAdminProjects(
 export async function getAdminProject(id: string): Promise<ProjectDetail> {
   await requireAdminPermission("projects:read");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await findAdminProjectById(id);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) throw error;
-      const project = MOCK_PROJECTS.map(getMockProjectWithOverride).find(
-        (candidate) =>
-          candidate.id === id && !mockDeletedProjectIds.has(candidate.id),
-      );
-      if (project) return project;
+  if (await shouldServeMockProjects()) {
+    const project = MOCK_PROJECTS.map(getMockProjectWithOverride).find(
+      (candidate) =>
+        candidate.id === id && !mockDeletedProjectIds.has(candidate.id),
+    );
+    if (project) return project;
 
-      throw new ApiError("Không tìm thấy dự án mock trong trang quản trị.", {
-        status: 404,
-        code: "MOCK_ADMIN_PROJECT_NOT_FOUND",
-      });
-    }
+    throw new ApiError("Không tìm thấy dự án mock trong trang quản trị.", {
+      status: 404,
+      code: "MOCK_ADMIN_PROJECT_NOT_FOUND",
+    });
   }
 
   return findAdminProjectById(id);
@@ -292,22 +309,17 @@ export async function updateAdminProject(
   const actor = await requireAdminPermission("projects:write");
   const validatedInput = parseUpdateProjectMetadataInput(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await updateProjectMetadata(id, validatedInput, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      const normalizedInput = normalizeMockMetadata(validatedInput);
-      const updated: ProjectDetail = {
-        ...current,
-        ...normalizedInput,
-        contentVersion: current.contentVersion + 1,
-        updatedAt: new Date().toISOString(),
-      };
-      mockProjectOverrides.set(id, updated);
-      return updated;
-    }
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    const normalizedInput = normalizeMockMetadata(validatedInput);
+    const updated: ProjectDetail = {
+      ...current,
+      ...normalizedInput,
+      contentVersion: current.contentVersion + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    mockProjectOverrides.set(id, updated);
+    return updated;
   }
 
   return updateProjectMetadata(id, validatedInput, actor);
@@ -320,38 +332,30 @@ export async function updateAdminProjectPage(
   await requireAdminPermission("projects:write");
   const validatedInput = parseUpdateProjectPageInput(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return (await updateProjectPage(
-        id,
-        validatedInput,
-      )) as ProjectPageContent;
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      const currentVersion = current.page?.version ?? 1;
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    const currentVersion = current.page?.version ?? 1;
 
-      if (validatedInput.expectedVersion !== currentVersion) {
-        throw new ApiError(
-          "Nội dung trang đã được thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu.",
-          {
-            status: 409,
-            code: "MOCK_PAGE_VERSION_CONFLICT",
-          },
-        );
-      }
-
-      const nextPage: ProjectPageContent = {
-        blocks: validatedInput.blocks,
-        version: currentVersion + 1,
-      };
-      mockProjectOverrides.set(id, {
-        ...current,
-        page: nextPage,
-        updatedAt: new Date().toISOString(),
-      });
-      return nextPage;
+    if (validatedInput.expectedVersion !== currentVersion) {
+      throw new ApiError(
+        "Nội dung trang đã được thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu.",
+        {
+          status: 409,
+          code: "MOCK_PAGE_VERSION_CONFLICT",
+        },
+      );
     }
+
+    const nextPage: ProjectPageContent = {
+      blocks: validatedInput.blocks,
+      version: currentVersion + 1,
+    };
+    mockProjectOverrides.set(id, {
+      ...current,
+      page: nextPage,
+      updatedAt: new Date().toISOString(),
+    });
+    return nextPage;
   }
 
   return (await updateProjectPage(id, validatedInput)) as ProjectPageContent;
@@ -368,65 +372,60 @@ export async function updateAdminProjectEditor(
       : "projects:publish",
   );
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await updateProjectEditor(id, validatedInput, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      const currentPageVersion = current.page?.version ?? 1;
-      if (
-        current.contentVersion !== validatedInput.expectedProjectVersion ||
-        currentPageVersion !== validatedInput.expectedPageVersion
-      ) {
-        throw new ApiError(
-          "Dự án đã được thay đổi ở phiên làm việc khác.",
-          {
-            status: 409,
-            code: "PROJECT_VERSION_CONFLICT",
-            details: {
-              serverState: {
-                projectVersion: current.contentVersion,
-                pageVersion: currentPageVersion,
-              },
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    const currentPageVersion = current.page?.version ?? 1;
+    if (
+      current.contentVersion !== validatedInput.expectedProjectVersion ||
+      currentPageVersion !== validatedInput.expectedPageVersion
+    ) {
+      throw new ApiError(
+        "Dự án đã được thay đổi ở phiên làm việc khác.",
+        {
+          status: 409,
+          code: "PROJECT_VERSION_CONFLICT",
+          details: {
+            serverState: {
+              projectVersion: current.contentVersion,
+              pageVersion: currentPageVersion,
             },
           },
-        );
-      }
-
-      const publication = resolveMockPublication(
-        current,
-        validatedInput.requestedPublicationAction,
-      );
-      const normalizedMetadata = validatedInput.metadata
-        ? normalizeMockMetadata(validatedInput.metadata)
-        : undefined;
-      const candidate: ProjectDetail = {
-        ...current,
-        ...normalizedMetadata,
-        ...publication,
-        contentVersion: current.contentVersion + 1,
-        page: {
-          blocks: validatedInput.blocks,
-          version: currentPageVersion + 1,
         },
-        updatedAt: new Date().toISOString(),
-      };
-
-      if (
-        validatedInput.requestedPublicationAction === "PUBLISH" &&
-        getProjectCompletenessIssues(candidate).length > 0
-      ) {
-        throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
-          status: 400,
-          code: "PROJECT_INCOMPLETE",
-          details: { issues: getProjectCompletenessIssues(candidate) },
-        });
-      }
-
-      mockProjectOverrides.set(id, candidate);
-      return candidate;
+      );
     }
+
+    const publication = resolveMockPublication(
+      current,
+      validatedInput.requestedPublicationAction,
+    );
+    const normalizedMetadata = validatedInput.metadata
+      ? normalizeMockMetadata(validatedInput.metadata)
+      : undefined;
+    const candidate: ProjectDetail = {
+      ...current,
+      ...normalizedMetadata,
+      ...publication,
+      contentVersion: current.contentVersion + 1,
+      page: {
+        blocks: validatedInput.blocks,
+        version: currentPageVersion + 1,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (
+      validatedInput.requestedPublicationAction === "PUBLISH" &&
+      getProjectCompletenessIssues(candidate).length > 0
+    ) {
+      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
+        status: 400,
+        code: "PROJECT_INCOMPLETE",
+        details: { issues: getProjectCompletenessIssues(candidate) },
+      });
+    }
+
+    mockProjectOverrides.set(id, candidate);
+    return candidate;
   }
 
   return updateProjectEditor(id, validatedInput, actor);
@@ -435,23 +434,17 @@ export async function updateAdminProjectEditor(
 export async function deleteAdminDraftProject(id: string): Promise<void> {
   const actor = await requireAdminPermission("projects:delete_draft");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      await removeDraftProject(id, actor);
-      return;
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      if (current.publicationStatus !== "DRAFT") {
-        throw new ApiError("Chỉ có thể xóa vĩnh viễn bản nháp.", {
-          status: 409,
-          code: "PROJECT_DELETE_REQUIRES_DRAFT",
-        });
-      }
-      mockProjectOverrides.delete(id);
-      mockDeletedProjectIds.add(id);
-      return;
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    if (current.publicationStatus !== "DRAFT") {
+      throw new ApiError("Chỉ có thể xóa vĩnh viễn bản nháp.", {
+        status: 409,
+        code: "PROJECT_DELETE_REQUIRES_DRAFT",
+      });
     }
+    mockProjectOverrides.delete(id);
+    mockDeletedProjectIds.add(id);
+    return;
   }
 
   await removeDraftProject(id, actor);
@@ -460,30 +453,25 @@ export async function deleteAdminDraftProject(id: string): Promise<void> {
 export async function publishAdminProject(id: string): Promise<ProjectDetail> {
   const actor = await requireAdminPermission("projects:publish");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await publishProject(id, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      const publication = resolveMockPublication(current, "PUBLISH");
-      const issues = getProjectCompletenessIssues(current);
-      if (issues.length > 0) {
-        throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
-          status: 400,
-          code: "PROJECT_INCOMPLETE",
-          details: { issues },
-        });
-      }
-      const updated: ProjectDetail = {
-        ...current,
-        ...publication,
-        contentVersion: current.contentVersion + 1,
-        updatedAt: new Date().toISOString(),
-      };
-      mockProjectOverrides.set(id, updated);
-      return updated;
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    const publication = resolveMockPublication(current, "PUBLISH");
+    const issues = getProjectCompletenessIssues(current);
+    if (issues.length > 0) {
+      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
+        status: 400,
+        code: "PROJECT_INCOMPLETE",
+        details: { issues },
+      });
     }
+    const updated: ProjectDetail = {
+      ...current,
+      ...publication,
+      contentVersion: current.contentVersion + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    mockProjectOverrides.set(id, updated);
+    return updated;
   }
 
   return publishProject(id, actor);
@@ -492,22 +480,16 @@ export async function publishAdminProject(id: string): Promise<ProjectDetail> {
 export async function archiveAdminProject(id: string): Promise<void> {
   const actor = await requireAdminPermission("projects:publish");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      await archiveProject(id, actor);
-      return;
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const current = await getAdminProject(id);
-      const publication = resolveMockPublication(current, "ARCHIVE");
-      mockProjectOverrides.set(id, {
-        ...current,
-        ...publication,
-        contentVersion: current.contentVersion + 1,
-        updatedAt: new Date().toISOString(),
-      });
-      return;
-    }
+  if (await shouldServeMockProjects()) {
+    const current = await getAdminProject(id);
+    const publication = resolveMockPublication(current, "ARCHIVE");
+    mockProjectOverrides.set(id, {
+      ...current,
+      ...publication,
+      contentVersion: current.contentVersion + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    return;
   }
 
   await archiveProject(id, actor);

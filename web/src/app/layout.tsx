@@ -5,13 +5,13 @@ import "@/app/globals.css";
 import { siteConfig } from "@/config/site";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   variable: "--font-inter", // tên biến thực để @theme inline map đúng
   display: "swap",
 });
 
 const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-cormorant", // tên biến thực để @theme inline map đúng
   display: "swap",

@@ -95,3 +95,4 @@ Desktop.ini
 .vinext/
 .cloudflare/
 /src/generated/prisma/
+.stitch/*.html

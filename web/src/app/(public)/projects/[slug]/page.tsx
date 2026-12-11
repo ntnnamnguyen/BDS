@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { absoluteUrl, safeAbsoluteHttpUrl } from "@/config/site";
+import { absoluteUrl, safeAbsoluteHttpUrl, siteConfig } from "@/config/site";
 import { getProjectBySlug } from "@/features/projects/api.server";
 import {
   isProjectComplete,
@@ -10,13 +10,14 @@ import { ProjectDetailView } from "@/features/projects/components/ProjectDetailV
 import type { ProjectDetail } from "@/features/projects/schemas";
 import { isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
-import { serializeJsonLd } from "@/lib/seo/json-ld";
+import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ tab?: string; unitId?: string }>;
 }
 
 async function loadProject(slug: string): Promise<ProjectDetail> {
@@ -56,19 +57,43 @@ export async function generateMetadata({
   }
 }
 
-export default async function ProjectDetailPage({ params }: ProjectPageProps) {
+function extractNumericOfferRange(project: ProjectDetail) {
+  const blocks = project.page?.blocks ?? [];
+  const prices: number[] = [];
+
+  for (const block of blocks) {
+    if (block.type !== "PRICING_TABLE") continue;
+    for (const item of block.data.priceList) {
+      if (item.minPrice > 0) prices.push(item.minPrice);
+      if (item.maxPrice && item.maxPrice > 0) prices.push(item.maxPrice);
+    }
+  }
+
+  if (prices.length === 0) return null;
+  const lowPrice = Math.min(...prices);
+  const highPrice = Math.max(...prices);
+  return {
+    "@type": "AggregateOffer",
+    priceCurrency: "VND",
+    lowPrice,
+    ...(highPrice > lowPrice ? { highPrice } : {}),
+  };
+}
+
+export default async function ProjectDetailPage({
+  params,
+  searchParams,
+}: ProjectPageProps) {
   const { slug } = await params;
+  const resolvedSearch = (await searchParams) ?? {};
   const project = await loadProject(slug);
   const canonical = absoluteUrl(`/projects/${project.slug}`);
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Trang chủ", item: absoluteUrl("/") },
-      { "@type": "ListItem", position: 2, name: "Dự án", item: absoluteUrl("/projects") },
-      { "@type": "ListItem", position: 3, name: project.name, item: canonical },
-    ],
-  };
+  const breadcrumbSchema = createBreadcrumbSchema([
+    { name: "Trang chủ", path: "/" },
+    { name: "Dự án", path: "/projects" },
+    { name: project.name, path: `/projects/${project.slug}` },
+  ]);
+  const offerRange = extractNumericOfferRange(project);
   const listingSchema = {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
@@ -78,6 +103,17 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     ...(safeAbsoluteHttpUrl(project.thumbnailUrl || "")
       ? { image: safeAbsoluteHttpUrl(project.thumbnailUrl || "") }
       : {}),
+    ...(project.location?.trim()
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: project.location.trim(),
+            addressLocality: siteConfig.areaServed,
+            addressCountry: "VN",
+          },
+        }
+      : {}),
+    ...(offerRange ? { offers: offerRange } : {}),
     ...(project.publishedAt ? { datePosted: project.publishedAt } : {}),
     ...(project.updatedAt ? { dateModified: project.updatedAt } : {}),
     provider: { "@id": `${absoluteUrl("/")}#organization` },
@@ -98,6 +134,8 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       <ProjectDetailView
         project={project}
         showMockData={isApiMockFallbackEnabled()}
+        initialTabSlug={resolvedSearch.tab}
+        initialUnitId={resolvedSearch.unitId}
       />
     </>
   );
