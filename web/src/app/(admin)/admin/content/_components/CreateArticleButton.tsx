@@ -58,7 +58,7 @@ export function CreateArticleButton() {
           setError(null);
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#162B25] cursor-pointer"
       >
         <Plus size={18} aria-hidden="true" />
         <span>Viết bài mới</span>
@@ -99,7 +99,7 @@ export function CreateArticleButton() {
                 disabled={isPending}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="VD: Phân tích tiềm năng bất động sản Tây Hồ 2026"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
               />
             </div>
 
@@ -115,7 +115,7 @@ export function CreateArticleButton() {
                 value={category}
                 disabled={isPending}
                 onChange={(event) => setCategory(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
               >
                 {ARTICLE_CATEGORIES.map((item) => (
                   <option key={item} value={item}>
@@ -143,7 +143,7 @@ export function CreateArticleButton() {
               <button
                 type="submit"
                 disabled={isPending || title.trim().length < 3}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-semibold text-white hover:bg-[#162B25] disabled:opacity-50 cursor-pointer"
               >
                 {isPending && <Loader2 size={14} className="animate-spin" />}
                 <span>Tạo bản nháp</span>

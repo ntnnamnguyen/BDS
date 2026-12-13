@@ -9,11 +9,12 @@ type LuxuryButtonProps = Omit<
 };
 
 const variants = {
-  primary: "bg-luxury-bronze text-white hover:bg-luxury-ink",
+  primary:
+    "bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover",
   outline:
-    "border border-luxury-bronze bg-transparent text-luxury-bronze hover:bg-luxury-bronze hover:text-white",
+    "border border-tlc-pine bg-transparent text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on",
   ghost:
-    "bg-transparent text-luxury-stone hover:bg-luxury-taupe/20 hover:text-luxury-ink",
+    "bg-transparent text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine",
 } as const;
 
 export function LuxuryButton({
@@ -25,7 +26,7 @@ export function LuxuryButton({
     <Button
       variant={variant === "primary" ? "default" : variant}
       className={cn(
-        "h-auto rounded-none px-8 py-6 font-sans text-[10px] uppercase tracking-luxury transition-all duration-500",
+        "h-11 rounded-[6px] px-5 font-sans text-sm font-semibold transition-colors",
         variants[variant],
         className,
       )}

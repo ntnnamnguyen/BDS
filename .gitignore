@@ -40,8 +40,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .vercel/
 .netlify/
 .codex/
-.agents/
-skills-lock.json
 
 # Temporary files and local database backups
 .temp/

@@ -12,12 +12,12 @@ import { CompareTrayProvider } from "@/features/projects/components/CompareTrayC
 
 export const metadata: Metadata = {
   title: {
-    default: `Cố vấn bất động sản Hà Nội | ${siteConfig.name}`,
+    default: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
   openGraph: {
-    title: `Cố vấn bất động sản Hà Nội | ${siteConfig.name}`,
+    title: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     url: absoluteUrl("/"),
     siteName: siteConfig.name,
@@ -28,13 +28,13 @@ export const metadata: Metadata = {
         url: absoluteUrl("/opengraph-image"),
         width: 1200,
         height: 630,
-        alt: `${siteConfig.name} — Phân tích bất động sản dựa trên dữ liệu`,
+        alt: `${siteConfig.name} — Thẩm định bất động sản dựa trên dữ liệu thực địa`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Cố vấn bất động sản Hà Nội | ${siteConfig.name}`,
+    title: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     images: [absoluteUrl("/twitter-image")],
   },
@@ -47,41 +47,46 @@ export default function PublicLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem
+      disableTransitionOnChange
+    >
       <CompareTrayProvider>
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-screen flex-col bg-tlc-canvas text-tlc-ink">
           <a
             href="#main-content"
-            className="fixed left-4 top-4 z-[100] -translate-y-24 bg-luxury-ink px-4 py-3 text-sm text-white transition-transform focus:translate-y-0"
+            className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-[6px] bg-tlc-pine px-4 py-3 text-sm font-medium text-tlc-pine-on transition-transform focus:translate-y-0"
           >
             Bỏ qua điều hướng
           </a>
           <Header data={PUBLIC_NAVIGATION_ITEMS} />
-          <div id="main-content" tabIndex={-1} className="flex-1 pt-5">
+          <div id="main-content" tabIndex={-1} className="flex-1">
             {children}
           </div>
           <Footer />
           <CompareTrayBar />
           <Analytics />
-        <Toaster
-          theme="light"
-          position="top-right"
-          richColors={false}
-          toastOptions={{
-            unstyled: false,
-            classNames: {
-              toast:
-                "group !rounded-none !border-luxury-bronze/30 !bg-[#F7F7F7]/90 !p-6 !shadow-[0_20px_50px_rgba(0,0,0,0.5)] !backdrop-blur-xl",
-              title: "font-serif text-lg italic tracking-wide !text-luxury-ink",
-              description:
-                "mt-1 text-xs font-light uppercase tracking-[0.2em] !text-luxury-stone",
-              actionButton: "rounded-none !bg-luxury-ink !text-white",
-              cancelButton: "rounded-none !bg-luxury-taupe !text-luxury-ink",
-              success: "!border-luxury-bronze",
-              error: "!border-red-900/50",
-            },
-          }}
-        />
+          <Toaster
+            position="top-right"
+            richColors={false}
+            toastOptions={{
+              unstyled: false,
+              classNames: {
+                toast:
+                  "group !rounded-[8px] !border !border-tlc-border !bg-tlc-elevated !p-4 !text-tlc-ink !shadow-lg",
+                title: "font-heading text-sm font-semibold !text-tlc-ink",
+                description: "mt-0.5 text-xs !text-tlc-muted",
+                actionButton:
+                  "rounded-[6px] !bg-tlc-pine !text-tlc-pine-on",
+                cancelButton:
+                  "rounded-[6px] !bg-tlc-surface !text-tlc-ink",
+                success: "!border-tlc-pine-border",
+                error: "!border-tlc-risk-border",
+              },
+            }}
+          />
         </div>
       </CompareTrayProvider>
     </ThemeProvider>

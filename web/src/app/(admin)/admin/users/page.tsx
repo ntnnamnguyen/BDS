@@ -31,7 +31,7 @@ export default async function AdminUsersPage() {
           <h1 className="text-2xl font-bold text-slate-800">
             Quản lý người dùng & Phân quyền (RBAC)
           </h1>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
             <ShieldCheck size={14} aria-hidden="true" />
             {users.length} tài khoản
           </span>

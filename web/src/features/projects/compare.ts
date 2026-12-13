@@ -1,10 +1,12 @@
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
 import {
+  getProductTypeLabel,
   getSalesStatusLabel,
   isProjectBlock,
   type FloorPlanBlockData,
   type ProjectDetail,
+  type ProjectProductType,
   type SalesStatus,
 } from "@/features/projects/schemas";
 
@@ -14,8 +16,11 @@ export interface ProjectComparisonItem {
   id: string;
   slug: string;
   name: string;
+  productType: ProjectProductType;
+  productTypeLabel: string;
   location: string | null;
   thumbnailUrl: string | null;
+  photoTakenAt: string | null;
   salesStatus: SalesStatus | null;
   salesStatusLabel: string;
   priceRange: string | null;
@@ -196,8 +201,11 @@ export function extractProjectComparisonMetrics(
     id: project.id,
     slug: project.slug,
     name: project.name,
+    productType: project.productType,
+    productTypeLabel: getProductTypeLabel(project.productType),
     location: project.location,
     thumbnailUrl: project.thumbnailUrl,
+    photoTakenAt: project.photoTakenAt ?? null,
     salesStatus: project.salesStatus,
     salesStatusLabel: getSalesStatusLabel(project.salesStatus),
     priceRange: project.priceRange,

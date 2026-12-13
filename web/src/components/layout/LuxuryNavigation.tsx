@@ -25,6 +25,7 @@ interface LuxuryNavigationProps {
   className?: string;
   activeSlug?: string;
   includeContact?: boolean;
+  mobileOnly?: boolean;
 }
 
 export function LuxuryNavigation({
@@ -32,6 +33,7 @@ export function LuxuryNavigation({
   className,
   activeSlug,
   includeContact = false,
+  mobileOnly = false,
 }: LuxuryNavigationProps) {
   const pathname = usePathname();
   const mobileMenuId = useId();
@@ -40,10 +42,17 @@ export function LuxuryNavigation({
   const mobileMenuRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const isItemActive = (item: NavItem) =>
-    activeSlug
-      ? activeSlug === item.slug
-      : pathname === item.link || pathname.startsWith(`${item.link}/`);
+  const isItemActive = (item: NavItem) => {
+    if (activeSlug) return activeSlug === item.slug;
+    if (item.link === '/projects') {
+      return (
+        pathname === '/projects' ||
+        (pathname.startsWith('/projects/') &&
+          !pathname.startsWith('/projects/compare'))
+      );
+    }
+    return pathname === item.link || pathname.startsWith(`${item.link}/`);
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -76,103 +85,126 @@ export function LuxuryNavigation({
 
   return (
     <>
-      <NavigationMenu
-        aria-label="Điều hướng chính"
-        className={cn('site-nav hidden lg:flex', className)}
-      >
-        <NavigationMenuList className="gap-5 xl:gap-8">
-          {data.map((item) => {
-            const isActive = isItemActive(item);
-
-            return (
-              <NavigationMenuItem key={item.id}>
-                <NavigationMenuLink asChild>
-                  <Link
-                    href={item.link}
-                    scroll={item.link.startsWith('?') ? false : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'relative cursor-pointer whitespace-nowrap bg-transparent pb-1 font-sans text-[10px] uppercase tracking-[0.22em] xl:tracking-[0.28em] transition-colors duration-300',
-                      'focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze active:bg-transparent',
-                      isActive
-                        ? 'font-bold text-luxury-bronze'
-                        : 'text-luxury-stone hover:text-luxury-bronze',
-                    )}
-                  >
-                    {item.name}
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0 left-0 h-px w-full bg-luxury-bronze"
-                      />
-                    )}
-                  </Link>
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            );
-          })}
-        </NavigationMenuList>
-      </NavigationMenu>
-
-      <div ref={mobileContainerRef} className="relative justify-self-end lg:hidden">
-        <button
-          ref={mobileTriggerRef}
-          type="button"
-          aria-expanded={mobileOpen}
-          aria-controls={mobileMenuId}
-          aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
-          onClick={() => setMobileOpen((open) => !open)}
-          className="flex size-11 items-center justify-center border border-luxury-taupe/60 text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
+      {!mobileOnly && (
+        <NavigationMenu
+          aria-label="Điều hướng chính"
+          className={cn('site-nav hidden lg:flex', className)}
         >
-          {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
+          <NavigationMenuList className="gap-6 xl:gap-8">
+            {data.map((item) => {
+              const isActive = isItemActive(item);
 
-        {mobileOpen && (
-          <nav
-            ref={mobileMenuRef}
-            id={mobileMenuId}
-            aria-label="Điều hướng chính trên thiết bị di động"
-            className="site-nav absolute right-0 top-[calc(100%+0.75rem)] w-[min(20rem,calc(100vw-3rem))] border border-luxury-taupe/40 bg-luxury-base p-3 shadow-2xl"
-          >
-            <ul className="space-y-1">
-              {data.map((item) => {
-                const isActive = isItemActive(item);
-
-                return (
-                  <li key={item.id}>
+              return (
+                <NavigationMenuItem key={item.id}>
+                  <NavigationMenuLink asChild>
                     <Link
                       href={item.link}
                       scroll={item.link.startsWith('?') ? false : undefined}
                       aria-current={isActive ? 'page' : undefined}
-                      onClick={() => setMobileOpen(false)}
                       className={cn(
-                        'block px-4 py-3 font-sans text-xs uppercase tracking-[0.2em] transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-luxury-bronze',
+                        'relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-sm transition-colors',
+                        'focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent',
                         isActive
-                          ? 'bg-luxury-taupe/30 font-bold text-luxury-bronze'
-                          : 'text-luxury-stone hover:bg-luxury-taupe/20 hover:text-luxury-bronze',
+                          ? 'font-semibold text-tlc-pine'
+                          : 'font-medium text-tlc-body hover:text-tlc-pine',
                       )}
                     >
                       {item.name}
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-pine"
+                        />
+                      )}
                     </Link>
-                  </li>
-                );
-              })}
-              {includeContact && (
-                <li className="mt-2 border-t border-luxury-taupe/40 pt-2">
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              );
+            })}
+          </NavigationMenuList>
+        </NavigationMenu>
+      )}
+
+      {mobileOnly && (
+        <div
+          ref={mobileContainerRef}
+          className={cn('relative lg:hidden', className)}
+        >
+          <button
+            ref={mobileTriggerRef}
+            type="button"
+            aria-expanded={mobileOpen}
+            aria-controls={mobileMenuId}
+            aria-label={
+              mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'
+            }
+            onClick={() => setMobileOpen((open) => !open)}
+            className="flex size-10 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+
+          {mobileOpen && (
+            <nav
+              ref={mobileMenuRef}
+              id={mobileMenuId}
+              aria-label="Điều hướng chính trên thiết bị di động"
+              className="site-nav absolute right-0 top-[calc(100%+0.5rem)] w-[min(20rem,calc(100vw-2rem))] rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
+            >
+              <ul className="space-y-1">
+                {data.map((item) => {
+                  const isActive = isItemActive(item);
+
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={item.link}
+                        scroll={item.link.startsWith('?') ? false : undefined}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          'flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine',
+                          isActive
+                            ? 'bg-tlc-pine-tint font-semibold text-tlc-pine'
+                            : 'font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine',
+                        )}
+                      >
+                        {item.name}
+                      </Link>
+                    </li>
+                  );
+                })}
+                <li>
                   <Link
-                    href="/contact"
-                    aria-current={pathname === '/contact' ? 'page' : undefined}
+                    href="/methodology"
+                    aria-current={pathname === '/methodology' ? 'page' : undefined}
                     onClick={() => setMobileOpen(false)}
-                    className="block px-4 py-3 font-sans text-xs uppercase tracking-[0.2em] text-luxury-bronze transition-colors hover:bg-luxury-taupe/20 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-luxury-bronze"
+                    className="flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm font-medium text-tlc-body transition-colors hover:bg-tlc-surface hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine"
                   >
-                    Kết nối riêng tư
+                    Phương pháp thẩm định
                   </Link>
                 </li>
-              )}
-            </ul>
-          </nav>
-        )}
-      </div>
+                {includeContact && (
+                  <li className="mt-1.5 border-t border-tlc-border pt-2">
+                    <Link
+                      href="/contact"
+                      aria-current={pathname === '/contact' ? 'page' : undefined}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex h-11 items-center justify-center rounded-[6px] bg-tlc-pine px-4 font-sans text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+                    >
+                      Trao đổi 1-1
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          )}
+        </div>
+      )}
     </>
   );
 }

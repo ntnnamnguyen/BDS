@@ -16,8 +16,7 @@ export function SalesStatusSelect({
       name="salesStatus"
       aria-label="Lọc theo trạng thái bán hàng"
       defaultValue={defaultValue}
-      onChange={(event) => event.currentTarget.form?.requestSubmit()}
-      className="h-10 border border-luxury-taupe bg-luxury-base px-3 py-0 font-sans text-xs leading-10 uppercase tracking-[0.14em] text-luxury-ink focus:border-luxury-bronze focus:outline-none"
+      className="min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
     >
       <option value="">Tất cả trạng thái</option>
       {options.map((option) => (

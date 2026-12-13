@@ -30,7 +30,7 @@ export function ProjectOverviewBlock({
   return (
     <section
       aria-labelledby="project-overview-heading"
-      className="border-t border-[#E6E0D6] bg-[#FAF9F6] py-16 md:py-24"
+      className="border-t border-tlc-border bg-tlc-surface py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-6 md:px-10">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
@@ -38,26 +38,26 @@ export function ProjectOverviewBlock({
           <div className="space-y-8 lg:col-span-7">
             <header className="space-y-3">
               {tagline && (
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-luxury-bronze">
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
                   {tagline}
                 </p>
               )}
               <h2
                 id="project-overview-heading"
-                className="font-serif text-3xl font-light text-luxury-ink md:text-5xl"
+                className="font-serif text-3xl font-light text-tlc-ink md:text-5xl"
               >
                 {heading}
               </h2>
             </header>
 
             {leadParagraph.trim() && (
-              <p className="font-serif text-xl leading-relaxed text-luxury-ink md:text-2xl">
+              <p className="font-serif text-xl leading-relaxed text-tlc-ink md:text-2xl">
                 {leadParagraph}
               </p>
             )}
 
             {paragraphs.length > 0 && (
-              <div className="space-y-4 font-sans text-sm leading-relaxed text-luxury-stone md:text-base">
+              <div className="space-y-4 font-sans text-sm leading-relaxed text-tlc-muted md:text-base">
                 {paragraphs.map((paragraph, idx) => (
                   <p key={idx}>{paragraph}</p>
                 ))}
@@ -65,19 +65,19 @@ export function ProjectOverviewBlock({
             )}
 
             {highlights.length > 0 && (
-              <div className="border-t border-[#E2DBD0] pt-6">
-                <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-bronze">
+              <div className="border-t border-tlc-border pt-6">
+                <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-pine">
                   Điểm nhấn quy hoạch &amp; định vị
                 </h3>
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {highlights.map((item, idx) => (
                     <li
                       key={`${item}-${idx}`}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-luxury-ink/90"
+                      className="flex items-start gap-2.5 text-sm leading-relaxed text-tlc-ink/90"
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1 w-2.5 shrink-0 bg-luxury-bronze"
+                        className="mt-2 h-1 w-2.5 shrink-0 bg-tlc-pine"
                       />
                       <span>{item}</span>
                     </li>
@@ -90,7 +90,7 @@ export function ProjectOverviewBlock({
           {/* Cột ảnh + bảng thông số quy mô (5/12) */}
           <div className="space-y-6 lg:col-span-5">
             {image?.trim() && (
-              <div className="overflow-hidden border border-[#E2DBD0] bg-luxury-taupe/30">
+              <div className="overflow-hidden border border-tlc-border bg-luxury-taupe/30">
                 <SafeImage
                   src={getProjectImageSource(image)}
                   alt={imageAlt?.trim() || heading}
@@ -101,29 +101,29 @@ export function ProjectOverviewBlock({
             )}
 
             {keyFacts.length > 0 && (
-              <div className="border border-[#E2DBD0] bg-white p-6 md:p-8">
-                <div className="flex items-center gap-2 border-b border-[#EAE5DD] pb-4">
+              <div className="border border-tlc-border bg-tlc-elevated rounded-[10px] p-6 md:p-8">
+                <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
                   <Building2
-                    className="h-4 w-4 text-luxury-bronze"
+                    className="h-4 w-4 text-tlc-pine"
                     aria-hidden="true"
                   />
-                  <h3 className="font-serif text-xl text-luxury-ink">
+                  <h3 className="font-serif text-xl text-tlc-ink">
                     Thông số quy mô dự án
                   </h3>
                 </div>
-                <dl className="mt-5 divide-y divide-[#F1ECE4]">
+                <dl className="mt-5 divide-y divide-tlc-border">
                   {keyFacts.map((fact, idx) => (
                     <div
                       key={`${fact.label}-${idx}`}
                       className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0"
                     >
-                      <dt className="text-xs text-luxury-stone">{fact.label}</dt>
+                      <dt className="text-xs text-tlc-muted">{fact.label}</dt>
                       <dd className="text-right">
-                        <span className="block text-sm font-semibold text-luxury-ink">
+                        <span className="block text-sm font-semibold text-tlc-ink">
                           {fact.value}
                         </span>
                         {fact.note && (
-                          <span className="block text-[11px] text-luxury-stone">
+                          <span className="block text-[11px] text-tlc-muted">
                             {fact.note}
                           </span>
                         )}

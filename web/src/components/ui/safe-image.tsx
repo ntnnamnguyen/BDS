@@ -81,6 +81,7 @@ export const SafeImage = ({
     <figure ref={ref} className={cn("my-10 group", className)}>
       {/* Preview */}
       <div
+        data-zoom-trigger="true"
         onMouseEnter={preloadHD}
         onClick={() => {
           preloadHD()

@@ -6,7 +6,22 @@ import {
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 
-export default function AnalysisPage() {
+interface AnalysisPageProps {
+  searchParams?: Promise<{
+    price?: string;
+  }>;
+}
+
+export default async function AnalysisPage({ searchParams }: AnalysisPageProps) {
+  const resolved = (await searchParams) ?? {};
+  const parsedPrice = Number(resolved.price);
+  const initialPrice =
+    Number.isFinite(parsedPrice) &&
+    parsedPrice >= 2_000_000_000 &&
+    parsedPrice <= 150_000_000_000
+      ? parsedPrice
+      : undefined;
+
   const leadMockConfig: LeadMockUiConfig = {
     enabled: isApiMockFallbackEnabled(),
     defaultOutcome: getMockLeadResult(),
@@ -16,6 +31,7 @@ export default function AnalysisPage() {
     <AnalysisClient
       mockModeEnabled={isUiMockModeEnabled()}
       leadMockConfig={leadMockConfig}
+      initialPrice={initialPrice}
     />
   );
 }

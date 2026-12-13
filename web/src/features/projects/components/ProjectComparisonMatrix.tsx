@@ -25,8 +25,10 @@ import {
   type ProjectComparisonBenchmark,
   type ProjectComparisonItem,
 } from "@/features/projects/compare";
+import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPdfButton";
 import { getProjectImageSource } from "@/features/projects/image";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
+import { cn } from "@/lib/utils";
 
 interface AvailableCompareOption {
   slug: string;
@@ -59,6 +61,11 @@ function formatMillionPerSqm(value: number): string {
   return `${millions.toFixed(1).replace(/\.0$/, "")} tr/m²`;
 }
 
+function hasRowDifference(values: readonly (string | null | undefined)[]): boolean {
+  const normalized = values.map((v) => (v ?? "").trim());
+  return new Set(normalized).size > 1;
+}
+
 export function ProjectComparisonMatrix({
   items,
   benchmark,
@@ -74,6 +81,8 @@ export function ProjectComparisonMatrix({
     advisor: true,
   });
   const [pickerSlug, setPickerSlug] = useState<string>("");
+  const [onlyDifferences, setOnlyDifferences] = useState<boolean>(false);
+  const [mobilePair, setMobilePair] = useState<[number, number]>([0, 1]);
 
   const toggleGroup = (key: GroupKey) => {
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -106,9 +115,31 @@ export function ProjectComparisonMatrix({
     navigateWithSlugs([...current, slugToAdd]);
   };
 
+  const handleReplaceSlug = (oldSlug: string, newSlug: string) => {
+    if (!newSlug || newSlug === oldSlug) return;
+    const current = items.map((item) => item.slug);
+    const updated = current.map((slug) => (slug === oldSlug ? newSlug : slug));
+    navigateWithSlugs(Array.from(new Set(updated)));
+  };
+
   const remainingOptions = availableProjects.filter(
     (option) => !items.some((item) => item.slug === option.slug),
   );
+
+  // Mobile 390px: hiển thị 2 cột rõ nét khi đang so sánh 3 dự án
+  const mobilePairOptions: Array<{ label: string; pair: [number, number] }> =
+    items.length === 3
+      ? [
+          { label: "#1 vs #2", pair: [0, 1] },
+          { label: "#1 vs #3", pair: [0, 2] },
+          { label: "#2 vs #3", pair: [1, 2] },
+        ]
+      : [];
+
+  const isColumnHiddenOnMobile = (index: number) =>
+    items.length === 3 &&
+    index !== mobilePair[0] &&
+    index !== mobilePair[1];
 
   const interestData: Record<string, LeadInterestPrimitive> = {
     kind: "project_comparison_scenario",
@@ -122,56 +153,61 @@ export function ProjectComparisonMatrix({
 
   const scenarioSummary = `Đối chiếu ${items.length} dự án: ${items.map((i) => i.name).join(" · ")}${benchmark.averagePricePerSqm ? ` · Đơn giá tham chiếu TB ${formatMillionPerSqm(benchmark.averagePricePerSqm)}` : ""}`;
 
+  const showRow = (values: readonly (string | null | undefined)[]) =>
+    !onlyDifferences || hasRowDifference(values);
+
   return (
-    <main className="min-h-screen bg-luxury-base pt-28 pb-24">
-      <div className="container mx-auto px-6">
-        <nav aria-label="Breadcrumb" className="mb-8 text-xs text-luxury-stone">
+    <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="mb-6 text-xs text-tlc-muted">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/" className="hover:text-luxury-ink">
+              <Link href="/" className="hover:text-tlc-pine">
                 Trang chủ
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href="/projects" className="hover:text-luxury-ink">
+              <Link href="/projects" className="hover:text-tlc-pine">
                 Dự án
               </Link>
             </li>
             <li aria-hidden="true">/</li>
-            <li aria-current="page" className="text-luxury-ink">
+            <li aria-current="page" className="font-medium text-tlc-ink">
               So sánh dự án
             </li>
           </ol>
         </nav>
 
-        <header className="flex flex-col gap-6 border-b border-luxury-taupe/40 pb-10 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-luxury-bronze">
-              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Đối chiếu trực diện tối đa {MAX_COMPARE_PROJECTS} dự án</span>
+        <header className="flex flex-col gap-6 border-b border-tlc-border pb-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+              <Scale className="h-4 w-4" aria-hidden="true" />
+              <span>
+                Ma trận đối chiếu song song · Tối đa {MAX_COMPARE_PROJECTS} dự án
+              </span>
             </div>
-            <h1 className="font-serif text-4xl font-light text-luxury-ink md:text-5xl">
+            <h1 className="font-heading text-3xl font-bold text-tlc-ink sm:text-4xl">
               Bảng So sánh Dự án &amp; Định vị Giá
             </h1>
             {showMockData && (
-              <MockDataBadge className="border-amber-700/30 bg-amber-50 text-amber-800" />
+              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
             )}
-            <p className="font-sans text-sm leading-relaxed text-luxury-stone">
-              Tổng hợp dữ liệu trực tiếp từ hồ sơ thẩm định từng dự án: đơn giá
-              tham chiếu, mức độ hoàn thiện 6 cột mốc pháp lý, mật độ vận hành
-              tòa tháp và tiêu chí loại trừ khách quan.
+            <p className="text-sm leading-relaxed text-tlc-body">
+              Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý
+              gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/projects"
-              className="inline-flex items-center gap-2 border border-luxury-taupe px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-ink hover:border-luxury-bronze"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Quay lại danh mục
+              Danh mục
             </Link>
+            <ComparisonPdfButton items={items} benchmark={benchmark} />
             {items.length >= 2 && (
               <PrivateContactFormClient
                 mockConfig={leadMockConfig}
@@ -179,7 +215,7 @@ export function ProjectComparisonMatrix({
                 interestData={interestData}
                 scenarioSummary={scenarioSummary}
                 defaultMessage={`Tôi đang đặt ${items.map((i) => i.name).join(", ")} lên bàn cân và muốn nhận phân tích đối chiếu chuyên sâu.`}
-                triggerLabel={`Nhờ cố vấn phân tích chọn 1 trong ${items.length} dự án này`}
+                triggerLabel={`Nhờ cố vấn phân tích (${items.length} dự án)`}
                 triggerVariant="primary"
               />
             )}
@@ -189,30 +225,30 @@ export function ProjectComparisonMatrix({
         {/* Thanh chọn / thêm bớt dự án đang so sánh */}
         <section
           aria-label="Quản lý danh sách dự án so sánh"
-          className="mt-8 flex flex-wrap items-center justify-between gap-4 border border-luxury-taupe/35 bg-white/60 p-5"
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-luxury-stone">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.05em] text-tlc-muted">
               Đang đối chiếu ({items.length}/{MAX_COMPARE_PROJECTS}):
             </span>
             {items.map((item) => (
               <span
                 key={item.slug}
-                className="inline-flex items-center gap-2 border border-luxury-ink/20 bg-white px-3 py-1.5 text-xs font-medium text-luxury-ink"
+                className="inline-flex items-center gap-2 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 text-xs font-semibold text-tlc-ink"
               >
                 {item.name}
                 <button
                   type="button"
                   onClick={() => handleRemoveSlug(item.slug)}
                   aria-label={`Bỏ ${item.name}`}
-                  className="text-luxury-stone hover:text-luxury-ink cursor-pointer"
+                  className="cursor-pointer text-tlc-muted transition-colors hover:text-tlc-risk"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </span>
             ))}
             {items.length === 0 && (
-              <span className="text-xs italic text-luxury-stone">
+              <span className="text-xs text-tlc-muted">
                 {remainingOptions.length >= 2
                   ? "Chưa chọn dự án nào. Chọn ít nhất 2 dự án bên cạnh để bắt đầu."
                   : "Hiện chưa có đủ dự án đã xuất bản trong danh mục để đối chiếu."}
@@ -221,12 +257,12 @@ export function ProjectComparisonMatrix({
           </div>
 
           {items.length < MAX_COMPARE_PROJECTS && remainingOptions.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
               <select
                 aria-label="Chọn dự án thêm vào bảng so sánh"
                 value={pickerSlug}
                 onChange={(e) => setPickerSlug(e.target.value)}
-                className="h-9 border border-luxury-taupe bg-white px-3 text-xs text-luxury-ink focus:border-luxury-bronze focus:outline-none"
+                className="min-h-10 min-w-0 max-w-full flex-1 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:w-64 sm:flex-initial"
               >
                 <option value="">+ Chọn dự án để thêm...</option>
                 {remainingOptions.map((opt) => (
@@ -240,7 +276,7 @@ export function ProjectComparisonMatrix({
                 type="button"
                 disabled={!pickerSlug}
                 onClick={() => handleAddSlug(pickerSlug)}
-                className="inline-flex h-9 items-center gap-1 bg-luxury-ink px-4 text-[10px] font-semibold uppercase tracking-widest text-white hover:bg-luxury-bronze disabled:opacity-40 cursor-pointer"
+                className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Thêm
@@ -250,501 +286,728 @@ export function ProjectComparisonMatrix({
         </section>
 
         {items.length < 2 ? (
-          <section className="mt-12 border border-luxury-taupe/35 bg-white p-10 text-center space-y-5">
-            <h2 className="font-serif text-2xl text-luxury-ink">
+          <section className="mt-8 space-y-5 rounded-[10px] border border-tlc-border bg-tlc-surface p-8 text-center sm:p-10">
+            <h2 className="font-heading text-2xl font-semibold text-tlc-ink">
               {remainingOptions.length === 0 && items.length === 0
                 ? "Chưa có dữ liệu dự án đã xuất bản để so sánh"
                 : items.length === 0
                   ? "Chọn từ 2 đến 3 dự án để đối chiếu song song"
                   : `Đã chọn "${items[0]?.name}". Hãy thêm ít nhất 1 dự án nữa để bắt đầu so sánh.`}
             </h2>
-            <p className="mx-auto max-w-xl text-sm text-luxury-stone">
+            <p className="mx-auto max-w-xl text-sm text-tlc-body">
               {remainingOptions.length > 0
-                ? 'Anh/chị có thể chọn trực tiếp từ danh sách phía trên hoặc quay lại danh mục dự án và nhấn nút "So sánh" trên từng thẻ dự án.'
+                ? 'Anh/chị có thể bấm nhanh một dự án gợi ý bên dưới hoặc quay lại danh mục và nhấn "+ So sánh".'
                 : "Vui lòng quay lại danh mục dự án hoặc xuất bản thêm dự án trong Admin."}
             </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              {remainingOptions.slice(0, 4).map((opt) => (
+            <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+              {remainingOptions.slice(0, 5).map((opt) => (
                 <button
                   key={opt.slug}
                   type="button"
                   onClick={() => handleAddSlug(opt.slug)}
-                  className="inline-flex items-center gap-1.5 border border-luxury-taupe bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-luxury-ink hover:border-luxury-bronze cursor-pointer"
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
-                  <Plus className="h-3.5 w-3.5 text-luxury-bronze" aria-hidden="true" />
+                  <Plus className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
                   {opt.name}
                 </button>
               ))}
             </div>
           </section>
         ) : (
-          <div className="mt-10 space-y-8">
-            {/* Thanh nhảy nhanh & định vị giá trung bình nhóm */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-y border-luxury-taupe/30 py-4">
-              <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-widest">
-                <a
-                  href="#compare-pricing"
-                  className="border border-luxury-taupe/50 bg-white px-3 py-1.5 text-luxury-ink hover:border-luxury-bronze"
-                >
-                  1. Định giá &amp; Lợi suất
-                </a>
-                <a
-                  href="#compare-legal"
-                  className="border border-luxury-taupe/50 bg-white px-3 py-1.5 text-luxury-ink hover:border-luxury-bronze"
-                >
-                  2. Pháp lý &amp; Kiểm chứng
-                </a>
-                <a
-                  href="#compare-density"
-                  className="border border-luxury-taupe/50 bg-white px-3 py-1.5 text-luxury-ink hover:border-luxury-bronze"
-                >
-                  3. Quy hoạch Tòa &amp; Mật độ
-                </a>
-                <a
-                  href="#compare-advisor"
-                  className="border border-luxury-taupe/50 bg-white px-3 py-1.5 text-luxury-ink hover:border-luxury-bronze"
-                >
-                  4. Ưu / Nhược &amp; Loại trừ
-                </a>
+          <div className="mt-8 space-y-6">
+            {/* Thanh điều khiển: Diff-Only toggle + Jump Links + Mobile Pair Switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2.5 select-none">
+                  <input
+                    type="checkbox"
+                    checked={onlyDifferences}
+                    onChange={(e) => setOnlyDifferences(e.target.checked)}
+                    className="size-4 accent-tlc-pine"
+                  />
+                  <span className="text-xs font-semibold text-tlc-ink">
+                    Chỉ hiện tiêu chí có điểm khác biệt
+                  </span>
+                </label>
+
+                {mobilePairOptions.length > 0 && (
+                  <div className="flex items-center gap-1.5 md:hidden">
+                    <span className="text-[11px] font-semibold text-tlc-muted">
+                      Cặp Mobile:
+                    </span>
+                    {mobilePairOptions.map((opt) => {
+                      const active =
+                        mobilePair[0] === opt.pair[0] &&
+                        mobilePair[1] === opt.pair[1];
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => setMobilePair(opt.pair)}
+                          className={cn(
+                            "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                            active
+                              ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                              : "border-tlc-border bg-tlc-canvas text-tlc-body",
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {benchmark.averagePricePerSqm !== null && (
-                <p className="text-xs text-luxury-stone">
-                  Đơn giá tham chiếu trung bình nhóm đang so:{" "}
-                  <strong className="text-luxury-ink">
+                <p className="text-xs text-tlc-muted">
+                  Đơn giá tham chiếu TB nhóm:{" "}
+                  <strong className="tabular-nums text-tlc-ink">
                     {formatVND(benchmark.averagePricePerSqm)}/m²
                   </strong>{" "}
-                  ({benchmark.itemsWithPriceCount}/{items.length} dự án có dữ liệu)
+                  ({benchmark.itemsWithPriceCount}/{items.length} dự án có dữ
+                  liệu)
                 </p>
               )}
             </div>
 
-            {/* Bảng ma trận so sánh (sticky project header trên desktop + sticky cột tiêu chí) */}
-            <div className="overflow-x-auto lg:overflow-x-visible border border-luxury-taupe/35 bg-white">
-              <table className="w-full border-collapse text-left lg:table-fixed">
-                <thead className="border-b border-luxury-taupe/40 bg-[#FAF9F6] lg:sticky lg:top-20 lg:z-30 lg:bg-[#FAF9F6]/95 lg:backdrop-blur-md">
+            {/* Ma trận so sánh */}
+            <div className="overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated lg:overflow-x-visible">
+              <table className="w-full border-collapse text-left md:table-fixed">
+                <thead className="border-b border-tlc-border bg-tlc-surface lg:sticky lg:top-[68px] lg:z-30 lg:bg-tlc-surface/95 lg:backdrop-blur-md">
                   <tr>
-                    <th className="sticky left-0 z-20 w-48 min-w-[160px] border-r border-luxury-taupe/30 bg-[#FAF9F6] p-4 align-bottom lg:w-52">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
-                        Tiêu chí đối chiếu
+                    <th className="w-36 border-r border-tlc-border bg-tlc-surface p-3.5 align-bottom sm:w-44 md:sticky md:left-0 md:z-20 lg:w-52">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+                        Tiêu chí thẩm định
                       </span>
                     </th>
-                    {items.map((item) => (
-                      <th
-                        key={item.slug}
-                        className="min-w-[210px] border-r border-luxury-taupe/20 p-4 align-top last:border-r-0 lg:min-w-0"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="relative h-12 w-12 shrink-0 overflow-hidden bg-luxury-taupe">
-                            <Image
-                              src={getProjectImageSource(item.thumbnailUrl)}
-                              alt={item.name}
-                              fill
-                              sizes="48px"
-                              className="object-cover"
-                            />
+                    {items.map((item, idx) => {
+                      const isLowRise = item.productType === "LOW_RISE";
+                      const switchOptions = availableProjects.filter(
+                        (opt) =>
+                          opt.slug === item.slug ||
+                          !items.some((other) => other.slug === opt.slug),
+                      );
+                      return (
+                        <th
+                          key={item.slug}
+                          className={cn(
+                            "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                            isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                          )}
+                        >
+                          <div className="space-y-2.5">
+                            <div className="flex items-start gap-2.5">
+                              <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-[6px] bg-tlc-media sm:block">
+                                <Image
+                                  src={getProjectImageSource(item.thumbnailUrl)}
+                                  alt={item.name}
+                                  fill
+                                  sizes="44px"
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={cn(
+                                      "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em]",
+                                      isLowRise
+                                        ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
+                                        : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",
+                                    )}
+                                  >
+                                    {item.productTypeLabel}
+                                  </span>
+                                  <span className="text-[10px] text-tlc-muted truncate">
+                                    {item.salesStatusLabel}
+                                  </span>
+                                </div>
+                                <Link
+                                  href={`/projects/${item.slug}`}
+                                  className="block break-words font-heading text-sm font-semibold text-tlc-ink hover:text-tlc-pine sm:text-base"
+                                >
+                                  {item.name}
+                                </Link>
+                              </div>
+                            </div>
+
+                            {/* Dropdown Đổi dự án ▾ trực tiếp tại đầu cột */}
+                            {switchOptions.length > 1 && (
+                              <select
+                                aria-label={`Đổi dự án ở cột ${item.name}`}
+                                value={item.slug}
+                                onChange={(e) =>
+                                  handleReplaceSlug(item.slug, e.target.value)
+                                }
+                                className="min-h-8 w-full min-w-0 rounded-[6px] border border-tlc-border bg-tlc-canvas px-2 py-1.5 text-[11px] font-medium leading-4 text-tlc-body focus:border-tlc-pine focus:outline-none"
+                              >
+                                {switchOptions.map((opt) => (
+                                  <option key={opt.slug} value={opt.slug}>
+                                    {opt.slug === item.slug
+                                      ? `Đổi dự án: ${opt.name}`
+                                      : `→ Chuyển sang: ${opt.name}`}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
                           </div>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <p className="text-[10px] uppercase tracking-widest text-luxury-stone truncate">
-                              {item.location || "Hà Nội"}
-                            </p>
-                            <Link
-                              href={`/projects/${item.slug}`}
-                              className="block break-words font-serif text-base font-medium text-luxury-ink hover:text-luxury-bronze lg:text-lg"
-                            >
-                              {item.name}
-                            </Link>
-                            <span className="inline-block border border-luxury-taupe/40 bg-white px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-luxury-stone">
-                              {item.salesStatusLabel}
-                            </span>
-                          </div>
-                        </div>
-                      </th>
-                    ))}
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-luxury-taupe/25 text-xs text-luxury-ink">
+                <tbody className="divide-y divide-tlc-border text-xs text-tlc-ink">
                   {/* NHÓM 1: ĐỊNH GIÁ & LỢI SUẤT */}
-                  <tr id="compare-pricing" className="bg-[#F6F1EA]/70">
-                    <td colSpan={items.length + 1} className="px-5 py-3">
+                  <tr id="compare-pricing" className="bg-tlc-surface">
+                    <td colSpan={items.length + 1} className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleGroup("pricing")}
-                        className="flex w-full items-center justify-between text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-luxury-ink cursor-pointer"
+                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
                       >
                         <span>1. Định giá &amp; Lợi suất</span>
                         {openGroups.pricing ? (
-                          <ChevronUp className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
                         )}
                       </button>
                     </td>
                   </tr>
                   {openGroups.pricing && (
                     <>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Khoảng giá công bố
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            <p className="font-serif text-base text-luxury-ink">
-                              {item.priceRange || "Chưa đủ dữ liệu"}
-                            </p>
-                            <p className="mt-1 text-[11px] text-luxury-stone">
-                              Cập nhật: {formatDate(item.priceAsOf)}
-                            </p>
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Đơn giá tham chiếu (từ Mặt bằng)
-                        </th>
-                        {items.map((item) => {
-                          const maxRef = benchmark.maxPricePerSqm ?? 0;
-                          const barWidth =
-                            item.referencePricePerSqm && maxRef > 0
-                              ? Math.max(
-                                  18,
-                                  Math.round(
-                                    (item.referencePricePerSqm / maxRef) * 100,
-                                  ),
-                                )
-                              : 0;
-                          const deltaPct =
-                            item.referencePricePerSqm &&
-                            benchmark.averagePricePerSqm
-                              ? Math.round(
-                                  ((item.referencePricePerSqm -
-                                    benchmark.averagePricePerSqm) /
-                                    benchmark.averagePricePerSqm) *
-                                    100,
-                                )
-                              : null;
+                      {showRow(items.map((i) => i.priceRange)) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Khoảng giá công bố
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              <p className="font-heading text-sm font-bold tabular-nums text-tlc-ink sm:text-base">
+                                {item.priceRange || "Chưa đủ dữ liệu"}
+                              </p>
+                              <p className="mt-1 text-[11px] text-tlc-muted">
+                                Cập nhật: {formatDate(item.priceAsOf)}
+                              </p>
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(
+                        items.map((i) =>
+                          i.referencePricePerSqm
+                            ? String(i.referencePricePerSqm)
+                            : "",
+                        ),
+                      ) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Đơn giá tham chiếu (Mặt bằng)
+                          </th>
+                          {items.map((item, idx) => {
+                            const maxRef = benchmark.maxPricePerSqm ?? 0;
+                            const barWidth =
+                              item.referencePricePerSqm && maxRef > 0
+                                ? Math.max(
+                                    18,
+                                    Math.round(
+                                      (item.referencePricePerSqm / maxRef) * 100,
+                                    ),
+                                  )
+                                : 0;
+                            const deltaPct =
+                              item.referencePricePerSqm &&
+                              benchmark.averagePricePerSqm
+                                ? Math.round(
+                                    ((item.referencePricePerSqm -
+                                      benchmark.averagePricePerSqm) /
+                                      benchmark.averagePricePerSqm) *
+                                      100,
+                                  )
+                                : null;
 
-                          return (
-                            <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                              {item.referencePricePerSqm ? (
-                                <div className="space-y-2">
-                                  <div className="flex items-baseline justify-between gap-2">
-                                    <span className="font-semibold text-luxury-ink">
-                                      {formatMillionPerSqm(item.referencePricePerSqm)}
-                                    </span>
-                                    {deltaPct !== null && (
-                                      <span
-                                        className={`text-[10px] font-semibold ${
-                                          deltaPct > 0
-                                            ? "text-amber-800"
-                                            : deltaPct < 0
-                                              ? "text-emerald-800"
-                                              : "text-luxury-stone"
-                                        }`}
-                                      >
-                                        {deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`} vs TB
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="h-2 w-full bg-[#EFEAE1]">
-                                    <div
-                                      className="h-full bg-luxury-bronze"
-                                      style={{ width: `${barWidth}%` }}
-                                    />
-                                  </div>
-                                  {item.pricePerSqmRange &&
-                                    item.pricePerSqmRange.min !==
-                                      item.pricePerSqmRange.max && (
-                                      <p className="text-[11px] text-luxury-stone">
-                                        Biên độ:{" "}
+                            return (
+                              <td
+                                key={item.slug}
+                                className={cn(
+                                  "border-r border-tlc-border p-3.5 last:border-r-0",
+                                  isColumnHiddenOnMobile(idx) &&
+                                    "hidden md:table-cell",
+                                )}
+                              >
+                                {item.referencePricePerSqm ? (
+                                  <div className="space-y-2">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                      <span className="font-bold tabular-nums text-tlc-ink">
                                         {formatMillionPerSqm(
-                                          item.pricePerSqmRange.min,
-                                        )}{" "}
-                                        –{" "}
-                                        {formatMillionPerSqm(
-                                          item.pricePerSqmRange.max,
+                                          item.referencePricePerSqm,
                                         )}
-                                      </p>
-                                    )}
-                                </div>
-                              ) : (
-                                <span className="italic text-luxury-stone">
-                                  Chưa gán đơn giá theo căn
-                                </span>
+                                      </span>
+                                      {deltaPct !== null && (
+                                        <span
+                                          className={cn(
+                                            "text-[11px] font-semibold tabular-nums",
+                                            deltaPct > 0
+                                              ? "text-tlc-warn"
+                                              : deltaPct < 0
+                                                ? "text-tlc-safe"
+                                                : "text-tlc-muted",
+                                          )}
+                                        >
+                                          {deltaPct > 0
+                                            ? `+${deltaPct}%`
+                                            : `${deltaPct}%`}{" "}
+                                          vs TB
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
+                                      <div
+                                        className="h-full rounded-full bg-tlc-pine"
+                                        style={{ width: `${barWidth}%` }}
+                                      />
+                                    </div>
+                                    {item.pricePerSqmRange &&
+                                      item.pricePerSqmRange.min !==
+                                        item.pricePerSqmRange.max && (
+                                        <p className="text-[11px] tabular-nums text-tlc-muted">
+                                          Biên độ:{" "}
+                                          {formatMillionPerSqm(
+                                            item.pricePerSqmRange.min,
+                                          )}{" "}
+                                          –{" "}
+                                          {formatMillionPerSqm(
+                                            item.pricePerSqmRange.max,
+                                          )}
+                                        </p>
+                                      )}
+                                  </div>
+                                ) : (
+                                  <span className="italic text-tlc-muted">
+                                    Chưa gán đơn giá theo căn
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => i.expectedYield)) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Lợi suất thuê dự kiến
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              <p className="font-semibold text-tlc-ink">
+                                {item.expectedYield || "Chưa đủ dữ liệu"}
+                              </p>
+                              {item.yieldAssumptions && (
+                                <p className="mt-1 text-[11px] leading-relaxed text-tlc-muted">
+                                  {item.yieldAssumptions}
+                                </p>
                               )}
                             </td>
-                          );
-                        })}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Lợi suất thuê dự kiến
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            <p className="font-semibold text-luxury-ink">
-                              {item.expectedYield || "Chưa đủ dữ liệu"}
-                            </p>
-                            {item.yieldAssumptions && (
-                              <p className="mt-1 text-[11px] leading-relaxed text-luxury-stone">
-                                {item.yieldAssumptions}
-                              </p>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
+                          ))}
+                        </tr>
+                      )}
                     </>
                   )}
 
                   {/* NHÓM 2: PHÁP LÝ & KIỂM CHỨNG */}
-                  <tr id="compare-legal" className="bg-[#F6F1EA]/70">
-                    <td colSpan={items.length + 1} className="px-5 py-3">
+                  <tr id="compare-legal" className="bg-tlc-surface">
+                    <td colSpan={items.length + 1} className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleGroup("legal")}
-                        className="flex w-full items-center justify-between text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-luxury-ink cursor-pointer"
+                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
                       >
                         <span>2. Pháp lý &amp; Kiểm chứng</span>
                         {openGroups.legal ? (
-                          <ChevronUp className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
                         )}
                       </button>
                     </td>
                   </tr>
                   {openGroups.legal && (
                     <>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Hồ sơ 6 cột mốc pháp lý
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            {item.legalVerifiedCount !== null &&
-                            item.legalApplicableCount !== null ? (
-                              <div className="space-y-2">
-                                <p className="font-semibold text-emerald-900">
-                                  {item.legalVerifiedCount}/{item.legalApplicableCount}{" "}
-                                  cột mốc đã xác minh
-                                </p>
-                                <div className="h-2 w-full bg-[#EFEAE1]">
-                                  <div
-                                    className="h-full bg-emerald-800"
-                                    style={{
-                                      width: `${item.legalCompletionPercent ?? 0}%`,
-                                    }}
-                                  />
+                      {showRow(
+                        items.map(
+                          (i) =>
+                            `${i.legalVerifiedCount ?? ""}-${i.legalStatus ?? ""}`,
+                        ),
+                      ) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Hồ sơ 6 cột mốc pháp lý
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.legalVerifiedCount !== null &&
+                              item.legalApplicableCount !== null ? (
+                                <div className="space-y-1.5">
+                                  <p className="font-semibold tabular-nums text-tlc-safe">
+                                    {item.legalVerifiedCount}/
+                                    {item.legalApplicableCount} cột mốc đã xác
+                                    minh
+                                  </p>
+                                  <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
+                                    <div
+                                      className="h-full rounded-full bg-tlc-safe"
+                                      style={{
+                                        width: `${item.legalCompletionPercent ?? 0}%`,
+                                      }}
+                                    />
+                                  </div>
                                 </div>
-                              </div>
-                            ) : (
-                              <span className="inline-block border border-luxury-taupe/40 bg-[#FAF9F6] px-2.5 py-1 text-[10px] uppercase tracking-wider text-luxury-stone">
-                                Đang chuẩn hóa 6 mốc
-                              </span>
-                            )}
-                            <p className="mt-2 text-[11px] text-luxury-stone">
-                              {item.legalStatus || "Chưa xác minh"}
-                            </p>
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Ngày kiểm tra pháp lý
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            {formatDate(item.legalCheckedAt)}
-                          </td>
-                        ))}
-                      </tr>
+                              ) : (
+                                <span className="inline-block rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[10px] font-semibold text-tlc-muted">
+                                  Đang chuẩn hóa 6 mốc
+                                </span>
+                              )}
+                              <p className="mt-2 text-[11px] text-tlc-body">
+                                {item.legalStatus || "Chưa xác minh"}
+                              </p>
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => formatDate(i.legalCheckedAt))) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Ngày kiểm tra pháp lý
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 tabular-nums text-tlc-body last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {formatDate(item.legalCheckedAt)}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
                     </>
                   )}
 
-                  {/* NHÓM 3: QUY HOẠCH TÒA & MẬT ĐỘ SỐNG */}
-                  <tr id="compare-density" className="bg-[#F6F1EA]/70">
-                    <td colSpan={items.length + 1} className="px-5 py-3">
+                  {/* NHÓM 3: QUY HOẠCH TÒA & MẬT ĐỘ */}
+                  <tr id="compare-density" className="bg-tlc-surface">
+                    <td colSpan={items.length + 1} className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleGroup("density")}
-                        className="flex w-full items-center justify-between text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-luxury-ink cursor-pointer"
+                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
                       >
-                        <span>3. Quy hoạch Tòa &amp; Mật độ sống</span>
+                        <span>3. Quy hoạch &amp; Mật độ sống</span>
                         {openGroups.density ? (
-                          <ChevronUp className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
                         )}
                       </button>
                     </td>
                   </tr>
                   {openGroups.density && (
                     <>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Phân khu &amp; Số tòa tháp
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            {item.towerCount > 0 ? (
-                              <div>
-                                <p className="font-semibold text-luxury-ink">
-                                  {item.zoneCount} phân khu · {item.towerCount} tòa/tiểu khu
-                                </p>
-                                {item.floorsSummary && (
-                                  <p className="mt-1 text-[11px] text-luxury-stone">
-                                    {item.floorsSummary}
+                      {showRow(
+                        items.map(
+                          (i) => `${i.zoneCount}-${i.towerCount}-${i.floorsSummary ?? ""}`,
+                        ),
+                      ) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Phân khu &amp; Quy mô
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.towerCount > 0 ? (
+                                <div>
+                                  <p className="font-semibold text-tlc-ink">
+                                    {item.zoneCount} phân khu ·{" "}
+                                    {item.towerCount} tòa/tiểu khu
                                   </p>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="italic text-luxury-stone">
-                                Chưa có dữ liệu mặt bằng tòa
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Mật độ căn / sàn &amp; Thang máy
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            <p className="font-medium text-luxury-ink">
-                              {item.unitDensitySummary || "Chưa công bố mật độ"}
-                            </p>
-                            <p className="mt-1 text-[11px] text-luxury-stone">
-                              {item.elevatorSummary || "Chưa có thông số thang máy"}
-                            </p>
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Dải diện tích &amp; Loại hình
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            <p className="font-semibold text-luxury-ink">
-                              {item.areaRangeLabel || "Chưa cập nhật"}
-                            </p>
-                            {item.unitTypes.length > 0 && (
-                              <p className="mt-1 text-[11px] text-luxury-stone">
-                                {item.unitTypes.join(" · ")}
+                                  {item.floorsSummary && (
+                                    <p className="mt-1 text-[11px] text-tlc-muted">
+                                      {item.floorsSummary}
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="italic text-tlc-muted">
+                                  Chưa có dữ liệu mặt bằng
+                                </span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(
+                        items.map(
+                          (i) => `${i.unitDensitySummary ?? ""}-${i.elevatorSummary ?? ""}`,
+                        ),
+                      ) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Mật độ &amp; Thang máy
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              <p className="font-medium text-tlc-ink">
+                                {item.unitDensitySummary || "Chưa công bố mật độ"}
                               </p>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
+                              <p className="mt-1 text-[11px] text-tlc-muted">
+                                {item.elevatorSummary || "Chưa có thông số thang"}
+                              </p>
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => i.areaRangeLabel)) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Dải diện tích &amp; Loại hình
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              <p className="font-semibold text-tlc-ink">
+                                {item.areaRangeLabel || "Chưa cập nhật"}
+                              </p>
+                              {item.unitTypes.length > 0 && (
+                                <p className="mt-1 text-[11px] text-tlc-muted">
+                                  {item.unitTypes.join(" · ")}
+                                </p>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
                     </>
                   )}
 
                   {/* NHÓM 4: NHẬN ĐỊNH CỐ VẤN */}
-                  <tr id="compare-advisor" className="bg-[#F6F1EA]/70">
-                    <td colSpan={items.length + 1} className="px-5 py-3">
+                  <tr id="compare-advisor" className="bg-tlc-surface">
+                    <td colSpan={items.length + 1} className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => toggleGroup("advisor")}
-                        className="flex w-full items-center justify-between text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-luxury-ink cursor-pointer"
+                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
                       >
                         <span>4. Ưu điểm, Rủi ro &amp; Đối tượng không phù hợp</span>
                         {openGroups.advisor ? (
-                          <ChevronUp className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-luxury-bronze" />
+                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
                         )}
                       </button>
                     </td>
                   </tr>
                   {openGroups.advisor && (
                     <>
+                      {showRow(items.map((i) => i.investmentTarget)) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          >
+                            Mục tiêu phù hợp
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 text-tlc-body last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.investmentTarget || "Đang cập nhật"}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => i.pros.join("|"))) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-safe md:sticky md:left-0 md:z-10"
+                          >
+                            Ưu điểm nổi bật
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.pros.length > 0 ? (
+                                <ul className="space-y-1.5 text-tlc-body">
+                                  {item.pros.map((pro) => (
+                                    <li key={pro}>• {pro}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="italic text-tlc-muted">
+                                  Chưa có dữ liệu
+                                </span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => i.cons.join("|"))) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-warn md:sticky md:left-0 md:z-10"
+                          >
+                            Lưu ý rủi ro
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.cons.length > 0 ? (
+                                <ul className="space-y-1.5 text-tlc-body">
+                                  {item.cons.map((con) => (
+                                    <li key={con}>• {con}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="italic text-tlc-muted">
+                                  Chưa có dữ liệu
+                                </span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
+                      {showRow(items.map((i) => i.notSuitableFor.join("|"))) && (
+                        <tr>
+                          <th
+                            scope="row"
+                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-risk md:sticky md:left-0 md:z-10"
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <ShieldAlert
+                                className="h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              Không phù hợp nếu
+                            </span>
+                          </th>
+                          {items.map((item, idx) => (
+                            <td
+                              key={item.slug}
+                              className={cn(
+                                "border-r border-tlc-border bg-tlc-risk-bg/60 p-3.5 align-top last:border-r-0",
+                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                              )}
+                            >
+                              {item.notSuitableFor.length > 0 ? (
+                                <ul className="space-y-1.5 text-tlc-ink">
+                                  {item.notSuitableFor.map((note) => (
+                                    <li key={note}>• {note}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="italic text-tlc-muted">
+                                  Chưa bổ sung tiêu chí loại trừ
+                                </span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      )}
                       <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
-                          Mục tiêu phù hợp
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
-                            {item.investmentTarget || "Đang cập nhật"}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-emerald-900">
-                          Ưu điểm nổi bật
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 align-top last:border-r-0">
-                            {item.pros.length > 0 ? (
-                              <ul className="space-y-1.5">
-                                {item.pros.map((pro) => (
-                                  <li key={pro}>• {pro}</li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <span className="italic text-luxury-stone">
-                                Chưa có dữ liệu
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-rose-900">
-                          Lưu ý rủi ro
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 align-top last:border-r-0">
-                            {item.cons.length > 0 ? (
-                              <ul className="space-y-1.5">
-                                {item.cons.map((con) => (
-                                  <li key={con}>• {con}</li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <span className="italic text-luxury-stone">
-                                Chưa có dữ liệu
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-ink">
-                          <span className="inline-flex items-center gap-1.5">
-                            <ShieldAlert
-                              className="h-3.5 w-3.5 text-luxury-bronze"
-                              aria-hidden="true"
-                            />
-                            Không phù hợp với
-                          </span>
-                        </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 bg-[#FAF9F6]/70 p-4 align-top last:border-r-0">
-                            {item.notSuitableFor.length > 0 ? (
-                              <ul className="space-y-1.5 text-luxury-ink/85">
-                                {item.notSuitableFor.map((note) => (
-                                  <li key={note}>• {note}</li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <span className="italic text-luxury-stone">
-                                Chưa bổ sung tiêu chí loại trừ
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <th scope="row" className="sticky left-0 z-10 border-r border-luxury-taupe/25 bg-white p-4 font-medium text-luxury-stone">
+                        <th
+                          scope="row"
+                          className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                        >
                           Hồ sơ chi tiết
                         </th>
-                        {items.map((item) => (
-                          <td key={item.slug} className="border-r border-luxury-taupe/15 p-4 last:border-r-0">
+                        {items.map((item, idx) => (
+                          <td
+                            key={item.slug}
+                            className={cn(
+                              "border-r border-tlc-border p-3.5 last:border-r-0",
+                              isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+                            )}
+                          >
                             <Link
                               href={`/projects/${item.slug}`}
-                              className="inline-block border-b border-luxury-bronze pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-luxury-bronze hover:text-luxury-ink"
+                              className="font-semibold text-tlc-pine hover:underline"
                             >
                               Xem phân tích &amp; dòng tiền →
                             </Link>
@@ -757,14 +1020,14 @@ export function ProjectComparisonMatrix({
               </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border border-luxury-bronze/25 bg-white p-6 md:p-8">
-              <div className="max-w-xl space-y-1">
-                <h2 className="font-serif text-2xl text-luxury-ink">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8">
+              <div className="max-w-xl space-y-1.5">
+                <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
                   Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?
                 </h2>
-                <p className="text-xs leading-relaxed text-luxury-stone">
-                  Gửi trực tiếp danh sách {items.length} dự án đang đặt lên bàn cân
-                  để nhận bảng phân tích dòng tiền, pháp lý và điểm rơi thanh khoản.
+                <p className="text-xs leading-relaxed text-tlc-body sm:text-sm">
+                  Gửi trực tiếp danh sách {items.length} dự án đang đặt lên bàn
+                  cân để nhận bảng tính dòng tiền và lưu ý pháp lý riêng.
                 </p>
               </div>
               <PrivateContactFormClient

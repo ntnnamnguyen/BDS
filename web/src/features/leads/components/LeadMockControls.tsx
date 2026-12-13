@@ -18,13 +18,13 @@ const outcomeOptions = [
 interface LeadMockControlsProps {
   config: LeadMockUiConfig;
   controlId: string;
-  theme?: "dark" | "light";
+  theme?: "dark" | "light" | "auto";
 }
 
 export function LeadMockControls({
   config,
   controlId,
-  theme = "light",
+  theme = "auto",
 }: LeadMockControlsProps) {
   if (!config.enabled) {
     return null;
@@ -36,8 +36,8 @@ export function LeadMockControls({
     <div
       className={
         isDark
-          ? "space-y-3 border border-amber-400/25 bg-amber-400/5 p-4"
-          : "space-y-3 border border-amber-700/20 bg-amber-50 p-4"
+          ? "space-y-3 rounded-[8px] border border-amber-400/25 bg-amber-400/5 p-4"
+          : "space-y-3 rounded-[8px] border border-amber-600/30 bg-tlc-warn-bg p-4"
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -45,26 +45,26 @@ export function LeadMockControls({
           className={
             isDark
               ? "border-amber-300/40 bg-amber-300/10 text-amber-200"
-              : "border-amber-700/30 bg-amber-100 text-amber-900"
+              : "border-amber-600/30 bg-tlc-elevated text-tlc-warn"
           }
         />
         <span
           className={
             isDark
-              ? "text-[9px] uppercase tracking-widest text-white/40"
-              : "text-[9px] uppercase tracking-widest text-amber-900/60"
+              ? "text-[10px] font-semibold uppercase tracking-[0.06em] text-white/60"
+              : "text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted"
           }
         >
           Chỉ development
         </span>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <label
           className={
             isDark
-              ? "block text-[10px] uppercase tracking-widest text-white/60"
-              : "block text-[10px] uppercase tracking-widest text-amber-950/70"
+              ? "block text-[10px] font-semibold uppercase tracking-[0.06em] text-white/75"
+              : "block text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-ink"
           }
           htmlFor={controlId}
         >
@@ -73,8 +73,8 @@ export function LeadMockControls({
         <select
           className={
             isDark
-              ? "w-full border border-white/15 bg-black px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
-              : "w-full border border-amber-900/20 bg-white px-3 py-2 text-sm text-luxury-ink outline-none focus:border-luxury-bronze"
+              ? "h-10 w-full rounded-[6px] border border-white/15 bg-zinc-900 px-3 text-sm text-white outline-none focus:border-amber-300"
+              : "h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-sm text-tlc-ink outline-none focus:border-tlc-pine"
           }
           defaultValue={config.defaultOutcome}
           id={controlId}

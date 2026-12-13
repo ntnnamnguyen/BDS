@@ -27,10 +27,14 @@ model Project {
   description          String?
   thumbnailUrl         String?
   publicationStatus    PublicationStatus @default(DRAFT) @map("status")
-  contentVersion       Int               @default(1) @map("content_version")
+  contentVersion       Int                @default(1) @map("content_version")
+  productType          ProjectProductType @default(APARTMENT) @map("product_type")
   location             String?
-  priceRange           String?           @map("price_range")
-  salesStatus          SalesStatus       @default(COMING_SOON) @map("sales_status")
+  priceRange           String?            @map("price_range")
+  minPriceBillion      Float?             @map("min_price_billion")
+  maxPriceBillion      Float?             @map("max_price_billion")
+  photoTakenAt         String?            @map("photo_taken_at")
+  salesStatus          SalesStatus        @default(COMING_SOON) @map("sales_status")
   legalStatus          String?           @map("legal_status")
   legalSourceUrl       String?           @map("legal_source_url")
   legalCheckedAt       DateTime?         @map("legal_checked_at")
@@ -54,6 +58,7 @@ model Project {
   createdAt            DateTime          @default(now()) @map("created_at")
   updatedAt            DateTime          @updatedAt @map("updated_at")
 
+  @@index([publicationStatus, productType])
   @@map("projects")
 }
 
@@ -266,6 +271,11 @@ enum SalesStatus {
   OPEN_FOR_SALE
   COMING_SOON
   HANDED_OVER
+}
+
+enum ProjectProductType {
+  APARTMENT
+  LOW_RISE
 }
 
 enum LeadStatus {

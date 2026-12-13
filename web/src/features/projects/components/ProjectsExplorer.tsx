@@ -1,53 +1,67 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
+import {
+  BUDGET_FILTER_OPTIONS,
+  LEGAL_MILESTONE_FILTER_OPTIONS,
+  PRODUCT_TYPE_FILTER_OPTIONS,
+  TAY_HO_AREA_CHIPS,
+} from "@/features/projects/filters";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   getSalesStatusLabel,
   SALES_STATUSES,
+  type ProjectBudgetBucket,
+  type ProjectProductType,
   type ProjectSummary,
   type SalesStatus,
 } from "@/features/projects/schemas";
 import type { PaginationMeta } from "@/lib/api/schemas";
+import { cn } from "@/lib/utils";
 
 interface ProjectsExplorerProps {
   projects: ProjectSummary[];
   meta: PaginationMeta;
   filters?: {
     search?: string;
+    productType?: ProjectProductType;
+    budget?: ProjectBudgetBucket;
+    minLegalMilestones?: number;
     salesStatus?: SalesStatus;
     featured?: boolean;
   };
   showMockData?: boolean;
 }
 
-const AREA_CHIPS = [
-  "Tây Hồ",
-  "Hoàn Kiếm",
-  "Ba Đình",
-  "Thanh Xuân",
-  "Cầu Giấy",
-  "Long Biên",
-] as const;
-
-function buildProjectsHref(params: {
+export function buildProjectsHref(params: {
   search?: string;
+  productType?: ProjectProductType;
+  budget?: ProjectBudgetBucket;
+  minLegalMilestones?: number;
   salesStatus?: SalesStatus;
   featured?: boolean;
   page?: number;
 }): string {
   const query = new URLSearchParams();
   if (params.search) query.set("search", params.search);
+  if (params.productType) query.set("productType", params.productType);
+  if (params.budget) query.set("budget", params.budget);
+  if (params.minLegalMilestones) {
+    query.set("minLegalMilestones", String(params.minLegalMilestones));
+  }
   if (params.salesStatus) query.set("salesStatus", params.salesStatus);
   if (params.featured) query.set("featured", "true");
   if (params.page && params.page > 1) query.set("page", String(params.page));
   const qs = query.toString();
   return qs ? `/projects?${qs}` : "/projects";
 }
+
+const selectClassName =
+  "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
 
 export function ProjectsExplorer({
   projects,
@@ -56,117 +70,195 @@ export function ProjectsExplorer({
   showMockData = false,
 }: ProjectsExplorerProps) {
   const activeSearch = filters?.search;
+  const activeProductType = filters?.productType;
+  const activeBudget = filters?.budget;
+  const activeMinLegal = filters?.minLegalMilestones;
   const activeSalesStatus = filters?.salesStatus;
   const activeFeatured = filters?.featured;
-  const hasFilters = Boolean(activeSearch || activeSalesStatus || activeFeatured);
+  const hasFilters = Boolean(
+    activeSearch ||
+      activeProductType ||
+      activeBudget ||
+      activeMinLegal ||
+      activeSalesStatus ||
+      activeFeatured,
+  );
   const totalPages = Math.max(1, meta.totalPages);
 
   return (
-    <main className="min-h-screen bg-luxury-base pt-32 pb-20">
-      <div className="container mx-auto px-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-8">
-          <div className="max-w-2xl">
-            <SectionHeading
-              as="h1"
-              subtitle="Portfolio"
-              title="Danh mục Quỹ căn Tuyển lựa"
-            />
-            {showMockData && (
-              <MockDataBadge className="mb-4 border-amber-700/30 bg-amber-50 text-amber-800" />
-            )}
-            <p className="font-sans text-luxury-stone text-sm md:text-base leading-relaxed max-w-lg">
-              Tổng hợp dự án bất động sản nội đô cùng dữ liệu pháp lý, dòng
-              tiền và rủi ro hiện có. Mức độ đầy đủ của từng phân tích được
-              thể hiện trực tiếp trên trang dự án.
-            </p>
-          </div>
+    <main className="min-h-screen bg-tlc-canvas py-10 sm:py-14">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 space-y-4">
+          <SectionHeading
+            as="h1"
+            subtitle="Hồ sơ thẩm định · Thực địa Tây Hồ & Hà Nội"
+            title="Danh mục Dự án đã Kiểm chứng"
+          />
+          {showMockData && (
+            <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+          )}
+          <p className="max-w-3xl text-sm leading-relaxed text-tlc-body sm:text-[15px]">
+            Tất cả dự án đều công khai khoảng giá thực tế, tiến độ 6 mốc pháp lý
+            gốc, ảnh hiện trường có tem thời gian và cảnh báo điểm trừ trước khi
+            liên hệ.
+          </p>
+        </div>
 
-          <form
-            action="/projects"
-            method="GET"
-            className="flex flex-wrap items-center gap-3"
-          >
-            {activeFeatured && (
-              <input type="hidden" name="featured" value="true" />
-            )}
-            <div className="relative">
+        {/* Bộ lọc 4 trục chuẩn Penpot */}
+        <form
+          action="/projects"
+          method="GET"
+          className="mb-6 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+        >
+          {activeFeatured && (
+            <input type="hidden" name="featured" value="true" />
+          )}
+
+          <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="relative lg:col-span-3">
               <Search
                 size={15}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-luxury-stone"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tlc-muted"
               />
               <input
                 type="search"
                 name="search"
-                aria-label="Tìm dự án theo tên hoặc khu vực"
+                aria-label="Tìm dự án theo tên, tiểu khu hoặc tuyến đường"
                 defaultValue={activeSearch ?? ""}
-                placeholder="Tìm dự án, quận, tuyến đường..."
-                className="h-10 w-64 max-w-full border border-luxury-taupe bg-transparent pl-9 pr-3 font-sans text-xs text-luxury-ink placeholder:text-luxury-stone/70 focus:border-luxury-bronze focus:outline-none"
+                placeholder="Tìm Starlake K8, Ciputra, quận..."
+                className="h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-9 pr-3 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
               />
             </div>
 
-            <SalesStatusSelect
-              defaultValue={activeSalesStatus ?? ""}
-              options={SALES_STATUSES.map((status) => ({
-                value: status,
-                label: getSalesStatusLabel(status),
-              }))}
-            />
+            <div className="lg:col-span-2">
+              <select
+                name="productType"
+                aria-label="Lọc theo loại hình sản phẩm"
+                defaultValue={activeProductType ?? ""}
+                className={selectClassName}
+              >
+                {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value || "all"} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <button
-              type="submit"
-              className="h-10 cursor-pointer bg-luxury-ink px-5 font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-luxury-bronze"
-            >
-              Tìm kiếm
-            </button>
+            <div className="lg:col-span-2">
+              <select
+                name="budget"
+                aria-label="Lọc theo tầm ngân sách"
+                defaultValue={activeBudget ?? ""}
+                className={selectClassName}
+              >
+                {BUDGET_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value || "all"} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            {hasFilters && (
+            <div className="lg:col-span-2">
+              <select
+                name="minLegalMilestones"
+                aria-label="Lọc theo số mốc pháp lý đã xác minh"
+                defaultValue={activeMinLegal ? String(activeMinLegal) : ""}
+                className={selectClassName}
+              >
+                {LEGAL_MILESTONE_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value || "all"} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-2">
+              <SalesStatusSelect
+                defaultValue={activeSalesStatus ?? ""}
+                options={SALES_STATUSES.map((status) => ({
+                  value: status,
+                  label: getSalesStatusLabel(status),
+                }))}
+              />
+            </div>
+
+            <div className="flex items-center gap-2 lg:col-span-1">
+              <button
+                type="submit"
+                className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine px-4 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+              >
+                Lọc
+              </button>
+            </div>
+          </div>
+
+          {hasFilters && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tlc-border pt-3 text-xs text-tlc-muted">
+              <p>
+                Tìm thấy <strong className="tabular-nums text-tlc-ink">{meta.total}</strong>{" "}
+                hồ sơ phù hợp tiêu chí đang chọn.
+              </p>
               <Link
                 href="/projects"
-                className="inline-flex h-10 items-center border border-luxury-taupe/60 px-3 font-sans text-[11px] uppercase tracking-[0.14em] text-luxury-stone hover:border-luxury-bronze hover:text-luxury-ink"
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-1.5 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >
-                Xóa lọc
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Đặt lại bộ lọc
               </Link>
-            )}
-          </form>
-        </div>
+            </div>
+          )}
+        </form>
 
-        {/* Gợi ý lọc nhanh theo quận */}
+        {/* Chip tiểu khu Tây Hồ */}
         <nav
-          aria-label="Lọc nhanh theo quận Hà Nội"
-          className="mb-14 flex flex-wrap items-center gap-2 border-y border-luxury-taupe/30 py-4"
+          aria-label="Lọc nhanh theo tiểu khu Tây Hồ"
+          className="mb-10 flex flex-wrap items-center gap-2 border-b border-tlc-border pb-5"
         >
-          <span className="mr-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-luxury-stone">
-            Khu vực:
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            Tiểu khu:
           </span>
           <Link
             href={buildProjectsHref({
+              productType: activeProductType,
+              budget: activeBudget,
+              minLegalMilestones: activeMinLegal,
               salesStatus: activeSalesStatus,
               featured: activeFeatured,
             })}
-            className={`px-3 py-1 font-sans text-[11px] uppercase tracking-widest transition-colors border ${
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
               !activeSearch
-                ? "border-luxury-ink bg-luxury-ink text-white"
-                : "border-luxury-taupe/40 text-luxury-stone hover:border-luxury-bronze hover:text-luxury-ink"
-            }`}
+                ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+            )}
           >
-            Tất cả
+            Tất cả khu vực
           </Link>
-          {AREA_CHIPS.map((area) => {
-            const isActive = activeSearch?.toLocaleLowerCase("vi") === area.toLocaleLowerCase("vi");
+          {TAY_HO_AREA_CHIPS.map((area) => {
+            const isActive =
+              activeSearch?.toLocaleLowerCase("vi") ===
+              area.toLocaleLowerCase("vi");
             return (
               <Link
                 key={area}
                 href={buildProjectsHref({
                   search: area,
+                  productType: activeProductType,
+                  budget: activeBudget,
+                  minLegalMilestones: activeMinLegal,
                   salesStatus: activeSalesStatus,
                   featured: activeFeatured,
                 })}
-                className={`px-3 py-1 font-sans text-[11px] uppercase tracking-widest transition-colors border ${
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                   isActive
-                    ? "border-luxury-ink bg-luxury-ink text-white"
-                    : "border-luxury-taupe/40 text-luxury-stone hover:border-luxury-bronze hover:text-luxury-ink"
-                }`}
+                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                    : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                )}
               >
                 {area}
               </Link>
@@ -174,24 +266,29 @@ export function ProjectsExplorer({
           })}
         </nav>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {projects.map((project) => (
-            <div
-              key={project.id}
-              className="animate-in fade-in slide-in-from-bottom-6 duration-700"
-            >
+            <div key={project.id} className="h-full">
               <ProjectCard
                 projectId={project.id}
                 title={project.name}
                 location={project.location || "Hà Nội"}
-                price={project.priceRange || "Liên hệ chuyên gia"}
-                image={project.thumbnailUrl || "/window.svg"}
+                price={project.priceRange || "Đang cập nhật giá thực tế"}
+                image={project.thumbnailUrl || "/images/project-fallback.svg"}
                 slug={project.slug}
+                productType={project.productType}
+                photoTakenAt={project.photoTakenAt}
                 salesStatus={project.salesStatus}
                 expectedYield={project.expectedYield}
                 legalSummaryLabel={formatLegalDossierProgressLabel(
                   project.legalDossier,
                 )}
+                legalDossier={project.legalDossier}
+                notSuitableFor={
+                  project.analysis?.notSuitableFor[0] ??
+                  project.analysis?.cons[0] ??
+                  null
+                }
                 enableCompare
               />
             </div>
@@ -199,14 +296,18 @@ export function ProjectsExplorer({
         </div>
 
         {projects.length === 0 && (
-          <div className="py-32 text-center space-y-4">
-            <p className="font-serif text-2xl text-luxury-stone">
-              Chưa có dự án phù hợp với tiêu chí đang chọn.
+          <div className="my-12 rounded-[10px] border border-tlc-border bg-tlc-surface px-6 py-16 text-center space-y-4">
+            <p className="font-heading text-xl font-semibold text-tlc-ink">
+              Chưa có dự án phù hợp với tổ hợp tiêu chí đang chọn.
+            </p>
+            <p className="mx-auto max-w-md text-sm text-tlc-muted">
+              Hãy nới rộng tầm tài chính hoặc bỏ bớt điều kiện số mốc pháp lý để
+              xem thêm hồ sơ thực địa.
             </p>
             {hasFilters && (
               <Link
                 href="/projects"
-                className="inline-block font-sans text-[10px] uppercase tracking-luxury text-luxury-bronze border-b border-luxury-bronze pb-0.5"
+                className="inline-flex h-10 items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
               >
                 Quay lại danh sách đầy đủ
               </Link>
@@ -217,23 +318,26 @@ export function ProjectsExplorer({
         {meta.total > 0 && totalPages > 1 && (
           <nav
             aria-label="Phân trang danh mục dự án"
-            className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-luxury-taupe/30 pt-8 font-sans text-xs text-luxury-stone"
+            className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-tlc-border pt-6 font-sans text-xs text-tlc-muted"
           >
-            <p>
-              Trang <strong className="text-luxury-ink">{meta.page}</strong> /{" "}
-              <strong className="text-luxury-ink">{totalPages}</strong> ·{" "}
+            <p className="tabular-nums">
+              Trang <strong className="text-tlc-ink">{meta.page}</strong> /{" "}
+              <strong className="text-tlc-ink">{totalPages}</strong> ·{" "}
               {meta.total} dự án
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               {meta.page > 1 ? (
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
+                    productType: activeProductType,
+                    budget: activeBudget,
+                    minLegalMilestones: activeMinLegal,
                     salesStatus: activeSalesStatus,
                     featured: activeFeatured,
                     page: meta.page - 1,
                   })}
-                  className="inline-flex items-center gap-1.5 border border-luxury-taupe px-4 py-2 text-[11px] uppercase tracking-widest text-luxury-ink hover:border-luxury-bronze"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -241,7 +345,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex items-center gap-1.5 border border-luxury-taupe/30 px-4 py-2 text-[11px] uppercase tracking-widest text-luxury-stone/40"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-4 text-xs text-tlc-muted/50"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -251,11 +355,14 @@ export function ProjectsExplorer({
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
+                    productType: activeProductType,
+                    budget: activeBudget,
+                    minLegalMilestones: activeMinLegal,
                     salesStatus: activeSalesStatus,
                     featured: activeFeatured,
                     page: meta.page + 1,
                   })}
-                  className="inline-flex items-center gap-1.5 border border-luxury-taupe px-4 py-2 text-[11px] uppercase tracking-widest text-luxury-ink hover:border-luxury-bronze"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />
@@ -263,7 +370,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex items-center gap-1.5 border border-luxury-taupe/30 px-4 py-2 text-[11px] uppercase tracking-widest text-luxury-stone/40"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-4 text-xs text-tlc-muted/50"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />

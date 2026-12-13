@@ -109,7 +109,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
       <div className="lg:col-span-2 space-y-6">
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
-            <MessageSquarePlus size={18} className="text-indigo-600" aria-hidden="true" />
+            <MessageSquarePlus size={18} className="text-[#1F3A32]" aria-hidden="true" />
             Thêm ghi chú nội bộ
           </h2>
           <form onSubmit={handleAddNote} className="space-y-3">
@@ -122,7 +122,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
               onChange={(e) => setNoteText(e.target.value)}
               aria-label="Nội dung ghi chú chăm sóc"
               placeholder="Ghi chú kết quả cuộc gọi, nhu cầu tài chính, thời điểm hẹn xem nhà mẫu..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
             />
             <div className="flex justify-end">
               <button
@@ -160,7 +160,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
                       {act.fromStatus &&
                         act.toStatus &&
                         act.fromStatus !== act.toStatus && (
-                          <span className="ml-2 text-xs font-normal text-indigo-700">
+                          <span className="ml-2 text-xs font-normal text-[#1F3A32]">
                             {getLeadStatusLabel(act.fromStatus)} →{" "}
                             {getLeadStatusLabel(act.toStatus)}
                           </span>
@@ -187,7 +187,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
       <div className="space-y-6">
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
-            <CalendarClock size={18} className="text-indigo-600" aria-hidden="true" />
+            <CalendarClock size={18} className="text-[#1F3A32]" aria-hidden="true" />
             Lịch hẹn & Phân công
           </h2>
           <form onSubmit={handleSaveFollowUp} className="space-y-4">
@@ -251,7 +251,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
             <button
               type="submit"
               disabled={isPending}
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="w-full rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
             >
               Cập nhật lịch chăm sóc
             </button>

@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { absoluteUrl, safeAbsoluteHttpUrl, siteConfig } from "@/config/site";
-import { ArticleContentRenderer } from "@/features/insights/components/ArticleContentRenderer";
+import {
+  ArticleContentRenderer,
+  extractArticleHeadings,
+} from "@/features/insights/components/ArticleContentRenderer";
 import { PostLayout } from "@/features/insights/components/PostLayout";
 import { getPostBySlug } from "@/features/insights/content.server";
 import { isPostIndexable } from "@/features/insights/editorial";
@@ -98,6 +101,8 @@ export default async function PostPage({ params }: PageProps) {
       }
     : null;
 
+  const headings = extractArticleHeadings(post.content);
+
   return (
     <>
       <script
@@ -111,11 +116,11 @@ export default async function PostPage({ params }: PageProps) {
         />
       )}
       {isMock && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-sm bg-white/95 p-2 shadow-lg backdrop-blur-sm">
+        <div className="fixed bottom-6 right-6 z-50 rounded-[8px] border border-tlc-border bg-tlc-elevated p-2 shadow-lg">
           <MockDataBadge />
         </div>
       )}
-      <PostLayout metadata={post.metadata}>
+      <PostLayout metadata={post.metadata} headings={headings}>
         <ArticleContentRenderer source={post.content} />
       </PostLayout>
     </>

@@ -1,9 +1,9 @@
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
-  title: "Công cụ phân tích dòng tiền bất động sản",
+  title: "Tính dòng tiền & Stress-Test lãi suất bất động sản",
   description:
-    "Ước tính dòng tiền, khoản vay, chi phí vận hành và giá trị tài sản theo nhiều kịch bản để kiểm tra giả định đầu tư bất động sản tại Hà Nội.",
+    "Mô phỏng áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và mức bù dòng tiền sau khi trừ giá thuê Expat Tây Hồ.",
   path: "/analysis",
 });
 
@@ -11,45 +11,52 @@ export default function AnalysisLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <main className="min-h-screen bg-luxury-base pt-32">
+    <main className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
       <section
-        className="container mx-auto px-6"
+        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
         aria-labelledby="analysis-heading"
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-luxury-stone">
-          Công cụ kiểm tra giả định
+        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+          Công cụ tài chính thực tế · BĐS hạng sang Tây Hồ
         </p>
         <h1
           id="analysis-heading"
-          className="mt-4 max-w-4xl font-serif text-5xl text-luxury-ink md:text-6xl"
+          className="mt-2 max-w-4xl font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl"
         >
-          Phân tích dòng tiền bất động sản theo kịch bản
+          Tính dòng tiền &amp; Stress-Test lãi suất sau ân hạn
         </h1>
-        <p className="mt-6 max-w-3xl text-base leading-relaxed text-luxury-stone">
-          Công cụ tính khoản vay, chi phí vận hành, dòng tiền thuê và giá trị
-          tương lai từ các giả định do người dùng nhập. Kết quả là mô phỏng,
-          không phải cam kết lợi nhuận hay tư vấn tài chính cá nhân.
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-tlc-body sm:text-[15px]">
+          Mô phỏng áp lực trả nợ gốc + lãi ở 3 kịch bản lãi suất (8,5% · 11,0% ·
+          12,5%) và mức bù dòng tiền thực tế sau khi trừ giá thuê Expat. Kết quả
+          là mô phỏng tham khảo, không phải cam kết lợi nhuận.
         </p>
 
-        <div className="mt-10 grid gap-6 border-y border-luxury-taupe/40 py-8 md:grid-cols-3">
-          <div>
-            <h2 className="font-serif text-2xl text-luxury-ink">Công thức chính</h2>
-            <p className="mt-2 text-sm leading-relaxed text-luxury-stone">
-              Dòng tiền thuần = tiền thuê − chi phí vận hành − gốc và lãi vay.
+        <div className="mt-8 grid gap-4 border-y border-tlc-border py-6 md:grid-cols-3">
+          <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
+            <h2 className="font-heading text-base font-semibold text-tlc-ink">
+              Công thức dòng tiền ròng
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
+              Dòng tiền thuần = tiền thuê − thuế/phí vận hành − trả gốc và lãi
+              ngân hàng định kỳ.
             </p>
           </div>
-          <div>
-            <h2 className="font-serif text-2xl text-luxury-ink">Giả định cần kiểm tra</h2>
-            <p className="mt-2 text-sm leading-relaxed text-luxury-stone">
-              Giá mua, tỷ lệ vay, lãi suất, tiền thuê, chi phí, tăng giá và
-              thời gian nắm giữ đều có thể thay đổi kết quả.
+          <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
+            <h2 className="font-heading text-base font-semibold text-tlc-ink">
+              Ngưỡng dự phòng an toàn
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
+              Khuyến nghị vay tối đa 50% và chuẩn bị sẵn tối thiểu 12 tháng tiền
+              mặt trả nợ khi hết thời gian HTLS 0%.
             </p>
           </div>
-          <div>
-            <h2 className="font-serif text-2xl text-luxury-ink">Ví dụ mặc định</h2>
-            <p className="mt-2 text-sm leading-relaxed text-luxury-stone">
-              Tài sản 10 tỷ đồng, vay 50%, lãi suất 8,5% và tiền thuê 40 triệu
-              đồng/tháng. Hãy thay bằng dữ liệu đã xác minh của anh/chị.
+          <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
+            <h2 className="font-heading text-base font-semibold text-tlc-ink">
+              Chi phí ẩn cần dự trù
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
+              Nhớ cộng thêm 2% KPBT, chi phí hoàn thiện nội thất (1–5 tỷ) và phí
+              trả nợ trước hạn (1–2% năm 1–3).
             </p>
           </div>
         </div>

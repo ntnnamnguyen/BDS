@@ -60,7 +60,7 @@ export default async function AdminContentInventoryPage() {
             <h1 className="text-2xl font-bold text-slate-800">
               CMS Bài viết &amp; Editorial Gate
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
               <FileText size={14} aria-hidden="true" />
               {articles.length} bài viết
             </span>
@@ -175,7 +175,7 @@ export default async function AdminContentInventoryPage() {
                       <div className="inline-flex items-center gap-2">
                         <Link
                           href={`/admin/content/${post.id}/edit`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
                         >
                           <Pencil size={13} aria-hidden="true" />
                           Sửa

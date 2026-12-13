@@ -27,7 +27,7 @@ export default async function AdminLoginPage({
       : "/admin";
 
   return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-[#F7F6F3] text-slate-900 flex items-center justify-center p-4">
       <LoginForm
         nextPath={nextPath}
         mockEnabled={isApiMockFallbackEnabled()}

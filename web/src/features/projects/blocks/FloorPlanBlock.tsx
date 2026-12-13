@@ -164,7 +164,7 @@ export function FloorPlanBlock({
       ? currentPlan.images
       : [
           {
-            src: "/window.svg",
+            src: "/images/project-fallback.svg",
             alt: currentPlan?.title || "Mặt bằng",
           },
         ];
@@ -173,20 +173,20 @@ export function FloorPlanBlock({
   return (
     <section
       id="floor-plan"
-      className="border-y border-[#DCD6CE] bg-[#F6F4F0] py-20 md:py-28"
+      className="border-y border-tlc-border bg-tlc-surface py-20 md:py-28"
     >
       <div className="mx-auto max-w-7xl px-6">
         {/* 1. Tiêu đề kiến trúc & CTA tài liệu */}
         <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl space-y-3">
-            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.28em] text-luxury-bronze">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
               {data.tagline?.trim() || "Quy hoạch phân khu & Mặt bằng kiến trúc"}
             </p>
-            <h2 className="font-serif text-4xl leading-tight text-luxury-ink md:text-5xl">
+            <h2 className="font-serif text-4xl leading-tight text-tlc-ink md:text-5xl">
               {data.heading}
             </h2>
             {data.description && (
-              <p className="font-sans text-sm leading-relaxed text-luxury-stone md:text-base">
+              <p className="font-sans text-sm leading-relaxed text-tlc-muted md:text-base">
                 {data.description}
               </p>
             )}
@@ -204,8 +204,8 @@ export function FloorPlanBlock({
                 className={cn(
                   "inline-flex h-11 items-center gap-2 border px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors",
                   effectiveViewMode === "masterPlan"
-                    ? "border-luxury-ink bg-luxury-ink text-[#F6F4F0]"
-                    : "border-[#C9C1B6] bg-white text-luxury-ink hover:border-luxury-bronze hover:text-luxury-bronze",
+                    ? "border-tlc-pine bg-tlc-pine text-[#F6F4F0]"
+                    : "border-tlc-border-strong bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
                 )}
               >
                 <MapIcon className="h-3.5 w-3.5" />
@@ -218,7 +218,7 @@ export function FloorPlanBlock({
             <Button
               asChild
               variant="outline"
-              className="h-11 rounded-none border-[#C9C1B6] bg-transparent px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-ink hover:border-luxury-ink hover:bg-luxury-ink hover:text-white"
+              className="h-11 rounded-[6px] border-tlc-border-strong bg-transparent px-5 font-sans text-[11px] font-semibold text-tlc-ink hover:border-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
             >
               <Link href="/contact">
                 Tải bộ bản vẽ chi tiết
@@ -230,12 +230,12 @@ export function FloorPlanBlock({
 
         {/* 2. Cấp 1 — Bộ chọn Phân khu / Khu (chỉ hiện khi dự án chia từ 2 phân khu trở lên) */}
         {hasMultipleZones && (
-          <div className="mb-8 border-b border-[#D8D1C7]">
+          <div className="mb-8 border-b border-tlc-border">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-luxury-stone">
+              <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-tlc-muted">
                 Chọn Phân khu / Khu quy hoạch
               </span>
-              <span className="font-sans text-[11px] text-luxury-stone">
+              <span className="font-sans text-[11px] text-tlc-muted">
                 {zones.length} phân khu
               </span>
             </div>
@@ -261,7 +261,7 @@ export function FloorPlanBlock({
                     className={cn(
                       "group relative shrink-0 border-b-2 px-5 py-3.5 text-left transition-colors",
                       isActive
-                        ? "border-luxury-bronze bg-white"
+                        ? "border-tlc-pine bg-tlc-elevated"
                         : "border-transparent bg-transparent hover:bg-white/60",
                     )}
                   >
@@ -271,14 +271,14 @@ export function FloorPlanBlock({
                           className={cn(
                             "border px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.18em]",
                             isActive
-                              ? "border-luxury-bronze/40 bg-luxury-bronze/10 text-luxury-bronze"
-                              : "border-[#D5CEC4] text-luxury-stone",
+                              ? "border-tlc-pine/40 bg-tlc-pine/10 text-tlc-pine"
+                              : "border-[#D5CEC4] text-tlc-muted",
                           )}
                         >
                           {zone.zoneType.trim()}
                         </span>
                       )}
-                      <span className="font-sans text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      <span className="font-sans text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                         {zone.towers.length} tòa/khu • {zonePlanCount} mẫu căn
                       </span>
                     </div>
@@ -286,8 +286,8 @@ export function FloorPlanBlock({
                       className={cn(
                         "mt-1 font-serif text-xl transition-colors",
                         isActive
-                          ? "text-luxury-ink"
-                          : "text-luxury-stone group-hover:text-luxury-ink",
+                          ? "text-tlc-ink"
+                          : "text-tlc-muted group-hover:text-tlc-ink",
                       )}
                     >
                       {zone.name}
@@ -301,13 +301,13 @@ export function FloorPlanBlock({
 
         {/* 3. Cấp 2 — Bộ chọn Tòa / Tiểu khu & Thanh thông số kỹ thuật của Tòa */}
         {showTowerHeaderPanel && (
-          <div className="mb-10 border border-[#D8D1C7] bg-white">
+          <div className="mb-10 border border-tlc-border bg-tlc-elevated">
             {/* Hàng chọn Tòa (nếu có nhiều tòa) + Chế độ xem bản vẽ */}
-            <div className="flex flex-col justify-between gap-4 border-b border-[#EAE5DD] p-4 lg:flex-row lg:items-center lg:px-6">
+            <div className="flex flex-col justify-between gap-4 border-b border-tlc-border p-4 lg:flex-row lg:items-center lg:px-6">
               {hasMultipleTowers ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-2 inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
-                    <Building2 className="h-3.5 w-3.5 text-luxury-bronze" />
+                  <span className="mr-2 inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
+                    <Building2 className="h-3.5 w-3.5 text-tlc-pine" />
                     Tòa / Tiểu khu:
                   </span>
                   {towers.map((tower, tIdx) => {
@@ -321,8 +321,8 @@ export function FloorPlanBlock({
                         className={cn(
                           "inline-flex items-center gap-2.5 border px-4 py-2.5 text-left transition-all",
                           isSelected
-                            ? "border-luxury-ink bg-luxury-ink text-[#F6F4F0]"
-                            : "border-[#DDD6CC] bg-[#FAF9F6] text-luxury-ink hover:border-luxury-bronze",
+                            ? "border-tlc-pine bg-tlc-pine text-[#F6F4F0]"
+                            : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
                         )}
                       >
                         {tower.shortCode?.trim() && (
@@ -331,7 +331,7 @@ export function FloorPlanBlock({
                               "font-sans text-[10px] font-bold uppercase tracking-[0.2em]",
                               isSelected
                                 ? "text-[#E6D5C1]"
-                                : "text-luxury-bronze",
+                                : "text-tlc-pine",
                             )}
                           >
                             {tower.shortCode.trim()}
@@ -343,7 +343,7 @@ export function FloorPlanBlock({
                         <span
                           className={cn(
                             "font-sans text-[10px]",
-                            isSelected ? "text-white/70" : "text-luxury-stone",
+                            isSelected ? "text-white/70" : "text-tlc-muted",
                           )}
                         >
                           ({tower.plans.length})
@@ -354,13 +354,13 @@ export function FloorPlanBlock({
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5">
-                  <Building2 className="h-4 w-4 text-luxury-bronze" />
+                  <Building2 className="h-4 w-4 text-tlc-pine" />
                   <div>
-                    <p className="font-serif text-xl text-luxury-ink">
+                    <p className="font-serif text-xl text-tlc-ink">
                       {currentTower.name}
                     </p>
                     {currentZone.summary && (
-                      <p className="font-sans text-xs text-luxury-stone">
+                      <p className="font-sans text-xs text-tlc-muted">
                         {currentZone.summary}
                       </p>
                     )}
@@ -370,7 +370,7 @@ export function FloorPlanBlock({
 
               {/* Chuyển đổi giữa Mặt bằng căn hộ / Mặt bằng tầng điển hình / Tổng mặt bằng */}
               {(floorPlates.length > 0 || activeMasterPlan) && (
-                <div className="flex flex-wrap items-center gap-1.5 border border-[#E2DCD3] bg-[#F6F4F0] p-1">
+                <div className="flex flex-wrap items-center gap-1.5 border border-tlc-border bg-tlc-surface p-1">
                   {currentTower.plans.length > 0 && (
                     <button
                       type="button"
@@ -378,8 +378,8 @@ export function FloorPlanBlock({
                       className={cn(
                         "px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                         effectiveViewMode === "unit"
-                          ? "bg-white text-luxury-ink shadow-2xs"
-                          : "text-luxury-stone hover:text-luxury-ink",
+                          ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                          : "text-tlc-muted hover:text-tlc-ink",
                       )}
                     >
                       Mặt bằng căn ({currentTower.plans.length})
@@ -392,11 +392,11 @@ export function FloorPlanBlock({
                       className={cn(
                         "inline-flex items-center gap-1.5 px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                         effectiveViewMode === "floorPlate"
-                          ? "bg-white text-luxury-ink shadow-2xs"
-                          : "text-luxury-stone hover:text-luxury-ink",
+                          ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                          : "text-tlc-muted hover:text-tlc-ink",
                       )}
                     >
-                      <Layers className="h-3 w-3 text-luxury-bronze" />
+                      <Layers className="h-3 w-3 text-tlc-pine" />
                       Mặt bằng tầng ({floorPlates.length})
                     </button>
                   )}
@@ -407,8 +407,8 @@ export function FloorPlanBlock({
                       className={cn(
                         "px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                         effectiveViewMode === "masterPlan"
-                          ? "bg-white text-luxury-ink shadow-2xs"
-                          : "text-luxury-stone hover:text-luxury-ink",
+                          ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                          : "text-tlc-muted hover:text-tlc-ink",
                       )}
                     >
                       Tổng mặt bằng
@@ -420,7 +420,7 @@ export function FloorPlanBlock({
 
             {/* Thanh thông số đặc trưng của Tòa đang chọn */}
             {(towerSummary || towerSpecItems.length > 0) && (
-              <div className="grid grid-cols-1 divide-y divide-[#EAE5DD] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+              <div className="grid grid-cols-1 divide-y divide-tlc-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
                 {towerSummary && (
                   <div
                     className={cn(
@@ -430,10 +430,10 @@ export function FloorPlanBlock({
                         : "lg:col-span-12",
                     )}
                   >
-                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
                       Đặc trưng {towerShort || currentTower.name}
                     </p>
-                    <p className="mt-1 font-sans text-xs leading-relaxed text-luxury-stone">
+                    <p className="mt-1 font-sans text-xs leading-relaxed text-tlc-muted">
                       {towerSummary}
                     </p>
                   </div>
@@ -442,16 +442,16 @@ export function FloorPlanBlock({
                 {towerSpecItems.length > 0 && (
                   <div
                     className={cn(
-                      "grid grid-cols-2 divide-x divide-y divide-[#EAE5DD] sm:grid-cols-4 sm:divide-y-0",
+                      "grid grid-cols-2 divide-x divide-y divide-tlc-border sm:grid-cols-4 sm:divide-y-0",
                       towerSummary ? "lg:col-span-7" : "lg:col-span-12",
                     )}
                   >
                     {towerSpecItems.map((spec) => (
                       <div key={spec.label} className="p-4 lg:px-5">
-                        <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-luxury-stone">
+                        <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-tlc-muted">
                           {spec.label}
                         </p>
-                        <p className="mt-1 font-serif text-lg font-medium text-luxury-ink">
+                        <p className="mt-1 font-serif text-lg font-medium text-tlc-ink">
                           {spec.value}
                         </p>
                       </div>
@@ -465,20 +465,20 @@ export function FloorPlanBlock({
 
         {/* 4A. CHẾ ĐỘ XEM MẶT BẰNG TỔNG THỂ DỰ ÁN / PHÂN KHU */}
         {effectiveViewMode === "masterPlan" && activeMasterPlan && (
-          <div className="border border-[#D8D1C7] bg-white">
-            <div className="flex flex-col justify-between gap-3 border-b border-[#EAE5DD] px-6 py-4 sm:flex-row sm:items-center">
+          <div className="border border-tlc-border bg-tlc-elevated">
+            <div className="flex flex-col justify-between gap-3 border-b border-tlc-border px-6 py-4 sm:flex-row sm:items-center">
               <div>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-bronze">
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-pine">
                   Tổng mặt bằng quy hoạch
                 </p>
-                <h3 className="font-serif text-2xl text-luxury-ink">
+                <h3 className="font-serif text-2xl text-tlc-ink">
                   {currentZone.masterPlanImage
                     ? currentZone.name
                     : data.heading}
                 </h3>
               </div>
-              <div className="inline-flex items-center gap-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
-                <Maximize2 className="h-3.5 w-3.5 text-luxury-bronze" />
+              <div className="inline-flex items-center gap-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted">
+                <Maximize2 className="h-3.5 w-3.5 text-tlc-pine" />
                 Nhấn vào bản vẽ để phóng to chi tiết
               </div>
             </div>
@@ -496,14 +496,14 @@ export function FloorPlanBlock({
                 alt={activeMasterPlan.alt}
                 caption={activeMasterPlan.caption}
                 className="my-0"
-                imageClassName="aspect-[16/10] object-contain bg-white p-2 md:p-4"
+                imageClassName="aspect-[16/10] object-contain bg-tlc-elevated p-2 md:p-4"
               />
             </div>
 
             {/* Lối tắt chuyển nhanh vào từng Tòa từ Tổng mặt bằng */}
             {towers.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE5DD] bg-[#FAF9F6] px-6 py-4">
-                <span className="font-sans text-xs text-luxury-stone">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tlc-border bg-tlc-surface px-6 py-4">
+                <span className="font-sans text-xs text-tlc-muted">
                   Chọn tòa / tiểu khu để bóc tách mặt bằng chi tiết:
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -515,7 +515,7 @@ export function FloorPlanBlock({
                         handleSelectTower(idx);
                         setRequestedViewMode("unit");
                       }}
-                      className="border border-[#CFC7BC] bg-white px-3.5 py-2 font-sans text-[11px] font-medium text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze"
+                      className="border border-tlc-border-strong bg-tlc-elevated px-3.5 py-2 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                     >
                       {tower.shortCode
                         ? `${tower.shortCode} · ${tower.name}`
@@ -530,13 +530,13 @@ export function FloorPlanBlock({
 
         {/* 4B. CHẾ ĐỘ XEM MẶT BẰNG TẦNG ĐIỂN HÌNH CỦA TÒA */}
         {effectiveViewMode === "floorPlate" && currentPlate && (
-          <div className="border border-[#D8D1C7] bg-white">
-            <div className="flex flex-col justify-between gap-4 border-b border-[#EAE5DD] px-6 py-4 md:flex-row md:items-center">
+          <div className="border border-tlc-border bg-tlc-elevated">
+            <div className="flex flex-col justify-between gap-4 border-b border-tlc-border px-6 py-4 md:flex-row md:items-center">
               <div>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-bronze">
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-pine">
                   Mặt bằng bố trí mặt sàn • {currentTower.name}
                 </p>
-                <h3 className="font-serif text-2xl text-luxury-ink">
+                <h3 className="font-serif text-2xl text-tlc-ink">
                   {currentPlate.label}
                   {currentPlate.floorRange
                     ? ` (${currentPlate.floorRange})`
@@ -554,8 +554,8 @@ export function FloorPlanBlock({
                       className={cn(
                         "border px-3.5 py-2 font-sans text-[11px] font-medium transition-colors",
                         pIdx === activePlateIdx
-                          ? "border-luxury-ink bg-luxury-ink text-white"
-                          : "border-[#D8D1C7] bg-[#FAF9F6] text-luxury-ink hover:border-luxury-bronze",
+                          ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                          : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
                       )}
                     >
                       {plate.label}
@@ -578,13 +578,13 @@ export function FloorPlanBlock({
                 alt={currentPlate.image.alt}
                 caption={currentPlate.image.caption}
                 className="my-0"
-                imageClassName="aspect-[16/10] object-contain bg-white p-2 md:p-4"
+                imageClassName="aspect-[16/10] object-contain bg-tlc-elevated p-2 md:p-4"
               />
             </div>
 
             {currentTower.plans.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE5DD] bg-[#FAF9F6] px-6 py-4">
-                <span className="font-sans text-xs text-luxury-stone">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tlc-border bg-tlc-surface px-6 py-4">
+                <span className="font-sans text-xs text-tlc-muted">
                   Xem chi tiết từng mã căn trên mặt sàn {currentTower.name}:
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -601,7 +601,7 @@ export function FloorPlanBlock({
                         setActiveImageIdx(0);
                         setRequestedViewMode("unit");
                       }}
-                      className="border border-[#CFC7BC] bg-white px-3 py-1.5 font-sans text-[11px] font-medium text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze"
+                      className="border border-tlc-border-strong bg-tlc-elevated px-3 py-1.5 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                     >
                       {plan.unitCode
                         ? `${plan.unitCode} · ${plan.title}`
@@ -622,7 +622,7 @@ export function FloorPlanBlock({
               {/* Lọc nhanh theo loại hình sản phẩm trong tòa (nếu tòa có >= 2 nhóm) */}
               {unitTypes.length > 1 && (
                 <div className="space-y-2">
-                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
                     Loại hình tại {currentTower.shortCode || currentTower.name}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -632,8 +632,8 @@ export function FloorPlanBlock({
                       className={cn(
                         "border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
                         effectiveUnitType === "ALL"
-                          ? "border-luxury-bronze bg-luxury-bronze text-white"
-                          : "border-[#D8D1C7] bg-white text-luxury-stone hover:border-luxury-ink hover:text-luxury-ink",
+                          ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                          : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
                       )}
                     >
                       Tất cả ({currentTower.plans.length})
@@ -651,8 +651,8 @@ export function FloorPlanBlock({
                           className={cn(
                             "border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
                             active
-                              ? "border-luxury-bronze bg-luxury-bronze text-white"
-                              : "border-[#D8D1C7] bg-white text-luxury-stone hover:border-luxury-ink hover:text-luxury-ink",
+                              ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                              : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
                           )}
                         >
                           {typeName} ({count})
@@ -666,14 +666,14 @@ export function FloorPlanBlock({
               {/* Danh sách chọn mã căn / mẫu mặt bằng */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-luxury-stone">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
                     Danh mục mặt bằng ({filteredPlans.length})
                   </p>
                   {floorPlates.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setRequestedViewMode("floorPlate")}
-                      className="font-sans text-[11px] font-medium text-luxury-bronze underline-offset-4 hover:underline"
+                      className="font-sans text-[11px] font-medium text-tlc-pine underline-offset-4 hover:underline"
                     >
                       Xem vị trí trên mặt sàn
                     </button>
@@ -691,8 +691,8 @@ export function FloorPlanBlock({
                         className={cn(
                           "w-full border px-4 py-3 text-left transition-all",
                           isSelected
-                            ? "border-l-4 border-[#D8D1C7] border-l-luxury-bronze bg-white shadow-xs"
-                            : "border-transparent bg-white/65 hover:border-[#DED8CE] hover:bg-white",
+                            ? "border-l-4 border-tlc-border border-l-luxury-bronze bg-tlc-elevated shadow-xs"
+                            : "border-transparent bg-white/65 hover:border-tlc-border hover:bg-tlc-elevated",
                         )}
                       >
                         <div className="flex items-baseline justify-between gap-2">
@@ -700,8 +700,8 @@ export function FloorPlanBlock({
                             className={cn(
                               "font-sans text-sm font-medium",
                               isSelected
-                                ? "text-luxury-ink"
-                                : "text-luxury-stone",
+                                ? "text-tlc-ink"
+                                : "text-tlc-muted",
                             )}
                           >
                             {plan.title}
@@ -711,15 +711,15 @@ export function FloorPlanBlock({
                               className={cn(
                                 "shrink-0 font-sans text-[10px] font-semibold uppercase tracking-[0.16em]",
                                 isSelected
-                                  ? "text-luxury-bronze"
-                                  : "text-luxury-stone",
+                                  ? "text-tlc-pine"
+                                  : "text-tlc-muted",
                               )}
                             >
                               {plan.unitCode.trim()}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 font-sans text-[11px] text-luxury-stone">
+                        <p className="mt-1 font-sans text-[11px] text-tlc-muted">
                           {plan.areaNet}
                           {plan.bedroom > 0 ? ` · ${plan.bedroom} PN` : ""}
                           {plan.direction ? ` · ${plan.direction}` : ""}
@@ -731,100 +731,100 @@ export function FloorPlanBlock({
               </div>
 
               {/* Phiếu thông số kỹ thuật căn hộ / sản phẩm */}
-              <div className="border border-[#D8D1C7] bg-white p-6 md:p-7">
-                <div className="border-b border-[#EAE5DD] pb-4">
-                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+              <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-7">
+                <div className="border-b border-tlc-border pb-4">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
                     {hasMultipleZones ? `${currentZone.name} · ` : ""}
                     {towerShort || currentTower.name}
                     {currentPlan.unitCode?.trim()
                       ? ` · ${currentPlan.unitCode.trim()}`
                       : ""}
                   </p>
-                  <h3 className="mt-1 font-serif text-2xl text-luxury-ink">
+                  <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
                     {currentPlan.title}
                   </h3>
                   {currentPlan.floorRange?.trim() && (
-                    <p className="mt-1 font-sans text-xs text-luxury-stone">
+                    <p className="mt-1 font-sans text-xs text-tlc-muted">
                       Phạm vi phân bổ: {currentPlan.floorRange.trim()}
                     </p>
                   )}
                 </div>
 
                 {/* Diện tích Thông thủy / Tim tường */}
-                <div className="grid grid-cols-2 gap-6 border-b border-[#EAE5DD] py-5">
+                <div className="grid grid-cols-2 gap-6 border-b border-tlc-border py-5">
                   <div>
-                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted">
                       DT Thông thủy / Đất
                     </p>
-                    <p className="mt-1.5 font-serif text-2xl font-medium text-luxury-ink">
+                    <p className="mt-1.5 font-serif text-2xl font-medium text-tlc-ink">
                       {currentPlan.areaNet}
                     </p>
                   </div>
-                  <div className="border-l border-[#EAE5DD] pl-6">
-                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                  <div className="border-l border-tlc-border pl-6">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted">
                       DT Tim tường / Sàn
                     </p>
-                    <p className="mt-1.5 font-serif text-2xl font-medium text-luxury-ink">
+                    <p className="mt-1.5 font-serif text-2xl font-medium text-tlc-ink">
                       {currentPlan.areaGross}
                     </p>
                   </div>
                 </div>
 
                 {/* Thông số công năng & Hướng */}
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-[#EAE5DD] py-5 font-sans text-xs">
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-tlc-border py-5 font-sans text-xs">
                   <div>
-                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                       Phòng ngủ
                     </dt>
-                    <dd className="mt-1 font-medium text-luxury-ink">
+                    <dd className="mt-1 font-medium text-tlc-ink">
                       {currentPlan.bedroom > 0
                         ? `${currentPlan.bedroom} Phòng ngủ`
                         : "Không gian mở / Thương mại"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                       Phòng tắm
                     </dt>
-                    <dd className="mt-1 font-medium text-luxury-ink">
+                    <dd className="mt-1 font-medium text-tlc-ink">
                       {currentPlan.bathroom} WC
                     </dd>
                   </div>
                   <div className={currentPlan.view?.trim() ? "" : "col-span-2"}>
-                    <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                    <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                       Hướng chính
                     </dt>
-                    <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-luxury-ink">
-                      <Compass className="h-3.5 w-3.5 text-luxury-bronze" />
+                    <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-tlc-ink">
+                      <Compass className="h-3.5 w-3.5 text-tlc-pine" />
                       {currentPlan.direction || "Đang cập nhật"}
                     </dd>
                   </div>
                   {currentPlan.view?.trim() && (
                     <div>
-                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                         Tầm nhìn
                       </dt>
-                      <dd className="mt-1 font-medium text-luxury-ink">
+                      <dd className="mt-1 font-medium text-tlc-ink">
                         {currentPlan.view.trim()}
                       </dd>
                     </div>
                   )}
                   {typeof currentPlan.estimatedPrice === "number" && (
                     <div>
-                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                         Giá tham khảo
                       </dt>
-                      <dd className="mt-1 font-medium text-luxury-ink">
+                      <dd className="mt-1 font-medium text-tlc-ink">
                         {formatVND(currentPlan.estimatedPrice)}
                       </dd>
                     </div>
                   )}
                   {typeof currentPlan.pricePerSqm === "number" && (
                     <div>
-                      <dt className="text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                         Đơn giá / m²
                       </dt>
-                      <dd className="mt-1 font-medium text-luxury-ink">
+                      <dd className="mt-1 font-medium text-tlc-ink">
                         {formatVND(currentPlan.pricePerSqm)}/m²
                       </dd>
                     </div>
@@ -833,19 +833,19 @@ export function FloorPlanBlock({
 
                 {/* Điểm nhấn thiết kế */}
                 {currentPlan.highlights && currentPlan.highlights.length > 0 && (
-                  <div className="border-b border-[#EAE5DD] py-5">
-                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+                  <div className="border-b border-tlc-border py-5">
+                    <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted">
                       Điểm nhấn không gian
                     </p>
                     <ul className="mt-2.5 space-y-1.5">
                       {currentPlan.highlights.map((item, hIdx) => (
                         <li
                           key={hIdx}
-                          className="flex items-start gap-2 font-sans text-xs leading-relaxed text-luxury-ink/90"
+                          className="flex items-start gap-2 font-sans text-xs leading-relaxed text-tlc-ink/90"
                         >
                           <span
                             aria-hidden="true"
-                            className="mt-1.5 h-1 w-2.5 shrink-0 bg-luxury-bronze"
+                            className="mt-1.5 h-1 w-2.5 shrink-0 bg-tlc-pine"
                           />
                           <span>{item}</span>
                         </li>
@@ -857,7 +857,7 @@ export function FloorPlanBlock({
                 <div className="space-y-2.5 pt-5">
                   <Button
                     asChild
-                    className="h-12 w-full rounded-none bg-luxury-ink font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-white hover:bg-luxury-bronze"
+                    className="h-11 w-full rounded-[6px] bg-tlc-pine font-sans text-xs font-semibold text-tlc-pine-on hover:bg-tlc-pine-hover"
                   >
                     <Link href="/contact">
                       Nhận bảng giá & quỹ căn{" "}
@@ -887,7 +887,7 @@ export function FloorPlanBlock({
                           estimatedRentMonthly: currentPlan.estimatedRentMonthly,
                         })
                       }
-                      className="h-11 w-full rounded-none border-[#C8B8A6] bg-white font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-ink hover:border-luxury-bronze hover:bg-[#FAF9F6] hover:text-luxury-bronze"
+                      className="h-11 w-full rounded-none border-tlc-border-strong bg-tlc-elevated font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-ink hover:border-tlc-pine hover:bg-tlc-surface hover:text-tlc-pine"
                     >
                       Tính dòng tiền &amp; lịch trả nợ căn này
                     </Button>
@@ -918,19 +918,19 @@ export function FloorPlanBlock({
 
             {/* Cột phải (8/12): Khung bản vẽ kiến trúc + Chuyển ảnh 2D/3D + Zoom HD */}
             <div className="order-1 lg:order-2 lg:col-span-8">
-              <div className="border border-[#D8D1C7] bg-white">
+              <div className="border border-tlc-border bg-tlc-elevated">
                 {/* Thanh tiêu đề bản vẽ */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE5DD] px-5 py-3.5 md:px-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tlc-border px-5 py-3.5 md:px-7">
                   <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
-                    <span className="font-semibold uppercase tracking-[0.18em] text-luxury-bronze">
+                    <span className="font-semibold uppercase tracking-[0.18em] text-tlc-pine">
                       {currentTower.shortCode || currentTower.name}
                     </span>
                     <span className="text-[#C8C0B4]">/</span>
-                    <span className="font-medium text-luxury-ink">
+                    <span className="font-medium text-tlc-ink">
                       {currentPlan.title}
                     </span>
                     {currentPlan.unitCode && (
-                      <span className="border border-[#DDD6CC] bg-[#FAF9F6] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-luxury-stone">
+                      <span className="border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-tlc-muted">
                         {currentPlan.unitCode}
                       </span>
                     )}
@@ -938,7 +938,7 @@ export function FloorPlanBlock({
 
                   <div className="flex items-center gap-3">
                     {planImages.length > 1 && (
-                      <div className="flex items-center gap-1 border border-[#E2DCD3] bg-[#F6F4F0] p-0.5">
+                      <div className="flex items-center gap-1 border border-tlc-border bg-tlc-surface p-0.5">
                         {planImages.map((img, iIdx) => (
                           <button
                             key={iIdx}
@@ -947,8 +947,8 @@ export function FloorPlanBlock({
                             className={cn(
                               "px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
                               iIdx === activeImageIdx
-                                ? "bg-white text-luxury-ink shadow-2xs"
-                                : "text-luxury-stone hover:text-luxury-ink",
+                                ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                                : "text-tlc-muted hover:text-tlc-ink",
                             )}
                           >
                             {img.caption?.trim() || `Bản vẽ ${iIdx + 1}`}
@@ -957,15 +957,25 @@ export function FloorPlanBlock({
                       </div>
                     )}
 
-                    <span className="hidden items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-luxury-stone sm:inline-flex">
-                      <Maximize2 className="h-3 w-3 text-luxury-bronze" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const stage = document.getElementById("floor-plan-stage");
+                        stage
+                          ?.querySelector<HTMLElement>('[data-zoom-trigger="true"]')
+                          ?.click();
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    >
+                      <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
                       Phóng to
-                    </span>
+                    </button>
                   </div>
                 </div>
 
                 {/* Vùng hiển thị bản vẽ với lưới kiến trúc CSS thuần */}
                 <div
+                  id="floor-plan-stage"
                   className="p-4 md:p-10"
                   style={{
                     backgroundImage:
@@ -979,18 +989,18 @@ export function FloorPlanBlock({
                     alt={activePlanImage.alt || currentPlan.title}
                     caption={activePlanImage.caption}
                     className="my-0"
-                    imageClassName="aspect-[16/11] object-contain bg-white p-2 md:p-5"
+                    imageClassName="aspect-[16/11] object-contain bg-tlc-elevated p-2 md:p-5"
                   />
                 </div>
 
                 {/* Chú thích pháp lý / kỹ thuật ở chân bản vẽ */}
-                <div className="flex flex-col justify-between gap-2 border-t border-[#EAE5DD] bg-[#FAF9F6] px-5 py-3 font-sans text-[11px] text-luxury-stone sm:flex-row sm:items-center md:px-7">
+                <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-5 py-3 font-sans text-[11px] text-tlc-muted sm:flex-row sm:items-center md:px-7">
                   <span>
                     * Thông số diện tích và bản vẽ mang tính tham khảo theo hồ sơ
                     thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua
                     bán.
                   </span>
-                  <span className="shrink-0 font-medium text-luxury-ink">
+                  <span className="shrink-0 font-medium text-tlc-ink">
                     {activeImageIdx + 1} / {planImages.length} bản vẽ
                   </span>
                 </div>

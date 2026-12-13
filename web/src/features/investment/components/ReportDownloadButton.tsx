@@ -24,7 +24,7 @@ export function ReportDownloadButton({
           report_type: "investment_scenario",
         })
       }
-      className="flex w-full items-center justify-center bg-luxury-bronze px-8 py-6 font-sans text-xs font-semibold uppercase tracking-luxury text-white transition-colors duration-500 hover:bg-luxury-ink"
+      className="inline-flex h-11 w-full items-center justify-center rounded-[6px] bg-tlc-pine px-5 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
     >
       {({ loading }) =>
         loading ? "Đang khởi tạo PDF..." : "Tải báo cáo PDF chi tiết"

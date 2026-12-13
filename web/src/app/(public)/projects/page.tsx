@@ -2,19 +2,32 @@ import type { Metadata } from "next";
 
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
 import { getProjects } from "@/features/projects/api.server";
-import { salesStatusSchema, type SalesStatus } from "@/features/projects/schemas";
+import {
+  projectBudgetBucketSchema,
+  projectProductTypeSchema,
+  salesStatusSchema,
+  type ProjectBudgetBucket,
+  type ProjectProductType,
+  type SalesStatus,
+} from "@/features/projects/schemas";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
-import { createCollectionPageSchema, serializeJsonLd } from "@/lib/seo/json-ld";
+import {
+  createCollectionPageSchema,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-const PROJECTS_PAGE_TITLE = "Dự án bất động sản Hà Nội được phân tích";
+const PROJECTS_PAGE_TITLE = "Dự án bất động sản Tây Hồ & Hà Nội đã thẩm định";
 const PROJECTS_PAGE_DESCRIPTION =
-  "Danh mục dự án bất động sản Hà Nội được phân tích về pháp lý, dữ liệu thị trường, dòng tiền và các kịch bản rủi ro trước khi đầu tư.";
+  "Danh mục dự án bất động sản Tây Hồ & Hà Nội được thẩm định theo 6 mốc pháp lý gốc, giá bán thực tế, dòng tiền và cảnh báo điểm trừ trước khi mua.";
 
 interface ProjectsSearchParams {
   search?: string;
+  productType?: string;
+  budget?: string;
+  minLegalMilestones?: string;
   salesStatus?: string;
   featured?: string;
   page?: string;
@@ -26,18 +39,49 @@ interface ProjectsPageProps {
 
 function parseProjectsQuery(resolved: ProjectsSearchParams) {
   const searchQuery = resolved.search?.trim() || undefined;
+  const parsedProductType = projectProductTypeSchema.safeParse(
+    resolved.productType,
+  );
+  const activeProductType: ProjectProductType | undefined =
+    parsedProductType.success ? parsedProductType.data : undefined;
+
+  const parsedBudget = projectBudgetBucketSchema.safeParse(resolved.budget);
+  const activeBudget: ProjectBudgetBucket | undefined = parsedBudget.success
+    ? parsedBudget.data
+    : undefined;
+
+  const parsedMinLegal = Number(resolved.minLegalMilestones);
+  const activeMinLegal =
+    Number.isInteger(parsedMinLegal) &&
+    parsedMinLegal >= 1 &&
+    parsedMinLegal <= 6
+      ? parsedMinLegal
+      : undefined;
+
   const parsedSales = salesStatusSchema.safeParse(resolved.salesStatus);
   const activeSalesStatus: SalesStatus | undefined = parsedSales.success
     ? parsedSales.data
     : undefined;
+
   const activeFeatured = resolved.featured === "true" ? true : undefined;
   const parsedPage = Number(resolved.page);
   const currentPage =
     Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-  const isFiltered = Boolean(searchQuery || activeSalesStatus || activeFeatured);
+
+  const isFiltered = Boolean(
+    searchQuery ||
+      activeProductType ||
+      activeBudget ||
+      activeMinLegal ||
+      activeSalesStatus ||
+      activeFeatured,
+  );
 
   return {
     searchQuery,
+    activeProductType,
+    activeBudget,
+    activeMinLegal,
     activeSalesStatus,
     activeFeatured,
     currentPage,
@@ -60,7 +104,10 @@ export async function generateMetadata({
       !isFiltered && currentPage > 1
         ? `${PROJECTS_PAGE_DESCRIPTION} (Trang ${currentPage})`
         : PROJECTS_PAGE_DESCRIPTION,
-    path: !isFiltered && currentPage > 1 ? `/projects?page=${currentPage}` : "/projects",
+    path:
+      !isFiltered && currentPage > 1
+        ? `/projects?page=${currentPage}`
+        : "/projects",
     noIndex: isFiltered || isApiMockFallbackEnabled(),
   });
 }
@@ -71,6 +118,9 @@ export default async function ProjectsPage({
   const resolved = (await searchParams) ?? {};
   const {
     searchQuery,
+    activeProductType,
+    activeBudget,
+    activeMinLegal,
     activeSalesStatus,
     activeFeatured,
     currentPage,
@@ -81,6 +131,9 @@ export default async function ProjectsPage({
     page: currentPage,
     limit: 12,
     search: searchQuery,
+    productType: activeProductType,
+    budget: activeBudget,
+    minLegalMilestones: activeMinLegal,
     salesStatus: activeSalesStatus,
     featured: activeFeatured,
   });
@@ -94,7 +147,8 @@ export default async function ProjectsPage({
               ? `${PROJECTS_PAGE_TITLE} - Trang ${currentPage}`
               : PROJECTS_PAGE_TITLE,
           description: PROJECTS_PAGE_DESCRIPTION,
-          path: currentPage > 1 ? `/projects?page=${currentPage}` : "/projects",
+          path:
+            currentPage > 1 ? `/projects?page=${currentPage}` : "/projects",
           items: response.data.map((project) => ({
             name: project.name,
             path: `/projects/${project.slug}`,
@@ -116,6 +170,9 @@ export default async function ProjectsPage({
         meta={response.meta}
         filters={{
           search: searchQuery,
+          productType: activeProductType,
+          budget: activeBudget,
+          minLegalMilestones: activeMinLegal,
           salesStatus: activeSalesStatus,
           featured: activeFeatured,
         }}

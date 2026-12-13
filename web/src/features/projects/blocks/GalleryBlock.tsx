@@ -30,19 +30,19 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
   }[aspectRatio as 'square' | 'video' | 'portrait'] || 'aspect-video';
 
   return (
-    <section className="py-24 bg-white px-6">
+    <section className="py-24 bg-tlc-canvas px-6">
       <div className="max-w-7xl mx-auto">
         
         {/* Header & Filter */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
           <div className="max-w-2xl">
-            {heading && <h2 className="text-4xl font-serif text-slate-900 mb-4">{heading}</h2>}
-            {subHeading && <p className="text-slate-500 font-light">{subHeading}</p>}
+            {heading && <h2 className="text-4xl font-serif text-tlc-ink mb-4">{heading}</h2>}
+            {subHeading && <p className="text-tlc-body font-light">{subHeading}</p>}
           </div>
 
           {/* Bộ lọc Category */}
           {categories.length > 1 && (
-            <div className="flex flex-wrap gap-4 border-b border-slate-100 pb-2">
+            <div className="flex flex-wrap gap-4 border-b border-tlc-border pb-2">
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -81,7 +81,7 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                 transition={{ duration: 0.4 }}
                 className={`${layout === 'masonry' ? 'break-inside-avoid' : ''}`}
               >
-                <div className="group relative overflow-hidden bg-slate-100">
+                <div className="group relative overflow-hidden bg-tlc-surface">
                   <Zoom>
                     <div className={`relative w-full ${layout === 'masonry' ? 'h-auto' : ratioClass}`}>
                       <Image

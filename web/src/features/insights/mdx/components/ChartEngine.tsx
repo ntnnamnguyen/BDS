@@ -28,7 +28,7 @@ interface CustomTooltipProps {
   label?: ReactNode;
 }
 
-const COLORS = ["#C0A080", "#4B5563", "#846E56", "#1A1A1A", "#D1D5DB"];
+const COLORS = ["var(--tlc-pine)", "var(--tlc-bronze)", "var(--tlc-safe)", "var(--tlc-warn)", "var(--tlc-muted)"];
 const subscribeToClient = () => () => undefined;
 
 export const ChartEngine = ({
@@ -66,15 +66,15 @@ export const ChartEngine = ({
     if (!firstEntry) return null;
 
     return (
-      <div className="bg-white border border-slate-200 p-3 shadow text-sm">
-        <p className="text-xs text-gray-400">{label}</p>
-        <p className="font-medium">
+      <div className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-md">
+        <p className="text-xs text-tlc-muted">{label}</p>
+        <p className="font-semibold tabular-nums">
           {typeof firstEntry.value === "number"
-            ? firstEntry.value.toLocaleString()
+            ? firstEntry.value.toLocaleString("vi-VN")
             : firstEntry.value}{" "}
           {unit}
         </p>
-        <p className="text-xs text-gray-400">{yLabel}</p>
+        <p className="text-xs text-tlc-muted">{yLabel}</p>
       </div>
     );
   };
@@ -140,13 +140,13 @@ export const ChartEngine = ({
   };
 
   return (
-    <div className="w-full bg-white p-6 border border-slate-100 shadow-sm">
+    <div className="w-full rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
       
       {/* Header */}
       <div className="mb-6 text-center">
-        <h4 className="text-lg font-semibold">{title}</h4>
-        <p className="text-xs text-gray-400">
-          {unit ? `Metric: ${unit}` : "Báo cáo thị trường"}
+        <h4 className="font-heading text-lg font-semibold text-tlc-ink">{title}</h4>
+        <p className="text-xs text-tlc-muted">
+          {unit ? `Đơn vị: ${unit}` : "Dữ liệu thực địa"}
         </p>
       </div>
 

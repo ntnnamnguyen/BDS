@@ -89,10 +89,10 @@ export function AdminShell({
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#63A68B] ${
               active
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                ? "bg-[#1F3A32] text-white shadow-xs"
+                : "text-slate-300 hover:bg-[#1B2421] hover:text-white"
             }`}
           >
             <NavIcon kind={item.icon} />
@@ -111,13 +111,13 @@ export function AdminShell({
     .toUpperCase() || "AD";
 
   return (
-    <div className="min-h-screen flex bg-slate-50 font-sans">
+    <div className="min-h-screen flex bg-[#F7F6F3] text-slate-900 font-sans">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 bg-slate-900 text-white flex-col">
-        <div className="p-6 border-b border-slate-800">
+      <aside className="hidden lg:flex w-64 shrink-0 bg-[#111917] text-white flex-col">
+        <div className="p-6 border-b border-white/10">
           <Link
             href="/admin"
-            className="text-xl font-bold text-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
+            className="text-xl font-bold text-[#63A68B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#63A68B] rounded"
           >
             HANOI ESTATE
             <span className="text-xs block text-slate-400 font-normal mt-0.5">
@@ -156,10 +156,10 @@ export function AdminShell({
           />
           <aside
             id="admin-mobile-nav"
-            className="relative z-10 w-64 max-w-[85vw] bg-slate-900 text-white flex flex-col h-full shadow-xl"
+            className="relative z-10 w-64 max-w-[85vw] bg-[#111917] text-white flex flex-col h-full shadow-xl"
           >
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-              <span className="text-lg font-bold text-indigo-400">
+            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+              <span className="text-lg font-bold text-[#63A68B]">
                 HANOI ESTATE
               </span>
               <button
@@ -210,13 +210,13 @@ export function AdminShell({
               <div className="text-xs font-semibold text-slate-800">
                 {actor.name}
               </div>
-              <div className="text-[10px] font-mono text-indigo-600">
+              <div className="text-[10px] font-mono text-[#1F3A32]">
                 {actor.role}
               </div>
             </div>
             <div
               title={`${actor.name} (${actor.role})`}
-              className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold"
+              className="w-8 h-8 rounded-full bg-[#1F3A32] flex items-center justify-center text-white text-xs font-bold"
             >
               {initials}
             </div>

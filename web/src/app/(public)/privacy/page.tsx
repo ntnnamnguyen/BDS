@@ -1,50 +1,109 @@
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
   title: "Chính sách bảo mật thông tin",
   description:
-    "Cách Hanoi Estate thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu tư vấn bất động sản qua website.",
+    "Cách Hanoi Estate thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu thẩm định hoặc đăng ký theo dõi dự án.",
   path: "/privacy",
 });
 
 const sections = [
-  ["Thông tin được gửi", "Biểu mẫu có thể nhận họ tên, số điện thoại, email nếu người dùng tự cung cấp, nội dung quan tâm, dự án liên quan và trang nguồn của yêu cầu."],
-  ["Mục đích sử dụng", "Thông tin được dùng để tiếp nhận, xác minh và phản hồi yêu cầu; theo dõi trạng thái tư vấn; bảo vệ biểu mẫu trước gửi lặp hoặc lạm dụng."],
-  ["Chia sẻ và xử lý", "Hanoi Estate không bán dữ liệu liên hệ. Dữ liệu có thể được xử lý bởi hạ tầng lưu trữ, vận hành hoặc bảo mật cần thiết để cung cấp website và phản hồi yêu cầu."],
-  ["Thời gian lưu", "Thông tin chỉ nên được lưu trong thời gian cần thiết cho mục đích tư vấn, vận hành và nghĩa vụ áp dụng. Thời hạn cụ thể cần được chủ sở hữu rà soát theo quy trình thực tế."],
-  ["Quyền của người dùng", "Người dùng có thể yêu cầu kiểm tra, sửa hoặc xóa thông tin đã gửi bằng cách gửi yêu cầu mới qua trang liên hệ và nêu rõ nội dung cần xử lý."],
-  ["An toàn dữ liệu", "Website áp dụng biện pháp kỹ thuật và giới hạn truy cập phù hợp, nhưng không hệ thống truyền hoặc lưu trữ nào có thể được cam kết an toàn tuyệt đối."],
+  [
+    "Thông tin được gửi",
+    "Biểu mẫu tiếp nhận họ tên, số điện thoại/Zalo hoặc email do anh/chị chủ động nhập, cùng tùy chọn chỉ gửi PDF qua Zalo hoặc hẹn giờ gọi và dự án đang quan tâm.",
+  ],
+  [
+    "Mục đích sử dụng",
+    "Thông tin chỉ được dùng để gửi bảng tính dòng tiền, cập nhật 6 mốc pháp lý hoặc phản hồi yêu cầu trao đổi 1-1 qua đúng kênh anh/chị lựa chọn.",
+  ],
+  [
+    "Cam kết không bán data",
+    "Hanoi Estate tuyệt đối không bán, chia sẻ hay chuyển nhượng thông tin liên hệ cho đội ngũ môi giới đại trà hay bên thứ ba quảng cáo.",
+  ],
+  [
+    "Thời gian lưu & Quyền xóa dữ liệu",
+    "Anh/chị có quyền yêu cầu kiểm tra, ẩn danh hóa hoặc xóa thông tin liên hệ đã gửi bất kỳ lúc nào qua trang Liên hệ.",
+  ],
+  [
+    "Bảo vệ biểu mẫu",
+    "Website tích hợp Cloudflare Turnstile để chống spam và kiểm tra tính toàn vẹn yêu cầu trước khi lưu trữ.",
+  ],
 ] as const;
 
 export default function PrivacyPage() {
   return (
-    <main className="bg-luxury-base px-6 py-28 text-luxury-ink md:py-36">
-      <article className="mx-auto max-w-4xl">
-        <p className="mb-6 font-sans text-[10px] uppercase tracking-[0.35em] text-luxury-bronze">
-          Cập nhật ngày 29/11/2026
+    <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
+      <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+          Cập nhật ngày 13/12/2026
         </p>
-        <h1 className="font-serif text-5xl leading-tight md:text-7xl">
+        <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
           Chính sách bảo mật thông tin
         </h1>
-        <p className="mt-8 max-w-3xl font-sans text-lg leading-relaxed text-luxury-stone">
-          Chính sách này mô tả phạm vi dữ liệu người dùng chủ động gửi qua
-          website và cách dữ liệu được dùng để phản hồi yêu cầu tư vấn.
+        <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
+          Mô tả minh bạch phạm vi dữ liệu anh/chị chủ động gửi qua website và
+          quyền kiểm soát kênh liên lạc của anh/chị.
         </p>
 
-        <div className="mt-16 space-y-12 border-t border-luxury-taupe/40 pt-12">
+        <aside className="mt-8 flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-5">
+          <ShieldCheck
+            className="mt-0.5 h-5 w-5 shrink-0 text-tlc-safe"
+            aria-hidden="true"
+          />
+          <div>
+            <h2 className="font-heading text-base font-semibold text-tlc-ink">
+              Cam kết không gọi điện làm phiền
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-tlc-body">
+              Khi chọn tùy chọn &quot;Chỉ gửi VAT &amp; PDF qua Zalo (Không gọi
+              điện)&quot; hoặc đăng ký theo dõi dự án (Watchlist), hệ thống chỉ
+              phản hồi bằng văn bản/PDF — không thực hiện cuộc gọi tiếp thị.
+            </p>
+          </div>
+        </aside>
+
+        <div className="mt-10 space-y-6 border-t border-tlc-border pt-10">
           {sections.map(([title, content], index) => (
-            <section key={title} aria-labelledby={`privacy-section-${index + 1}`}>
-              <h2 id={`privacy-section-${index + 1}`} className="font-serif text-3xl">{title}</h2>
-              <p className="mt-4 font-sans text-sm leading-relaxed text-luxury-stone">{content}</p>
+            <section
+              key={title}
+              aria-labelledby={`privacy-section-${index + 1}`}
+              className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+            >
+              <h2
+                id={`privacy-section-${index + 1}`}
+                className="font-heading text-lg font-semibold text-tlc-ink"
+              >
+                {index + 1}. {title}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-tlc-body">
+                {content}
+              </p>
             </section>
           ))}
         </div>
 
-        <section className="mt-16 border-t border-luxury-taupe/40 pt-10" aria-labelledby="privacy-contact">
-          <h2 id="privacy-contact" className="font-serif text-3xl">Liên hệ về dữ liệu</h2>
-          <p className="mt-4 font-sans text-sm leading-relaxed text-luxury-stone">
-            Khi chưa có địa chỉ email bảo mật chính thức được xác minh, vui lòng dùng <Link href="/contact" className="border-b border-luxury-bronze text-luxury-ink">biểu mẫu liên hệ</Link> và ghi rõ yêu cầu liên quan đến dữ liệu cá nhân.
+        <section
+          className="mt-10 border-t border-tlc-border pt-6"
+          aria-labelledby="privacy-contact"
+        >
+          <h2
+            id="privacy-contact"
+            className="font-heading text-lg font-semibold text-tlc-ink"
+          >
+            Yêu cầu chỉnh sửa hoặc xóa dữ liệu
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-tlc-body">
+            Vui lòng gửi thông báo qua{" "}
+            <Link
+              href="/contact"
+              className="font-semibold text-tlc-pine underline underline-offset-4"
+            >
+              biểu mẫu Trao đổi 1-1
+            </Link>{" "}
+            và ghi rõ số điện thoại hoặc email cần xóa khỏi hệ thống.
           </p>
         </section>
       </article>

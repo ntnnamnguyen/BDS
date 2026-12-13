@@ -6,6 +6,7 @@ import {
   getProjectCompletenessIssues,
   isProjectComplete,
 } from "@/features/projects/completeness";
+import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import {
   parseAdminProjectListQuery,
   parseCreateProjectInput,
@@ -79,6 +80,9 @@ function normalizeMockMetadata(
     ...(input.priceRange !== undefined
       ? { priceRange: normalizeNullableText(input.priceRange) }
       : {}),
+    ...(input.photoTakenAt !== undefined
+      ? { photoTakenAt: normalizeNullableText(input.photoTakenAt) }
+      : {}),
     ...(input.legalStatus !== undefined
       ? { legalStatus: normalizeNullableText(input.legalStatus) }
       : {}),
@@ -146,14 +150,9 @@ function getMockProjects(
     );
   }
 
-  if (query.search) {
-    const search = query.search.toLocaleLowerCase("vi");
-    projects = projects.filter((project) =>
-      [project.name, project.slug, project.location, project.description]
-        .filter((value): value is string => typeof value === "string")
-        .some((value) => value.toLocaleLowerCase("vi").includes(search)),
-    );
-  }
+  projects = projects.filter((project) =>
+    matchesProjectQueryFilters(project, query),
+  );
 
   const page = query.page ?? 1;
   const limit = query.limit ?? 20;

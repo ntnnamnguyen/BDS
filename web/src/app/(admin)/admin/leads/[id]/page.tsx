@@ -39,7 +39,7 @@ export default async function AdminLeadDetailPage({
         <div className="space-y-1">
           <Link
             href="/admin/leads"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Quay lại danh sách Leads
@@ -81,9 +81,9 @@ export default async function AdminLeadDetailPage({
           {lead.phone ? (
             <a
               href={lead.phone === "REDACTED" ? undefined : `tel:${lead.phone}`}
-              className="mt-1 inline-flex items-center gap-2 text-sm font-mono font-semibold text-slate-800 hover:text-indigo-600"
+              className="mt-1 inline-flex items-center gap-2 text-sm font-mono font-semibold text-slate-800 hover:text-[#1F3A32]"
             >
-              <Phone size={14} className="text-indigo-500" aria-hidden="true" />
+              <Phone size={14} className="text-[#1F3A32]" aria-hidden="true" />
               {lead.phone}
             </a>
           ) : (
@@ -99,7 +99,7 @@ export default async function AdminLeadDetailPage({
           {lead.email ? (
             <a
               href={`mailto:${lead.email}`}
-              className="mt-1 inline-flex items-center gap-2 text-sm text-slate-800 hover:text-indigo-600"
+              className="mt-1 inline-flex items-center gap-2 text-sm text-slate-800 hover:text-[#1F3A32]"
             >
               <Mail size={14} className="text-slate-400" aria-hidden="true" />
               {lead.email}
@@ -118,7 +118,7 @@ export default async function AdminLeadDetailPage({
             <Link
               href={`/projects/${lead.project.slug}`}
               target="_blank"
-              className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline"
+              className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[#1F3A32] hover:underline"
             >
               <Building2 size={14} aria-hidden="true" />
               {lead.project.name}
@@ -161,14 +161,32 @@ export default async function AdminLeadDetailPage({
       {lead.interestData &&
         typeof lead.interestData === "object" &&
         !Array.isArray(lead.interestData) && (
-          <section className="bg-white rounded-2xl border border-indigo-100 p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-indigo-700">
+          <section className="bg-white rounded-2xl border border-[#C5D8CF] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#1F3A32]">
               {lead.interestData.kind === "project_watchlist"
                 ? "Thông tin đăng ký theo dõi (Watchlist)"
                 : lead.interestData.kind === "project_comparison_scenario"
                   ? "Kịch bản so sánh dự án đính kèm"
-                  : "Kịch bản tài chính đính kèm"}
+                  : lead.interestData.kind === "consultation_request"
+                    ? "Yêu cầu trao đổi & Kênh liên hệ"
+                    : "Kịch bản tài chính đính kèm"}
             </h2>
+            {typeof lead.interestData.preferredContactChannel === "string" && (
+              <div className="rounded-xl border border-[#C5D8CF] bg-[#EDF3F0] px-4 py-2.5 text-xs font-semibold text-[#1F3A32] flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Kênh liên hệ ưu tiên:{" "}
+                  {lead.interestData.preferredContactChannel === "ZALO_PDF_ONLY"
+                    ? "Chỉ gửi VAT & PDF qua Zalo — KHÔNG gọi điện"
+                    : "Đặt lịch gọi tư vấn 15 phút"}
+                </span>
+                {lead.interestData.preferredContactChannel === "CALL_SCHEDULED" &&
+                  typeof lead.interestData.preferredCallWindow === "string" && (
+                    <span className="font-mono">
+                      Khung giờ: {lead.interestData.preferredCallWindow}
+                    </span>
+                  )}
+              </div>
+            )}
             {lead.interestData.kind === "investment_cashflow_scenario" ? (
               <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-sm">
                 <div>
@@ -205,7 +223,7 @@ export default async function AdminLeadDetailPage({
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-400 uppercase">ROE kỳ vọng</dt>
-                  <dd className="font-semibold text-indigo-700 mt-0.5">
+                  <dd className="font-semibold text-[#1F3A32] mt-0.5">
                     {String(lead.interestData.roe ?? "—")}% / năm (
                     {String(lead.interestData.forecastYears ?? "—")} năm)
                   </dd>
@@ -230,7 +248,7 @@ export default async function AdminLeadDetailPage({
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-400 uppercase">Phương án chọn</dt>
-                  <dd className="font-semibold text-indigo-700 mt-0.5">
+                  <dd className="font-semibold text-[#1F3A32] mt-0.5">
                     {String(lead.interestData.selectedPaymentOption ?? "—")}
                   </dd>
                 </div>
@@ -281,7 +299,7 @@ export default async function AdminLeadDetailPage({
                   <dt className="text-[11px] text-slate-400 uppercase">
                     Đơn giá tham chiếu TB nhóm
                   </dt>
-                  <dd className="font-semibold text-indigo-700 mt-0.5">
+                  <dd className="font-semibold text-[#1F3A32] mt-0.5">
                     {typeof lead.interestData.averagePricePerSqm === "number"
                       ? `${formatVND(lead.interestData.averagePricePerSqm)}/m²`
                       : "Chưa đủ dữ liệu"}
@@ -308,6 +326,35 @@ export default async function AdminLeadDetailPage({
                     {lead.interestData.noSalesCallPreferred
                       ? "Chỉ nhận thông báo cập nhật — không gọi điện sales"
                       : "Nhận thông báo cập nhật"}
+                  </dd>
+                </div>
+              </dl>
+            ) : lead.interestData.kind === "consultation_request" ? (
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                {typeof lead.interestData.topic === "string" && (
+                  <div>
+                    <dt className="text-[11px] text-slate-400 uppercase">Chủ đề quan tâm</dt>
+                    <dd className="font-semibold text-slate-800 mt-0.5">
+                      {lead.interestData.topic}
+                    </dd>
+                  </div>
+                )}
+                {typeof lead.interestData.projectName === "string" && (
+                  <div>
+                    <dt className="text-[11px] text-slate-400 uppercase">Dự án nhắc tới</dt>
+                    <dd className="font-semibold text-slate-800 mt-0.5">
+                      {lead.interestData.projectName}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-[11px] text-slate-400 uppercase">Phương thức liên hệ</dt>
+                  <dd className="font-semibold text-[#1F3A32] mt-0.5">
+                    {lead.interestData.preferredContactChannel === "ZALO_PDF_ONLY"
+                      ? "Zalo PDF Only (Không gọi)"
+                      : lead.interestData.preferredCallWindow
+                        ? `Gọi ${String(lead.interestData.preferredCallWindow)}`
+                        : "Gọi theo lịch hẹn"}
                   </dd>
                 </div>
               </dl>

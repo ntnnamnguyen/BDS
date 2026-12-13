@@ -1,62 +1,166 @@
 import Link from "next/link";
+import { CheckCircle2, FileCheck2 } from "lucide-react";
+
+import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
-  title: "Phương pháp thẩm định bất động sản",
+  title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:
-    "Khung đánh giá pháp lý, dữ liệu đầu vào, dòng tiền và kịch bản rủi ro được Hanoi Estate sử dụng khi phân tích bất động sản Hà Nội.",
+    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Hanoi Estate sử dụng khi thẩm định bất động sản Tây Hồ & Hà Nội.",
   path: "/methodology",
 });
 
 const steps = [
-  ["01", "Xác định mục tiêu", "Làm rõ nhu cầu ở, tích sản hay dòng tiền; thời gian nắm giữ; vốn tự có và mức biến động có thể chấp nhận."],
-  ["02", "Kiểm tra dữ liệu đầu vào", "Ghi nguồn, thời điểm và giới hạn của dữ liệu giá, tiến độ, vận hành, pháp lý và khả năng khai thác."],
-  ["03", "Tách dữ kiện khỏi giả định", "Dữ kiện có thể kiểm tra được trình bày riêng; dự báo và giả định được gắn nhãn để tránh tạo cảm giác chắc chắn giả."],
-  ["04", "Lập kịch bản dòng tiền", "So sánh kịch bản cơ sở, bất lợi và tích cực với các biến số như vốn vay, lãi suất, tiền thuê, vacancy và chi phí sở hữu."],
-  ["05", "Công bố rủi ro", "Nêu các điều kiện làm luận điểm thay đổi, điểm chưa đủ dữ liệu và trường hợp tài sản không phù hợp."],
+  [
+    "01",
+    "Xác định mục tiêu",
+    "Làm rõ nhu cầu ở thực, tích sản lâu dài hay cho thuê dòng tiền; vốn tự có ban đầu và biên độ chịu đựng biến động lãi suất.",
+  ],
+  [
+    "02",
+    "Kiểm tra dữ liệu đầu vào",
+    "Ghi nguồn văn bản gốc, ngày khảo sát giá thực tế có VAT/KPBT và ảnh công trường thực địa có tem thời gian.",
+  ],
+  [
+    "03",
+    "Tách dữ kiện khỏi giả định",
+    "Dữ kiện đã kiểm chứng được trình bày tách biệt hoàn toàn với dự báo lợi suất cho thuê hoặc tăng giá tương lai.",
+  ],
+  [
+    "04",
+    "Chạy Stress-Test dòng tiền",
+    "Kiểm tra áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và số tiền phải bù hàng tháng sau thuê Expat.",
+  ],
+  [
+    "05",
+    "Công khai rủi ro & đối tượng không phù hợp",
+    "Nêu thẳng danh sách điều kiện bất lợi (tiếng ồn, tiến độ bàn giao xa, suất vốn cao) ở ngay đầu trang hồ sơ dự án.",
+  ],
 ] as const;
 
 export default function MethodologyPage() {
   return (
-    <main className="bg-luxury-base px-6 py-28 text-luxury-ink md:py-36">
-      <div className="mx-auto max-w-5xl">
+    <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <header className="max-w-4xl">
-          <p className="mb-6 font-sans text-[10px] uppercase tracking-[0.35em] text-luxury-bronze">
-            Phương pháp làm việc
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+            Phương pháp làm việc &amp; Chuẩn thẩm định
           </p>
-          <h1 className="font-serif text-5xl leading-tight md:text-7xl">
-            Một nhận định chỉ hữu ích khi người đọc nhìn thấy dữ liệu và giới hạn của nó
+          <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
+            Một nhận định chỉ hữu ích khi người mua thấy đủ dữ kiện và điểm trừ
           </h1>
-          <p className="mt-8 max-w-3xl font-sans text-lg leading-relaxed text-luxury-stone">
-            Khung dưới đây được dùng để tổ chức nội dung phân tích. Mức độ dữ
-            liệu thực tế của từng dự án phải được thể hiện ngay trên trang dự án;
-            phần chưa đủ thông tin không được thay bằng dự đoán không gắn nhãn.
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
+            Mức độ hoàn thiện hồ sơ của từng dự án được hiển thị minh bạch trên
+            trang chi tiết; phần thông tin chưa kiểm chứng tuyệt đối không được
+            thay bằng cam kết miệng.
           </p>
         </header>
 
-        <ol className="mt-20 border-t border-luxury-taupe/40">
-          {steps.map(([index, title, description]) => (
-            <li key={index} className="grid gap-6 border-b border-luxury-taupe/40 py-10 md:grid-cols-[80px_280px_1fr] md:items-start">
-              <span className="font-sans text-xs tracking-[0.25em] text-luxury-bronze">{index}</span>
-              <h2 className="font-serif text-3xl">{title}</h2>
-              <p className="font-sans text-sm leading-relaxed text-luxury-stone">{description}</p>
-            </li>
-          ))}
-        </ol>
-
-        <section className="mt-20 bg-luxury-taupe/15 p-8 md:p-12" aria-labelledby="publication-heading">
-          <h2 id="publication-heading" className="font-serif text-3xl md:text-4xl">
-            Chính sách biên tập và sửa lỗi
+        {/* 5 bước thẩm định */}
+        <section className="mt-12" aria-labelledby="steps-heading">
+          <h2 id="steps-heading" className="font-heading text-2xl font-semibold text-tlc-ink">
+            Quy trình thẩm định 5 bước
           </h2>
-          <div className="mt-6 space-y-4 font-sans text-sm leading-relaxed text-luxury-stone">
-            <p>Nội dung quan trọng cần ghi tác giả, ngày cập nhật, nguồn và giả định phù hợp với loại phân tích.</p>
-            <p>Công cụ tự động có thể hỗ trợ tổng hợp hoặc tính toán, nhưng nội dung công khai phải được kiểm tra trước khi xuất bản.</p>
-            <p>Khi dữ liệu thay đổi hoặc phát hiện sai sót có ý nghĩa, nội dung cần được cập nhật, ghi ngày sửa hoặc gỡ khỏi trạng thái xuất bản.</p>
+          <ol className="mt-6 border-t border-tlc-border">
+            {steps.map(([index, title, description]) => (
+              <li
+                key={index}
+                className="grid gap-4 border-b border-tlc-border py-6 md:grid-cols-[64px_260px_1fr] md:items-start"
+              >
+                <span className="font-mono text-xs font-bold text-tlc-pine">
+                  {index}
+                </span>
+                <h3 className="font-heading text-lg font-semibold text-tlc-ink">
+                  {title}
+                </h3>
+                <p className="text-sm leading-relaxed text-tlc-body">
+                  {description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Thang 6 mốc pháp lý chuẩn Hanoi Estate */}
+        <section
+          className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8"
+          aria-labelledby="legal-scale-heading"
+        >
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+            <span>Bộ khung đối chiếu pháp lý gốc</span>
+          </div>
+          <h2
+            id="legal-scale-heading"
+            className="mt-1.5 font-heading text-2xl font-semibold text-tlc-ink"
+          >
+            Thang 6 mốc pháp lý chuẩn Hanoi Estate
+          </h2>
+          <p className="mt-2 text-sm text-tlc-body">
+            Mỗi mốc đánh dấu &quot;Đã xác minh&quot; đều phải gắn kèm số hiệu
+            văn bản hoặc tài liệu đối chiếu gốc trong kho R2.
+          </p>
+
+          <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+            {LEGAL_MILESTONE_DEFINITIONS.map((milestone) => (
+              <li
+                key={milestone.key}
+                className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-4"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold text-tlc-pine">
+                  <CheckCircle2 className="h-4 w-4 text-tlc-safe" aria-hidden="true" />
+                  <span>Mốc 0{milestone.order}</span>
+                </div>
+                <h3 className="mt-1.5 font-heading text-base font-semibold text-tlc-ink">
+                  {milestone.label}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-tlc-muted">
+                  {milestone.guidance}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          className="mt-10 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8"
+          aria-labelledby="publication-heading"
+        >
+          <h2
+            id="publication-heading"
+            className="font-heading text-xl font-semibold text-tlc-ink"
+          >
+            Chính sách biên tập và đính chính dữ liệu
+          </h2>
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-tlc-body">
+            <p>
+              Bài viết chuyên sâu về pháp lý, thuế hoặc lãi suất bắt buộc ghi rõ
+              tác giả, người kiểm duyệt, ngày kiểm tra và nguồn tham chiếu.
+            </p>
+            <p>
+              Khi dự án thay đổi bảng giá hoặc phát hiện văn bản mới, hồ sơ sẽ
+              được cập nhật lại ngày kiểm chứng tương ứng.
+            </p>
           </div>
         </section>
 
-        <p className="mt-12 font-sans text-sm leading-relaxed text-luxury-stone">
-          Xem thêm <Link href="/disclaimer" className="border-b border-luxury-bronze text-luxury-ink">miễn trừ trách nhiệm</Link> hoặc <Link href="/contact" className="border-b border-luxury-bronze text-luxury-ink">gửi bối cảnh cần phân tích</Link>.
+        <p className="mt-8 text-sm text-tlc-body">
+          Xem thêm{" "}
+          <Link
+            href="/disclaimer"
+            className="font-semibold text-tlc-pine underline underline-offset-4"
+          >
+            miễn trừ trách nhiệm
+          </Link>{" "}
+          hoặc{" "}
+          <Link
+            href="/contact"
+            className="font-semibold text-tlc-pine underline underline-offset-4"
+          >
+            gửi bối cảnh cần thẩm định
+          </Link>
+          .
         </p>
       </div>
     </main>

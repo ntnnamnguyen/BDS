@@ -44,7 +44,7 @@ export const postMetadataSchema = z.object({
   methodology: z.string().trim().default(""),
   sources: z.array(contentSourceSchema).default([]),
   indexable: z.boolean().default(false),
-  cover: z.string().trim().min(1).default("/window.svg"),
+  cover: z.string().trim().min(1).default("/images/project-fallback.svg"),
 });
 
 export type PostMetadata = z.infer<typeof postMetadataSchema>;

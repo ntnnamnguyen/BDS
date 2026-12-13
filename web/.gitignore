@@ -60,7 +60,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 *.pfx
 .netlify/
 .codex/
-.agents/
 
 # Temporary files, local backups and databases
 .temp/
@@ -95,4 +94,3 @@ Desktop.ini
 .vinext/
 .cloudflare/
 /src/generated/prisma/
-.stitch/*.html

@@ -75,7 +75,7 @@ export default async function AdminMediaPage({
             <h1 className="text-2xl font-bold text-slate-800">
               Thư viện Media (Cloudflare R2)
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
               <ImageIcon size={14} aria-hidden="true" />
               {totalItems} tệp
             </span>
@@ -105,7 +105,7 @@ export default async function AdminMediaPage({
               aria-label="Tìm tên file hoặc publicId"
               defaultValue={searchQuery ?? ""}
               placeholder="Tìm tên file, publicId..."
-              className="w-64 max-w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-64 max-w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
             />
           </div>
           <button
@@ -131,7 +131,7 @@ export default async function AdminMediaPage({
           href={buildFilterHref({ search: searchQuery })}
           className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
             !activeFolder
-              ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+              ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
               : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
           }`}
         >
@@ -145,7 +145,7 @@ export default async function AdminMediaPage({
               href={buildFilterHref({ folder, search: searchQuery })}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
                 isActive
-                  ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                  ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >

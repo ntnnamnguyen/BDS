@@ -4,6 +4,7 @@ import {
   getProjectCompletenessIssues,
   isProjectComplete,
 } from "@/features/projects/completeness";
+import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import {
   projectDetailSchema,
   projectSummarySchema,
@@ -19,6 +20,7 @@ import {
 } from "@/features/projects/schemas";
 import {
   Prisma,
+  ProjectProductType,
   PublicationStatus,
   SalesStatus,
 } from "@/generated/prisma/client";
@@ -39,9 +41,13 @@ const projectSummarySelect = {
   thumbnailUrl: true,
   publicationStatus: true,
   contentVersion: true,
+  productType: true,
   salesStatus: true,
   location: true,
   priceRange: true,
+  minPriceBillion: true,
+  maxPriceBillion: true,
+  photoTakenAt: true,
   legalStatus: true,
   legalSourceUrl: true,
   legalCheckedAt: true,
@@ -191,8 +197,20 @@ function normalizeEditorMetadata(
   if (metadata.location !== undefined) {
     data.location = normalizeNullableText(metadata.location);
   }
+  if (metadata.productType !== undefined) {
+    data.productType = metadata.productType as ProjectProductType;
+  }
   if (metadata.priceRange !== undefined) {
     data.priceRange = normalizeNullableText(metadata.priceRange);
+  }
+  if (metadata.minPriceBillion !== undefined) {
+    data.minPriceBillion = metadata.minPriceBillion;
+  }
+  if (metadata.maxPriceBillion !== undefined) {
+    data.maxPriceBillion = metadata.maxPriceBillion;
+  }
+  if (metadata.photoTakenAt !== undefined) {
+    data.photoTakenAt = normalizeNullableText(metadata.photoTakenAt);
   }
   if (metadata.salesStatus !== undefined) {
     data.salesStatus = metadata.salesStatus as SalesStatus;
@@ -292,21 +310,6 @@ function paginate<T>(
   };
 }
 
-function matchesSearch(
-  row: {
-    name?: string | null;
-    slug?: string | null;
-    location?: string | null;
-    description?: string | null;
-  },
-  query: string,
-): boolean {
-  const needle = query.toLocaleLowerCase("vi");
-  return [row.name, row.slug, row.location, row.description]
-    .filter((value): value is string => typeof value === "string")
-    .some((value) => value.toLocaleLowerCase("vi").includes(needle));
-}
-
 export async function hasPersistedProjects(): Promise<boolean> {
   const prisma = getPrisma();
   return (await prisma.project.count()) > 0;
@@ -324,19 +327,24 @@ export async function findPublishedProjects(
     publicationStatus: PublicationStatus.PUBLISHED,
     ...(query.featured !== undefined ? { featured: query.featured } : {}),
     ...(query.salesStatus ? { salesStatus: query.salesStatus } : {}),
+    ...(query.productType
+      ? { productType: query.productType as ProjectProductType }
+      : {}),
   };
 
-  if (search) {
+  if (search || query.budget || query.minLegalMilestones) {
     const candidates = await prisma.project.findMany({
       where,
       select: projectSummarySelect,
       orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
     });
-    const filtered = candidates.filter((item) => matchesSearch(item, search));
+    const serialized = candidates
+      .map(serializeProjectSummary)
+      .filter((item) => matchesProjectQueryFilters(item, query));
     const start = (page - 1) * limit;
     return paginate(
-      filtered.slice(start, start + limit).map(serializeProjectSummary),
-      filtered.length,
+      serialized.slice(start, start + limit),
+      serialized.length,
       page,
       limit,
     );
@@ -418,9 +426,12 @@ export async function findAdminProjects(
       : {}),
     ...(query.featured !== undefined ? { featured: query.featured } : {}),
     ...(query.salesStatus ? { salesStatus: query.salesStatus } : {}),
+    ...(query.productType
+      ? { productType: query.productType as ProjectProductType }
+      : {}),
   };
 
-  if (query.completeness || search) {
+  if (query.completeness || search || query.budget || query.minLegalMilestones) {
     const candidates = await prisma.project.findMany({
       where,
       include: projectDetailInclude,
@@ -429,8 +440,8 @@ export async function findAdminProjects(
 
     const wantComplete = query.completeness === "complete";
     const serialized = candidates
-      .filter((item) => (!search ? true : matchesSearch(item, search)))
       .map(serializeProjectDetail)
+      .filter((item) => matchesProjectQueryFilters(item, query))
       .filter((item) =>
         query.completeness ? isProjectComplete(item) === wantComplete : true,
       );

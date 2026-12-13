@@ -280,6 +280,65 @@ function buildStressScenario(
   };
 }
 
+export interface RateStressCardScenario {
+  key: "promo_8_5" | "float_11" | "stress_12_5";
+  title: string;
+  rate: number;
+  monthlyPayment: number;
+  netMonthlyCashflow: number;
+  monthlyGap: number;
+  safetyLevel: "SAFE" | "CAUTION" | "RISK";
+  badgeLabel: string;
+}
+
+export function calculateInterestStressScenarios(input: {
+  loanAmount: number;
+  loanTermYears: number;
+  netMonthlyRent: number;
+}): RateStressCardScenario[] {
+  const { loanAmount, loanTermYears, netMonthlyRent } = input;
+  const totalMonths = Math.max(1, Math.round(loanTermYears) * 12);
+
+  const specs = [
+    { key: "promo_8_5" as const, title: "Kịch bản 1 · Ưu đãi", rate: 8.5 },
+    { key: "float_11" as const, title: "Kịch bản 2 · Thả nổi", rate: 11.0 },
+    { key: "stress_12_5" as const, title: "Kịch bản 3 · Căng thẳng", rate: 12.5 },
+  ];
+
+  return specs.map((spec) => {
+    const monthlyPayment = calculateMonthlyAmortizingPayment(
+      Math.max(0, loanAmount),
+      spec.rate,
+      totalMonths,
+    );
+    const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
+    const monthlyGap = Math.max(0, monthlyPayment - netMonthlyRent);
+
+    let safetyLevel: RateStressCardScenario["safetyLevel"] = "SAFE";
+    let badgeLabel = "AN TOÀN";
+    if (monthlyGap > 0) {
+      if (netMonthlyRent <= 0 || monthlyGap > netMonthlyRent * 0.85 || spec.rate >= 12) {
+        safetyLevel = "RISK";
+        badgeLabel = "RỦI RO ÁP LỰC";
+      } else if (monthlyGap > netMonthlyRent * 0.45 || spec.rate >= 10.5) {
+        safetyLevel = "CAUTION";
+        badgeLabel = "NGƯỠNG LƯU Ý";
+      }
+    }
+
+    return {
+      key: spec.key,
+      title: spec.title,
+      rate: spec.rate,
+      monthlyPayment,
+      netMonthlyCashflow,
+      monthlyGap,
+      safetyLevel,
+      badgeLabel,
+    };
+  });
+}
+
 export function calculateProjectPaymentComparison(
   input: Readonly<ProjectPaymentComparisonInput>,
 ): ProjectPaymentComparisonResult {

@@ -14,6 +14,7 @@ import {
   type ProjectBlock,
   type ProjectBlockType,
 } from '@/features/projects/schemas';
+import { cn } from '@/lib/utils';
 import BlockRenderer from './BlockRenderer';
 import type { ProjectBlockLeadContext } from './types';
 
@@ -38,13 +39,13 @@ interface TabGroup extends TabDefinition {
 
 const TAB_DEFINITIONS: readonly TabDefinition[] = [
   { label: 'Tổng quan', slug: 'overview', types: ['PROJECT_OVERVIEW'] },
-  { label: 'Vị trí', slug: 'location', types: ['LOCATION', 'LOCATION_MAP'] },
+  { label: 'Vị trí & Bản đồ', slug: 'location', types: ['LOCATION', 'LOCATION_MAP'] },
   { label: 'Tiện ích', slug: 'facilities', types: ['FACILITIES_GRID'] },
   { label: 'Hình ảnh', slug: 'gallery', types: ['IMAGE_GALLERY'] },
-  { label: 'Mặt bằng', slug: 'floor-plan', types: ['FLOOR_PLAN'] },
+  { label: 'Mặt bằng & Mã căn', slug: 'floor-plan', types: ['FLOOR_PLAN'] },
   { label: 'Tiến độ', slug: 'timeline', types: ['TIMELINE_PROGRESS'] },
   { label: 'Bảng giá', slug: 'pricing', types: ['PRICING_TABLE'] },
-  { label: 'Bài toán tài chính', slug: 'financial-lab', types: ['FINANCIAL_LAB'] },
+  { label: 'Tính dòng tiền', slug: 'financial-lab', types: ['FINANCIAL_LAB'] },
   { label: 'Chính sách', slug: 'policy', types: ['SALES_POLICY'] },
 ];
 
@@ -168,13 +169,13 @@ export default function ProjectDetailTabs({
     <section
       id="project-detail-tabs"
       aria-label="Thông tin chi tiết dự án"
-      className="scroll-mt-24 bg-luxury-base"
+      className="scroll-mt-24 bg-tlc-canvas"
     >
-      <div className="sticky top-20 z-40 border-y border-luxury-taupe/20 bg-luxury-base/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl overflow-x-auto px-6">
+      <div className="sticky top-[68px] z-40 border-y border-tlc-border bg-tlc-canvas/95 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="Danh mục thông tin dự án"
-            className="flex min-w-max justify-start gap-8 py-5 md:justify-center"
+            className="flex min-w-max justify-start gap-6 py-3.5 md:justify-center"
           >
             {groups.map((group) => {
               const selected = group.slug === activeGroup.slug;
@@ -191,11 +192,12 @@ export default function ProjectDetailTabs({
                       unitId: selectedUnitId,
                     })
                   }
-                  className={
+                  className={cn(
+                    'border-b-2 pb-1.5 text-xs whitespace-nowrap transition-colors',
                     selected
-                      ? 'border-b border-luxury-bronze pb-1 text-[10px] font-bold uppercase tracking-[0.25em] text-luxury-bronze'
-                      : 'border-b border-transparent pb-1 text-[10px] font-medium uppercase tracking-[0.25em] text-luxury-stone transition-colors hover:text-luxury-bronze'
-                  }
+                      ? 'border-tlc-pine font-semibold text-tlc-pine'
+                      : 'border-transparent font-medium text-tlc-body hover:text-tlc-pine',
+                  )}
                   href={hrefFor(group.slug)}
                   key={group.slug}
                   scroll={false}

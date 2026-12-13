@@ -32,7 +32,7 @@ export default async function AdminLayout({
   return (
     <>
       <AdminShell actor={actor}>{children}</AdminShell>
-      <Toaster position="top-right" />
+      <Toaster theme="light" position="top-right" />
     </>
   );
 }
