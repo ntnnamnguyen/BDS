@@ -142,11 +142,11 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
     : "0";
 
   return (
-    <Document title={`Báo cáo dòng tiền BĐS ${data.forecastYears} năm — Hanoi Estate`}>
+    <Document title={`Báo cáo dòng tiền BĐS ${data.forecastYears} năm — Thế Nam Advisory`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header} wrap={false}>
           <View style={styles.brandGroup}>
-            <Text style={styles.brandName}>HANOI ESTATE</Text>
+            <Text style={styles.brandName}>Thế Nam Advisory</Text>
             <Text style={styles.reportTag}>
               Báo cáo Thẩm định Dòng tiền &amp; Stress-Test Lãi vay
             </Text>
@@ -253,7 +253,7 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
           </Text>
           <Text
             render={({ pageNumber, totalPages }) =>
-              `© Hanoi Estate · Trang ${pageNumber} / ${totalPages}`
+              `© Thế Nam Advisory · Trang ${pageNumber} / ${totalPages}`
             }
           />
         </View>

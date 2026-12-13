@@ -4,9 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
-  title: "Người xây dựng Hanoi Estate",
+  title: "Người xây dựng Thế Nam Advisory",
   description:
-    "Tìm hiểu người xây dựng Hanoi Estate và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích bất động sản Hà Nội.",
+    "Tìm hiểu người xây dựng Thế Nam Advisory và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích bất động sản Hà Nội.",
   path: "/about",
 });
 
@@ -15,13 +15,13 @@ export default function AboutPage() {
     <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
       <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Người xây dựng Hanoi Estate
+          Người xây dựng Thế Nam Advisory
         </p>
         <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
           Nguyễn Thế Nam
         </h1>
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
-          Hanoi Estate được xây dựng từ sự kết hợp giữa tư duy phân tích dữ
+          Thế Nam Advisory được xây dựng từ sự kết hợp giữa tư duy phân tích dữ
           liệu của một lập trình viên và việc khảo sát thực tế thị trường bất
           động sản Tây Hồ &amp; Hà Nội. Mục tiêu của website là giúp người đọc
           nhìn rõ văn bản pháp lý, dòng tiền sau ân hạn và các điểm trừ thực tế

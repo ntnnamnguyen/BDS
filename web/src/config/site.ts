@@ -30,7 +30,7 @@ function resolveSiteUrl(): URL {
 const siteUrl = resolveSiteUrl();
 
 export const siteConfig = {
-  name: "Hanoi Estate",
+  name: "Thế Nam Advisory",
   locale: "vi_VN",
   language: "vi",
   url: siteUrl.origin,

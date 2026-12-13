@@ -312,14 +312,8 @@ export default async function HomePage() {
               </p>
 
               <h1 className="font-heading text-3xl font-bold leading-[1.15] tracking-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
-                Thẩm định BĐS Tây Hồ bằng dữ liệu thực địa, không bằng lời sale.
+                Thẩm định dự án BĐS Tây Hồ bằng dữ liệu và minh chứng xác thực.
               </h1>
-
-              <p className="max-w-2xl text-base leading-relaxed text-tlc-body">
-                Đối chiếu đủ 6 mốc pháp lý gốc, công khai điểm trừ thực tế và
-                chạy Stress-Test dòng tiền cho Căn hộ hạng sang &amp; Biệt thự
-                Starlake, Ciputra.
-              </p>
 
               {/* Embedded Quick-Filter Form -> /projects */}
               <form

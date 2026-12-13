@@ -18,13 +18,13 @@ const DEFAULT_EDITORIAL_SOURCES = [
   {
     title: "Cổng thông tin Quy hoạch & Kiến trúc Hà Nội",
     url: "https://hanoiestate.vn/methodology",
-    publisher: "Sở QHKT Hà Nội · Lưu trữ Hanoi Estate",
+    publisher: "Sở QHKT Hà Nội · Lưu trữ Thế Nam Advisory",
     accessedAt: "2026-12-01",
   },
   {
     title: "Khảo sát thực địa & Rổ hàng chuyển nhượng Tây Hồ Q4/2026",
     url: "https://hanoiestate.vn/projects",
-    publisher: "Hanoi Estate Research",
+    publisher: "Thế Nam Advisory Research",
     accessedAt: "2026-12-05",
   },
 ];
@@ -42,7 +42,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     category: "Thị trường",
     author: "Nguyễn Thế Nam",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Hanoi Estate",
+    reviewer: "Ban Biên tập Thế Nam Advisory",
     reviewerUrl: "/methodology",
     readTime: "10 phút đọc",
     excerpt:
@@ -86,7 +86,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-11-18",
     updated: "2026-12-05",
     category: "Pháp lý",
-    author: "Ban Pháp lý Hanoi Estate",
+    author: "Ban Pháp lý Thế Nam Advisory",
     authorUrl: "/about",
     reviewer: "LS. Trần Quang Minh",
     reviewerUrl: "/methodology",
@@ -109,7 +109,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-11-05",
     updated: "2026-12-02",
     category: "Quy hoạch",
-    author: "Hanoi Estate Research",
+    author: "Thế Nam Advisory Research",
     authorUrl: "/about",
     reviewer: "Nguyễn Thế Nam",
     reviewerUrl: "/methodology",
@@ -132,9 +132,9 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-10-22",
     updated: "2026-11-25",
     category: "Quy hoạch",
-    author: "Hanoi Estate Research",
+    author: "Thế Nam Advisory Research",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Hanoi Estate",
+    reviewer: "Ban Biên tập Thế Nam Advisory",
     reviewerUrl: "/methodology",
     readTime: "8 phút đọc",
     excerpt:
@@ -157,7 +157,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     category: "Phong cách sống",
     author: "KTS. Phạm Minh Đức",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Hanoi Estate",
+    reviewer: "Ban Biên tập Thế Nam Advisory",
     reviewerUrl: "/methodology",
     readTime: "6 phút đọc",
     excerpt:
@@ -178,7 +178,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-09-28",
     updated: "2026-11-15",
     category: "Đầu tư",
-    author: "Hanoi Estate Advisory",
+    author: "Thế Nam Advisory Advisory",
     authorUrl: "/about",
     reviewer: "Nguyễn Thế Nam",
     reviewerUrl: "/methodology",
@@ -285,7 +285,7 @@ ${post.excerpt}
 
 ${post.summary}
 
-<ExpertInsight name="${post.reviewer || "Ban Biên tập Hanoi Estate"}">
+<ExpertInsight name="${post.reviewer || "Ban Biên tập Thế Nam Advisory"}">
   ${custom.insight}
 </ExpertInsight>
 

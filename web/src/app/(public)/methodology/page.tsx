@@ -7,7 +7,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:
-    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Hanoi Estate sử dụng khi thẩm định bất động sản Tây Hồ & Hà Nội.",
+    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Thế Nam Advisory sử dụng khi thẩm định bất động sản Tây Hồ & Hà Nội.",
   path: "/methodology",
 });
 
@@ -82,7 +82,7 @@ export default function MethodologyPage() {
           </ol>
         </section>
 
-        {/* Thang 6 mốc pháp lý chuẩn Hanoi Estate */}
+        {/* Thang 6 mốc pháp lý chuẩn Thế Nam Advisory */}
         <section
           className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8"
           aria-labelledby="legal-scale-heading"
@@ -95,7 +95,7 @@ export default function MethodologyPage() {
             id="legal-scale-heading"
             className="mt-1.5 font-heading text-2xl font-semibold text-tlc-ink"
           >
-            Thang 6 mốc pháp lý chuẩn Hanoi Estate
+            Thang 6 mốc pháp lý chuẩn Thế Nam Advisory
           </h2>
           <p className="mt-2 text-sm text-tlc-body">
             Mỗi mốc đánh dấu &quot;Đã xác minh&quot; đều phải gắn kèm số hiệu

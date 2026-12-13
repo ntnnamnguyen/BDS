@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Chính sách bảo mật thông tin",
   description:
-    "Cách Hanoi Estate thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu thẩm định hoặc đăng ký theo dõi dự án.",
+    "Cách Thế Nam Advisory thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu thẩm định hoặc đăng ký theo dõi dự án.",
   path: "/privacy",
 });
 
@@ -21,7 +21,7 @@ const sections = [
   ],
   [
     "Cam kết không bán data",
-    "Hanoi Estate tuyệt đối không bán, chia sẻ hay chuyển nhượng thông tin liên hệ cho đội ngũ môi giới đại trà hay bên thứ ba quảng cáo.",
+    "Thế Nam Advisory tuyệt đối không bán, chia sẻ hay chuyển nhượng thông tin liên hệ cho đội ngũ môi giới đại trà hay bên thứ ba quảng cáo.",
   ],
   [
     "Thời gian lưu & Quyền xóa dữ liệu",
@@ -29,7 +29,7 @@ const sections = [
   ],
   [
     "Bảo vệ biểu mẫu",
-    "Website tích hợp Cloudflare Turnstile để chống spam và kiểm tra tính toàn vẹn yêu cầu trước khi lưu trữ.",
+    "Website tích hợp cơ chế để chống spam và kiểm tra tính toàn vẹn yêu cầu trước khi lưu trữ.",
   ],
 ] as const;
 

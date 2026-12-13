@@ -6,7 +6,7 @@ import { isApiMockFallbackEnabled } from "@/lib/env.server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập quản trị | Hanoi Estate",
+  title: "Đăng nhập quản trị | Thế Nam Advisory",
   robots: {
     index: false,
     follow: false,

@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import { siteConfig } from "@/config/site";
 
 export const socialImageAlt =
-  "Hanoi Estate — Phân tích bất động sản Hà Nội dựa trên dữ liệu";
+  "Thế Nam Advisory — Phân tích bất động sản Hà Nội dựa trên dữ liệu";
 
 export const socialImageSize = {
   width: 1200,

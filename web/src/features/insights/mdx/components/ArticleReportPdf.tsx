@@ -161,11 +161,11 @@ export function ArticleReportPdf({
   const blocks = extractReadableBlocks(rawContent);
 
   return (
-    <Document title={`${metadata.title} — Hanoi Estate`}>
+    <Document title={`${metadata.title} — Thế Nam Advisory`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header} wrap={false}>
           <View>
-            <Text style={styles.brand}>HANOI ESTATE · Báo cáo Thực địa</Text>
+            <Text style={styles.brand}>Thế Nam Advisory · Báo cáo Thực địa</Text>
             <Text style={styles.category}>{metadata.category}</Text>
           </View>
           <Text style={styles.metaLine}>
@@ -178,7 +178,7 @@ export function ArticleReportPdf({
 
         <View style={styles.bylineBox} wrap={false}>
           <Text style={styles.metaLine}>
-            Tác giả: {metadata.author || "Ban Nghiên cứu Hanoi Estate"}
+            Tác giả: {metadata.author || "Ban Nghiên cứu Thế Nam Advisory"}
           </Text>
           {metadata.reviewer && (
             <Text style={styles.metaLine}>Kiểm duyệt: {metadata.reviewer}</Text>
@@ -240,12 +240,12 @@ export function ArticleReportPdf({
 
         <View style={styles.footer} fixed>
           <Text>
-            Báo cáo lưu trữ cá nhân từ Hanoi Estate; vui lòng đối chiếu hồ sơ
+            Báo cáo lưu trữ cá nhân từ Thế Nam Advisory; vui lòng đối chiếu hồ sơ
             pháp lý gốc trước khi giao dịch.
           </Text>
           <Text
             render={({ pageNumber, totalPages }) =>
-              `© Hanoi Estate · Trang ${pageNumber} / ${totalPages}`
+              `© Thế Nam Advisory · Trang ${pageNumber} / ${totalPages}`
             }
           />
         </View>

@@ -43,7 +43,7 @@ const CATEGORIES = [
 const BLOCK_SNIPPETS: Array<{ label: string; snippet: string }> = [
   {
     label: "+ Nhận định chuyên gia",
-    snippet: `\n<ExpertInsight name="Hanoi Estate Expert">\n  Nội dung nhận định cốt lõi dành cho nhà đầu tư...\n</ExpertInsight>\n`,
+    snippet: `\n<ExpertInsight name="Thế Nam Advisory Expert">\n  Nội dung nhận định cốt lõi dành cho nhà đầu tư...\n</ExpertInsight>\n`,
   },
   {
     label: "+ Thẻ thông số nổi bật",
@@ -51,7 +51,7 @@ const BLOCK_SNIPPETS: Array<{ label: string; snippet: string }> = [
   },
   {
     label: "+ CTA Liên hệ",
-    snippet: `\n<ContactCta title="Nhận phân tích chi tiết" description="Đăng ký trao đổi riêng với cố vấn đầu tư Hanoi Estate." />\n`,
+    snippet: `\n<ContactCta title="Nhận phân tích chi tiết" description="Đăng ký trao đổi riêng với cố vấn đầu tư Thế Nam Advisory." />\n`,
   },
 ];
 

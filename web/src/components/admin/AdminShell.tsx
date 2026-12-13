@@ -119,7 +119,7 @@ export function AdminShell({
             href="/admin"
             className="text-xl font-bold text-[#63A68B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#63A68B] rounded"
           >
-            HANOI ESTATE
+            Thế Nam Advisory
             <span className="text-xs block text-slate-400 font-normal mt-0.5">
               ADMIN PANEL
             </span>
@@ -160,7 +160,7 @@ export function AdminShell({
           >
             <div className="p-5 border-b border-white/10 flex items-center justify-between">
               <span className="text-lg font-bold text-[#63A68B]">
-                HANOI ESTATE
+                Thế Nam Advisory
               </span>
               <button
                 type="button"
@@ -202,7 +202,7 @@ export function AdminShell({
               <Menu size={18} aria-hidden="true" />
             </button>
             <h2 className="font-semibold text-slate-700 text-sm sm:text-base">
-              Quản trị vận hành Hanoi Estate
+              Quản trị vận hành Thế Nam Advisory
             </h2>
           </div>
           <div className="flex items-center gap-3">

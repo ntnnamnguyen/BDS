@@ -79,7 +79,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
         <h1 className="text-xl font-bold text-slate-900">
           {mode === "bootstrap"
             ? "Khởi tạo tài khoản ADMIN đầu tiên"
-            : "Đăng nhập Quản trị Hanoi Estate"}
+            : "Đăng nhập Quản trị Thế Nam Advisory"}
         </h1>
         <p className="text-xs text-slate-500">
           Phiên làm việc được bảo vệ bằng cookie HttpOnly và phân quyền RBAC.
@@ -112,7 +112,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
               value={name}
               disabled={isPending}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Quản trị viên Hanoi Estate"
+              placeholder="Quản trị viên Thế Nam Advisory"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
             />
           </div>

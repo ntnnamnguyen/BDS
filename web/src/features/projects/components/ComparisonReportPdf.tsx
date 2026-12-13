@@ -99,11 +99,11 @@ export function ComparisonReportPdf({
   }).format(new Date());
 
   return (
-    <Document title="Bảng So Sánh Dự Án BĐS — Hanoi Estate">
+    <Document title="Bảng So Sánh Dự Án BĐS — Thế Nam Advisory">
       <Page size="A4" orientation="landscape" style={styles.page}>
         <View style={styles.header} wrap={false}>
           <View>
-            <Text style={styles.brand}>HANOI ESTATE — Bảng So Sánh Dự Án</Text>
+            <Text style={styles.brand}>Thế Nam Advisory — Bảng So Sánh Dự Án</Text>
             <Text style={styles.subtitle}>
               Thẩm định độc lập BĐS Tây Hồ &amp; Hà Nội · Bản in Light Mode chuẩn
             </Text>
@@ -220,12 +220,12 @@ export function ComparisonReportPdf({
 
         <View style={styles.footer} fixed>
           <Text>
-            Tài liệu tổng hợp từ hồ sơ Hanoi Estate phục vụ đối chiếu cá nhân;
+            Tài liệu tổng hợp từ hồ sơ Thế Nam Advisory phục vụ đối chiếu cá nhân;
             không thay thế tư vấn pháp lý hoặc tài chính chính thức.
           </Text>
           <Text
             render={({ pageNumber, totalPages }) =>
-              `© Hanoi Estate · Trang ${pageNumber} / ${totalPages}`
+              `© Thế Nam Advisory · Trang ${pageNumber} / ${totalPages}`
             }
           />
         </View>

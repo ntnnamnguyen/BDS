@@ -106,7 +106,7 @@ export default function Footer() {
                   href="/about"
                   className="transition-colors hover:text-tlc-pine"
                 >
-                  Về Nguyễn Thế Nam &amp; Hanoi Estate
+                  Về Nguyễn Thế Nam &amp; Thế Nam Advisory
                 </Link>
               </li>
               <li>
@@ -147,7 +147,7 @@ export default function Footer() {
 
         <div className="flex flex-col justify-between gap-4 pt-6 text-xs text-tlc-muted sm:flex-row sm:items-center">
           <p>
-            © 2026 Hanoi Estate · Nguyễn Thế Nam · Dữ liệu thẩm định BĐS Hà Nội.
+            © 2026 Thế Nam Advisory · Nguyễn Thế Nam · Dữ liệu thẩm định BĐS Hà Nội.
           </p>
           <p>
             Thông tin tham khảo độc lập, không thay thế tư vấn pháp lý chính thức.

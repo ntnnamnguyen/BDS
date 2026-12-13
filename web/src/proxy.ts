@@ -63,7 +63,7 @@ export function proxy(request: NextRequest) {
         status: 401,
         headers: {
           "cache-control": "private, no-store",
-          "www-authenticate": 'Basic realm="Hanoi Estate Admin", charset="UTF-8"',
+          "www-authenticate": 'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
         },
       });
     }

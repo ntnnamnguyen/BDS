@@ -134,7 +134,7 @@ export default async function ProjectListPage({
             )}
           </div>
           <p className="text-slate-500 text-sm mt-1">
-            Quản lý nội dung, checklist xuất bản và cấu trúc trang dự án Hanoi Estate
+            Quản lý nội dung, checklist xuất bản và cấu trúc trang dự án Thế Nam Advisory
           </p>
         </div>
         <CreateProjectButton />

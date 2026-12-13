@@ -38,7 +38,7 @@ Dưới đây là bảng so sánh giá giao dịch thực tế Quý 1/2026:
 
 <div className="print:break-after-page" />
 
-## Nhận định từ Hanoi Estate
+## Nhận định từ Thế Nam Advisory
 Khách hàng nên ưu tiên các dự án đã bàn giao và có sổ đỏ trong giai đoạn này để đảm bảo an toàn vốn.', 'https://images.unsplash.com/photo-1582407947304-fd86f028f716?q=80&w=2000', '8 phút đọc', NULL, NULL, NULL, NULL, '[]', false, 'PUBLISHED', '2026-04-15T00:00:00.000Z', '2026-04-15T00:00:00.000Z', '2026-04-15T00:00:00.000Z');
 
 INSERT OR IGNORE INTO "articles" ("id", "slug", "title", "category", "excerpt", "summary", "methodology", "content", "cover_url", "read_time", "author", "author_url", "reviewer", "reviewer_url", "sources", "indexable", "status", "published_at", "created_at", "updated_at") VALUES ('e529c45e-f8e0-4a05-8522-6118ca01bd68', 'phong-thuy-nha-o-2026', 'Phong Thủy Nhà Ở 2026: Vận 9 Và Những Lưu Ý', 'Phong thủy', 'Bước vào giai đoạn giữa của Vận 9 (Cửu Tử), phong thủy nhà ở cần tập trung vào yếu tố Hỏa và sự minh bạch.', 'Bản thảo chưa xác minh tác giả, nguồn và cơ sở phương pháp; nội dung không nên được xem là tư vấn chuyên môn.', 'Nội dung đang chờ xác định người chịu trách nhiệm, phạm vi luận giải và nguồn tham chiếu trước khi công bố để lập chỉ mục.', '## Năng lượng Vận 9 trong không gian sống
@@ -88,7 +88,7 @@ Chúng tôi đã khảo sát 1000 khách hàng VIP về tiêu chí chọn nhà t
 
 ---
 
-**Hanoi Estate** luôn đồng hành cùng quý khách trong việc tìm kiếm một không gian sống không chỉ sang trọng mà còn hòa hợp về năng lượng.', 'https://images.unsplash.com/photo-1507652313519-d45301827496?q=80&w=2000', '12 phút đọc', NULL, NULL, NULL, NULL, '[]', false, 'PUBLISHED', '2026-04-25T00:00:00.000Z', '2026-04-25T00:00:00.000Z', '2026-04-25T00:00:00.000Z');
+**Thế Nam Advisory** luôn đồng hành cùng quý khách trong việc tìm kiếm một không gian sống không chỉ sang trọng mà còn hòa hợp về năng lượng.', 'https://images.unsplash.com/photo-1507652313519-d45301827496?q=80&w=2000', '12 phút đọc', NULL, NULL, NULL, NULL, '[]', false, 'PUBLISHED', '2026-04-25T00:00:00.000Z', '2026-04-25T00:00:00.000Z', '2026-04-25T00:00:00.000Z');
 
 INSERT OR IGNORE INTO "articles" ("id", "slug", "title", "category", "excerpt", "summary", "methodology", "content", "cover_url", "read_time", "author", "author_url", "reviewer", "reviewer_url", "sources", "indexable", "status", "published_at", "created_at", "updated_at") VALUES ('71830f9e-217a-48f1-8a8d-f42196da4a05', 'quy-hoach-vong-dai-4', 'Tác Động Của Vành Đai 4 Đến Bất Động Sản Phía Tây', 'Quy hoạch', 'Khám phá cách mạng hạ tầng phía Tây Hà Nội khi Vành đai 4 chính thức thông xe kỹ thuật.', 'Các mốc tiến độ và số liệu trong bản thảo chưa được đối chiếu với nguồn chính thức; bài được giữ noindex cho đến khi hoàn tất kiểm duyệt.', 'Nội dung đang chờ đối chiếu văn bản và nguồn tiến độ chính thức, ghi ngày truy cập và phân biệt dữ kiện với dự báo tác động thị trường.', '<ProjectHighlight 
   items=''[

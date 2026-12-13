@@ -83,7 +83,7 @@ const RAW_MOCK_PROJECTS = [
     yieldAssumptions:
       "Ước tính trên đơn giá thuê trung bình 52–60 triệu/tháng cho căn 3PN 113m², công suất lấp đầy 88%/năm sau khi trừ phí dịch vụ và thuế.",
     analystName: "Nguyễn Thế Nam",
-    reviewerName: "Ban Biên tập Hanoi Estate",
+    reviewerName: "Ban Biên tập Thế Nam Advisory",
     commercialDisclosure:
       "Báo cáo độc lập dựa trên khảo sát thực địa lô K8CT1 và bảng giá tham khảo có VAT T12/2026.",
     imageRightsConfirmed: true,
@@ -196,7 +196,7 @@ const RAW_MOCK_PROJECTS = [
     yieldAssumptions:
       "Giá thuê biệt thự hoàn thiện đạt 4.500–6.800 USD/tháng, nhưng chi phí bảo dưỡng sân vườn và khấu hao nội thất cao nên lợi suất ròng chỉ khoảng 2,2%–3,4%.",
     analystName: "Nguyễn Thế Nam",
-    reviewerName: "Ban Biên tập Hanoi Estate",
+    reviewerName: "Ban Biên tập Thế Nam Advisory",
     commercialDisclosure:
       "Dữ liệu khảo sát các giao dịch thực tế phân khu K và T trong quý IV/2026; không thay thế thẩm định quy hoạch thửa đất riêng lẻ.",
     imageRightsConfirmed: true,
@@ -314,7 +314,7 @@ const RAW_MOCK_PROJECTS = [
     yieldAssumptions:
       "Tính trên căn 3PN tầng trung cho thuê 55–65 triệu/tháng với công suất lấp đầy 85%/năm.",
     analystName: "Nguyễn Thế Nam",
-    reviewerName: "Ban Biên tập Hanoi Estate",
+    reviewerName: "Ban Biên tập Thế Nam Advisory",
     commercialDisclosure:
       "Tổng hợp từ dữ liệu giao dịch thứ cấp & khảo sát tòa nhà tại Lạc Long Quân, Tây Hồ.",
     features: [
@@ -426,7 +426,7 @@ const RAW_MOCK_PROJECTS = [
     yieldAssumptions:
       "Giá thuê căn 3PN khoảng 32–40 triệu/tháng trên tổng vốn thứ cấp từ 13 tỷ.",
     analystName: "Nguyễn Thế Nam",
-    reviewerName: "Ban Biên tập Hanoi Estate",
+    reviewerName: "Ban Biên tập Thế Nam Advisory",
     commercialDisclosure:
       "Khảo sát mặt bằng giá thứ cấp tại cụm N01 Ngoại Giao Đoàn, không đại diện toàn bộ các tòa thương mại khác.",
     features: [
@@ -534,7 +534,7 @@ const RAW_MOCK_PROJECTS = [
     yieldAssumptions:
       "Tính trên đơn giá thuê giả định cho nhóm căn diện tích lớn hướng trục Nhật Tân.",
     analystName: "Nguyễn Thế Nam",
-    reviewerName: "Ban Biên tập Hanoi Estate",
+    reviewerName: "Ban Biên tập Thế Nam Advisory",
     commercialDisclosure:
       "Báo cáo ghi nhận hiện trạng công trường và thông báo mở bán quý IV/2026.",
     features: [
