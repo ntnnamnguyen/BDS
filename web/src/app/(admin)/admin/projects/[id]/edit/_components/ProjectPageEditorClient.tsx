@@ -106,6 +106,13 @@ function splitLines(value: string): string[] {
     .filter(Boolean);
 }
 
+function toNullableBillion(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 interface ProjectPageEditorClientProps {
   project: ProjectDetail;
   showMockData: boolean;
@@ -137,7 +144,17 @@ export function ProjectPageEditorClient({
   const [quality, setQuality] = useState<ProjectQualityDraft>(() => ({
     description: project.description ?? "",
     location: project.location ?? "",
+    productType: project.productType ?? "APARTMENT",
     priceRange: project.priceRange ?? "",
+    minPriceBillion:
+      project.minPriceBillion !== null && project.minPriceBillion !== undefined
+        ? String(project.minPriceBillion)
+        : "",
+    maxPriceBillion:
+      project.maxPriceBillion !== null && project.maxPriceBillion !== undefined
+        ? String(project.maxPriceBillion)
+        : "",
+    photoTakenAt: project.photoTakenAt ?? "",
     priceAsOf: toDateInput(project.priceAsOf),
     salesStatus: project.salesStatus ?? "COMING_SOON",
     legalStatus: project.legalStatus ?? "",
@@ -181,7 +198,11 @@ export function ProjectPageEditorClient({
     thumbnailUrl: thumbnailUrl.trim() || null,
     description: quality.description.trim() || null,
     location: quality.location.trim() || null,
+    productType: quality.productType,
     priceRange: quality.priceRange.trim() || null,
+    minPriceBillion: toNullableBillion(quality.minPriceBillion),
+    maxPriceBillion: toNullableBillion(quality.maxPriceBillion),
+    photoTakenAt: quality.photoTakenAt.trim() || null,
     priceAsOf: toIsoDate(quality.priceAsOf),
     salesStatus: quality.salesStatus,
     legalStatus: quality.legalStatus.trim() || null,
@@ -263,7 +284,11 @@ export function ProjectPageEditorClient({
           thumbnailUrl: thumbnailUrl.trim() || null,
           description: quality.description.trim() || null,
           location: quality.location.trim() || null,
+          productType: quality.productType,
           priceRange: quality.priceRange.trim() || null,
+          minPriceBillion: toNullableBillion(quality.minPriceBillion),
+          maxPriceBillion: toNullableBillion(quality.maxPriceBillion),
+          photoTakenAt: quality.photoTakenAt.trim() || null,
           priceAsOf: toIsoDate(quality.priceAsOf),
           salesStatus: quality.salesStatus,
           legalStatus: quality.legalStatus.trim() || null,
@@ -320,7 +345,7 @@ export function ProjectPageEditorClient({
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
           <Link
             href="/admin/projects"
-            className="hover:text-indigo-600 transition-colors"
+            className="hover:text-[#1F3A32] transition-colors"
           >
             Dự án
           </Link>
@@ -360,7 +385,7 @@ export function ProjectPageEditorClient({
             type="button"
             disabled={isPending}
             onClick={() => handleSaveChanges("NONE")}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-60 shadow-lg shadow-indigo-100 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 bg-[#1F3A32] text-white rounded-lg text-sm font-medium hover:bg-[#162B25] disabled:opacity-60 shadow-lg shadow-[#1F3A32]/10 transition-all cursor-pointer"
           >
             {isPending ? (
               <Loader2 size={16} className="animate-spin" />
@@ -422,7 +447,7 @@ export function ProjectPageEditorClient({
               <button
                 type="button"
                 onClick={() => setIsAddDialogOpen(true)}
-                className="flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100 uppercase tracking-wider transition-colors cursor-pointer"
+                className="flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-bold text-[#1F3A32] hover:bg-[#DCEAE3] uppercase tracking-wider transition-colors cursor-pointer"
               >
                 <Plus size={14} /> Thêm Block
               </button>
@@ -452,8 +477,8 @@ export function ProjectPageEditorClient({
                               {...draggableProvided.draggableProps}
                               className={`group flex items-center justify-between p-4 border rounded-xl transition-all ${
                                 snapshot.isDragging
-                                  ? "bg-white border-indigo-400 shadow-xl ring-2 ring-indigo-500/20 z-20"
-                                  : "bg-slate-50 border-slate-100 hover:border-indigo-200 hover:bg-white hover:shadow-md"
+                                  ? "bg-white border-[#1F3A32] shadow-xl ring-2 ring-[#1F3A32]/20 z-20"
+                                  : "bg-slate-50 border-slate-100 hover:border-[#8DB3A4] hover:bg-white hover:shadow-md"
                               }`}
                             >
                               <div className="flex items-center gap-4 min-w-0 flex-1 pr-3">
@@ -464,14 +489,14 @@ export function ProjectPageEditorClient({
                                 >
                                   <GripVertical size={20} />
                                 </div>
-                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-100 flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
+                                <div className="w-10 h-10 rounded-lg bg-white border border-slate-100 flex items-center justify-center text-[#1F3A32] shadow-sm shrink-0">
                                   {blockIcons[block.type] || (
                                     <Settings2 size={18} />
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                                    <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest leading-none">
+                                    <span className="text-[10px] font-bold text-[#1F3A32] uppercase tracking-widest leading-none">
                                       {block.type}
                                     </span>
                                     <span className="text-[10px] text-slate-400 font-mono">
@@ -496,7 +521,7 @@ export function ProjectPageEditorClient({
                                 <button
                                   type="button"
                                   onClick={() => setEditingIndex(index)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-lg transition-colors cursor-pointer"
                                   title="Chỉnh sửa nội dung Block"
                                 >
                                   <Settings2 size={16} />
@@ -527,9 +552,9 @@ export function ProjectPageEditorClient({
             <button
               type="button"
               onClick={() => setIsAddDialogOpen(true)}
-              className="mt-6 w-full p-5 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-indigo-300 hover:bg-indigo-50/30 hover:text-indigo-600 transition-all cursor-pointer group"
+              className="mt-6 w-full p-5 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-[#8DB3A4] hover:bg-[#EDF3F0]/50 hover:text-[#1F3A32] transition-all cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-[#DCEAE3] group-hover:text-[#1F3A32] transition-colors">
                 <Plus size={18} />
               </div>
               <span className="text-sm font-medium">
@@ -556,7 +581,7 @@ export function ProjectPageEditorClient({
                     setName(e.target.value);
                     setIsDirty(true);
                   }}
-                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20 focus:border-[#1F3A32] transition-all"
                 />
               </div>
 
@@ -613,7 +638,7 @@ export function ProjectPageEditorClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleSaveChanges("RESTORE_DRAFT")}
-                        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                        className="rounded-lg bg-[#1F3A32] px-3 py-2 text-xs font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
                       >
                         Khôi phục về bản nháp
                       </button>
@@ -666,22 +691,22 @@ export function ProjectPageEditorClient({
             }}
           />
 
-          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm shadow-indigo-900/10 text-white">
+          <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm shadow-[#1F3A32]/10 text-white">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+              <div className="w-8 h-8 rounded-lg bg-[#63A68B]/20 flex items-center justify-center text-[#63A68B]">
                 <FileText size={18} />
               </div>
               <h3 className="font-bold text-sm">Hành trình khách hàng</h3>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
               Dự án BĐS Luxury nên bắt đầu bằng{" "}
-              <strong className="text-indigo-400">LOCATION</strong> để khẳng định vị
+              <strong className="text-[#63A68B]">LOCATION</strong> để khẳng định vị
               thế độc tôn, tiếp nối bằng{" "}
-              <strong className="text-indigo-400">FACILITIES_GRID</strong> &{" "}
-              <strong className="text-indigo-400">IMAGE_GALLERY</strong> để khơi
+              <strong className="text-[#63A68B]">FACILITIES_GRID</strong> &{" "}
+              <strong className="text-[#63A68B]">IMAGE_GALLERY</strong> để khơi
               gợi cảm xúc, và kết thúc bằng{" "}
-              <strong className="text-indigo-400">PRICING_TABLE</strong> /{" "}
-              <strong className="text-indigo-400">SALES_POLICY</strong>.
+              <strong className="text-[#63A68B]">PRICING_TABLE</strong> /{" "}
+              <strong className="text-[#63A68B]">SALES_POLICY</strong>.
             </p>
           </div>
         </div>
@@ -705,13 +730,13 @@ export function ProjectPageEditorClient({
                 key={item.type}
                 type="button"
                 onClick={() => handleAddBlock(item.type)}
-                className="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 text-left hover:border-indigo-400 hover:bg-indigo-50/40 transition-all cursor-pointer group"
+                className="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 text-left hover:border-[#1F3A32] hover:bg-[#EDF3F0]/60 transition-all cursor-pointer group"
               >
-                <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-[#EDF3F0] text-[#1F3A32] flex items-center justify-center shrink-0 group-hover:bg-[#1F3A32] group-hover:text-white transition-colors">
                   {blockIcons[item.type] || <Settings2 size={18} />}
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-slate-800 group-hover:text-indigo-700">
+                  <div className="text-sm font-bold text-slate-800 group-hover:text-[#1F3A32]">
                     {item.label}
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">

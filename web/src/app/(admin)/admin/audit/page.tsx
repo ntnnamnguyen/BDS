@@ -67,7 +67,7 @@ export default async function AdminAuditPage({
             <h1 className="text-2xl font-bold text-slate-800">
               Nhật ký Audit hệ thống
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
               <History size={14} aria-hidden="true" />
               {total} bản ghi
             </span>
@@ -163,7 +163,7 @@ export default async function AdminAuditPage({
                   )}
                 </td>
                 <td className="px-5 py-3.5">
-                  <div className="font-mono font-bold text-indigo-700">
+                  <div className="font-mono font-bold text-[#1F3A32]">
                     {entry.action}
                   </div>
                   <div className="text-slate-500 font-mono mt-0.5">

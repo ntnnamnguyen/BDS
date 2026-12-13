@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { useId, useRef, useState, useTransition } from "react";
 import { Bell, CheckCircle2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import {
   trackAnalyticsEvent,
   trackAnalyticsEventOnce,
 } from "@/lib/analytics/events";
+import { useHasMounted } from "@/lib/use-has-mounted";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 
 interface ProjectWatchlistWidgetProps {
@@ -49,6 +51,8 @@ export function ProjectWatchlistWidget({
   triggerLabel,
 }: ProjectWatchlistWidgetProps) {
   const controlUid = useId();
+  const { resolvedTheme } = useTheme();
+  const hasMounted = useHasMounted();
   const [open, setOpen] = useState(false);
   const [selectedTopics, setSelectedTopics] = useState<WatchlistTopic[]>([
     "PRICE_UPDATE",
@@ -113,20 +117,23 @@ export function ProjectWatchlistWidget({
     });
   };
 
+  const turnstileTheme =
+    hasMounted && resolvedTheme === "dark" ? "dark" : "light";
+
   const formBody = subscribed ? (
-    <div className="space-y-3 border border-emerald-700/25 bg-emerald-50/70 p-4 text-xs leading-relaxed text-emerald-950">
-      <div className="flex items-center gap-2 font-semibold">
-        <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+    <div className="space-y-3 rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
+      <div className="flex items-center gap-2 font-semibold text-tlc-safe">
+        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
         <span>Đã kích hoạt theo dõi cho {towerName || projectName}</span>
       </div>
-      <p>
+      <p className="text-tlc-body">
         Anh/chị sẽ nhận thông báo khi dự án có cập nhật bảng giá, văn bản pháp
         lý hoặc tiến độ xây dựng mới. Không gọi điện sales làm phiền.
       </p>
       <button
         type="button"
         onClick={() => setSubscribed(false)}
-        className="border-b border-emerald-800 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-900 cursor-pointer"
+        className="cursor-pointer font-semibold text-tlc-pine underline underline-offset-4"
       >
         Đăng ký thêm kênh khác
       </button>
@@ -149,7 +156,7 @@ export function ProjectWatchlistWidget({
       {towerName && <input type="hidden" name="towerName" value={towerName} />}
 
       <fieldset className="space-y-2">
-        <legend className="text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone">
+        <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
           Chọn cập nhật muốn nhận
         </legend>
         <div className="space-y-1.5">
@@ -158,13 +165,13 @@ export function ProjectWatchlistWidget({
             return (
               <label
                 key={topic}
-                className="flex cursor-pointer items-center gap-2.5 border border-luxury-taupe/35 bg-white px-3 py-2 text-xs text-luxury-ink hover:border-luxury-bronze"
+                className="flex cursor-pointer items-center gap-2.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs text-tlc-ink transition-colors hover:border-tlc-pine"
               >
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleTopic(topic)}
-                  className="accent-luxury-bronze"
+                  className="accent-tlc-pine"
                 />
                 <span>{WATCHLIST_TOPIC_LABELS[topic]}</span>
               </label>
@@ -177,23 +184,23 @@ export function ProjectWatchlistWidget({
         <div>
           <label
             htmlFor={`${controlUid}-email`}
-            className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone"
+            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
           >
-            Email nhận bản tin (hoặc nhập Zalo/SĐT bên dưới)
+            Email nhận bản tin (hoặc nhập Zalo bên dưới)
           </label>
           <input
             id={`${controlUid}-email`}
             name="email"
             type="email"
             placeholder="ten@example.com"
-            className="mt-1 w-full border border-luxury-taupe/60 bg-white px-3 py-2 text-xs text-luxury-ink placeholder:text-luxury-stone/60 focus:border-luxury-bronze focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${controlUid}-phone`}
-            className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone"
+            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
           >
             Số Zalo / Điện thoại (tùy chọn nếu đã nhập Email)
           </label>
@@ -202,14 +209,14 @@ export function ProjectWatchlistWidget({
             name="phone"
             type="tel"
             placeholder="09xx xxx xxx"
-            className="mt-1 w-full border border-luxury-taupe/60 bg-white px-3 py-2 text-xs text-luxury-ink placeholder:text-luxury-stone/60 focus:border-luxury-bronze focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs tabular-nums text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${controlUid}-name`}
-            className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone"
+            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
           >
             Danh xưng (tùy chọn)
           </label>
@@ -218,7 +225,7 @@ export function ProjectWatchlistWidget({
             name="fullName"
             type="text"
             placeholder="Anh / Chị..."
-            className="mt-1 w-full border border-luxury-taupe/60 bg-white px-3 py-2 text-xs text-luxury-ink placeholder:text-luxury-stone/60 focus:border-luxury-bronze focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
           />
         </div>
       </div>
@@ -226,13 +233,13 @@ export function ProjectWatchlistWidget({
       <LeadMockControls
         config={mockConfig}
         controlId={`${controlUid}-mock`}
-        theme="light"
+        theme={turnstileTheme}
       />
 
       {turnstileEnabled && (
         <TurnstileWidget
           action="watchlist"
-          theme="light"
+          theme={turnstileTheme}
           resetCounter={turnstileResetCounter}
           onTokenChange={setTurnstileToken}
         />
@@ -241,16 +248,22 @@ export function ProjectWatchlistWidget({
       <button
         type="submit"
         disabled={isPending || (turnstileEnabled && !turnstileToken)}
-        className="w-full bg-luxury-ink px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-luxury-bronze disabled:opacity-50 cursor-pointer"
+        className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-50"
       >
-        {isPending ? "Đang lưu đăng ký..." : "Nhận thông báo cập nhật mới"}
+        {isPending ? "Đang lưu đăng ký..." : "Đăng ký theo dõi dự án"}
       </button>
 
-      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-luxury-stone">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-luxury-bronze" aria-hidden="true" />
+      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-tlc-muted">
+        <ShieldCheck
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tlc-pine"
+          aria-hidden="true"
+        />
         <span>
           Cam kết không gọi điện sales khi anh/chị chỉ đăng ký theo dõi. Xem{" "}
-          <Link href="/privacy" className="underline hover:text-luxury-ink">
+          <Link
+            href="/privacy"
+            className="font-semibold text-tlc-pine underline underline-offset-4"
+          >
             Chính sách bảo mật
           </Link>
           .
@@ -265,27 +278,27 @@ export function ProjectWatchlistWidget({
         <DialogTrigger asChild>
           <button
             type="button"
-            className="inline-flex w-full items-center justify-center gap-2 border border-luxury-taupe/60 bg-[#FAF9F6] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-ink transition-colors hover:border-luxury-bronze hover:text-luxury-bronze cursor-pointer"
+            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-tlc-border bg-tlc-surface px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
           >
-            <Bell className="h-3.5 w-3.5 text-luxury-bronze" aria-hidden="true" />
+            <Bell className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
             <span>
               {triggerLabel ||
                 `Theo dõi bảng giá & tiến độ ${towerName || projectName}`}
             </span>
           </button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-[460px] rounded-none border-none bg-luxury-base p-8">
+        <DialogContent className="sm:max-w-[460px] rounded-[12px] border border-tlc-border bg-tlc-elevated p-6 sm:p-7 text-tlc-ink">
           <DialogHeader className="space-y-2">
-            <DialogTitle className="font-serif text-2xl text-luxury-ink">
+            <DialogTitle className="font-heading text-xl font-bold text-tlc-ink">
               Theo dõi {towerName ? `${towerName} · ` : ""}
               {projectName}
             </DialogTitle>
-            <p className="text-xs leading-relaxed text-luxury-stone">
+            <p className="text-xs leading-relaxed text-tlc-body">
               Nhận thông báo tự động khi có bảng giá đợt mới, văn bản pháp lý
               hoặc tiến độ bàn giao — không cần để lại lịch hẹn gọi điện.
             </p>
           </DialogHeader>
-          <div className="mt-4">{formBody}</div>
+          <div className="mt-3">{formBody}</div>
         </DialogContent>
       </Dialog>
     );
@@ -294,20 +307,20 @@ export function ProjectWatchlistWidget({
   return (
     <section
       aria-labelledby={`${controlUid}-heading`}
-      className="border border-luxury-taupe/40 bg-[#FAF9F6] p-7 space-y-4"
+      className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
     >
       <div className="flex items-start gap-2.5">
-        <Bell className="mt-1 h-4 w-4 shrink-0 text-luxury-bronze" aria-hidden="true" />
+        <Bell className="mt-0.5 h-4 w-4 shrink-0 text-tlc-pine" aria-hidden="true" />
         <div>
           <h2
             id={`${controlUid}-heading`}
-            className="font-serif text-xl text-luxury-ink"
+            className="font-heading text-lg font-semibold text-tlc-ink"
           >
-            Nhận thông báo khi dự án có cập nhật mới
+            Theo dõi biến động dự án
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-luxury-stone">
-            Dành cho anh/chị đang theo dõi 1–3 tháng trước khi quyết định. Chỉ
-            gửi thông tin qua Email hoặc Zalo theo đúng mục đã chọn.
+          <p className="mt-1 text-xs leading-relaxed text-tlc-body">
+            Nhận thông báo qua Email hoặc Zalo khi có bảng giá VAT mới, cập
+            nhật 6 mốc pháp lý hoặc ảnh tiến độ thực địa.
           </p>
         </div>
       </div>

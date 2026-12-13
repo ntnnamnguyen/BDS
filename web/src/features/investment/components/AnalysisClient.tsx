@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
+
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import {
+  calculateInterestStressScenarios,
   calculateInvestment,
   createInvestmentReportData,
   formatVND,
@@ -20,18 +22,33 @@ import {
   findMatchingMockInvestmentScenario,
   mockInvestmentScenarios,
 } from "@/lib/mocks/investment";
+import { cn } from "@/lib/utils";
 
 const sliderValue = (values: number[], fallback: number) =>
   values[0] ?? fallback;
 
+const QUICK_PROPERTY_PRESETS = [
+  { label: "10 tỷ (2PN)", price: 10_000_000_000, rent: 40_000_000 },
+  { label: "18 tỷ (Mặc định 3PN)", price: 18_000_000_000, rent: 55_000_000 },
+  { label: "50 tỷ (Biệt thự)", price: 50_000_000_000, rent: 115_000_000 },
+] as const;
+
+function resolveInitialRent(price: number): number {
+  if (price >= 45_000_000_000) return 115_000_000;
+  if (price >= 15_000_000_000) return 55_000_000;
+  return 40_000_000;
+}
+
 interface AnalysisClientProps {
   mockModeEnabled: boolean;
   leadMockConfig: LeadMockUiConfig;
+  initialPrice?: number;
 }
 
 export function AnalysisClient({
   mockModeEnabled,
   leadMockConfig,
+  initialPrice = 18_000_000_000,
 }: AnalysisClientProps) {
   const hasTrackedInteraction = useRef(false);
 
@@ -44,11 +61,11 @@ export function AnalysisClient({
     });
   };
 
-  const [price, setPrice] = useState(10000000000);
+  const [price, setPrice] = useState(initialPrice);
   const [loanPcnt, setLoanPcnt] = useState(50);
   const [interest, setInterest] = useState(8.5);
   const [loanTerm, setLoanTerm] = useState(20);
-  const [rent, setRent] = useState(40000000);
+  const [rent, setRent] = useState(() => resolveInitialRent(initialPrice));
   const [appreciation, setAppreciation] = useState(6);
   const [opexPcnt, setOpexPcnt] = useState(10);
   const [forecastYears, setForecastYears] = useState(5);
@@ -79,8 +96,25 @@ export function AnalysisClient({
     setForecastYears(input.forecastYears);
   };
 
+  const applyQuickPreset = (presetPrice: number, presetRent: number) => {
+    trackCalculatorInteraction();
+    setPrice(presetPrice);
+    setRent(presetRent);
+  };
+
   const results = calculateInvestment(investmentInput);
   const reportData = createInvestmentReportData(investmentInput, results);
+  const stressScenarios = calculateInterestStressScenarios({
+    loanAmount: results.loanAmount,
+    loanTermYears: loanTerm,
+    netMonthlyRent: results.netRentMonthly,
+  });
+
+  const maxStressBarValue = Math.max(
+    1,
+    results.netRentMonthly,
+    ...stressScenarios.map((s) => s.monthlyPayment),
+  );
 
   const interestData = {
     kind: "investment_cashflow_scenario",
@@ -105,30 +139,23 @@ export function AnalysisClient({
 
   return (
     <section
-      className="bg-luxury-base pb-20 pt-16"
+      className="bg-tlc-canvas pb-16 pt-8"
       aria-labelledby="calculator-controls-heading"
     >
-      <div className="container mx-auto px-6">
-        <div id="calculator-controls-heading">
-          <SectionHeading
-            subtitle="Mô hình tương tác"
-            title="Điều chỉnh kịch bản đầu tư"
-          />
-        </div>
-
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {mockModeEnabled && (
-          <div className="mt-8 flex flex-col gap-4 border border-dashed border-luxury-bronze/40 bg-white/70 p-5 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-2">
-              <MockDataBadge />
-              <p className="max-w-xl text-xs leading-relaxed text-luxury-stone">
-                Chọn một kịch bản để cập nhật đồng thời toàn bộ thông số, kết
-                quả dòng tiền và dữ liệu báo cáo PDF.
+          <div className="mb-8 flex flex-col gap-4 rounded-[10px] border border-dashed border-tlc-pine-border bg-tlc-surface p-5 md:flex-row md:items-end md:justify-between">
+            <div className="space-y-1.5">
+              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+              <p className="max-w-xl text-xs leading-relaxed text-tlc-body">
+                Chọn kịch bản kiểm thử nhanh để cập nhật toàn bộ thông số,
+                Stress-Test 3 mức lãi suất và file báo cáo PDF.
               </p>
             </div>
-            <div className="w-full space-y-2 md:w-80">
+            <div className="w-full space-y-1.5 md:w-80">
               <Label
                 htmlFor="mock-investment-scenario"
-                className="text-[9px] uppercase tracking-widest text-luxury-stone"
+                className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
               >
                 Kịch bản kiểm thử
               </Label>
@@ -141,7 +168,7 @@ export function AnalysisClient({
                   );
                   if (scenario) applyMockScenario(scenario.input);
                 }}
-                className="h-10 w-full border border-luxury-taupe/30 bg-white px-3 text-sm text-luxury-ink outline-none focus:border-luxury-bronze"
+                className="min-h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs font-medium leading-5 text-tlc-ink outline-none focus:border-tlc-pine"
               >
                 <option value="">Thông số tùy chỉnh hiện tại</option>
                 {mockInvestmentScenarios.map((scenario) => (
@@ -154,61 +181,91 @@ export function AnalysisClient({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 mt-12">
-          {/* CỘT TRÁI: ĐIỀU CHỈNH BIẾN SỐ */}
-          <div className="lg:col-span-5 space-y-10 bg-white/40 p-10 border border-luxury-taupe/20 backdrop-blur-sm">
-            <h2 className="font-serif text-2xl text-luxury-ink border-b border-luxury-taupe/30 pb-4">
-              Thông số giả định
-            </h2>
+        <div
+          id="calculator-controls-heading"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
+          {/* CỘT TRÁI: THÔNG SỐ & QUICK PRESETS */}
+          <div className="space-y-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-7 lg:col-span-5">
+            <div className="border-b border-tlc-border pb-4">
+              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+                Thông số khoản vay &amp; tài sản
+              </p>
+              <h2 className="mt-1 font-heading text-xl font-semibold text-tlc-ink">
+                Chọn nhanh ngân sách Tây Hồ
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {QUICK_PROPERTY_PRESETS.map((preset) => {
+                  const isActive = price === preset.price;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => applyQuickPreset(preset.price, preset.rent)}
+                      className={cn(
+                        "h-9 cursor-pointer rounded-[6px] border px-3 text-xs font-semibold tabular-nums transition-colors",
+                        isActive
+                          ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                          : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            <div className="space-y-8">
-              <div className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex justify-between items-end text-luxury-stone text-[10px] uppercase tracking-widest">
-                    <Label>Giá trị tài sản</Label>
-                    <span className="font-serif text-lg text-luxury-bronze">
-                      {formatVND(price)}
-                    </span>
-                  </div>
-                  <Slider
-                    aria-label="Giá trị tài sản"
-                    value={[price]}
-                    min={2000000000}
-                    max={150000000000}
-                    step={500000000}
-                    onValueChange={(values) => {
-                      trackCalculatorInteraction();
-                      setPrice(sliderValue(values, price));
-                    }}
-                  />
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Label className="text-xs font-semibold text-tlc-body">
+                    Giá trị tài sản (gồm VAT)
+                  </Label>
+                  <span className="font-heading text-base font-bold tabular-nums text-tlc-pine">
+                    {formatVND(price)}
+                  </span>
                 </div>
+                <Slider
+                  aria-label="Giá trị tài sản"
+                  value={[price]}
+                  min={2_000_000_000}
+                  max={150_000_000_000}
+                  step={500_000_000}
+                  onValueChange={(values) => {
+                    trackCalculatorInteraction();
+                    setPrice(sliderValue(values, price));
+                  }}
+                />
+              </div>
 
-                <div className="space-y-4">
-                  <div className="flex justify-between items-end text-luxury-stone text-[10px] uppercase tracking-widest">
-                    <Label>Tỷ lệ vay ({loanPcnt}%)</Label>
-                    <span className="font-serif text-lg text-luxury-ink">
-                      {formatVND(results.loanAmount)}
-                    </span>
-                  </div>
-                  <Slider
-                    aria-label="Tỷ lệ vay"
-                    value={[loanPcnt]}
-                    min={0}
-                    max={80}
-                    step={5}
-                    onValueChange={(values) => {
-                      trackCalculatorInteraction();
-                      setLoanPcnt(sliderValue(values, loanPcnt));
-                    }}
-                  />
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Label className="text-xs font-semibold text-tlc-body">
+                    Tỷ lệ vay ({loanPcnt}%) · Vốn tự có {100 - loanPcnt}%
+                  </Label>
+                  <span className="font-heading text-base font-bold tabular-nums text-tlc-ink">
+                    {formatVND(results.loanAmount)}
+                  </span>
                 </div>
+                <Slider
+                  aria-label="Tỷ lệ vay"
+                  value={[loanPcnt]}
+                  min={0}
+                  max={80}
+                  step={5}
+                  onValueChange={(values) => {
+                    trackCalculatorInteraction();
+                    setLoanPcnt(sliderValue(values, loanPcnt));
+                  }}
+                />
               </div>
 
               {loanPcnt > 0 && (
-                <div className="grid grid-cols-2 gap-6 p-6 bg-luxury-ink/[0.02] border border-luxury-taupe/10">
-                  <div className="space-y-3">
-                    <Label className="text-xs uppercase tracking-widest text-luxury-stone">
-                      Lãi suất ({interest}%)
+                <div className="grid grid-cols-1 gap-5 rounded-[8px] border border-tlc-border bg-tlc-surface p-4 sm:grid-cols-2">
+                  <div className="space-y-2.5">
+                    <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                      Lãi suất tính ROE ({interest.toFixed(1)}%/năm)
                     </Label>
                     <Slider
                       aria-label="Lãi suất năm"
@@ -222,9 +279,9 @@ export function AnalysisClient({
                       }}
                     />
                   </div>
-                  <div className="space-y-3">
-                    <Label className="text-xs uppercase tracking-widest text-luxury-stone">
-                      Thời hạn ({loanTerm} năm)
+                  <div className="space-y-2.5">
+                    <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                      Thời hạn vay ({loanTerm} năm)
                     </Label>
                     <Slider
                       aria-label="Thời hạn vay"
@@ -241,210 +298,339 @@ export function AnalysisClient({
                 </div>
               )}
 
-              <div className="space-y-6 pt-6 border-t border-luxury-taupe/10">
-                <div className="grid grid-cols-2 gap-6 text-[10px] uppercase tracking-widest font-bold">
-                  <div className="space-y-3 text-luxury-bronze">
-                    <Label>Tăng giá ({appreciation}%/năm)</Label>
-                    <Slider
-                      aria-label="Tỷ lệ tăng giá mỗi năm"
-                      value={[appreciation]}
-                      min={0}
-                      max={15}
-                      step={0.5}
-                      onValueChange={(values) => {
-                        trackCalculatorInteraction();
-                        setAppreciation(sliderValue(values, appreciation));
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-3 text-luxury-ink">
-                    <Label>Thuế & Phí ({opexPcnt}%)</Label>
-                    <Slider
-                      aria-label="Tỷ lệ thuế và chi phí vận hành"
-                      value={[opexPcnt]}
-                      min={0}
-                      max={20}
-                      step={0.1}
-                      onValueChange={(values) => {
-                        trackCalculatorInteraction();
-                        setOpexPcnt(sliderValue(values, opexPcnt));
-                      }}
-                    />
-                  </div>
+              <div className="space-y-3 border-t border-tlc-border pt-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Label className="text-xs font-semibold text-tlc-body">
+                    Giá thuê Expat ước tính / tháng
+                  </Label>
+                  <span className="font-heading text-base font-bold tabular-nums text-tlc-pine">
+                    {formatVND(rent)}
+                  </span>
                 </div>
+                <Slider
+                  aria-label="Giá thuê mỗi tháng"
+                  value={[rent]}
+                  min={0}
+                  max={250_000_000}
+                  step={1_000_000}
+                  onValueChange={(values) => {
+                    trackCalculatorInteraction();
+                    setRent(sliderValue(values, rent));
+                  }}
+                />
+                <p className="text-[11px] tabular-nums text-tlc-muted">
+                  Thuê ròng sau trừ {opexPcnt}% phí vận hành &amp; thuế:{" "}
+                  <strong className="text-tlc-ink">
+                    {formatVND(Math.round(results.netRentMonthly))}/tháng
+                  </strong>
+                </p>
+              </div>
 
-                <div className="space-y-4">
-                  <div className="flex justify-between items-end text-luxury-stone text-[10px] uppercase tracking-widest">
-                    <Label>Giá thuê / tháng</Label>
-                    <span className="font-serif text-lg text-luxury-bronze">
-                      {formatVND(rent)}
-                    </span>
-                  </div>
-                  <Slider
-                    aria-label="Giá thuê mỗi tháng"
-                    value={[rent]}
-                    min={0}
-                    max={200000000}
-                    step={1000000}
-                    onValueChange={(values) => {
-                      trackCalculatorInteraction();
-                      setRent(sliderValue(values, rent));
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-4 pt-2">
-                  <Label className="text-xs uppercase tracking-widest text-luxury-stone italic">
-                    Dự báo trong vòng {forecastYears} năm
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="space-y-2.5">
+                  <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                    Tăng giá kỳ vọng ({appreciation}%/năm)
                   </Label>
                   <Slider
-                    aria-label="Số năm dự báo"
-                    value={[forecastYears]}
-                    min={1}
-                    max={20}
-                    step={1}
+                    aria-label="Tỷ lệ tăng giá mỗi năm"
+                    value={[appreciation]}
+                    min={0}
+                    max={15}
+                    step={0.5}
                     onValueChange={(values) => {
                       trackCalculatorInteraction();
-                      setForecastYears(sliderValue(values, forecastYears));
+                      setAppreciation(sliderValue(values, appreciation));
                     }}
                   />
                 </div>
+                <div className="space-y-2.5">
+                  <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                    Thuế &amp; Phí quản lý ({opexPcnt}%)
+                  </Label>
+                  <Slider
+                    aria-label="Tỷ lệ thuế và chi phí vận hành"
+                    value={[opexPcnt]}
+                    min={0}
+                    max={25}
+                    step={0.5}
+                    onValueChange={(values) => {
+                      trackCalculatorInteraction();
+                      setOpexPcnt(sliderValue(values, opexPcnt));
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                  Thời gian nắm giữ dự phóng ({forecastYears} năm)
+                </Label>
+                <Slider
+                  aria-label="Số năm dự báo"
+                  value={[forecastYears]}
+                  min={1}
+                  max={20}
+                  step={1}
+                  onValueChange={(values) => {
+                    trackCalculatorInteraction();
+                    setForecastYears(sliderValue(values, forecastYears));
+                  }}
+                />
               </div>
             </div>
           </div>
 
-          {/* CỘT PHẢI: KẾT QUẢ */}
+          {/* CỘT PHẢI: 3 KỊCH BẢN STRESS-TEST + BẢNG SO SÁNH + ROE */}
           <div
-            className="lg:col-span-7 space-y-8"
+            className="space-y-6 lg:col-span-7"
             aria-live="polite"
             aria-atomic="true"
           >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-4 border border-luxury-taupe/20 bg-white/60">
-                <p className="text-[8px] uppercase tracking-widest text-luxury-stone mb-1 font-bold">
+            {/* 3 Thẻ Stress-Test lãi suất chuẩn Penpot */}
+            <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-tlc-border pb-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+                    Kết quả Stress-Test lãi suất sau ân hạn
+                  </p>
+                  <h3 className="mt-1 font-heading text-lg font-semibold text-tlc-ink">
+                    Khoản vay {formatVND(results.loanAmount)} · {loanTerm} năm
+                  </h3>
+                </div>
+                <span className="text-xs tabular-nums text-tlc-muted">
+                  Thuê ròng: {formatVND(Math.round(results.netRentMonthly))}/th
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                {stressScenarios.map((scenario) => {
+                  const statusStyle =
+                    scenario.safetyLevel === "SAFE"
+                      ? "border-tlc-pine-border bg-tlc-safe-bg text-tlc-safe"
+                      : scenario.safetyLevel === "CAUTION"
+                        ? "border-amber-600/30 bg-tlc-warn-bg text-tlc-warn"
+                        : "border-tlc-risk-border bg-tlc-risk-bg text-tlc-risk";
+
+                  return (
+                    <div
+                      key={scenario.key}
+                      className="flex flex-col justify-between rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-tlc-body">
+                            {scenario.rate.toFixed(1)}%/năm
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase",
+                              statusStyle,
+                            )}
+                          >
+                            {scenario.badgeLabel}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-tlc-muted">
+                          {scenario.title}
+                        </p>
+                        <p className="mt-2 font-heading text-lg font-bold tabular-nums text-tlc-ink">
+                          {formatVND(Math.round(scenario.monthlyPayment))}
+                          <span className="text-xs font-normal text-tlc-muted">
+                            /th
+                          </span>
+                        </p>
+                      </div>
+                      <p className="mt-3 border-t border-tlc-border pt-2 text-[11px] tabular-nums text-tlc-body">
+                        {scenario.monthlyGap > 0 ? (
+                          <>
+                            Bù sau thuê:{" "}
+                            <strong className="text-tlc-risk">
+                              ~{formatVND(Math.round(scenario.monthlyGap))}
+                            </strong>
+                          </>
+                        ) : (
+                          <strong className="text-tlc-safe">
+                            Dư thuê +
+                            {formatVND(Math.round(scenario.netMonthlyCashflow))}
+                          </strong>
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Biểu đồ thanh đối chiếu trực quan áp lực trả nợ vs giá thuê */}
+              <div className="mt-5 space-y-2.5 border-t border-tlc-border pt-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                  So sánh trả nợ vs Giá thuê ròng (/tháng)
+                </p>
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="w-28 shrink-0 text-tlc-body">
+                      Thuê Expat ròng
+                    </span>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tlc-subtle">
+                      <div
+                        className="h-full rounded-full bg-tlc-pine"
+                        style={{
+                          width: `${Math.min(100, Math.round((results.netRentMonthly / maxStressBarValue) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="w-24 shrink-0 text-right font-semibold tabular-nums text-tlc-ink">
+                      {formatVND(Math.round(results.netRentMonthly))}
+                    </span>
+                  </div>
+                  {stressScenarios.map((scenario) => (
+                    <div key={scenario.key} className="flex items-center gap-3">
+                      <span className="w-28 shrink-0 text-tlc-muted">
+                        Mức {scenario.rate.toFixed(1)}%
+                      </span>
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tlc-subtle">
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            scenario.safetyLevel === "SAFE"
+                              ? "bg-tlc-safe"
+                              : scenario.safetyLevel === "CAUTION"
+                                ? "bg-tlc-warn"
+                                : "bg-tlc-risk",
+                          )}
+                          style={{
+                            width: `${Math.min(100, Math.round((scenario.monthlyPayment / maxStressBarValue) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="w-24 shrink-0 text-right font-semibold tabular-nums text-tlc-ink">
+                        {formatVND(Math.round(scenario.monthlyPayment))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 4 KPI tóm tắt + ROE + Dòng tiền kịch bản đang chọn */}
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Vốn tự có
                 </p>
-                <p className="font-serif text-sm truncate">
+                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
                   {formatVND(results.equity)}
                 </p>
               </div>
-              <div className="p-4 border border-luxury-taupe/20 bg-white/60">
-                <p className="text-[8px] uppercase tracking-widest text-luxury-stone mb-1 font-bold">
-                  Gốc + Lãi/tháng
+              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                  Trả NH ({interest.toFixed(1)}%)
                 </p>
-                <p className="font-serif text-sm truncate">
+                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
                   {formatVND(results.totalMonthlyPayment)}
                 </p>
               </div>
-              <div className="p-4 border border-luxury-taupe/20 bg-white/60">
-                <p className="text-[8px] uppercase tracking-widest text-luxury-bronze mb-1 font-bold">
-                  Thuế & Phí/tháng
+              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                  Thuế &amp; Phí/th
                 </p>
-                <p className="font-serif text-sm truncate">
+                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
                   {formatVND(results.monthlyOpex)}
                 </p>
               </div>
-              <div className="p-4 border border-luxury-taupe/20 bg-white/60">
-                <p className="text-[8px] uppercase tracking-widest text-luxury-stone mb-1 font-bold">
+              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Lợi suất thuê
                 </p>
-                <p className="font-serif text-sm">
-                  {results.annualYield.toFixed(2)}%
+                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-pine">
+                  {results.annualYield.toFixed(2)}%/năm
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-8 bg-luxury-ink text-white shadow-2xl">
-                <p className="font-sans text-xs uppercase tracking-[0.2em] text-[#C7AA88] font-bold mb-4">
-                  ROE trung bình hàng năm
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-[10px] bg-tlc-pine p-6 text-tlc-pine-on">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85">
+                  ROE trung bình hàng năm ({forecastYears} năm)
                 </p>
-                <p className="font-serif text-6xl">{results.roe.toFixed(1)}%</p>
-                <p className="text-xs text-white/70 uppercase tracking-widest mt-2 italic">
-                  Sau khi đã trừ thuế, phí & lãi vay
+                <p className="mt-2 font-heading text-4xl font-bold tabular-nums sm:text-5xl">
+                  {results.roe.toFixed(1)}%
+                </p>
+                <p className="mt-2 text-xs opacity-80">
+                  Sau khi trừ thuế, phí vận hành &amp; chi phí lãi vay
                 </p>
               </div>
 
               <div
-                className={`p-8 border border-luxury-bronze/20 flex flex-col justify-center ${
-                  results.netCashflow >= 0 ? "bg-white" : "bg-rose-50"
-                }`}
+                className={cn(
+                  "flex flex-col justify-center rounded-[10px] border p-6",
+                  results.netCashflow >= 0
+                    ? "border-tlc-pine-border bg-tlc-safe-bg"
+                    : "border-tlc-risk-border bg-tlc-risk-bg",
+                )}
               >
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em] text-luxury-stone font-bold mb-2">
-                  Dòng tiền thuần thực tế
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                  Dòng tiền ròng tại mức {interest.toFixed(1)}%
                 </p>
                 <p
-                  className={`font-serif text-3xl ${
-                    results.netCashflow >= 0
-                      ? "text-luxury-ink"
-                      : "text-rose-900"
-                  }`}
+                  className={cn(
+                    "mt-2 font-heading text-2xl font-bold tabular-nums sm:text-3xl",
+                    results.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk",
+                  )}
                 >
                   {formatVND(results.netCashflow)}{" "}
-                  <span className="text-xs font-sans text-luxury-stone italic">
+                  <span className="text-xs font-normal text-tlc-muted">
                     /tháng
                   </span>
                 </p>
-                <p className="text-xs uppercase tracking-widest mt-2 text-luxury-stone">
-                  Lợi nhuận cuối cùng bỏ túi
+                <p className="mt-1.5 text-xs text-tlc-body">
+                  Giá trị tài sản dự phóng năm {forecastYears}:{" "}
+                  <strong className="tabular-nums text-tlc-ink">
+                    {formatVND(results.futureValue)}
+                  </strong>
                 </p>
               </div>
             </div>
 
-            <div className="p-10 border border-luxury-taupe/30 space-y-8 bg-white/20 backdrop-blur-sm">
-              <div className="flex justify-between items-end border-b border-luxury-taupe/20 pb-6">
+            {/* Dự phóng tài sản & Hành động */}
+            <div className="space-y-5 rounded-[10px] border border-tlc-border bg-tlc-surface p-6">
+              <div className="grid gap-4 text-xs sm:grid-cols-3">
                 <div>
-                  <h2 className="font-serif text-2xl uppercase tracking-tighter">
-                    Báo cáo dự phóng tài sản
-                  </h2>
-                  <p className="text-[9px] text-luxury-stone uppercase tracking-widest mt-1">
-                    Dựa trên kịch bản {forecastYears} năm
+                  <span className="text-tlc-muted">Lợi nhuận tăng giá nhà</span>
+                  <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
+                    {formatVND(results.totalCapitalGain)}
                   </p>
                 </div>
-                <div className="text-right text-luxury-bronze font-serif text-3xl">
-                  {formatVND(results.futureValue)}
+                <div>
+                  <span className="text-tlc-muted">
+                    Dòng tiền thuê tích lũy
+                  </span>
+                  <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
+                    {formatVND(results.totalNetRentAccumulated)}
+                  </p>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div className="space-y-4 font-sans text-xs">
-                  <div className="flex justify-between pb-2 border-b border-luxury-taupe/10">
-                    <span className="uppercase text-luxury-stone">
-                      Lợi nhuận tăng giá nhà
-                    </span>
-                    <span className="font-bold">
-                      {formatVND(results.totalCapitalGain)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pb-2 border-b border-luxury-taupe/10">
-                    <span className="uppercase text-luxury-stone">
-                      Dòng tiền thuê tích lũy (Sau thuế/phí)
-                    </span>
-                    <span className="font-bold">
-                      {formatVND(results.totalNetRentAccumulated)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-2">
-                    <span className="uppercase font-bold text-luxury-bronze">
-                      Tổng lợi nhuận ròng
-                    </span>
-                    <span className="font-serif text-2xl text-luxury-ink">
-                      {formatVND(results.totalProfit)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-luxury-taupe/5 p-6 border-l-2 border-luxury-bronze">
-                  <p className="text-xs text-luxury-stone leading-relaxed italic">
-                    Bản tính toán này đã bao gồm mức thuế TNCN và phí quản lý
-                    vận hành dự kiến là <strong>{opexPcnt}%</strong>. Dòng tiền{" "}
-                    <strong>{formatVND(results.netCashflow)}/tháng</strong> là
-                    con số ước tính sau các nghĩa vụ tài chính đã nhập.
+                <div>
+                  <span className="font-semibold text-tlc-pine">
+                    Tổng lợi nhuận ròng ({forecastYears} năm)
+                  </span>
+                  <p className="mt-1 font-heading text-lg font-bold tabular-nums text-tlc-pine">
+                    {formatVND(results.totalProfit)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-4 pt-2">
+              <div className="flex items-start gap-2.5 rounded-[8px] border border-tlc-border bg-tlc-elevated p-4 text-xs leading-relaxed text-tlc-body">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-tlc-warn"
+                  aria-hidden="true"
+                />
+                <p>
+                  {stressScenarios[1] && stressScenarios[1].monthlyGap > 0
+                    ? `Ở kịch bản thả nổi 11,0%/năm, nếu trừ tiền thuê ròng (${formatVND(Math.round(results.netRentMonthly))}/th), chủ sở hữu cần bù thêm ~${formatVND(Math.round(stressScenarios[1].monthlyGap))}/tháng.`
+                    : `Dòng tiền thuê ước tính đang tự cân bằng nghĩa vụ trả nợ tại kịch bản thả nổi 11,0%/năm.`}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <LazyReportDownloadButton
                   data={reportData}
                   fileName={`Bao-cao-dau-tu-${forecastYears}-nam.pdf`}
@@ -454,9 +640,10 @@ export function AnalysisClient({
                   sourcePath="/analysis"
                   interestData={interestData}
                   scenarioSummary={scenarioSummary}
-                  defaultMessage="Tôi muốn đối chiếu kịch bản dòng tiền này với các dự án thực tế tại Hà Nội."
+                  defaultMessage="Tôi muốn đối chiếu kịch bản dòng tiền Stress-Test này với các dự án thực tế tại Tây Hồ."
                   triggerLabel="Gửi kịch bản này cho cố vấn"
                   triggerVariant="outline"
+                  triggerClassName="w-full"
                 />
               </div>
             </div>
@@ -464,32 +651,32 @@ export function AnalysisClient({
         </div>
 
         <section
-          className="mt-16 border-t border-luxury-taupe/30 pt-10"
+          className="mt-12 border-t border-tlc-border pt-8"
           aria-labelledby="calculator-next-heading"
         >
           <h2
             id="calculator-next-heading"
-            className="font-serif text-3xl text-luxury-ink"
+            className="font-heading text-xl font-semibold text-tlc-ink"
           >
-            Kiểm tra giả định trước khi áp dụng
+            Kiểm tra giả định trước khi quyết định xuống tiền
           </h2>
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-luxury-stone">
-            Kết quả phụ thuộc hoàn toàn vào giá mua, lãi suất, tỷ lệ trống, chi
-            phí và mức tăng giá do người dùng nhập. Hãy đối chiếu với dữ liệu
-            của dự án cụ thể.
+          <p className="mt-2 max-w-3xl text-sm text-tlc-body">
+            Mỗi dự án tại Tây Hồ có mức phí quản lý, chi phí hoàn thiện và tỷ
+            lệ lấp đầy khách thuê khác nhau. Hãy đối chiếu trực tiếp trên trang
+            hồ sơ dự án.
           </p>
           <nav
-            className="mt-6 flex flex-wrap gap-6 text-sm"
+            className="mt-4 flex flex-wrap gap-6 text-xs font-semibold text-tlc-pine"
             aria-label="Bước tiếp theo sau khi tính dòng tiền"
           >
-            <Link href="/methodology" className="border-b border-luxury-bronze">
-              Xem phương pháp thẩm định
+            <Link href="/projects" className="hover:underline">
+              Đối chiếu dự án Tây Hồ →
             </Link>
-            <Link href="/projects" className="border-b border-luxury-bronze">
-              Đối chiếu dự án
+            <Link href="/projects/compare" className="hover:underline">
+              Mở bảng so sánh song song →
             </Link>
-            <Link href="/contact" className="border-b border-luxury-bronze">
-              Gửi kịch bản cần làm rõ
+            <Link href="/methodology" className="hover:underline">
+              Xem phương pháp thẩm định →
             </Link>
           </nav>
         </section>

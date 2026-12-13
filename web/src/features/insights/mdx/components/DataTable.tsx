@@ -56,14 +56,14 @@ export const DataTable = ({
       {(title || description) && (
         <div className="mb-8 text-center">
           {title && (
-            <h4 className="font-serif text-xl text-slate-800 tracking-[0.15em] uppercase italic mb-3">
+            <h4 className="font-heading text-lg font-semibold text-tlc-ink mb-2">
               {title}
             </h4>
           )}
           {description && (
             <div className="flex justify-center items-center gap-4">
               <div className="h-px w-10 bg-luxury-bronze/30" />
-              <span className="text-[10px] text-slate-400 font-mono tracking-[0.3em] uppercase">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
                 {description}
               </span>
               <div className="h-px w-10 bg-luxury-bronze/30" />
@@ -73,15 +73,15 @@ export const DataTable = ({
       )}
 
       {/* Cấu trúc Bảng Luxury */}
-      <div className="overflow-hidden border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] bg-white rounded-none">
+      <div className="overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated">
         <Table>
-          <TableHeader className="bg-slate-50/50">
-            <TableRow className="hover:bg-transparent border-b border-slate-100">
+          <TableHeader className="bg-tlc-surface">
+            <TableRow className="border-b border-tlc-border hover:bg-transparent">
               {safeColumns.map((col) => (
                 <TableHead
                   key={col.key}
                   className={cn(
-                    "h-12 px-6 font-serif text-[11px] uppercase tracking-[0.2em] text-slate-500",
+                    "h-11 px-5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted",
                     col.align === "center" && "text-center",
                     col.align === "right" && "text-right"
                   )}
@@ -95,15 +95,15 @@ export const DataTable = ({
             {safeData.map((item, rowIndex) => (
               <TableRow 
                 key={rowIndex} 
-                className="group border-b border-slate-50 last:border-0 hover:bg-luxury-bronze/2 transition-colors"
+                className="group border-b border-tlc-border last:border-0 hover:bg-tlc-surface/60 transition-colors"
               >
                 {safeColumns.map((col) => (
                   <TableCell
                     key={col.key}
                     className={cn(
-                      "px-6 py-4 text-sm font-light text-slate-600 transition-colors group-hover:text-slate-900",
+                      "px-5 py-3.5 text-sm text-tlc-body",
                       col.align === "center" && "text-center",
-                      col.align === "right" && "text-right font-mono text-[13px]"
+                      col.align === "right" && "text-right tabular-nums font-medium text-tlc-ink"
                     )}
                   >
                     {/* Kiểm tra an toàn trước khi truy cập item[col.key] */}

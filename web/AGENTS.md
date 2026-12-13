@@ -1,5 +1,42 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# web/AGENTS.md — Quy tắc kỹ thuật & Runtime cho ứng dụng `web/`
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+File này bổ sung quy tắc thực thi riêng cho `web/` (áp dụng song song với `../AGENTS.md`).
+
+## 1. Stack & Next.js 16 trên `vinext` / Cloudflare Workers
+
+- **Runtime**: Next.js `16.2` + React `19` chạy qua `vinext` + `Vite 8` + `@cloudflare/vite-plugin` (`workerd`, `nodejs_compat`, cấu hình tại `cloudflare.config.ts` và `vite.config.ts`).
+- **Next.js 16 conventions**:
+  - `params` và `searchParams` trong pages/layouts/metadata là async Promises — luôn `await`.
+  - Dùng `src/proxy.ts` (export `proxy`) thay cho `middleware.ts`.
+  - Nếu `node_modules/next/dist/docs/` tồn tại trên máy, tra cứu nhanh khi gặp API Next.js mới/breaking change.
+- **Chuẩn Cloudflare Workers**:
+  - Không dùng `node:fs` để đọc/ghi file ở runtime request/SSR (chỉ dùng trong `scripts/`).
+  - Không dùng thư viện cần runtime `eval`/`new Function` (tuyệt đối không import `next-mdx-remote`; render bài viết qua `ArticleContentRenderer` + `marked`).
+  - Không thêm biến BFF cũ (`API_BASE_URL`, `BACKEND_ADMIN_API_KEY`).
+
+## 2. Dữ liệu: Cloudflare D1 (Prisma 7) & R2
+
+- **Prisma + D1**: Schema ở `prisma/schema.prisma`, SQL migrations ở `prisma/migrations/`, client sinh vào `src/generated/prisma` (gitignored).
+- Truy cập DB trong runtime luôn đi qua `getPrisma()` tại `src/server/db/prisma.ts` (bind `env.DB` với `@prisma/adapter-d1`). Không khởi tạo `new PrismaClient()` rời rạc.
+- Khi thay đổi `prisma/schema.prisma`, phải tạo migration SQL tương ứng trong `prisma/migrations/` và chạy `pnpm prisma:validate` + `pnpm prisma:generate`.
+- **Cloudflare R2**: Binding `MEDIA_BUCKET`, phục vụ qua `/api/media/[...key]` hoặc `R2_PUBLIC_BASE_URL`. Mọi URL ảnh preview cần guard cho file không phải ảnh (như `isPreviewableImageUrl` trong `MediaPickerInput`).
+
+## 3. UI, Styling & Components
+
+- **Styling**: Tailwind CSS v4 (`@theme inline` trong `src/app/globals.css`), `shadcn/ui` (`components.json`: `style: "radix-nova"`, `iconLibrary: "lucide"`).
+- **Thiết kế**: Tuân thủ hệ token Dual-Theme **Tay Ho Luxury Clarity** (`--tlc-*` trong `src/app/globals.css`, Light `#FFFFFF` mặc định + Obsidian `.dark` `#111312`) — dùng `text-tlc-pine-on` trên `bg-tlc-pine` để giữ tương phản AA/AAA ở cả 2 chế độ, giữ tương phản nút outline (`LuxuryButton`), tránh tràn ngang trên mobile `390px` (`min-w-0` trên grid/flex children, `overflow-x-auto` cho bảng dữ liệu), không xóa cảnh báo rủi ro (`notSuitableFor`), 6 mốc pháp lý (`LegalProgressBar`), bộ lọc 4 trục (`productType`, `budget`, `minLegalMilestones`, `search`) hoặc widget Watchlist.
+- **Admin UI**: Không gắn lại route chết `/admin/settings`; giữ đầy đủ liên kết `/admin/audit`, `/admin/users` và `logoutAction` thực trong `AdminShell`.
+
+## 4. Package Manager & Lệnh kiểm tra (`cwd: web/`)
+
+Dùng **`pnpm`** (theo `pnpm-lock.yaml`, mặc định dev server tại `:3001`):
+
+- Cài phụ thuộc: `pnpm install`
+- Khởi tạo/seed D1 local (sau khi `pnpm dev` tạo `.cloudflare/state`): `pnpm d1:init:local`
+- Kiểm tra trước khi hoàn tất:
+  - `pnpm typecheck` (`prisma generate && cf workers types && tsc --noEmit`)
+  - `pnpm lint` (`eslint`)
+  - `pnpm test` (`node --test scripts/test-admin-contracts.mjs && tsx --test scripts/test-domain-services.ts`)
+  - `pnpm build` (`vite build`, tự chạy `prebuild: prisma generate`)
+  - `pnpm seo:release-check` (`node scripts/verify-seo-release.mjs`)
+- Deploy: `pnpm deploy` (`vinext-cloudflare deploy`) — chỉ chạy khi người dùng yêu cầu rõ ràng.

@@ -1,66 +1,157 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 import { siteConfig } from "@/config/site";
 
 export default function Footer() {
   return (
-    <footer className="site-footer bg-luxury-ink text-white pt-24 pb-12 border-t border-luxury-taupe/10">
-      <div className="container mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-16 mb-20">
-
-          {/* CỘT 1: DẤU ẤN CÁ NHÂN (BRANDING) */}
-          <div className="md:col-span-5 space-y-8">
-            <h2 className="font-serif text-3xl tracking-tighter">
-              {siteConfig.name} <span className="text-[#C7AA88]">.</span>
-            </h2>
-            <p className="font-sans text-sm text-white/60 leading-relaxed max-w-sm">
-              Kết hợp giữa tư duy phân tích dữ liệu của một lập trình viên và sự am hiểu thị trường bất động sản thủ đô. Tôi không bán nhà, tôi cung cấp giải pháp tích sản bền vững.
+    <footer className="site-footer border-t border-tlc-border bg-tlc-surface text-tlc-ink">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        {/* Callout chuyển đổi nhẹ nhàng trước footer links */}
+        <div className="mb-12 flex flex-col items-start justify-between gap-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+              Thẩm định độc lập 1-1
             </p>
-            <Link
-              href="/about"
-              className="inline-block border-b border-luxury-bronze pb-1 font-sans text-[10px] uppercase tracking-widest transition-colors hover:text-luxury-bronze"
-            >
-              Về người xây dựng {siteConfig.name}
-            </Link>
+            <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
+              Cần thẩm định riêng một quỹ căn Starlake hoặc Ciputra anh/chị đang cân nhắc?
+            </h2>
+            <p className="text-sm leading-relaxed text-tlc-body">
+              Gửi tầm tài chính và dự án quan tâm — tôi phản hồi bằng bảng tính dòng tiền và lưu ý pháp lý trong 24 giờ, cam kết không gọi điện làm phiền nếu chọn nhận PDF qua Zalo.
+            </p>
+          </div>
+          <Link
+            href="/contact"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+          >
+            <span>Trao đổi 1-1 ngay</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* 4 cột thông tin cân đối theo Penpot Footer */}
+        <div className="grid grid-cols-1 gap-10 border-b border-tlc-border pb-10 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-4">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="flex size-8 items-center justify-center rounded-[6px] bg-tlc-pine font-heading text-base font-bold text-tlc-pine-on"
+              >
+                H
+              </span>
+              <span className="font-heading text-lg font-bold tracking-tight text-tlc-ink">
+                {siteConfig.name}
+              </span>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-tlc-body">
+              Nền tảng thẩm định dữ liệu BĐS hạng sang Tây Hồ &amp; Hà Nội. Minh bạch 6 mốc pháp lý gốc, giá bán thực tế gồm VAT và bài toán dòng tiền Stress-Test.
+            </p>
           </div>
 
-          {/* CỘT 2: NAVIGATION NHANH */}
-          <div className="md:col-span-3 space-y-6">
-            <h2 className="font-sans text-xs uppercase tracking-[0.3em] text-[#C7AA88]">Danh mục</h2>
-            <ul className="space-y-4 font-serif text-lg">
-              <li><Link href="/projects" className="inline-block transition-transform duration-300 hover:translate-x-2">Quỹ căn tuyển lựa</Link></li>
-              <li><Link href="/analysis" className="inline-block transition-transform duration-300 hover:translate-x-2">Công cụ dòng tiền</Link></li>
-              <li><Link href="/expert-insights" className="inline-block transition-transform duration-300 hover:translate-x-2">Báo cáo thị trường</Link></li>
-              <li><Link href="/methodology" className="inline-block transition-transform duration-300 hover:translate-x-2">Phương pháp thẩm định</Link></li>
+          <div className="space-y-3 lg:col-span-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              Hồ sơ &amp; Công cụ
+            </h3>
+            <ul className="space-y-2.5 text-sm text-tlc-body">
+              <li>
+                <Link
+                  href="/projects?productType=APARTMENT"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Căn hộ Starlake &amp; Tây Hồ
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/projects?productType=LOW_RISE"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Biệt thự &amp; Thấp tầng Tây Hồ
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/projects/compare"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  So sánh dự án song song
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/analysis"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Tính dòng tiền Stress-Test
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* CỘT 3: CALL TO ACTION NHỎ */}
-          <div className="md:col-span-4 space-y-6 bg-white/5 p-8 border border-white/10">
-            <h2 className="font-sans text-xs uppercase tracking-[0.3em] text-[#C7AA88]">Liên kết riêng tư</h2>
-            <p className="font-sans text-xs text-white/70 leading-relaxed">
-              Gửi bối cảnh, dự án hoặc bài toán dòng tiền để xác định phạm vi phân tích phù hợp.
+          <div className="space-y-3 lg:col-span-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              Chuẩn thẩm định
+            </h3>
+            <ul className="space-y-2.5 text-sm text-tlc-body">
+              <li>
+                <Link
+                  href="/methodology"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Phương pháp thẩm định 5 tiêu chí
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/about"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Về Nguyễn Thế Nam &amp; Hanoi Estate
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/disclaimer"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Tuyên bố miễn trừ trách nhiệm
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="transition-colors hover:text-tlc-pine"
+                >
+                  Chính sách bảo mật
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 lg:col-span-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              Cập nhật thực địa
+            </h3>
+            <p className="text-sm leading-relaxed text-tlc-body">
+              Đồng bộ hiện trường Tây Hồ và bảng giá hàng tuần.
             </p>
-            <div className="pt-2">
-              <Link
-                href="/contact"
-                className="border-b border-luxury-bronze pb-1 text-[10px] uppercase tracking-widest transition-colors hover:text-luxury-bronze focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxury-bronze"
-              >
-                Bắt đầu cuộc hội thoại
-              </Link>
-            </div>
+            <Link
+              href="/expert-insights"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-tlc-pine hover:underline"
+            >
+              Xem báo cáo thực địa
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
-       
 
-        {/* PHẦN CUỐI: LEGAL & COPYRIGHT */}
-        <div className="pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between gap-6">
-          <p className="font-sans text-xs uppercase tracking-widest text-white/70">
-            © 2026 Design &amp; Coded by Nguyễn Thế Nam - Bất động sản dòng tiền Hà Nội.
+        <div className="flex flex-col justify-between gap-4 pt-6 text-xs text-tlc-muted sm:flex-row sm:items-center">
+          <p>
+            © 2026 Hanoi Estate · Nguyễn Thế Nam · Dữ liệu thẩm định BĐS Hà Nội.
           </p>
-          <div className="flex gap-8 font-sans text-xs uppercase tracking-widest text-white/70">
-            <Link href="/privacy" className="hover:text-white transition-colors">Chính sách bảo mật</Link>
-            <Link href="/disclaimer" className="hover:text-white transition-colors">Miễn trừ trách nhiệm</Link>
-          </div>
+          <p>
+            Thông tin tham khảo độc lập, không thay thế tư vấn pháp lý chính thức.
+          </p>
         </div>
       </div>
     </footer>

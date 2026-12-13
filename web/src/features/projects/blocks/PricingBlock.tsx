@@ -7,27 +7,27 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
   const formatPrice = (p: number) => p >= 1000000000 ? `${(p / 1000000000).toFixed(1)} Tỷ` : `${(p / 1000000).toFixed(0)} Tr`;
   const dataSafe = data
   return (
-    <section className="py-20 bg-white">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+    <section className="bg-tlc-canvas py-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div>
-          <h2 className="text-4xl font-serif mb-4">{dataSafe.heading}</h2>
-          <p className="text-slate-500 mb-8 font-light">{dataSafe.subHeading}</p>
+          <h2 className="mb-3 font-heading text-3xl font-semibold text-tlc-ink">{dataSafe.heading}</h2>
+          <p className="mb-8 text-sm text-tlc-body">{dataSafe.subHeading}</p>
           
-          <div className="border rounded-sm overflow-hidden shadow-sm">
+          <div className="overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated">
             <Table>
-              <TableHeader className="bg-slate-50">
-                <TableRow>
-                  <TableHead className="text-[10px] uppercase tracking-widest font-bold">Loại hình</TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-widest font-bold">Diện tích</TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-widest font-bold">Giá từ</TableHead>
+              <TableHeader className="bg-tlc-surface">
+                <TableRow className="border-tlc-border">
+                  <TableHead className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">Loại hình</TableHead>
+                  <TableHead className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">Diện tích</TableHead>
+                  <TableHead className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">Giá từ</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {dataSafe.priceList.map((item, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="font-medium">{item.unitType}</TableCell>
-                    <TableCell className="text-slate-500 text-sm">{item.areaRange}</TableCell>
-                    <TableCell className="font-serif text-luxury-bronze">{formatPrice(item.minPrice)}</TableCell>
+                  <TableRow key={i} className="border-tlc-border">
+                    <TableCell className="font-medium text-tlc-ink">{item.unitType}</TableCell>
+                    <TableCell className="text-sm text-tlc-muted">{item.areaRange}</TableCell>
+                    <TableCell className="font-heading font-semibold tabular-nums text-tlc-pine">{formatPrice(item.minPrice)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

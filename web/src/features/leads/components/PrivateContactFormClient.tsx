@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +24,8 @@ import {
   trackAnalyticsEvent,
   trackAnalyticsEventOnce,
 } from "@/lib/analytics/events";
+import { useHasMounted } from "@/lib/use-has-mounted";
+import { cn } from "@/lib/utils";
 
 export type LeadInterestPrimitive = string | number | boolean | null;
 
@@ -45,11 +48,16 @@ export function PrivateContactFormClient({
   interestData,
   scenarioSummary,
   defaultMessage,
-  triggerLabel = "Kết nối riêng tư",
+  triggerLabel = "Trao đổi 1-1",
   triggerVariant = "primary",
   triggerClassName,
 }: PrivateContactFormClientProps) {
+  const { resolvedTheme } = useTheme();
+  const hasMounted = useHasMounted();
   const [open, setOpen] = useState(false);
+  const [contactChannel, setContactChannel] = useState<
+    "ZALO_PDF_ONLY" | "CALL_SCHEDULED"
+  >("ZALO_PDF_ONLY");
   const [isPending, startTransition] = useTransition();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
@@ -60,6 +68,13 @@ export function PrivateContactFormClient({
   const clientAction = (formData: FormData) => {
     requestIdRef.current ??= crypto.randomUUID();
     formData.set("clientRequestId", requestIdRef.current);
+
+    const mergedInterestData: Record<string, LeadInterestPrimitive> = {
+      ...(interestData ?? {}),
+      preferredContactChannel: contactChannel,
+    };
+    formData.set("interestData", JSON.stringify(mergedInterestData));
+
     if (turnstileToken) {
       formData.set("cf-turnstile-response", turnstileToken);
     }
@@ -72,7 +87,11 @@ export function PrivateContactFormClient({
           trackAnalyticsEvent("submit_lead", {
             source_page: sourcePath || "/projects",
           });
-          toast.success("Yêu cầu tư vấn đã được gửi riêng tư.");
+          toast.success(
+            contactChannel === "ZALO_PDF_ONLY"
+              ? "Đã ghi nhận! Tôi sẽ gửi bảng tính qua Zalo và không gọi điện làm phiền."
+              : "Yêu cầu trao đổi đã được gửi riêng tư.",
+          );
           requestIdRef.current = null;
           formRef.current?.reset();
           setOpen(false);
@@ -88,6 +107,9 @@ export function PrivateContactFormClient({
     });
   };
 
+  const turnstileTheme =
+    hasMounted && resolvedTheme === "dark" ? "dark" : "light";
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -95,19 +117,20 @@ export function PrivateContactFormClient({
           {triggerLabel}
         </LuxuryButton>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[460px] bg-luxury-base border-none rounded-none p-10">
-        <DialogHeader className="space-y-4">
-          <DialogTitle className="font-serif text-3xl text-luxury-ink">
-            Yêu cầu tư vấn
+      <DialogContent className="sm:max-w-[480px] rounded-[12px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 text-tlc-ink">
+        <DialogHeader className="space-y-2">
+          <DialogTitle className="font-heading text-2xl font-bold text-tlc-ink">
+            Yêu cầu thẩm định 1-1
           </DialogTitle>
-          <p className="font-sans text-xs text-luxury-stone leading-relaxed uppercase tracking-widest">
-            Thông tin chỉ được dùng để phản hồi yêu cầu tư vấn của anh/chị.
+          <p className="text-xs leading-relaxed text-tlc-muted">
+            Thông tin chỉ dùng để phản hồi đúng bài toán tài chính hoặc hồ sơ
+            pháp lý của anh/chị.
           </p>
         </DialogHeader>
 
         {scenarioSummary && (
-          <div className="mt-4 border-l-2 border-luxury-bronze bg-luxury-taupe/10 p-3 text-xs leading-relaxed text-luxury-ink">
-            <p className="font-semibold uppercase tracking-wider text-[10px] text-luxury-bronze mb-1">
+          <div className="mt-3 rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-pine bg-tlc-pine-tint p-3 text-xs leading-relaxed text-tlc-ink">
+            <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
               Kịch bản đính kèm
             </p>
             <p>{scenarioSummary}</p>
@@ -117,7 +140,7 @@ export function PrivateContactFormClient({
         <form
           ref={formRef}
           action={clientAction}
-          className="space-y-8 mt-6"
+          className="mt-4 space-y-5"
           onFocusCapture={() =>
             trackAnalyticsEventOnce(
               `private:${sourcePath || projectId || "project"}`,
@@ -132,50 +155,79 @@ export function PrivateContactFormClient({
           {sourcePath && (
             <input type="hidden" name="sourcePath" value={sourcePath} />
           )}
-          {interestData && (
-            <input
-              type="hidden"
-              name="interestData"
-              value={JSON.stringify(interestData)}
-            />
-          )}
 
-          <div className="space-y-2 group">
-            <label htmlFor="private-contact-name" className="font-sans text-[10px] uppercase tracking-luxury text-luxury-stone group-focus-within:text-luxury-bronze transition-colors">
-              Danh xưng & Họ tên
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setContactChannel("ZALO_PDF_ONLY")}
+              className={cn(
+                "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
+                contactChannel === "ZALO_PDF_ONLY"
+                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                  : "border-tlc-border bg-tlc-surface text-tlc-body",
+              )}
+            >
+              Chỉ gửi Zalo (Không gọi)
+            </button>
+            <button
+              type="button"
+              onClick={() => setContactChannel("CALL_SCHEDULED")}
+              className={cn(
+                "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
+                contactChannel === "CALL_SCHEDULED"
+                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                  : "border-tlc-border bg-tlc-surface text-tlc-body",
+              )}
+            >
+              Gọi trao đổi 15 phút
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="private-contact-name"
+              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            >
+              Danh xưng &amp; Họ tên *
             </label>
             <input
               name="fullName"
               id="private-contact-name"
               required
-              className="w-full bg-transparent border-b border-luxury-taupe py-2 focus:outline-none focus:border-luxury-bronze transition-all font-serif text-lg"
+              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none"
               placeholder="Anh/Chị..."
             />
           </div>
 
-          <div className="space-y-2 group">
-            <label htmlFor="private-contact-phone" className="font-sans text-[10px] uppercase tracking-luxury text-luxury-stone group-focus-within:text-luxury-bronze transition-colors">
-              Phương thức liên hệ (Zalo/iMessage)
+          <div className="space-y-1.5">
+            <label
+              htmlFor="private-contact-phone"
+              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            >
+              Số Zalo / Điện thoại *
             </label>
             <input
               name="phone"
               id="private-contact-phone"
               type="tel"
               required
-              className="w-full bg-transparent border-b border-luxury-taupe py-2 focus:outline-none focus:border-luxury-bronze transition-all font-serif text-lg"
+              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-sm tabular-nums text-tlc-ink focus:border-tlc-pine focus:outline-none"
               placeholder="090..."
             />
           </div>
 
-          <div className="space-y-2 group">
-            <label htmlFor="private-contact-message" className="font-sans text-[10px] uppercase tracking-luxury text-luxury-stone group-focus-within:text-luxury-bronze transition-colors">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="private-contact-message"
+              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            >
               Nhu cầu cụ thể
             </label>
             <textarea
               name="message"
               id="private-contact-message"
               defaultValue={defaultMessage}
-              className="w-full bg-transparent border-b border-luxury-taupe py-2 focus:outline-none focus:border-luxury-bronze transition-all font-serif text-lg min-h-[100px] resize-none"
+              className="min-h-[90px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
           </div>
@@ -183,11 +235,12 @@ export function PrivateContactFormClient({
           <LeadMockControls
             config={mockConfig}
             controlId="private-contact-lead-mock-outcome"
+            theme={turnstileTheme}
           />
 
           <TurnstileWidget
             action="contact"
-            theme="light"
+            theme={turnstileTheme}
             resetCounter={turnstileResetCounter}
             onTokenChange={setTurnstileToken}
           />
@@ -195,13 +248,16 @@ export function PrivateContactFormClient({
           <LuxuryButton
             type="submit"
             disabled={isPending || (turnstileEnabled && !turnstileToken)}
-            className="w-full mt-4"
+            className="w-full"
           >
-            {isPending ? "Đang gửi..." : "Gửi yêu cầu tư vấn"}
+            {isPending ? "Đang gửi..." : "Gửi yêu cầu thẩm định 1-1"}
           </LuxuryButton>
-          <p className="text-[11px] leading-relaxed text-luxury-stone">
-            Khi gửi biểu mẫu, anh/chị xác nhận đã đọc{' '}
-            <Link href="/privacy" className="border-b border-luxury-bronze text-luxury-ink">
+          <p className="text-[11px] leading-relaxed text-tlc-muted">
+            Khi gửi biểu mẫu, anh/chị xác nhận đã đọc{" "}
+            <Link
+              href="/privacy"
+              className="font-semibold text-tlc-pine underline underline-offset-4"
+            >
               chính sách bảo mật
             </Link>
             .

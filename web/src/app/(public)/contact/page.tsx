@@ -1,4 +1,5 @@
 import { ContactPageClient } from "@/features/leads/components/ContactPageClient";
+import { getProjects } from "@/features/projects/api.server";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -6,10 +7,12 @@ import {
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = createPageMetadata({
-  title: "Liên hệ trao đổi nhu cầu đầu tư",
+  title: "Trao đổi 1-1 & Nhận bảng tính dòng tiền",
   description:
-    "Gửi nhu cầu về dự án, dòng tiền hoặc pháp lý để Hanoi Estate xác định phạm vi phân tích bất động sản phù hợp tại Hà Nội.",
+    "Gửi nhu cầu dự án, vốn tự có hoặc chọn chế độ chỉ gửi PDF qua Zalo không gọi điện làm phiền trên Hanoi Estate.",
   path: "/contact",
 });
 
@@ -27,11 +30,24 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     defaultOutcome: getMockLeadResult(),
   };
 
+  let watchlistProjects: Array<{ id: string; name: string; slug: string }> = [];
+  try {
+    const response = await getProjects({ page: 1, limit: 12 });
+    watchlistProjects = response.data.map((project) => ({
+      id: project.id,
+      name: project.name,
+      slug: project.slug,
+    }));
+  } catch {
+    watchlistProjects = [];
+  }
+
   return (
     <ContactPageClient
       mockConfig={mockConfig}
       initialTopic={resolved.topic?.trim() || undefined}
       initialProjectName={resolved.project?.trim() || undefined}
+      watchlistProjects={watchlistProjects}
     />
   );
 }

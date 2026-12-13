@@ -11,6 +11,24 @@ import { ExpertInsight } from "@/features/insights/mdx/components/ExpertInsight"
 import { ProjectHighlight } from "@/features/insights/mdx/components/ProjectHighlight";
 import { TwoColumn } from "@/features/insights/mdx/components/TwoColumn";
 import { Typography } from "@/features/insights/mdx/components/Typography";
+import type { ArticleHeadingItem } from "@/features/insights/components/PostLayout";
+
+function slugifyHeading(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function buildHeadingAnchorId(text: string, index: number): string {
+  const base = slugifyHeading(text) || "muc";
+  return `${base}-${index + 1}`;
+}
 
 function isSafeLinkHref(href: string | undefined | null): href is string {
   if (!href) return false;
@@ -79,7 +97,7 @@ function renderInlineTokens(
         return (
           <code
             key={key}
-            className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-slate-800"
+            className="rounded bg-tlc-surface px-1.5 py-0.5 font-mono text-[0.9em] text-tlc-ink"
           >
             {(token as Tokens.Codespan).text}
           </code>
@@ -100,7 +118,7 @@ function renderInlineTokens(
             <Link
               key={key}
               href={linkToken.href}
-              className="font-medium text-luxury-bronze underline underline-offset-4 hover:text-luxury-obsidian"
+              className="font-medium text-tlc-pine underline underline-offset-4 hover:text-tlc-pine-hover"
             >
               {renderInlineTokens(linkToken.tokens, key)}
             </Link>
@@ -112,7 +130,7 @@ function renderInlineTokens(
             href={linkToken.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-luxury-bronze underline underline-offset-4 hover:text-luxury-obsidian"
+            className="font-medium text-tlc-pine underline underline-offset-4 hover:text-tlc-pine-hover"
           >
             {renderInlineTokens(linkToken.tokens, key)}
           </a>
@@ -135,7 +153,11 @@ function renderInlineTokens(
   });
 }
 
-function renderMarkdownBlock(source: string, keyPrefix: string): React.ReactNode {
+function renderMarkdownBlock(
+  source: string,
+  keyPrefix: string,
+  headingCounter: { count: number },
+): React.ReactNode {
   const trimmed = source.trim();
   if (!trimmed) return null;
 
@@ -149,7 +171,13 @@ function renderMarkdownBlock(source: string, keyPrefix: string): React.ReactNode
         const h = token as Tokens.Heading;
         const children = renderInlineTokens(h.tokens, key);
         if (h.depth <= 2) {
-          return <Typography.h2 key={key}>{children}</Typography.h2>;
+          const anchorId = buildHeadingAnchorId(h.text, headingCounter.count);
+          headingCounter.count += 1;
+          return (
+            <Typography.h2 id={anchorId} key={key}>
+              {children}
+            </Typography.h2>
+          );
         }
         if (h.depth === 3) {
           return <Typography.h3 key={key}>{children}</Typography.h3>;
@@ -157,7 +185,7 @@ function renderMarkdownBlock(source: string, keyPrefix: string): React.ReactNode
         return (
           <h4
             key={key}
-            className="mt-8 font-serif text-lg font-semibold text-slate-800"
+            className="mt-8 font-heading text-lg font-semibold text-tlc-ink"
           >
             {children}
           </h4>
@@ -226,24 +254,24 @@ function renderMarkdownBlock(source: string, keyPrefix: string): React.ReactNode
       case "table": {
         const table = token as Tokens.Table;
         return (
-          <div key={key} className="my-8 overflow-x-auto border border-slate-200">
+          <div key={key} className="my-8 overflow-x-auto rounded-[8px] border border-tlc-border bg-tlc-elevated">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+              <thead className="bg-tlc-surface text-xs uppercase text-tlc-muted">
                 <tr>
                   {table.header.map((cell, cIdx) => (
-                    <th key={`${key}-th-${cIdx}`} className="px-4 py-3 font-semibold">
+                    <th key={`${key}-th-${cIdx}`} className="px-4 py-3 font-semibold text-tlc-ink">
                       {renderInlineTokens(cell.tokens, `${key}-th-${cIdx}`)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-tlc-border">
                 {table.rows.map((row, rIdx) => (
                   <tr key={`${key}-tr-${rIdx}`}>
                     {row.map((cell, cIdx) => (
                       <td
                         key={`${key}-td-${rIdx}-${cIdx}`}
-                        className="px-4 py-3 text-slate-600"
+                        className="px-4 py-3 text-tlc-body"
                       >
                         {renderInlineTokens(
                           cell.tokens,
@@ -328,7 +356,7 @@ function renderCustomTag(
       return (
         <SafeImage
           key={key}
-          src={attrs.src ?? "/window.svg"}
+          src={attrs.src ?? "/images/project-fallback.svg"}
           alt={attrs.alt ?? attrs.caption ?? "Hình ảnh minh họa"}
           caption={attrs.caption}
         />
@@ -386,7 +414,7 @@ function renderCustomTag(
     case "ExpertInsight":
       return (
         <ExpertInsight key={key} name={attrs.name}>
-          {renderArticleSegments(innerContent ?? "", `${key}-ei`)}
+          {renderArticleSegments(innerContent ?? "", `${key}-ei`, { count: 0 })}
         </ExpertInsight>
       );
     case "TwoColumn": {
@@ -398,7 +426,7 @@ function renderCustomTag(
       const leftContent = normalizeTwoColumnHtmlToMarkdown(beforeImg);
       return (
         <TwoColumn key={key}>
-          <div>{renderArticleSegments(leftContent, `${key}-col1`)}</div>
+          <div>{renderArticleSegments(leftContent, `${key}-col1`, { count: 0 })}</div>
           <div>
             {imgMatch ? (
               renderCustomTag("SafeImage", imgMatch[1] ?? "", undefined, `${key}-col2`)
@@ -406,6 +434,7 @@ function renderCustomTag(
               renderArticleSegments(
                 normalizeTwoColumnHtmlToMarkdown(normalized),
                 `${key}-col2`,
+                { count: 0 },
               )
             )}
           </div>
@@ -428,6 +457,7 @@ const CUSTOM_BLOCK_REGEX =
 function renderArticleSegments(
   source: string,
   keyPrefix = "article",
+  headingCounter: { count: number } = { count: 0 },
 ): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const regex = new RegExp(CUSTOM_BLOCK_REGEX.source, "g");
@@ -438,7 +468,11 @@ function renderArticleSegments(
   while ((match = regex.exec(source)) !== null) {
     if (match.index > lastIndex) {
       const mdChunk = source.slice(lastIndex, match.index);
-      const rendered = renderMarkdownBlock(mdChunk, `${keyPrefix}-seg-${blockIndex}`);
+      const rendered = renderMarkdownBlock(
+        mdChunk,
+        `${keyPrefix}-seg-${blockIndex}`,
+        headingCounter,
+      );
       if (rendered) nodes.push(rendered);
     }
 
@@ -470,6 +504,7 @@ function renderArticleSegments(
     const trailing = renderMarkdownBlock(
       source.slice(lastIndex),
       `${keyPrefix}-tail-${blockIndex}`,
+      headingCounter,
     );
     if (trailing) nodes.push(trailing);
   }
@@ -477,6 +512,43 @@ function renderArticleSegments(
   return nodes;
 }
 
+export function extractArticleHeadings(source: string): ArticleHeadingItem[] {
+  const items: ArticleHeadingItem[] = [];
+  const regex = new RegExp(CUSTOM_BLOCK_REGEX.source, "g");
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  const collectFromChunk = (chunk: string) => {
+    const trimmed = chunk.trim();
+    if (!trimmed) return;
+    const tokens = marked.lexer(trimmed, { gfm: true, breaks: false });
+    for (const token of tokens) {
+      if (token.type === "heading") {
+        const h = token as Tokens.Heading;
+        if (h.depth <= 2) {
+          items.push({
+            id: buildHeadingAnchorId(h.text, items.length),
+            text: h.text.trim(),
+          });
+        }
+      }
+    }
+  };
+
+  while ((match = regex.exec(source)) !== null) {
+    if (match.index > lastIndex) {
+      collectFromChunk(source.slice(lastIndex, match.index));
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < source.length) {
+    collectFromChunk(source.slice(lastIndex));
+  }
+
+  return items;
+}
+
 export function ArticleContentRenderer({ source }: { source: string }) {
-  return <>{renderArticleSegments(source)}</>;
+  return <>{renderArticleSegments(source, "article", { count: 0 })}</>;
 }

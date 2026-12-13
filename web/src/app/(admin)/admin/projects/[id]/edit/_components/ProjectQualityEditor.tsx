@@ -14,13 +14,18 @@ import {
   type LegalDossier,
   type LegalMilestone,
   type LegalMilestoneStatus,
+  type ProjectProductType,
   type SalesStatus,
 } from "@/features/projects/schemas";
 
 export interface ProjectQualityDraft {
   description: string;
   location: string;
+  productType: ProjectProductType;
   priceRange: string;
+  minPriceBillion: string;
+  maxPriceBillion: string;
+  photoTakenAt: string;
   priceAsOf: string;
   salesStatus: SalesStatus;
   legalStatus: string;
@@ -51,7 +56,7 @@ interface ProjectQualityEditorProps {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
+  "mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20";
 const labelClass =
   "text-[10px] font-bold uppercase tracking-widest text-slate-500";
 
@@ -113,6 +118,13 @@ export function ProjectQualityEditor({
           <input id="project-location" value={value.location} onChange={(event) => onChange({ location: event.target.value })} className={inputClass} />
         </div>
         <div>
+          <label htmlFor="project-product-type" className={labelClass}>Phân loại sản phẩm</label>
+          <select id="project-product-type" value={value.productType} onChange={(event) => onChange({ productType: event.target.value as ProjectProductType })} className={inputClass}>
+            <option value="APARTMENT">Căn hộ cao tầng</option>
+            <option value="LOW_RISE">Thấp tầng &amp; Biệt thự</option>
+          </select>
+        </div>
+        <div>
           <label htmlFor="project-sales-status" className={labelClass}>Trạng thái bán hàng</label>
           <select id="project-sales-status" value={value.salesStatus} onChange={(event) => onChange({ salesStatus: event.target.value as SalesStatus })} className={inputClass}>
             <option value="OPEN_FOR_SALE">Đang mở bán</option>
@@ -121,12 +133,24 @@ export function ProjectQualityEditor({
           </select>
         </div>
         <div>
-          <label htmlFor="project-price-range" className={labelClass}>Khoảng / trạng thái giá</label>
+          <label htmlFor="project-photo-taken-at" className={labelClass}>Tem thời điểm ảnh thực địa</label>
+          <input id="project-photo-taken-at" value={value.photoTakenAt} placeholder="VD: T12/2026" onChange={(event) => onChange({ photoTakenAt: event.target.value })} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="project-price-range" className={labelClass}>Khoảng / trạng thái giá (hiển thị)</label>
           <input id="project-price-range" value={value.priceRange} onChange={(event) => onChange({ priceRange: event.target.value })} className={inputClass} />
         </div>
         <div>
           <label htmlFor="project-price-as-of" className={labelClass}>Giá kiểm tra ngày</label>
           <input id="project-price-as-of" type="date" value={value.priceAsOf} onChange={(event) => onChange({ priceAsOf: event.target.value })} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="project-min-price-billion" className={labelClass}>Ngân sách tối thiểu (Tỷ VNĐ — phục vụ lọc)</label>
+          <input id="project-min-price-billion" type="number" step="0.1" min="0" value={value.minPriceBillion} placeholder="VD: 18.5" onChange={(event) => onChange({ minPriceBillion: event.target.value })} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="project-max-price-billion" className={labelClass}>Ngân sách tối đa (Tỷ VNĐ — phục vụ lọc)</label>
+          <input id="project-max-price-billion" type="number" step="0.1" min="0" value={value.maxPriceBillion} placeholder="VD: 32" onChange={(event) => onChange({ maxPriceBillion: event.target.value })} className={inputClass} />
         </div>
       </div>
 
@@ -149,7 +173,7 @@ export function ProjectQualityEditor({
       <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileCheck2 size={16} className="text-indigo-600" aria-hidden="true" />
+            <FileCheck2 size={16} className="text-[#1F3A32]" aria-hidden="true" />
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 Hồ sơ Pháp lý 6 cột mốc kiểm chứng
@@ -172,7 +196,7 @@ export function ProjectQualityEditor({
             <button
               type="button"
               onClick={() => onChange({ legalDossier: createEmptyLegalDossier() })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F3A32] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162B25]"
             >
               <Plus size={13} aria-hidden="true" />
               Khởi tạo hồ sơ 6 cột mốc
@@ -220,7 +244,7 @@ export function ProjectQualityEditor({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-indigo-600">
+                          <span className="font-mono text-[11px] font-bold text-[#1F3A32]">
                             0{index + 1}
                           </span>
                           <span className="text-xs font-bold text-slate-800">

@@ -176,7 +176,7 @@ export function FinancialLabBlock({
       rateLabel: `Lãi suất ưu đãi ${result.htlsLoan.promoInterestRate.toFixed(1)}%/năm`,
       monthlyPayment: result.htlsLoan.promoMonthlyPayment,
       netCashflow: result.htlsLoan.promoNetMonthlyCashflow,
-      barClass: "bg-emerald-700",
+      barClass: "bg-tlc-safe",
     },
     {
       key: "base",
@@ -184,7 +184,7 @@ export function FinancialLabBlock({
       rateLabel: `Thả nổi cơ sở ${result.htlsLoan.postGraceBase.interestRate.toFixed(1)}%/năm`,
       monthlyPayment: result.htlsLoan.postGraceBase.monthlyPayment,
       netCashflow: result.htlsLoan.postGraceBase.netMonthlyCashflow,
-      barClass: "bg-luxury-ink",
+      barClass: "bg-tlc-pine",
     },
     {
       key: "plus2",
@@ -192,7 +192,7 @@ export function FinancialLabBlock({
       rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus2.interestRate.toFixed(1)}%/năm`,
       monthlyPayment: result.htlsLoan.postGracePlus2.monthlyPayment,
       netCashflow: result.htlsLoan.postGracePlus2.netMonthlyCashflow,
-      barClass: "bg-amber-700",
+      barClass: "bg-tlc-warn",
     },
     {
       key: "plus4",
@@ -200,45 +200,45 @@ export function FinancialLabBlock({
       rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus4.interestRate.toFixed(1)}%/năm`,
       monthlyPayment: result.htlsLoan.postGracePlus4.monthlyPayment,
       netCashflow: result.htlsLoan.postGracePlus4.netMonthlyCashflow,
-      barClass: "bg-rose-800",
+      barClass: "bg-tlc-risk",
     },
   ];
 
   const fieldLabelClass =
-    "block font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-luxury-stone";
+    "block font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted";
   const numberInputClass =
-    "mt-1.5 w-full border border-[#D8D1C7] bg-white px-3 py-2 font-sans text-sm text-luxury-ink focus:border-luxury-bronze focus:outline-none";
+    "mt-1.5 w-full border border-tlc-border bg-tlc-elevated px-3 py-2 font-sans text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none";
 
   return (
     <section
       aria-labelledby="financial-lab-heading"
-      className="border-t border-[#E6E0D6] bg-[#FAF9F6] py-16 md:py-24"
+      className="border-t border-tlc-border bg-tlc-surface py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-6 md:px-10">
         {/* Header */}
         <div className="max-w-3xl space-y-3">
           {data.tagline && (
-            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-luxury-bronze">
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
               {data.tagline}
             </p>
           )}
           <h2
             id="financial-lab-heading"
-            className="font-serif text-3xl font-light text-luxury-ink md:text-5xl"
+            className="font-serif text-3xl font-light text-tlc-ink md:text-5xl"
           >
             {data.heading}
           </h2>
-          <p className="font-sans text-sm leading-relaxed text-luxury-stone">
+          <p className="font-sans text-sm leading-relaxed text-tlc-muted">
             {data.description}
           </p>
         </div>
 
         {/* Unit selector & interactive controls */}
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
-          <div className="min-w-0 space-y-6 border border-[#E2DBD0] bg-white p-6 md:p-8 lg:col-span-5">
-            <div className="flex items-center gap-2 border-b border-[#EAE5DD] pb-4">
-              <Calculator className="h-4 w-4 text-luxury-bronze" aria-hidden="true" />
-              <h3 className="font-serif text-xl text-luxury-ink">
+          <div className="min-w-0 space-y-6 border border-tlc-border bg-tlc-elevated p-6 md:p-8 lg:col-span-5">
+            <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
+              <Calculator className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+              <h3 className="font-serif text-xl text-tlc-ink">
                 Tham số bài toán dòng tiền
               </h3>
             </div>
@@ -269,15 +269,15 @@ export function FinancialLabBlock({
                   ))}
                 </select>
                 {activeUnit && (
-                  <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] text-luxury-stone">
-                    <span className="border border-[#E6E0D6] bg-[#FAF9F6] px-2.5 py-1">
+                  <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] text-tlc-muted">
+                    <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
                       {activeUnit.zoneName} · {activeUnit.towerName}
                     </span>
-                    <span className="border border-[#E6E0D6] bg-[#FAF9F6] px-2.5 py-1">
+                    <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
                       DT thông thủy: {activeUnit.areaNet}
                     </span>
                     {typeof activeUnit.pricePerSqm === "number" && (
-                      <span className="border border-[#E6E0D6] bg-[#FAF9F6] px-2.5 py-1">
+                      <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
                         Đơn giá tham khảo: {formatVND(activeUnit.pricePerSqm)}/m²
                       </span>
                     )}
@@ -302,7 +302,7 @@ export function FinancialLabBlock({
                   }
                   className={numberInputClass}
                 />
-                <p className="mt-1 text-[11px] text-luxury-stone">
+                <p className="mt-1 text-[11px] text-tlc-muted">
                   {formatVND(propertyPrice)}
                 </p>
               </div>
@@ -321,7 +321,7 @@ export function FinancialLabBlock({
                   }
                   className={numberInputClass}
                 />
-                <p className="mt-1 text-[11px] text-luxury-stone">
+                <p className="mt-1 text-[11px] text-tlc-muted">
                   Thuê ròng sau {opexPercent}% vận hành:{" "}
                   {formatVND(Math.round(result.netMonthlyRent))}
                 </p>
@@ -341,9 +341,9 @@ export function FinancialLabBlock({
                   step={5}
                   value={ltvPercent}
                   onChange={(e) => setLtvPercent(Number(e.target.value) || 0)}
-                  className="mt-2.5 w-full accent-luxury-bronze"
+                  className="mt-2.5 w-full accent-tlc-pine"
                 />
-                <p className="mt-1 text-[11px] text-luxury-stone">
+                <p className="mt-1 text-[11px] text-tlc-muted">
                   Khoản vay: {formatVND(Math.round(result.htlsLoan.loanAmount))}
                 </p>
               </div>
@@ -435,11 +435,11 @@ export function FinancialLabBlock({
                 step={2}
                 value={opexPercent}
                 onChange={(e) => setOpexPercent(Number(e.target.value) || 0)}
-                className="mt-2 w-full accent-luxury-bronze"
+                className="mt-2 w-full accent-tlc-pine"
               />
             </div>
 
-            <div className="border-t border-[#EAE5DD] pt-4">
+            <div className="border-t border-tlc-border pt-4">
               <p className={fieldLabelClass}>Phương án muốn thẩm định sâu</p>
               <div className="mt-2.5 grid gap-2">
                 {(
@@ -456,8 +456,8 @@ export function FinancialLabBlock({
                     className={cn(
                       "flex items-center justify-between border px-3.5 py-2.5 text-left text-xs transition-colors",
                       selectedPaymentOption === optionKey
-                        ? "border-luxury-ink bg-luxury-ink text-white"
-                        : "border-[#E2DBD0] bg-[#FAF9F6] text-luxury-ink hover:border-luxury-bronze",
+                        ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                        : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
                     )}
                   >
                     <span>{PAYMENT_OPTION_LABELS[optionKey]}</span>
@@ -471,7 +471,7 @@ export function FinancialLabBlock({
 
             <div className="pt-2">
               {leadContext?.preview ? (
-                <p className="border border-[#E2DBD0] bg-[#FAF9F6] p-3 text-center text-xs text-luxury-stone">
+                <p className="border border-tlc-border bg-tlc-surface p-3 text-center text-xs text-tlc-muted">
                   Biểu mẫu gửi kịch bản bị tắt trong chế độ xem trước.
                 </p>
               ) : (
@@ -498,21 +498,21 @@ export function FinancialLabBlock({
           {/* Right column: Stress-test timeline + 3-column comparison */}
           <div className="min-w-0 space-y-8 lg:col-span-7">
             {/* Stress-test Jump Panel */}
-            <div className="border border-[#E2DBD0] bg-white p-6 md:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAE5DD] pb-5">
+            <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-tlc-border pb-5">
                 <div>
-                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+                  <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
                     Stress-test bước nhảy dòng tiền
                   </p>
-                  <h3 className="mt-1 font-serif text-2xl text-luxury-ink">
+                  <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
                     Trước &amp; Sau khi hết ân hạn {result.htlsLoan.gracePeriodMonths} tháng
                   </h3>
                 </div>
                 <div className="text-right">
-                  <span className="block text-[10px] uppercase tracking-widest text-luxury-stone">
+                  <span className="block text-[10px] uppercase tracking-widest text-tlc-muted">
                     Bước nhảy ở tháng {result.htlsLoan.gracePeriodMonths + 1}
                   </span>
-                  <span className="font-serif text-2xl text-luxury-ink">
+                  <span className="font-serif text-2xl text-tlc-ink">
                     +{formatVND(Math.round(result.htlsLoan.paymentJumpAmount))}/tháng
                   </span>
                 </div>
@@ -528,30 +528,30 @@ export function FinancialLabBlock({
                     <div key={stage.key} className="space-y-1.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                         <div>
-                          <span className="font-medium text-luxury-ink">
+                          <span className="font-medium text-tlc-ink">
                             {stage.title}
                           </span>
-                          <span className="ml-2 text-luxury-stone">
+                          <span className="ml-2 text-tlc-muted">
                             ({stage.rateLabel})
                           </span>
                         </div>
-                        <div className="font-sans font-semibold text-luxury-ink">
+                        <div className="font-sans font-semibold text-tlc-ink">
                           {formatVND(Math.round(stage.monthlyPayment))}/tháng
                         </div>
                       </div>
-                      <div className="h-3 w-full bg-[#F1ECE4]">
+                      <div className="h-3 w-full bg-tlc-subtle">
                         <div
                           className={cn("h-full transition-all", stage.barClass)}
                           style={{ width: `${widthPercent}%` }}
                         />
                       </div>
-                      <p className="text-[11px] text-luxury-stone">
+                      <p className="text-[11px] text-tlc-muted">
                         Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
                         <strong
                           className={
                             stage.netCashflow >= 0
-                              ? "text-emerald-800"
-                              : "text-rose-800"
+                              ? "text-tlc-safe"
+                              : "text-tlc-risk"
                           }
                         >
                           {stage.netCashflow >= 0 ? "+" : ""}
@@ -579,18 +579,18 @@ export function FinancialLabBlock({
             </div>
 
             {/* 3-Column Comparison Table */}
-            <div className="border border-[#E2DBD0] bg-white p-6 md:p-8">
-              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-luxury-bronze">
+            <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
                 Đối chiếu 3 phương án thanh toán
               </p>
-              <h3 className="mt-1 font-serif text-2xl text-luxury-ink">
+              <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
                 Bảng so sánh cấu trúc vốn &amp; nghĩa vụ định kỳ
               </h3>
 
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#D8D1C7] text-[10px] uppercase tracking-[0.16em] text-luxury-stone">
+                    <tr className="border-b border-tlc-border text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                       <th className="py-3 pr-4 font-semibold">Chỉ tiêu</th>
                       <th className="py-3 px-3 font-semibold">
                         Thanh toán sớm
@@ -598,19 +598,19 @@ export function FinancialLabBlock({
                       <th className="py-3 px-3 font-semibold">
                         Theo tiến độ
                       </th>
-                      <th className="py-3 pl-3 font-semibold text-luxury-ink">
+                      <th className="py-3 pl-3 font-semibold text-tlc-ink">
                         Vay HTLS ({ltvPercent}%)
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE5DD] text-luxury-ink">
+                  <tbody className="divide-y divide-tlc-border text-tlc-ink">
                     <tr>
-                      <td className="py-3.5 pr-4 text-luxury-stone">
+                      <td className="py-3.5 pr-4 text-tlc-muted">
                         Tổng giá trị thanh toán
                       </td>
                       <td className="py-3.5 px-3 font-semibold">
                         {formatVND(Math.round(result.earlyPayment.effectivePrice))}
-                        <span className="block text-[10px] font-normal text-emerald-800">
+                        <span className="block text-[10px] font-normal text-tlc-safe">
                           Giảm {earlyDiscountPercent}% ({formatCompactBillion(result.earlyPayment.discountAmount)})
                         </span>
                       </td>
@@ -622,7 +622,7 @@ export function FinancialLabBlock({
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-3.5 pr-4 text-luxury-stone">
+                      <td className="py-3.5 pr-4 text-tlc-muted">
                         Vốn tự có đến khi nhận nhà
                       </td>
                       <td className="py-3.5 px-3 font-semibold">
@@ -632,30 +632,30 @@ export function FinancialLabBlock({
                         {formatVND(
                           Math.round(result.installment.capitalRequiredUntilHandover),
                         )}
-                        <span className="block text-[10px] font-normal text-luxury-stone">
+                        <span className="block text-[10px] font-normal text-tlc-muted">
                           Rải {result.installment.milestones.length} đợt / {result.installment.handoverMonthOffset} tháng
                         </span>
                       </td>
-                      <td className="py-3.5 pl-3 font-semibold text-luxury-bronze">
+                      <td className="py-3.5 pl-3 font-semibold text-tlc-pine">
                         {formatVND(Math.round(result.htlsLoan.equityRequired))}
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-3.5 pr-4 text-luxury-stone">
+                      <td className="py-3.5 pr-4 text-tlc-muted">
                         Trả ngân hàng trong HTLS
                       </td>
-                      <td className="py-3.5 px-3 text-luxury-stone">0 đ</td>
-                      <td className="py-3.5 px-3 text-luxury-stone">0 đ</td>
+                      <td className="py-3.5 px-3 text-tlc-muted">0 đ</td>
+                      <td className="py-3.5 px-3 text-tlc-muted">0 đ</td>
                       <td className="py-3.5 pl-3 font-semibold">
                         {formatVND(Math.round(result.htlsLoan.promoMonthlyPayment))}/tháng
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-3.5 pr-4 text-luxury-stone">
+                      <td className="py-3.5 pr-4 text-tlc-muted">
                         Trả ngân hàng sau ân hạn ({floatingInterestRate}%)
                       </td>
-                      <td className="py-3.5 px-3 text-luxury-stone">0 đ</td>
-                      <td className="py-3.5 px-3 text-luxury-stone">0 đ</td>
+                      <td className="py-3.5 px-3 text-tlc-muted">0 đ</td>
+                      <td className="py-3.5 px-3 text-tlc-muted">0 đ</td>
                       <td className="py-3.5 pl-3 font-semibold">
                         {formatVND(
                           Math.round(result.htlsLoan.postGraceBase.monthlyPayment),
@@ -664,13 +664,13 @@ export function FinancialLabBlock({
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-3.5 pr-4 text-luxury-stone">
+                      <td className="py-3.5 pr-4 text-tlc-muted">
                         Dòng tiền ròng/tháng (sau thuê)
                       </td>
-                      <td className="py-3.5 px-3 font-semibold text-emerald-800">
+                      <td className="py-3.5 px-3 font-semibold text-tlc-safe">
                         +{formatVND(Math.round(result.earlyPayment.netMonthlyCashflow))}
                       </td>
-                      <td className="py-3.5 px-3 font-semibold text-emerald-800">
+                      <td className="py-3.5 px-3 font-semibold text-tlc-safe">
                         +
                         {formatVND(
                           Math.round(
@@ -682,8 +682,8 @@ export function FinancialLabBlock({
                         className={cn(
                           "py-3.5 pl-3 font-semibold",
                           result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
-                            ? "text-emerald-800"
-                            : "text-rose-800",
+                            ? "text-tlc-safe"
+                            : "text-tlc-risk",
                         )}
                       >
                         {result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
@@ -703,25 +703,25 @@ export function FinancialLabBlock({
 
             {/* Installment timeline + Risk notes */}
             <div className="grid gap-6 md:grid-cols-2">
-              <div className="border border-[#E2DBD0] bg-white p-6">
-                <h4 className="font-serif text-lg text-luxury-ink">
+              <div className="border border-tlc-border bg-tlc-elevated p-6">
+                <h4 className="font-serif text-lg text-tlc-ink">
                   Lộ trình xuất vốn theo tiến độ
                 </h4>
                 <ul className="mt-4 space-y-2.5 text-xs">
                   {result.installment.milestones.map((item, idx) => (
                     <li
                       key={`${item.label}-${idx}`}
-                      className="flex items-baseline justify-between gap-2 border-b border-[#F1ECE4] pb-2 last:border-none"
+                      className="flex items-baseline justify-between gap-2 border-b border-tlc-border pb-2 last:border-none"
                     >
                       <div>
-                        <span className="font-medium text-luxury-ink">
+                        <span className="font-medium text-tlc-ink">
                           {item.label}
                         </span>
-                        <span className="ml-1.5 text-[11px] text-luxury-stone">
+                        <span className="ml-1.5 text-[11px] text-tlc-muted">
                           (Tháng {item.monthOffset} · {item.percent}%)
                         </span>
                       </div>
-                      <span className="shrink-0 font-semibold text-luxury-ink">
+                      <span className="shrink-0 font-semibold text-tlc-ink">
                         {formatCompactBillion(item.amount)}
                       </span>
                     </li>
@@ -729,14 +729,14 @@ export function FinancialLabBlock({
                 </ul>
               </div>
 
-              <div className="border border-[#E2DBD0] bg-white p-6">
+              <div className="border border-tlc-border bg-tlc-elevated p-6">
                 <div className="flex items-center gap-2">
-                  <Info className="h-4 w-4 text-luxury-bronze" aria-hidden="true" />
-                  <h4 className="font-serif text-lg text-luxury-ink">
+                  <Info className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+                  <h4 className="font-serif text-lg text-tlc-ink">
                     Lưu ý giả định &amp; Rủi ro
                   </h4>
                 </div>
-                <ul className="mt-4 space-y-2 text-xs leading-relaxed text-luxury-stone">
+                <ul className="mt-4 space-y-2 text-xs leading-relaxed text-tlc-muted">
                   {(data.riskNotes && data.riskNotes.length > 0
                     ? data.riskNotes
                     : [
@@ -748,7 +748,7 @@ export function FinancialLabBlock({
                     <li key={idx} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className="mt-1.5 h-1 w-2 shrink-0 bg-luxury-bronze"
+                        className="mt-1.5 h-1 w-2 shrink-0 bg-tlc-pine"
                       />
                       <span>{note}</span>
                     </li>

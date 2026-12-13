@@ -125,7 +125,7 @@ export default async function ProjectListPage({
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-800">Danh sách Dự án</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
               <Building2 size={14} aria-hidden="true" />
               {totalProjects} dự án
             </span>
@@ -159,7 +159,7 @@ export default async function ProjectListPage({
               aria-label="Tìm theo tên, slug hoặc địa điểm"
               defaultValue={searchQuery ?? ""}
               placeholder="Tìm tên, slug, địa điểm..."
-              className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
             />
           </div>
 
@@ -167,7 +167,7 @@ export default async function ProjectListPage({
             name="publicationStatus"
             aria-label="Lọc theo trạng thái xuất bản"
             defaultValue={activePub ?? ""}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#1F3A32] focus:outline-none"
           >
             <option value="">Tất cả trạng thái xuất bản</option>
             {PUBLICATION_STATUSES.map((status) => (
@@ -181,7 +181,7 @@ export default async function ProjectListPage({
             name="salesStatus"
             aria-label="Lọc theo trạng thái bán hàng"
             defaultValue={activeSales ?? ""}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#1F3A32] focus:outline-none"
           >
             <option value="">Tất cả trạng thái bán</option>
             {SALES_STATUSES.map((status) => (
@@ -195,7 +195,7 @@ export default async function ProjectListPage({
             name="completeness"
             aria-label="Lọc theo điều kiện xuất bản"
             defaultValue={activeComp ?? ""}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#1F3A32] focus:outline-none"
           >
             <option value="">Tất cả mức độ hoàn thiện</option>
             <option value="complete">Đủ chuẩn xuất bản</option>
@@ -211,7 +211,7 @@ export default async function ProjectListPage({
               defaultValue={
                 activeFeatured === undefined ? "" : String(activeFeatured)
               }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#1F3A32] focus:outline-none"
             >
               <option value="">Nổi bật: Tất cả</option>
               <option value="true">Chỉ dự án nổi bật</option>
@@ -317,7 +317,7 @@ export default async function ProjectListPage({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                           issues.length === 0
-                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                            ? "bg-[#EDF3F0] text-[#1F3A32] border-[#C5D8CF]"
                             : "bg-rose-50 text-rose-700 border-rose-200"
                         }`}
                       >
@@ -341,7 +341,7 @@ export default async function ProjectListPage({
                             ? "Xem trang công khai"
                             : "Xem trước bảo vệ"
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#8DB3A4] hover:text-[#1F3A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3A32]"
                       >
                         <Eye size={14} aria-hidden="true" />
                         <span>{isPublished ? "Xem" : "Preview"}</span>
@@ -350,7 +350,7 @@ export default async function ProjectListPage({
                         href={`/admin/projects/${p.id}/edit`}
                         aria-label={`Chỉnh sửa ${p.name}`}
                         title="Chỉnh sửa"
-                        className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        className="inline-flex items-center gap-1 rounded-md bg-[#EDF3F0] px-2.5 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3A32]"
                       >
                         <Edit3 size={14} aria-hidden="true" />
                         <span>Sửa</span>

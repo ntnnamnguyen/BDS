@@ -72,22 +72,22 @@ export const LEGAL_MILESTONE_STATUS_META: Record<
 > = {
   VERIFIED: {
     label: "Đã xác minh",
-    badgeClass: "border-emerald-700/25 bg-emerald-50 text-emerald-900",
+    badgeClass: "border-tlc-pine-border bg-tlc-safe-bg text-tlc-safe",
     adminBadgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
   PENDING: {
     label: "Đang hoàn thiện",
-    badgeClass: "border-amber-700/25 bg-amber-50 text-amber-900",
+    badgeClass: "border-amber-600/30 bg-tlc-warn-bg text-tlc-warn",
     adminBadgeClass: "border-amber-200 bg-amber-50 text-amber-700",
   },
   UNAVAILABLE: {
     label: "Chưa công bố",
-    badgeClass: "border-luxury-taupe/40 bg-luxury-base text-luxury-stone",
+    badgeClass: "border-tlc-border bg-tlc-surface text-tlc-muted",
     adminBadgeClass: "border-slate-200 bg-slate-100 text-slate-600",
   },
   NOT_APPLICABLE: {
     label: "Không áp dụng",
-    badgeClass: "border-luxury-taupe/30 bg-white/50 text-luxury-stone/80",
+    badgeClass: "border-tlc-border bg-tlc-canvas text-tlc-muted/80",
     adminBadgeClass: "border-slate-200 bg-white text-slate-400",
   },
 };

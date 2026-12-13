@@ -74,6 +74,12 @@ for (const dbFile of sqliteFiles) {
     ) {
       continue;
     }
+    if (
+      file === "0005_product_type_and_price_bounds.sql" &&
+      projectColumns.has("product_type")
+    ) {
+      continue;
+    }
     const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
     db.exec(sql);
   }

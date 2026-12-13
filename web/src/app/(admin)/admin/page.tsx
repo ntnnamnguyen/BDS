@@ -81,7 +81,7 @@ export default async function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <Link
           href="/admin/projects"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="p-3 rounded-xl text-white bg-blue-600">
@@ -101,7 +101,7 @@ export default async function AdminDashboard() {
 
         <Link
           href="/admin/leads?status=NEW"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="p-3 rounded-xl text-white bg-emerald-600">
@@ -121,10 +121,10 @@ export default async function AdminDashboard() {
 
         <Link
           href="/admin/media"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
         >
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-xl text-white bg-indigo-600">
+            <div className="p-3 rounded-xl text-white bg-[#1F3A32]">
               <ImageIcon size={20} aria-hidden="true" />
             </div>
             <span className="text-xs font-semibold text-slate-500">
@@ -141,7 +141,7 @@ export default async function AdminDashboard() {
 
         <Link
           href="/admin/media"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
         >
           <div className="flex items-center justify-between mb-4">
             <div
@@ -186,7 +186,7 @@ export default async function AdminDashboard() {
           </div>
           <Link
             href="/admin/leads?intent=WATCHLIST"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25] shrink-0"
           >
             Xem danh sách Watchlist <ArrowRight size={14} aria-hidden="true" />
           </Link>
@@ -228,7 +228,7 @@ export default async function AdminDashboard() {
             <h2 className="font-bold text-slate-800">Dự án cập nhật gần đây</h2>
             <Link
               href="/admin/projects"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25]"
             >
               Xem tất cả <ArrowRight size={14} aria-hidden="true" />
             </Link>
@@ -269,7 +269,7 @@ export default async function AdminDashboard() {
             <h2 className="font-bold text-slate-800">Khách hàng tiềm năng mới</h2>
             <Link
               href="/admin/leads"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25]"
             >
               Quản lý Leads <ArrowRight size={14} aria-hidden="true" />
             </Link>

@@ -6,7 +6,11 @@ import {
   createCollectionPageSchema,
 } from "@/lib/seo/json-ld";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
-import { calculateProjectPaymentComparison } from "@/features/investment/calculator";
+import {
+  calculateInterestStressScenarios,
+  calculateProjectPaymentComparison,
+} from "@/features/investment/calculator";
+import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import {
   adminLeadSchema,
   createLeadInputSchema,
@@ -27,6 +31,7 @@ import {
 } from "@/features/projects/floor-plan";
 import {
   formatLegalDossierProgressLabel,
+  LEGAL_MILESTONE_DEFINITIONS,
   normalizeLegalDossier,
 } from "@/features/projects/legal-dossier";
 import {
@@ -60,9 +65,13 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     thumbnailUrl: "/api/media/hanoi-estate/projects/cover.png",
     publicationStatus: "PUBLISHED",
     contentVersion: 1,
+    productType: "APARTMENT",
     salesStatus: "OPEN_FOR_SALE",
     location: "Tây Hồ, Hà Nội",
     priceRange: "Từ 140 triệu/m²",
+    minPriceBillion: 18,
+    maxPriceBillion: 28,
+    photoTakenAt: "T12/2026",
     legalStatus: "Sổ hồng lâu dài",
     legalSourceUrl: "https://hanoiestate.vn/phap-ly/heritage",
     legalCheckedAt: "2026-10-01T00:00:00.000Z",
@@ -962,4 +971,90 @@ test("formatLegalDossierProgressLabel returns formatted milestone count or null"
     ],
   });
   assert.ok(label && label.includes("1/"));
+});
+
+test("Tay Ho filters: matchesProjectQueryFilters filters productType, budget, minLegalMilestones, and search", () => {
+  const fullLegalDossier = normalizeLegalDossier({
+    summaryNote: "Đủ 6/6 mốc",
+    milestones: LEGAL_MILESTONE_DEFINITIONS.map((def) => ({
+      key: def.key,
+      label: def.label,
+      status: "VERIFIED" as const,
+    })),
+  });
+  const fiveLegalDossier = normalizeLegalDossier({
+    summaryNote: "Đạt 5/6 mốc",
+    milestones: LEGAL_MILESTONE_DEFINITIONS.slice(0, 5).map((def) => ({
+      key: def.key,
+      label: def.label,
+      status: "VERIFIED" as const,
+    })),
+  });
+
+  const villa = {
+    ...buildCompleteProject({
+      name: "Biệt thự Ciputra Khu K-T",
+      slug: "biet-thu-ciputra-khu-k-t",
+      location: "KĐT Ciputra, Tây Hồ, Hà Nội",
+    }),
+    productType: "LOW_RISE" as const,
+    minPriceBillion: 48,
+    maxPriceBillion: 85,
+    legalDossier: fullLegalDossier,
+  };
+
+  const apartment = {
+    ...buildCompleteProject({
+      name: "Starlake The Prime K8CT1",
+      slug: "starlake-the-prime-k8ct1",
+      location: "Starlake Tây Hồ Tây, Hà Nội",
+    }),
+    productType: "APARTMENT" as const,
+    minPriceBillion: 14,
+    maxPriceBillion: 24,
+    legalDossier: fiveLegalDossier,
+  };
+
+  assert.equal(matchesProjectQueryFilters(villa, { productType: "LOW_RISE" }), true);
+  assert.equal(matchesProjectQueryFilters(apartment, { productType: "LOW_RISE" }), false);
+  assert.equal(matchesProjectQueryFilters(apartment, { budget: "under_15" }), true);
+  assert.equal(matchesProjectQueryFilters(apartment, { budget: "over_50" }), false);
+  assert.equal(matchesProjectQueryFilters(villa, { budget: "over_50" }), true);
+  assert.equal(matchesProjectQueryFilters(apartment, { minLegalMilestones: 5 }), true);
+  assert.equal(matchesProjectQueryFilters(apartment, { minLegalMilestones: 6 }), false);
+  assert.equal(matchesProjectQueryFilters(villa, { minLegalMilestones: 6 }), true);
+  assert.equal(matchesProjectQueryFilters(villa, { search: "ciputra" }), true);
+  assert.equal(matchesProjectQueryFilters(villa, { search: "starlake" }), false);
+});
+
+test("Stress-test engine: calculateInterestStressScenarios returns 8.5%, 11%, 12.5% tiers with safety levels", () => {
+  const highLeverage = calculateInterestStressScenarios({
+    loanAmount: 10_000_000_000,
+    loanTermYears: 20,
+    netMonthlyRent: 35_000_000,
+  });
+
+  assert.equal(highLeverage.length, 3);
+  assert.deepEqual(
+    highLeverage.map((item) => item.rate),
+    [8.5, 11, 12.5],
+  );
+  const [promo, float, stress] = highLeverage;
+  assert.ok(promo && float && stress);
+  assert.ok(stress.monthlyPayment > float.monthlyPayment);
+  assert.ok(float.monthlyPayment > promo.monthlyPayment);
+  assert.equal(stress.safetyLevel, "RISK");
+  assert.ok(stress.monthlyGap > promo.monthlyGap);
+
+  const conservative = calculateInterestStressScenarios({
+    loanAmount: 2_000_000_000,
+    loanTermYears: 20,
+    netMonthlyRent: 40_000_000,
+  });
+  const [lowPromo, , lowStress] = conservative;
+  assert.ok(lowPromo && lowStress);
+  assert.equal(lowPromo.monthlyGap, 0);
+  assert.equal(lowPromo.safetyLevel, "SAFE");
+  assert.equal(lowStress.monthlyGap, 0);
+  assert.equal(lowStress.safetyLevel, "SAFE");
 });

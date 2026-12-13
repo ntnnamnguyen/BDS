@@ -25,7 +25,7 @@ import {
 } from "@/features/leads/schemas";
 
 const STATUS_STYLES: Record<LeadStatus, string> = {
-  NEW: "bg-indigo-50 text-indigo-700 border-indigo-200 focus:ring-indigo-500/20",
+  NEW: "bg-[#EDF3F0] text-[#1F3A32] border-[#C5D8CF] focus:ring-[#1F3A32]/20",
   CONTACTED: "bg-sky-50 text-sky-700 border-sky-200 focus:ring-sky-500/20",
   FOLLOWING:
     "bg-amber-50 text-amber-700 border-amber-200 focus:ring-amber-500/20",
@@ -164,7 +164,7 @@ export function LeadStatusSelect({
           type="button"
           disabled={isPending}
           onClick={() => handleStatusChange(quickNext.next)}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-50 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F3A32] hover:text-[#162B25] disabled:opacity-50 transition-colors cursor-pointer"
           title={`Chuyển nhanh sang ${getLeadStatusLabel(quickNext.next)}`}
         >
           <span>{quickNext.label}</span>
@@ -182,7 +182,7 @@ export function LeadStatusSelect({
             type="button"
             disabled={isPending}
             onClick={() => setReopenOpen(true)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-indigo-700 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-[#1F3A32] disabled:opacity-50 cursor-pointer"
           >
             <RotateCcw size={12} aria-hidden="true" />
             <span>Mở lại Lead</span>
@@ -254,7 +254,7 @@ export function LeadStatusSelect({
                   <button
                     type="submit"
                     disabled={isPending || reopenReason.trim().length < 5}
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    className="rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
                   >
                     Xác nhận mở lại
                   </button>

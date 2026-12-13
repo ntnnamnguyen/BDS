@@ -1,4 +1,4 @@
-const FALLBACK_PROJECT_IMAGE = "/window.svg";
+const FALLBACK_PROJECT_IMAGE = "/images/project-fallback.svg";
 const STATIC_ALLOWED_REMOTE_HOSTS = new Set([
   "images.unsplash.com",
   "media.hanoiestate.vn",

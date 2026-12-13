@@ -306,3 +306,85 @@ test("PROJECT_OVERVIEW tab & editor contracts: creatable, registered in ProjectD
     "BlockRenderer must render ProjectOverviewBlock for PROJECT_OVERVIEW",
   );
 });
+
+test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference contracts", async () => {
+  const globalsCss = await readFile(path.join(root, "src/app/globals.css"), "utf8");
+  assert.ok(
+    globalsCss.includes(".dark {") && globalsCss.includes("#111312"),
+    "globals.css must define Obsidian Dark mode token #111312",
+  );
+
+  const publicLayout = await readFile(
+    path.join(root, "src/app/(public)/layout.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    publicLayout.includes("ThemeProvider"),
+    "Public layout must wrap UI with next-themes ThemeProvider",
+  );
+
+  const headerSource = await readFile(
+    path.join(root, "src/components/layout/header.tsx"),
+    "utf8",
+  );
+  const toggleSource = await readFile(
+    path.join(root, "src/components/layout/ThemeToggle.tsx"),
+    "utf8",
+  );
+  assert.ok(headerSource.includes("ThemeToggle"), "Header must mount ThemeToggle");
+  assert.ok(toggleSource.includes("useTheme"), "ThemeToggle must use next-themes");
+
+  const luxuryButton = await readFile(
+    path.join(root, "src/components/ui/luxury-button.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    luxuryButton.includes("text-tlc-pine-on"),
+    "LuxuryButton must pair Pine fill with text-tlc-pine-on contrast token",
+  );
+
+  const explorerSource = await readFile(
+    path.join(root, "src/features/projects/components/ProjectsExplorer.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    explorerSource.includes("PRODUCT_TYPE_FILTER_OPTIONS") &&
+      explorerSource.includes("BUDGET_FILTER_OPTIONS") &&
+      explorerSource.includes("LEGAL_MILESTONE_FILTER_OPTIONS"),
+    "ProjectsExplorer must expose 4-axis Tay Ho filter options",
+  );
+
+  const contactClient = await readFile(
+    path.join(root, "src/features/leads/components/ContactPageClient.tsx"),
+    "utf8",
+  );
+  const leadDetail = await readFile(
+    path.join(root, "src/app/(admin)/admin/leads/[id]/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    contactClient.includes("preferredContactChannel") &&
+      contactClient.includes("ZALO_PDF_ONLY") &&
+      contactClient.includes("CALL_SCHEDULED"),
+    "ContactPageClient must serialize contact channel preferences",
+  );
+  assert.ok(
+    leadDetail.includes("preferredContactChannel") &&
+      leadDetail.includes("ZALO_PDF_ONLY") &&
+      leadDetail.includes("CALL_SCHEDULED"),
+    "Admin lead detail must surface preferred contact channel and call window",
+  );
+
+  const adminShell = await readFile(
+    path.join(root, "src/components/admin/AdminShell.tsx"),
+    "utf8",
+  );
+  const adminLayout = await readFile(
+    path.join(root, "src/app/(admin)/layout.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    !adminShell.includes("indigo-") && adminLayout.includes('theme="light"'),
+    "Admin must use Brand Pine styling and lock Toaster to light mode",
+  );
+});

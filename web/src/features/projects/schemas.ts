@@ -537,6 +537,19 @@ export const PUBLICATION_STATUSES = [
 export const publicationStatusSchema = z.enum(PUBLICATION_STATUSES);
 export type PublicationStatus = z.output<typeof publicationStatusSchema>;
 
+export const PROJECT_PRODUCT_TYPES = ["APARTMENT", "LOW_RISE"] as const;
+export const projectProductTypeSchema = z.enum(PROJECT_PRODUCT_TYPES);
+export type ProjectProductType = z.output<typeof projectProductTypeSchema>;
+
+export const PROJECT_BUDGET_BUCKETS = [
+  "under_15",
+  "15_30",
+  "30_50",
+  "over_50",
+] as const;
+export const projectBudgetBucketSchema = z.enum(PROJECT_BUDGET_BUCKETS);
+export type ProjectBudgetBucket = z.output<typeof projectBudgetBucketSchema>;
+
 export const SALES_STATUSES = [
   "OPEN_FOR_SALE",
   "COMING_SOON",
@@ -659,10 +672,14 @@ export const projectSummarySchema = z.object({
   thumbnailUrl: nullableTextSchema,
   publicationStatus: publicationStatusSchema,
   contentVersion: z.number().int().min(1).optional().default(1),
+  productType: projectProductTypeSchema.optional().default("APARTMENT"),
   // Nullable remains accepted for legacy rows and the current UI fallback.
   salesStatus: salesStatusSchema.nullable(),
   location: nullableTextSchema,
   priceRange: nullableTextSchema,
+  minPriceBillion: z.number().nonnegative().nullable().optional().default(null),
+  maxPriceBillion: z.number().nonnegative().nullable().optional().default(null),
+  photoTakenAt: nullableTextSchema.optional().default(null),
   legalStatus: nullableTextSchema,
   legalSourceUrl: nullableTextSchema.optional(),
   legalCheckedAt: isoDateTimeSchema.nullable().optional(),
@@ -716,6 +733,9 @@ export const projectListQuerySchema = z
     search: z.string().optional(),
     featured: z.boolean().optional(),
     salesStatus: salesStatusSchema.optional(),
+    productType: projectProductTypeSchema.optional(),
+    budget: projectBudgetBucketSchema.optional(),
+    minLegalMilestones: z.number().int().min(1).max(6).optional(),
   })
   .strict();
 
@@ -741,6 +761,17 @@ export const createProjectInputSchema = z
   .strict();
 
 export type CreateProjectInput = z.output<typeof createProjectInputSchema>;
+
+const PRODUCT_TYPE_LABELS = {
+  APARTMENT: "Căn hộ",
+  LOW_RISE: "Thấp tầng",
+} satisfies Record<ProjectProductType, string>;
+
+export function getProductTypeLabel(
+  productType: ProjectProductType | null | undefined,
+): string {
+  return productType ? PRODUCT_TYPE_LABELS[productType] : PRODUCT_TYPE_LABELS.APARTMENT;
+}
 
 const SALES_STATUS_LABELS = {
   OPEN_FOR_SALE: "Đang mở bán",
@@ -846,7 +877,17 @@ export const updateProjectMetadataInputSchema = z
     thumbnailUrl: z.string().trim().max(2_000).nullable().optional(),
     description: z.string().trim().max(5_000).nullable().optional(),
     location: z.string().trim().max(300).nullable().optional(),
+    productType: projectProductTypeSchema.optional(),
     priceRange: z.string().trim().max(160).nullable().optional(),
+    minPriceBillion: z.preprocess(
+      emptyStringToNull,
+      z.coerce.number().nonnegative().max(10_000).nullable().optional(),
+    ),
+    maxPriceBillion: z.preprocess(
+      emptyStringToNull,
+      z.coerce.number().nonnegative().max(10_000).nullable().optional(),
+    ),
+    photoTakenAt: z.string().trim().max(40).nullable().optional(),
     priceAsOf: nullableIsoDateInputSchema,
     salesStatus: salesStatusSchema.optional(),
     legalStatus: z.string().trim().max(300).nullable().optional(),

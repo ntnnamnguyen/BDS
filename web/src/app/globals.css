@@ -5,111 +5,181 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* --- PHÔNG CHỮ --- */
-  /* Map sang CSS variable thực do next/font tạo ra trên <body> */
+  /* --- TYPOGRAPHY --- */
   --font-sans: var(--font-inter);
-  --font-serif: var(--font-cormorant);
-  --font-heading: var(--font-cormorant); /* Tiêu đề mặc định dùng Serif cho sang trọng */
+  --font-serif: var(--font-heading);
+  --font-heading: var(--font-heading);
 
-  /* --- MÀU SẮC ĐẶC TRƯNG QUIET LUXURY --- */
-  --color-luxury-base: #F2EFED;   /* Nền cát ấm */
-  --color-luxury-ink: #1A1A1A;    /* Đen gỗ mun */
-  --color-luxury-bronze: #745B40; /* Đồng cổ, đủ tương phản trên nền sáng */
-  --color-luxury-stone: #67615B;  /* Xám đá, đạt tương phản cho body text */
-  --color-luxury-taupe: #D9D1C7;  /* Màu kem đậm */
+  /* --- TAY HO LUXURY CLARITY (DUAL-THEME SEMANTIC TOKENS) --- */
+  --color-tlc-canvas: var(--tlc-canvas);
+  --color-tlc-surface: var(--tlc-surface);
+  --color-tlc-elevated: var(--tlc-elevated);
+  --color-tlc-subtle: var(--tlc-subtle);
+  --color-tlc-media: var(--tlc-media);
+  --color-tlc-scrim: var(--tlc-scrim);
+  --color-tlc-on-scrim: var(--tlc-on-scrim);
 
-  /* --- MAPPING HỆ THỐNG SHADCN --- */
+  --color-tlc-border: var(--tlc-border);
+  --color-tlc-border-strong: var(--tlc-border-strong);
+
+  --color-tlc-ink: var(--tlc-ink);
+  --color-tlc-body: var(--tlc-body);
+  --color-tlc-muted: var(--tlc-muted);
+
+  --color-tlc-pine: var(--tlc-pine);
+  --color-tlc-pine-hover: var(--tlc-pine-hover);
+  --color-tlc-pine-on: var(--tlc-pine-on);
+  --color-tlc-pine-tint: var(--tlc-pine-tint);
+  --color-tlc-pine-border: var(--tlc-pine-border);
+
+  --color-tlc-bronze: var(--tlc-bronze);
+  --color-tlc-bronze-tint: var(--tlc-bronze-tint);
+  --color-tlc-bronze-border: var(--tlc-bronze-border);
+
+  --color-tlc-safe: var(--tlc-safe);
+  --color-tlc-safe-bg: var(--tlc-safe-bg);
+  --color-tlc-warn: var(--tlc-warn);
+  --color-tlc-warn-bg: var(--tlc-warn-bg);
+  --color-tlc-risk: var(--tlc-risk);
+  --color-tlc-risk-bg: var(--tlc-risk-bg);
+  --color-tlc-risk-border: var(--tlc-risk-border);
+
+  /* --- BACKWARD-COMPATIBLE ALIASES --- */
+  --color-luxury-base: var(--tlc-canvas);
+  --color-luxury-ink: var(--tlc-ink);
+  --color-luxury-bronze: var(--tlc-pine);
+  --color-luxury-stone: var(--tlc-body);
+  --color-luxury-taupe: var(--tlc-border);
+
+  /* --- SHADCN MAPPING --- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* --- BO GÓC (RADIUS) --- */
-  /* Quiet Luxury ưu tiên góc vuông hoặc bo cực nhẹ (Sharp edges) */
-  --radius-sm: calc(var(--radius) * 0.5);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) * 1.5);
-  --radius-xl: calc(var(--radius) * 2);
+  /* --- RADII --- */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
 
-  /* --- TIỆN ÍCH KHÁC --- */
-  --letter-spacing-luxury: 0.15em;
+  /* --- LETTER SPACING --- */
+  --letter-spacing-luxury: 0.08em;
 }
 
 :root {
-  /* Bảng màu chủ đạo (Light Mode) */
-  --background: #F2EFED;     /* luxury-base */
-  --foreground: #1A1A1A;     /* luxury-ink */
+  color-scheme: light;
 
-  --card: #F2EFED;
-  --card-foreground: #1A1A1A;
+  --tlc-canvas: #FFFFFF;
+  --tlc-surface: #F7F6F3;
+  --tlc-elevated: #FFFFFF;
+  --tlc-subtle: #EFECE6;
+  --tlc-media: #D6D3CD;
+  --tlc-scrim: #18181B;
+  --tlc-on-scrim: #FFFFFF;
 
-  --popover: #F2EFED;
-  --popover-foreground: #1A1A1A;
+  --tlc-border: #E4E2DC;
+  --tlc-border-strong: #C7C3B8;
 
-  --primary: #745B40;        /* luxury-bronze */
-  --primary-foreground: #F2EFED;
+  --tlc-ink: #18181B;
+  --tlc-body: #44403C;
+  --tlc-muted: #6B655E;
 
-  --secondary: #D9D1C7;      /* luxury-taupe */
-  --secondary-foreground: #1A1A1A;
+  --tlc-pine: #1F3A32;
+  --tlc-pine-hover: #162B25;
+  --tlc-pine-on: #FFFFFF;
+  --tlc-pine-tint: #EDF3F0;
+  --tlc-pine-border: #C2D6CD;
 
-  --muted: #D9D1C7;          /* luxury-taupe */
-  --muted-foreground: #67615B;
+  --tlc-bronze: #8C6239;
+  --tlc-bronze-tint: #FBF6F0;
+  --tlc-bronze-border: #E6D3BD;
 
-  --accent: #E5E0DA;         /* Một tông sáng hơn của taupe */
-  --accent-foreground: #745B40;
+  --tlc-safe: #15803D;
+  --tlc-safe-bg: #F0FDF4;
+  --tlc-warn: #B45309;
+  --tlc-warn-bg: #FFFBEB;
+  --tlc-risk: #BE123C;
+  --tlc-risk-bg: #FFF1F2;
+  --tlc-risk-border: #FECDD3;
 
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
+  --background: var(--tlc-canvas);
+  --foreground: var(--tlc-ink);
+  --card: var(--tlc-elevated);
+  --card-foreground: var(--tlc-ink);
+  --popover: var(--tlc-elevated);
+  --popover-foreground: var(--tlc-ink);
+  --primary: var(--tlc-pine);
+  --primary-foreground: var(--tlc-pine-on);
+  --secondary: var(--tlc-surface);
+  --secondary-foreground: var(--tlc-ink);
+  --muted: var(--tlc-surface);
+  --muted-foreground: var(--tlc-muted);
+  --accent: var(--tlc-pine-tint);
+  --accent-foreground: var(--tlc-pine);
+  --destructive: #BE123C;
+  --destructive-foreground: #FFFFFF;
+  --border: var(--tlc-border);
+  --input: var(--tlc-border);
+  --ring: var(--tlc-pine);
 
-  --border: #D1CDC7;         /* Viền mảnh, hòa quyện với nền */
-  --input: #D1CDC7;
-  --ring: #745B40;
-
-  /* Radius cực nhỏ cho cảm giác kiến trúc sắc sảo */
-  --radius: 0.15rem;
-}
-.mapboxgl-map {
-  height: 100%;
-  width: 100%;
+  --radius: 0.375rem;
 }
 
 .dark {
-  /* Chế độ tối: Xám than ấm, không dùng đen tuyệt đối để giữ sự sang trọng */
-  --background: #1C1B1A;
-  --foreground: #F2EFED;
+  color-scheme: dark;
 
-  --card: #262423;
-  --card-foreground: #F2EFED;
+  /* Obsidian Pine Dark Mode (khong dung #000000 de chong loa chu) */
+  --tlc-canvas: #111312;
+  --tlc-surface: #181B1A;
+  --tlc-elevated: #202422;
+  --tlc-subtle: #242927;
+  --tlc-media: #2E3432;
+  --tlc-scrim: #0B0D0C;
+  --tlc-on-scrim: #F4F3EF;
 
-  --popover: #262423;
-  --popover-foreground: #F2EFED;
+  --tlc-border: #2A2F2D;
+  --tlc-border-strong: #434B48;
 
-  --primary: #B29676;        /* Đồng sáng hơn một chút trên nền tối */
-  --primary-foreground: #1C1B1A;
+  --tlc-ink: #F4F3EF;
+  --tlc-body: #C5C2BA;
+  --tlc-muted: #969188;
 
-  --secondary: #33312F;
-  --secondary-foreground: #F2EFED;
+  --tlc-pine: #63A68B;
+  --tlc-pine-hover: #76B89D;
+  --tlc-pine-on: #0E1412;
+  --tlc-pine-tint: #172822;
+  --tlc-pine-border: #2E5244;
 
-  --muted: #33312F;
-  --muted-foreground: #A19B95;
+  --tlc-bronze: #D4A373;
+  --tlc-bronze-tint: #282018;
+  --tlc-bronze-border: #54402B;
 
-  --accent: #3D3A37;
-  --accent-foreground: #B29676;
+  --tlc-safe: #4ADE80;
+  --tlc-safe-bg: #12261C;
+  --tlc-warn: #FBBF24;
+  --tlc-warn-bg: #292013;
+  --tlc-risk: #FB7185;
+  --tlc-risk-bg: #2A151B;
+  --tlc-risk-border: #5C2433;
+}
 
-  --border: #3D3A37;
-  --input: #3D3A37;
-  --ring: #B29676;
+.mapboxgl-map {
+  height: 100%;
+  width: 100%;
 }
 
 @layer base {
@@ -118,25 +188,28 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
-    /* Hiệu ứng hạt mịn (Grainy) tinh tế nếu bạn muốn web "nghệ" hơn */
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+    @apply bg-tlc-canvas text-tlc-ink antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif tracking-tight leading-tight;
+    @apply font-heading tracking-tight leading-tight text-tlc-ink;
   }
 
-  /* Tùy chỉnh thanh cuộn (Scrollbar) theo phong cách tối giản */
   ::-webkit-scrollbar {
-    width: 5px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-background;
+    background: var(--tlc-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/40;
+    background: var(--tlc-border-strong);
+    border-radius: 999px;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,53 +222,51 @@
     transition-duration: 0.01ms !important;
   }
 }
-/* app/globals.css hoặc styles/print.css */
+
 @media print {
   @page {
     size: A4;
-    margin: 20mm; /* Khoảng cách lề vừa đủ sang trọng */
+    margin: 20mm;
   }
 
   body {
     background-color: white !important;
-    color: black !important;
+    color: #18181B !important;
   }
 
-  /* Tránh việc biểu đồ hoặc bảng bị cắt làm đôi khi chuyển trang */
   h2, h3, img, .recharts-responsive-container, table {
     break-inside: avoid;
   }
 
-  /* Ẩn bớt những thành phần thừa của trình duyệt (Header/Footer mặc định) */
   .site-header, .site-footer, .site-nav, .no-print {
     display: none !important;
   }
 }
 
-/* Ghi đè CSS cho Sonner Toast */
+/* Sonner Toast */
 [data-sonner-toast] {
-  --radius: 0px !important; /* Luxury thường là góc vuông sắc cạnh */
-  font-family: var(--font-serif); /* Hoặc font chữ chính của dự án bạn */
+  --radius: 6px !important;
+  font-family: var(--font-sans);
 }
 
 [data-sonner-toast][data-type="success"] [data-icon] {
-  color: #C0A080 !important; /* Đổi màu icon success sang màu Bronze */
+  color: var(--tlc-pine) !important;
 }
 
-/* Hiệu ứng loading tinh tế hơn */
 [data-sonner-toast] [data-loader] {
-  border-color: #C0A080 !important;
+  border-color: var(--tlc-pine) !important;
   border-right-color: transparent !important;
 }
-/* Tùy chỉnh icon và overlay của react-medium-zoom */
+
+/* react-medium-zoom */
 [data-rmz-overlay] {
-  background-color: rgba(26, 26, 26, 0.9) !important; /* luxury-ink với độ trong suốt */
+  background-color: rgba(11, 13, 12, 0.9) !important;
 }
 
 [data-rmz-btn-unzoom] {
-  background-color: #C0A080 !important; /* luxury-bronze */
-  color: white !important;
-  border-radius: 0 !important; /* Vuông vức sang trọng */
+  background-color: var(--tlc-pine) !important;
+  color: var(--tlc-pine-on) !important;
+  border-radius: 6px !important;
   cursor: pointer;
 }
 
@@ -221,18 +292,19 @@
   animation: spin-slow 8s linear infinite;
 }
 
-/* Hiệu ứng kính lúp đặc thù */
 .cursor-zoom-in:hover::after {
-  content: 'CLICK TO ENLARGE';
+  content: "PHÓNG TO ẢNH";
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(192, 160, 128, 0.9); /* luxury-bronze */
-  color: white;
-  padding: 8px 16px;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  background: var(--tlc-pine);
+  color: var(--tlc-pine-on);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   pointer-events: none;
   z-index: 10;
   font-family: var(--font-sans);

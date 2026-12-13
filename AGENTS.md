@@ -1,9 +1,67 @@
-# AGENTS.md — Quy tắc chung cho dự án BDS
+# AGENTS.md — Quy tắc chung cho dự án BDS (Hanoi Estate)
 
-Dự án chạy hợp nhất trên `web/` (Next.js App Router qua `vinext` trên Cloudflare Workers, kết hợp Cloudflare D1 qua Prisma, Cloudflare R2 và Cloudflare Turnstile). Mọi thay đổi phải tuân thủ các nguyên tắc cốt lõi sau:
+Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (**Next.js 16 App Router + React 19** chạy qua **`vinext` + Vite 8** trên **Cloudflare Workers (`workerd`)**, dùng **Cloudflare D1 + Prisma 7**, **Cloudflare R2** và **Cloudflare Turnstile**). Quy tắc kỹ thuật chi tiết của `web/` nằm ở `web/AGENTS.md`; quy trình Git ở `GITHUB.md`.
 
-1. **Tiết kiệm token**: Tìm vị trí bằng `rg`/`grep` trước khi đọc; chỉ đọc đúng dải dòng cần thiết, không đọc toàn bộ file lớn. Trả lời ngắn gọn, đi thẳng vào code.
-2. **Bảo mật**: Không hardcode secret/API key. Luôn validate input ở server, kiểm tra phân quyền (`ADMIN` / `EDITOR`) ở mọi thao tác quản trị, chống XSS/SQLi/CSRF và xác minh Turnstile cho form công khai.
-3. **Thiết kế không bị AI**: Bám sát design tokens của dự án; tránh giao diện rập khuôn (gradient tím-xanh, emoji thừa, card bo tròn quá mức).
-4. **Chuẩn SEO**: Trang công khai dùng semantic HTML (`h1` duy nhất), metadata đầy đủ (Open Graph, canonical), ảnh có `alt` và kích thước rõ ràng; bài viết và dự án chỉ `indexable` khi đạt Editorial/Quality Gate.
-5. **Dễ bảo trì & Chuẩn Workers**: Tách lớp rõ ràng (UI/Actions ở `src/features/`, domain services & Prisma D1 ở `src/server/`), không dùng `fs` hay runtime `eval` trên Workers, chạy `typecheck`, `lint`, `test`, `build`, `seo:release-check` sau khi sửa.
+## 1. Kiến trúc & Phân lớp bắt buộc
+
+- **Một repo gốc (`BDS`)**: Không tạo Git repo con trong `web/`.
+- **Phân lớp trong `web/src/`**:
+  - `src/app/`: Route công khai `(public)`, quản trị `(admin)` / `(admin-auth)`, và API Route Handlers (`/api/health`, `/api/media/[...key]`).
+  - `src/features/`: UI theo miền nghiệp vụ, Zod schemas (`zod` v4), Server Actions và data adapters mỏng.
+  - `src/server/`: Domain services, policies, Prisma D1 (`src/server/db/prisma.ts`), R2 storage, Turnstile, audit log.
+  - `src/lib/`: RBAC (`rbac.ts`), session/access helpers, SEO (`json-ld.ts`, `metadata.ts`), analytics PII guard, mock fallback config.
+  - `src/proxy.ts`: Next.js 16 proxy (thay `middleware.ts`) kiểm tra Same-Origin CSRF và phiên đăng nhập `/admin/*`.
+
+## 2. Nguyên tắc làm việc & Tiết kiệm token
+
+- Luôn tìm vị trí bằng công cụ tìm kiếm (`batch_search`/`rg`) trước khi đọc file; chỉ đọc đúng dải dòng cần thiết.
+- Không đọc toàn bộ file lớn hoặc thư mục `AI/` trừ khi tác vụ yêu cầu. Trả lời ngắn gọn, đi thẳng vào giải pháp và code.
+- Không bịa file/API/biến môi trường; kiểm tra trực tiếp trên source hiện tại trước khi kết luận.
+
+## 3. Bảo mật, Phân quyền & Dữ liệu
+
+- **Không hardcode secret/API key**; không commit `.env` / `.env.local` hay giá trị thật trong `web/.env.example`.
+- **RBAC 2 vai trò (`ADMIN` / `EDITOR` trong `src/lib/rbac.ts`)**: Mọi Server Action / thao tác quản trị đều phải kiểm tra session + quyền và ghi `audit_logs` (che dữ liệu nhạy cảm qua `audit-redaction.ts`). `EDITOR` tuyệt đối không có quyền `*:publish`, `projects:delete_draft`, `media:force_delete`, `leads:anonymize`, `audit:read`, `users:manage`.
+- **Form công khai**: Mọi luồng gửi lead/đăng ký (`submitContact`, `subscribeProjectWatchlist`) phải validate bằng Zod ở server và xác minh **Cloudflare Turnstile** (đúng `expectedAction`, ví dụ `"watchlist"`).
+- **Media upload**: Tuyệt đối chặn `image/svg+xml` ở cả UI (`MediaLibraryClient`, `MediaPickerInput`) lẫn server (`media-validation.ts`).
+- **Analytics & Mock**: Analytics mặc định tắt (`NEXT_PUBLIC_ANALYTICS_ENABLED=false`), chỉ gửi event trong allowlist và không chứa PII (`src/lib/analytics/events.ts`). Mock fallback chỉ chạy khi dev/D1 trống và luôn tự tắt ở production.
+
+## 4. Thiết kế UI (Tay Ho Luxury Clarity — Dual-Theme)
+
+- **Nguồn sự thật duy nhất**: `web/src/app/globals.css` (28 token ngữ nghĩa `--tlc-*` đồng bộ hai chế độ Light-First `:root` & Dark `.dark` theo Penpot v3).
+- **Bảng màu & Typography**:
+  - **Light-First mặc định**: canvas `#FFFFFF`, surface `#F7F6F3` / `#EFECE6`, text `#1A1A1A` / `#5C5852`, Brand Pine `#1F3A32` (text on Pine `#FFFFFF`), Antique Bronze `#8C6239`.
+  - **Dark Mode (`.dark`)**: canvas Obsidian Pine `#111312` (không dùng đen thuần `#000000`), surface `#181B1A` / `#202422`, text `#F4F3EF` / `#A7ACA8`, Jade Pine `#63A68B` (text on Pine `text-tlc-pine-on` `#0E1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Bright Bronze `#D4A373`.
+  - **Typography & Radius**: `Plus Jakarta Sans` (heading `--font-heading`) + `Inter` (body/tabular data `.tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
+- **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode cố định).
+- `shadcn/ui` dùng style `radix-nova` trên `radix-ui` (`web/components.json`); **không** tự ý migrate sang Base UI trừ khi được yêu cầu rõ ràng.
+
+## 5. SEO, Chất lượng nội dung & Hợp đồng miền
+
+- Trang công khai dùng semantic HTML (`<h1>` duy nhất), metadata đầy đủ (Open Graph, canonical), ảnh có `alt` và kích thước rõ ràng; serialize JSON-LD qua `serializeJsonLd` (escape `<`).
+- **Quality & Editorial Gate**:
+  - Dự án chỉ public/vào `sitemap.ts` khi đạt `isProjectComplete` (`src/features/projects/completeness.ts`: mô tả >= 80 ký tự, pháp lý + nguồn + ngày kiểm tra, các mốc `legalDossier` đã xác minh phải có bằng chứng, `yieldAssumptions`, `imageRightsConfirmed`, rủi ro `analysis.cons`, `analystName`, `reviewerName`, `commercialDisclosure`).
+  - Bài viết chỉ `indexable` khi đạt `isPostIndexable` (`src/features/insights/editorial.ts`; bài về pháp lý/tài chính/thuế/lãi suất bắt buộc có `reviewer`) và render bằng `ArticleContentRenderer` (không dùng `next-mdx-remote`).
+- **Noindex bắt buộc**: `/admin/*` và `/projects/compare` luôn đặt `robots: { index: false }`.
+- **Tab SSR**: `ProjectDetailTabs` giữ nguyên nội dung các tab trong SSR HTML (`hidden={!selected}`).
+- **Block dự án**: `HERO`, `RICH_TEXT`, `RELATED_PROJECTS` là legacy không cho tạo mới; các block hợp lệ gồm `PROJECT_OVERVIEW`, `LOCATION`, `IMAGE_GALLERY`, `PRICING_TABLE`, `FACILITIES_GRID`, `FLOOR_PLAN`, `TIMELINE_PROGRESS`, `FINANCIAL_LAB`, `SALES_POLICY`. Lưu dự án nguyên tử kèm kiểm tra `contentVersion`.
+
+## 6. Định tuyến Skills cục bộ (`.agents/skills/`)
+
+Kích hoạt đúng skill khi tác vụ phù hợp (chỉ đọc `SKILL.md` khi cần):
+
+| Nhóm tác vụ | Skill tương ứng |
+| :--- | :--- |
+| Thiết kế kiến trúc / ADR / clean code | `architecture`, `clean-code` |
+| Viết test / sửa lỗi có hệ thống | `test-driven-development`, `systematic-debugging` |
+| UI / a11y / `shadcn/ui` | `web-design-guidelines`, `shadcn` *(chỉ dùng `migrate-radix-to-base` khi được yêu cầu chuyển sang Base UI)* |
+| SEO / JSON-LD / trang quy mô lớn | `seo-audit`, `schema`, `programmatic-seo` |
+| Kiểm tra bảo mật / thiết kế agent | `vulnerability-scanner`, `autonomous-agents` |
+
+## 7. Kiểm tra bắt buộc sau khi sửa code
+
+Chạy trong thư mục `web/` bằng `pnpm` (xem chi tiết ở `web/AGENTS.md`):
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm seo:release-check
+```

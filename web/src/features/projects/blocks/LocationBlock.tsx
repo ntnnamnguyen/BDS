@@ -9,9 +9,11 @@ import {
   Route,
   Sparkles,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { LocationBlockData } from '@/features/projects/schemas';
+import { useHasMounted } from '@/lib/use-has-mounted';
 
 interface LocationBlockProps {
   data: LocationBlockData | null;
@@ -197,16 +199,29 @@ function buildExternalMapUrl(location: NormalizedLocation): string | null {
 export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
+  const hasMounted = useHasMounted();
+  const isDarkTheme = hasMounted && resolvedTheme === 'dark';
   const location = useMemo(
     () => normalizeLocation(data),
     [data],
   );
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? '';
   const hasPublicToken = token.startsWith('pk.');
+  const effectiveMapStyle: NormalizedMapConfig['style'] | null = location?.mapConfig
+    ? location.mapConfig.style === 'satellite'
+      ? 'satellite'
+      : isDarkTheme
+        ? 'luxury-dark'
+        : 'minimal-light'
+    : null;
   const mapIdentity = location?.mapConfig
     ? JSON.stringify({
         heading: location.heading,
-        mapConfig: location.mapConfig,
+        mapConfig: {
+          ...location.mapConfig,
+          style: effectiveMapStyle,
+        },
         poiGroups: location.poiGroups,
       })
     : '';
@@ -252,7 +267,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
           center: [mapConfig.lng, mapConfig.lat],
           container,
           cooperativeGestures: true,
-          style: MAP_STYLES[mapConfig.style],
+          style: MAP_STYLES[effectiveMapStyle ?? mapConfig.style],
           zoom: mapConfig.zoom,
         });
 
@@ -347,19 +362,19 @@ export function LocationBlock({ data }: LocationBlockProps) {
       resizeObserver?.disconnect();
       map?.remove();
     };
-  }, [canRenderMap, location, mapIdentity, token]);
+  }, [canRenderMap, effectiveMapStyle, location, mapIdentity, token]);
 
   if (!location) {
     return (
       <section
         aria-live="polite"
-        className="border border-luxury-taupe/20 bg-white/50 px-6 py-16 text-center"
+        className="border border-tlc-border bg-tlc-surface px-6 py-16 text-center"
       >
-        <MapPin aria-hidden="true" className="mx-auto size-8 text-luxury-bronze" />
-        <h2 className="mt-5 font-serif text-3xl text-luxury-ink">
+        <MapPin aria-hidden="true" className="mx-auto size-8 text-tlc-pine" />
+        <h2 className="mt-5 font-heading text-2xl font-semibold text-tlc-ink">
           Vị trí đang được cập nhật
         </h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-luxury-stone">
+        <p className="mx-auto mt-3 max-w-xl text-sm text-tlc-muted">
           Thông tin địa chỉ và kết nối khu vực sẽ sớm được bổ sung.
         </p>
       </section>
@@ -370,46 +385,46 @@ export function LocationBlock({ data }: LocationBlockProps) {
   const address = location.address;
 
   return (
-    <section aria-labelledby={headingId} className="bg-white py-20">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-12 lg:items-stretch">
-        <div className="space-y-10 lg:col-span-5">
-          <header className="space-y-5">
+    <section aria-labelledby={headingId} className="bg-tlc-canvas py-14 sm:py-16">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:px-8">
+        <div className="space-y-8 lg:col-span-5">
+          <header className="space-y-4">
             {location.tagline && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-luxury-bronze">
+              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 {location.tagline}
               </p>
             )}
             <h2
               id={headingId}
-              className="font-serif text-4xl leading-tight text-luxury-ink md:text-5xl"
+              className="font-heading text-3xl font-semibold leading-tight text-tlc-ink"
             >
               {location.heading || 'Vị trí dự án'}
             </h2>
             {location.description && (
-              <p className="text-base font-light leading-8 text-luxury-stone">
+              <p className="text-sm leading-relaxed text-tlc-body sm:text-[15px]">
                 {location.description}
               </p>
             )}
           </header>
 
           {address && (
-            <div className="border-l-2 border-luxury-bronze bg-luxury-base/60 px-5 py-4">
-              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-luxury-stone">
-                Địa chỉ
+            <div className="rounded-[8px] border border-tlc-border border-l-4 border-l-tlc-pine bg-tlc-surface px-5 py-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                Địa chỉ thực địa
               </p>
-              <p className="mt-2 font-serif text-lg text-luxury-ink">{address}</p>
+              <p className="mt-1.5 font-heading text-base font-semibold text-tlc-ink">{address}</p>
             </div>
           )}
 
           {location.poiGroups.length > 0 && (
-            <div className="space-y-7" aria-label="Kết nối khu vực">
+            <div className="space-y-6" aria-label="Kết nối khu vực">
               {location.poiGroups.map((group, groupIndex) => (
                 <div key={`${group.groupName}-${groupIndex}`}>
-                  <h3 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-luxury-stone">
-                    <Route aria-hidden="true" className="size-4 text-luxury-bronze" />
+                  <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                    <Route aria-hidden="true" className="size-4 text-tlc-pine" />
                     {group.groupName}
                   </h3>
-                  <ul className="mt-3 divide-y divide-luxury-taupe/20">
+                  <ul className="mt-3 divide-y divide-tlc-border">
                     {group.items.map((item, itemIndex) => (
                       <li
                         key={`${item.name}-${itemIndex}`}
@@ -418,14 +433,14 @@ export function LocationBlock({ data }: LocationBlockProps) {
                         <span
                           className={
                             item.highlight
-                              ? 'font-semibold text-luxury-ink'
-                              : 'text-luxury-stone'
+                              ? 'font-semibold text-tlc-ink'
+                              : 'text-tlc-body'
                           }
                         >
                           {item.name}
                         </span>
                         {(item.value || item.unit) && (
-                          <span className="shrink-0 font-serif text-lg text-luxury-bronze">
+                          <span className="shrink-0 font-heading text-base font-bold tabular-nums text-tlc-pine">
                             {[item.value, item.unit].filter(Boolean).join(' ')}
                           </span>
                         )}
@@ -442,16 +457,16 @@ export function LocationBlock({ data }: LocationBlockProps) {
               {location.highlights.map((highlight, index) => (
                 <div
                   key={`${highlight.title}-${index}`}
-                  className="border border-luxury-taupe/20 p-5"
+                  className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
                 >
-                  <Sparkles aria-hidden="true" className="size-4 text-luxury-bronze" />
+                  <Sparkles aria-hidden="true" className="size-4 text-tlc-pine" />
                   {highlight.title && (
-                    <h3 className="mt-3 font-serif text-lg text-luxury-ink">
+                    <h3 className="mt-2.5 font-heading text-base font-semibold text-tlc-ink">
                       {highlight.title}
                     </h3>
                   )}
                   {highlight.content && (
-                    <p className="mt-2 text-xs leading-6 text-luxury-stone">
+                    <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
                       {highlight.content}
                     </p>
                   )}
@@ -461,7 +476,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
           )}
         </div>
 
-        <div className="relative min-h-[32rem] overflow-hidden bg-slate-900 lg:col-span-7">
+        <div className="relative min-h-[28rem] overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-scrim lg:col-span-7">
           <div className="absolute inset-0">
             <div ref={mapContainerRef} className="h-full w-full" />
           </div>
@@ -469,45 +484,67 @@ export function LocationBlock({ data }: LocationBlockProps) {
           {mapStatus !== 'ready' && (
             <div
               aria-live="polite"
-              className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900 px-8 text-center text-white"
+              className="absolute inset-0 z-10 flex items-center justify-center bg-tlc-surface px-6 py-8 text-tlc-ink sm:px-8"
               role="status"
             >
-              <div className="max-w-sm space-y-5">
+              <div className="w-full max-w-md space-y-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 text-center shadow-sm">
                 {mapStatus === 'loading' ? (
                   <LoaderCircle
                     aria-hidden="true"
-                    className="mx-auto size-8 animate-spin text-luxury-bronze"
+                    className="mx-auto size-8 animate-spin text-tlc-pine"
                   />
                 ) : (
                   <MapPin
                     aria-hidden="true"
-                    className="mx-auto size-9 text-luxury-bronze"
+                    className="mx-auto size-9 text-tlc-pine"
                   />
                 )}
                 <div>
-                  <p className="font-serif text-2xl">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                     {mapStatus === 'loading'
-                      ? 'Đang tải bản đồ'
-                      : 'Bản đồ tương tác chưa khả dụng'}
+                      ? 'Đang kết nối bản đồ'
+                      : 'Sơ đồ tọa độ & Liên kết vùng thực địa'}
                   </p>
-                  <p className="mt-2 text-xs leading-6 text-white/60">
-                    {mapStatus === 'unavailable' && !location.mapConfig
-                      ? 'Tọa độ dự án đang được cập nhật.'
-                      : mapStatus === 'unavailable' && !hasPublicToken
-                        ? 'Mapbox chưa được cấu hình bằng public access token.'
-                        : mapStatus === 'error'
-                          ? 'Không thể tải Mapbox vào lúc này. Bạn vẫn có thể mở vị trí bằng bản đồ ngoài.'
-                          : 'Đang chuẩn bị dữ liệu vị trí và các điểm kết nối.'}
+                  <p className="mt-1.5 font-heading text-xl font-semibold text-tlc-ink">
+                    {location.address || location.heading || 'Vị trí dự án tại Hà Nội'}
                   </p>
+                  {location.mapConfig ? (
+                    <p className="mt-2 font-mono text-xs tabular-nums text-tlc-muted">
+                      GPS: {location.mapConfig.lat.toFixed(4)}° N,{' '}
+                      {location.mapConfig.lng.toFixed(4)}° E · Zoom {location.mapConfig.zoom}x
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs text-tlc-muted">
+                      Tọa độ dự án đang được chuẩn hóa theo quy hoạch 1/500.
+                    </p>
+                  )}
                 </div>
+
+                {location.poiGroups.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                    {location.poiGroups
+                      .flatMap((group) => group.items)
+                      .slice(0, 4)
+                      .map((poi, idx) => (
+                        <span
+                          key={`${poi.name}-${idx}`}
+                          className="rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-1 text-[11px] font-medium text-tlc-body"
+                        >
+                          {poi.name}
+                          {poi.value ? ` · ${poi.value} ${poi.unit}` : ''}
+                        </span>
+                      ))}
+                  </div>
+                )}
+
                 {externalMapUrl && mapStatus !== 'loading' && (
                   <a
-                    className="inline-flex items-center gap-2 border-b border-luxury-bronze pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-luxury-bronze"
+                    className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     href={externalMapUrl}
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    Mở trên Google Maps
+                    Mở vị trí chính xác trên Google Maps
                     <ExternalLink aria-hidden="true" className="size-3.5" />
                   </a>
                 )}

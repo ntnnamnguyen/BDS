@@ -49,7 +49,7 @@ export function CreateProjectButton() {
           setError(null);
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#162B25] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3A32] cursor-pointer"
       >
         <Plus size={18} aria-hidden="true" />
         <span>Thêm dự án mới</span>
@@ -90,7 +90,7 @@ export function CreateProjectButton() {
                 disabled={isPending}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ví dụ: The Heritage West Lake"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
               />
               {error && (
                 <p role="alert" className="mt-2 text-xs font-medium text-red-600">
@@ -111,7 +111,7 @@ export function CreateProjectButton() {
               <button
                 type="submit"
                 disabled={isPending || name.trim().length < 2}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
               >
                 {isPending && (
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />

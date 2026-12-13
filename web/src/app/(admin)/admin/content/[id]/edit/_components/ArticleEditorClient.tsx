@@ -190,7 +190,7 @@ export function ArticleEditorClient({
   };
 
   const inputClass =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20";
   const labelClass =
     "block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5";
 
@@ -212,7 +212,7 @@ export function ArticleEditorClient({
             <Link
               href={`/expert-insights/${article.slug}`}
               target="_blank"
-              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#1F3A32] hover:underline"
             >
               <Eye size={14} aria-hidden="true" />
               Xem bài công khai
@@ -353,7 +353,7 @@ export function ArticleEditorClient({
                     type="checkbox"
                     checked={indexable}
                     onChange={(e) => setIndexable(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                    className="h-4 w-4 rounded border-slate-300 text-[#1F3A32] accent-[#1F3A32]"
                   />
                   Cho phép Google Index
                 </label>
@@ -491,7 +491,7 @@ export function ArticleEditorClient({
                 <button
                   type="button"
                   onClick={addSource}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:underline cursor-pointer"
                 >
                   <Plus size={13} />
                   Thêm nguồn

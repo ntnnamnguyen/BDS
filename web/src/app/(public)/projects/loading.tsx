@@ -1,13 +1,19 @@
 export default function ProjectsLoading() {
   return (
-    <main className="min-h-screen bg-luxury-base pt-32 pb-20">
-      <div className="container mx-auto px-6">
-        <div className="h-12 w-80 max-w-full animate-pulse bg-luxury-taupe/30" />
-        <div className="mt-16 grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((item) => (
-            <div key={item} className="space-y-5">
-              <div className="aspect-[4/5] animate-pulse bg-luxury-taupe/30" />
-              <div className="h-5 w-2/3 animate-pulse bg-luxury-taupe/30" />
+    <main className="min-h-screen bg-tlc-canvas py-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="h-10 w-80 max-w-full animate-pulse rounded-[6px] bg-tlc-surface" />
+        <div className="mt-6 h-20 w-full animate-pulse rounded-[10px] bg-tlc-surface" />
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4"
+            >
+              <div className="aspect-[4/3] animate-pulse rounded-[6px] bg-tlc-surface" />
+              <div className="h-4 w-1/3 animate-pulse rounded bg-tlc-surface" />
+              <div className="h-5 w-3/4 animate-pulse rounded bg-tlc-surface" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-tlc-surface" />
             </div>
           ))}
         </div>

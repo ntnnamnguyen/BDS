@@ -1,14 +1,14 @@
 import { Quote } from "lucide-react";
 
 export const ExpertInsight = ({ children, name = "Hanoi Estate Expert" }: { children: React.ReactNode, name?: string }) => (
-  <div className="my-12 relative p-8 bg-slate-50 border-t-2 border-luxury-bronze">
-    <Quote className="absolute -top-4 left-8 text-luxury-bronze bg-white p-1 w-8 h-8" />
-    <div className="font-serif italic text-lg text-slate-700 leading-relaxed italic">
+  <div className="my-10 relative rounded-[10px] border border-tlc-border border-t-4 border-t-tlc-pine bg-tlc-surface p-6 sm:p-8">
+    <Quote className="absolute -top-4 left-6 h-8 w-8 rounded-full border border-tlc-border bg-tlc-elevated p-1.5 text-tlc-pine" />
+    <div className="text-base leading-relaxed text-tlc-ink">
       {children}
     </div>
-    <div className="mt-6 flex items-center gap-3">
-      <div className="h-[1px] w-8 bg-luxury-bronze" />
-      <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-slate-500">{name}</span>
+    <div className="mt-5 flex items-center gap-3">
+      <div className="h-[1px] w-8 bg-tlc-pine" />
+      <span className="text-[11px] uppercase tracking-[0.06em] font-bold text-tlc-muted">{name}</span>
     </div>
   </div>
 );

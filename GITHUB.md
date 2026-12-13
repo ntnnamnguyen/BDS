@@ -7,7 +7,7 @@ Toàn bộ dự án hợp nhất trong `web/` (Next.js App Router qua `vinext` t
 - Thư viện và cache: `node_modules/`, `.pnpm-store/`, `.cache/`.
 - Kết quả build & runtime cục bộ: `.next/`, `.vinext/`, `.cloudflare/`, `dist/`, `build/`, `out/`, `*.tsbuildinfo`.
 - Prisma Client sinh tự động (`/web/src/generated/prisma/`) và SQLite/D1 cục bộ (`*.db`, `*.sqlite*`).
-- Log, báo cáo kiểm thử, file tạm, `.codex/`, `.agents/`.
+- Log, báo cáo kiểm thử, file tạm, `.codex/`.
 - `.env` và các biến thể (`.env.local`, `.env.production`...), khóa riêng, `.aws/`, `.ssh/`.
 
 Vẫn commit `web/pnpm-lock.yaml`, mã nguồn, tài nguyên giao diện, cấu hình Cloudflare/Vite/Next (`cloudflare.config.ts`, `vite.config.ts`, `next.config.ts`), Prisma schema và migration SQL trong `web/prisma/`. File `web/.env.example` được phép commit nhưng chỉ chứa giá trị mẫu; tuyệt đối không điền mật khẩu, token hoặc khóa thật.

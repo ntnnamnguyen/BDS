@@ -15,16 +15,16 @@ export const ProjectHighlight = ({ items }: ProjectHighlightProps) => {
   const safeItems = parseData<HighlightEntry>(items);
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-0 my-10 border border-slate-100 shadow-sm">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-0 my-8 overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated">
       {safeItems.map((item, index) => (
         <div
           key={`${item.label || "highlight"}-${index}`}
-          className="p-6 border-r last:border-0 border-slate-100 flex flex-col items-center text-center"
+          className="p-5 border-r last:border-0 border-tlc-border flex flex-col items-center text-center"
         >
-          <span className="text-[10px] uppercase tracking-widest text-slate-400 mb-2">
+          <span className="text-[11px] uppercase tracking-[0.05em] text-tlc-muted mb-1.5">
             {item.label}
           </span>
-          <span className="font-serif text-sm font-medium text-slate-800 uppercase">
+          <span className="font-heading text-sm font-bold text-tlc-ink">
             {item.value}
           </span>
         </div>

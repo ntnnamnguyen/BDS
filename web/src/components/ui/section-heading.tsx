@@ -10,16 +10,16 @@ export function SectionHeading({
   as: Heading = "h2",
 }: SectionHeadingProps) {
   return (
-    <div className="mb-16 space-y-4">
+    <div className="mb-8 space-y-2.5 sm:mb-10">
       {subtitle ? (
-        <p className="font-sans text-[10px] uppercase tracking-[0.3em] text-luxury-stone">
+        <p className="font-sans text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
           {subtitle}
         </p>
       ) : null}
-      <Heading className="font-serif text-4xl text-luxury-ink md:text-5xl">
+      <Heading className="font-heading text-2xl font-semibold tracking-tight text-tlc-ink sm:text-[26px]">
         {title}
       </Heading>
-      <div className="h-px w-12 bg-luxury-bronze" />
+      <div className="h-0.5 w-10 rounded-full bg-tlc-pine" />
     </div>
   );
 }

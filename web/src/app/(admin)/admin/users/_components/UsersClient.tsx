@@ -113,7 +113,7 @@ export function UsersClient({
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-semibold text-white hover:bg-[#162B25]"
         >
           <Plus size={16} aria-hidden="true" />
           Thêm tài khoản quản trị
@@ -140,7 +140,7 @@ export function UsersClient({
                     <div className="font-semibold text-slate-800">
                       {user.name}
                       {isSelf && (
-                        <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                        <span className="ml-2 rounded bg-[#EDF3F0] px-1.5 py-0.5 text-[10px] font-bold text-[#1F3A32] border border-[#C5D8CF]">
                           Bạn
                         </span>
                       )}
@@ -323,7 +323,7 @@ export function UsersClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25]"
               >
                 {isPending && (
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />

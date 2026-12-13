@@ -113,7 +113,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
               disabled={isPending}
               onChange={(e) => setName(e.target.value)}
               placeholder="Quản trị viên Hanoi Estate"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
             />
           </div>
         )}
@@ -134,7 +134,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             disabled={isPending}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="admin@hanoiestate.vn"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
           />
         </div>
 
@@ -154,7 +154,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             value={password}
             disabled={isPending}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
           />
         </div>
 
@@ -177,7 +177,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             setError(null);
             setMode((prev) => (prev === "login" ? "bootstrap" : "login"));
           }}
-          className="text-xs font-medium text-indigo-600 hover:underline"
+          className="text-xs font-medium text-[#1F3A32] hover:underline"
         >
           {mode === "login"
             ? "Hệ thống mới chưa có tài khoản? Khởi tạo ADMIN đầu tiên"

@@ -38,7 +38,7 @@ interface BlockEditorDialogProps {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20";
 const labelClass =
   "block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1";
 
@@ -137,7 +137,7 @@ function BlockEditorForm({
       <DialogHeader className="px-6 pt-6 pb-4 border-b border-slate-100 flex-row items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2">
-            <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-indigo-600 border border-indigo-100">
+            <span className="rounded-md bg-[#EDF3F0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#1F3A32] border border-[#C5D8CF]">
               {draft.type}
             </span>
             <DialogTitle className="text-lg font-bold text-slate-800">
@@ -185,7 +185,7 @@ function BlockEditorForm({
               rows={18}
               value={jsonText}
               onChange={(e) => setJsonText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs text-emerald-400 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs text-emerald-400 focus:border-[#63A68B] focus:outline-none"
             />
           </div>
         ) : (
@@ -284,7 +284,7 @@ function BlockEditorForm({
         </button>
         <button
           type="submit"
-          className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 shadow-sm transition-colors"
+          className="rounded-lg bg-[#1F3A32] px-5 py-2 text-sm font-semibold text-white hover:bg-[#162B25] shadow-sm transition-colors"
         >
           Áp dụng vào trang
         </button>
@@ -385,7 +385,7 @@ function ProjectOverviewFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={13} /> Thêm thông số
           </button>
@@ -528,7 +528,7 @@ function LocationFields({
 
       {/* Cấu hình bản đồ Mapbox */}
       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
           Cấu hình Bản đồ (MapConfig)
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -627,7 +627,7 @@ function LocationFields({
       {/* Nhóm POI ngoại khu */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Cấu hình Địa điểm lân cận (POI Groups)
           </h4>
           <button
@@ -655,7 +655,7 @@ function LocationFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm nhóm POI
           </button>
@@ -698,7 +698,7 @@ function LocationFields({
               </button>
             </div>
 
-            <div className="space-y-2 pl-3 border-l-2 border-indigo-100">
+            <div className="space-y-2 pl-3 border-l-2 border-[#C5D8CF]">
               {group.items.map((item, itemIndex) => (
                 <div
                   key={itemIndex}
@@ -842,7 +842,7 @@ function LocationFields({
                   };
                   onChange({ ...data, poiGroups: nextGroups });
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25]"
               >
                 <Plus size={13} /> Thêm địa điểm vào nhóm
               </button>
@@ -854,7 +854,7 @@ function LocationFields({
       {/* Điểm nhấn vị trí (Highlights) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Điểm nhấn vị trí (Highlights)
           </h4>
           <button
@@ -868,7 +868,7 @@ function LocationFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm điểm nhấn
           </button>
@@ -996,7 +996,7 @@ function GalleryFields({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Danh sách Hình ảnh ({data.images.length})
           </h4>
           <button
@@ -1016,7 +1016,7 @@ function GalleryFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm hình ảnh
           </button>
@@ -1123,7 +1123,7 @@ function PricingFields({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Danh mục Giá theo Loại căn hộ ({data.priceList.length})
           </h4>
           <button
@@ -1143,7 +1143,7 @@ function PricingFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm dòng giá
           </button>
@@ -1312,7 +1312,7 @@ function FacilitiesFields({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Danh sách Tiện ích ({data.items.length})
           </h4>
           <button
@@ -1334,7 +1334,7 @@ function FacilitiesFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm tiện ích
           </button>
@@ -1571,7 +1571,7 @@ function FloorPlanFields({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
               Cấp 1 — Phân khu / Khu quy hoạch ({zones.length})
             </h4>
             <p className="text-[11px] text-slate-500">
@@ -1623,7 +1623,7 @@ function FloorPlanFields({
               setSelectedZoneIdx(nextZones.length - 1);
               setSelectedTowerIdx(0);
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm Khu / Phân khu
           </button>
@@ -2134,7 +2134,7 @@ function FloorPlanFields({
                             ],
                           }));
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#1F3A32] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162B25]"
                       >
                         <Plus size={14} /> Thêm mặt bằng căn
                       </button>
@@ -2535,7 +2535,7 @@ function TimelineFields({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Các cột mốc tiến độ ({data.steps.length})
           </h4>
           <button
@@ -2555,7 +2555,7 @@ function TimelineFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm cột mốc
           </button>
@@ -2694,7 +2694,7 @@ function SalesPolicyFields({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
             Danh sách Chính sách ưu đãi ({data.policies.length})
           </h4>
           <button
@@ -2712,7 +2712,7 @@ function SalesPolicyFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={14} /> Thêm chính sách
           </button>
@@ -2997,7 +2997,7 @@ function FinancialLabFields({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
             <Plus size={13} /> Thêm đợt
           </button>

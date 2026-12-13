@@ -237,7 +237,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
               htmlFor="media-folder-select"
               className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1"
             >
-              <Folder size={14} className="text-indigo-500" aria-hidden="true" />
+              <Folder size={14} className="text-[#1F3A32]" aria-hidden="true" />
               Thư mục đích:
             </label>
             <select
@@ -247,7 +247,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
               onChange={(e) =>
                 setSelectedFolder(e.target.value as MediaFolderPreset)
               }
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#1F3A32] focus:outline-none"
             >
               {MEDIA_FOLDERS.map((folder) => (
                 <option key={folder} value={folder}>
@@ -276,8 +276,8 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
           }}
           className={`w-full border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center transition-all cursor-pointer ${
             isDraggingOver
-              ? "border-indigo-500 bg-indigo-50/60"
-              : "border-slate-200 bg-slate-50/50 hover:border-indigo-300 hover:bg-indigo-50/20"
+              ? "border-[#1F3A32] bg-[#EDF3F0]/80"
+              : "border-slate-200 bg-slate-50/50 hover:border-[#8DB3A4] hover:bg-[#EDF3F0]/50"
           }`}
         >
           <input
@@ -288,7 +288,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
             onChange={(e) => handleUploadFile(e.target.files?.[0])}
           />
 
-          <div className="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-[#EDF3F0] text-[#1F3A32] flex items-center justify-center">
             {isUploading ? (
               <Loader2 size={24} className="animate-spin" aria-hidden="true" />
             ) : (
@@ -304,7 +304,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
             </p>
             <p className="text-xs text-slate-400 mt-1">
               Tệp sẽ được lưu vào thư mục{" "}
-              <code className="font-mono text-indigo-600">
+              <code className="font-mono text-[#1F3A32]">
                 hanoi-estate/{selectedFolder}
               </code>
             </p>
@@ -330,7 +330,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
             return (
               <div
                 key={item.id}
-                className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-200 transition-all flex flex-col"
+                className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-[#8DB3A4] transition-all flex flex-col"
               >
                 {/* Khung xem trước ảnh / PDF */}
                 <div className="relative aspect-video bg-slate-100 overflow-hidden flex items-center justify-center">
@@ -386,7 +386,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
                       {item.publicId}
                     </div>
                     {specs && (
-                      <div className="mt-1 text-[11px] font-medium text-indigo-600">
+                      <div className="mt-1 text-[11px] font-medium text-[#1F3A32]">
                         {specs}
                       </div>
                     )}
@@ -411,7 +411,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
                       className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                         isCopied
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                          : "bg-[#EDF3F0] text-[#1F3A32] hover:bg-[#DCEAE3]"
                       }`}
                     >
                       {isCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -423,7 +423,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
                       onClick={() => handleInspectUsage(item)}
                       aria-label={`Kiểm tra nơi sử dụng ${item.fileName || item.publicId}`}
                       title="Kiểm tra nơi đang sử dụng"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-lg transition-colors cursor-pointer"
                     >
                       <Info size={16} aria-hidden="true" />
                     </button>
@@ -433,7 +433,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`Mở tệp gốc ${item.fileName || item.publicId}`}
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-lg transition-colors"
                       title="Mở tệp gốc"
                     >
                       <ExternalLink size={16} aria-hidden="true" />
@@ -535,7 +535,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
                   </div>
                   <Link
                     href={`/admin/projects/${ref.projectId}/edit`}
-                    className="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+                    className="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#EDF3F0]"
                   >
                     Mở dự án
                   </Link>

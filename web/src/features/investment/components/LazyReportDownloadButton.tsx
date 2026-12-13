@@ -14,7 +14,7 @@ const ReportDownloadButton = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="w-full bg-luxury-ink px-8 py-6 text-center text-xs uppercase tracking-luxury text-white"
+        className="inline-flex h-11 w-full items-center justify-center rounded-[6px] bg-tlc-surface px-5 text-xs font-semibold text-tlc-muted"
         role="status"
       >
         Đang chuẩn bị công cụ xuất PDF...
@@ -42,9 +42,9 @@ export function LazyReportDownloadButton({
     <button
       type="button"
       onClick={() => setRequested(true)}
-      className="w-full bg-luxury-bronze px-8 py-6 text-center text-xs font-semibold uppercase tracking-luxury text-white transition-colors hover:bg-luxury-ink"
+      className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] bg-tlc-pine px-5 text-center text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
     >
-      Chuẩn bị báo cáo PDF
+      Xuất báo cáo PDF (Luôn in nền trắng)
     </button>
   );
 }
