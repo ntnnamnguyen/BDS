@@ -181,6 +181,30 @@
 .mapboxgl-map {
   height: 100%;
   width: 100%;
+  font-family: var(--font-sans);
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib {
+  background-color: color-mix(in srgb, var(--tlc-elevated) 82%, transparent);
+  color: var(--tlc-muted);
+  border-radius: 6px 0 0 0;
+  font-size: 10px;
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib a {
+  color: var(--tlc-body);
+}
+
+.mapboxgl-popup-content {
+  background-color: var(--tlc-elevated);
+  color: var(--tlc-ink);
+  border: 1px solid var(--tlc-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.mapboxgl-popup-tip {
+  border-top-color: var(--tlc-elevated) !important;
 }
 
 @layer base {

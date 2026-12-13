@@ -12,7 +12,14 @@ import {
   calculateProjectPaymentComparison,
   createInvestmentReportData,
 } from "@/features/investment/calculator";
+import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import {
+  extractCoordinatesFromBlocks,
+  formatCompactPricePill,
+  isCoordinateInBounds,
+  resolveProjectCoordinates,
+} from "@/features/projects/location";
 import {
   adminLeadSchema,
   createLeadInputSchema,
@@ -1077,4 +1084,77 @@ test("PDF report data: createInvestmentReportData rounds ROE to at most 2 decima
 
   assert.equal(report.roe, Number(calculation.roe.toFixed(2)));
   assert.ok(!String(report.roe).includes("00000"), "ROE must not leak raw float precision");
+});
+
+test("Mapbox location helpers: extracts coordinates, resolves fallbacks, formats compact price pills, and checks bounds", () => {
+  const fromBlocks = extractCoordinatesFromBlocks([
+    { id: "overview", type: "PROJECT_OVERVIEW", data: {} },
+    {
+      id: "loc",
+      type: "LOCATION",
+      data: {
+        mapConfig: {
+          lat: 21.057,
+          lng: 105.788,
+          address: "Lô K8CT1, Starlake Tây Hồ Tây",
+        },
+      },
+    },
+  ]);
+  assert.deepEqual(fromBlocks, {
+    lat: 21.057,
+    lng: 105.788,
+    address: "Lô K8CT1, Starlake Tây Hồ Tây",
+    approximate: false,
+  });
+
+  assert.equal(
+    extractCoordinatesFromBlocks([
+      { id: "bad", type: "LOCATION", data: { mapConfig: { lat: 99, lng: 105.8 } } },
+    ]),
+    null,
+  );
+
+  const fallback = resolveProjectCoordinates({
+    location: "Ciputra, Phú Thượng, Tây Hồ, Hà Nội",
+  });
+  assert.ok(fallback);
+  assert.equal(fallback.approximate, true);
+  assert.equal(fallback.lat, 21.077);
+
+  assert.equal(
+    formatCompactPricePill({ minPriceBillion: 21.2, maxPriceBillion: 27.4 }),
+    "21,2–27,4 tỷ",
+  );
+  assert.equal(
+    formatCompactPricePill({ minPriceBillion: 62, maxPriceBillion: 98 }),
+    "62–98 tỷ",
+  );
+  assert.equal(formatCompactPricePill({ priceRange: null }), "Xem giá");
+
+  assert.equal(
+    isCoordinateInBounds(
+      { lat: 21.06, lng: 105.8 },
+      { north: 21.08, south: 21.04, east: 105.83, west: 105.78 },
+    ),
+    true,
+  );
+  assert.equal(
+    isCoordinateInBounds(
+      { lat: 21.02, lng: 105.85 },
+      { north: 21.08, south: 21.04, east: 105.83, west: 105.78 },
+    ),
+    false,
+  );
+
+  const overlapping = buildMappableProjects([
+    buildCompleteProject({ id: "p1", slug: "p1", location: "Ciputra, Tây Hồ" }),
+    buildCompleteProject({ id: "p2", slug: "p2", location: "Ciputra, Phú Thượng" }),
+  ]);
+  assert.equal(overlapping.length, 2);
+  assert.notDeepEqual(
+    overlapping[0]?.displayCoords,
+    overlapping[1]?.displayCoords,
+    "Overlapping fallback pins must be deterministically separated",
+  );
 });

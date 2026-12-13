@@ -7,6 +7,7 @@ import {
   isProjectComplete,
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { resolveProjectCoordinates } from "@/features/projects/location";
 import {
   parseAdminProjectListQuery,
   parseCreateProjectInput,
@@ -115,7 +116,13 @@ function normalizeMockMetadata(
 }
 
 function getMockProjectWithOverride(project: ProjectDetail): ProjectDetail {
-  return mockProjectOverrides.get(project.id) ?? project;
+  const resolved = mockProjectOverrides.get(project.id) ?? project;
+  const coordinates = resolveProjectCoordinates({
+    coordinates: resolved.coordinates,
+    blocks: resolved.page?.blocks,
+    location: resolved.location,
+  });
+  return coordinates ? { ...resolved, coordinates } : resolved;
 }
 
 function getMockProjects(

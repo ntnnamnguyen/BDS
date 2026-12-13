@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
+import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import { getProjects } from "@/features/projects/api.server";
 import {
   projectBudgetBucketSchema,
@@ -31,6 +32,7 @@ interface ProjectsSearchParams {
   salesStatus?: string;
   featured?: string;
   page?: string;
+  view?: string;
 }
 
 interface ProjectsPageProps {
@@ -64,6 +66,12 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
     : undefined;
 
   const activeFeatured = resolved.featured === "true" ? true : undefined;
+  const activeView: ProjectsViewMode | undefined =
+    resolved.view === "map" ||
+    resolved.view === "list" ||
+    resolved.view === "split"
+      ? resolved.view
+      : undefined;
   const parsedPage = Number(resolved.page);
   const currentPage =
     Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -84,6 +92,7 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
     activeMinLegal,
     activeSalesStatus,
     activeFeatured,
+    activeView,
     currentPage,
     isFiltered,
   };
@@ -93,7 +102,7 @@ export async function generateMetadata({
   searchParams,
 }: ProjectsPageProps): Promise<Metadata> {
   const resolved = (await searchParams) ?? {};
-  const { currentPage, isFiltered } = parseProjectsQuery(resolved);
+  const { currentPage, isFiltered, activeView } = parseProjectsQuery(resolved);
   const pageSuffix = currentPage > 1 ? ` - Trang ${currentPage}` : "";
 
   return createPageMetadata({
@@ -108,7 +117,7 @@ export async function generateMetadata({
       !isFiltered && currentPage > 1
         ? `/projects?page=${currentPage}`
         : "/projects",
-    noIndex: isFiltered || isApiMockFallbackEnabled(),
+    noIndex: isFiltered || Boolean(activeView) || isApiMockFallbackEnabled(),
   });
 }
 
@@ -123,6 +132,7 @@ export default async function ProjectsPage({
     activeMinLegal,
     activeSalesStatus,
     activeFeatured,
+    activeView,
     currentPage,
     isFiltered,
   } = parseProjectsQuery(resolved);
@@ -168,6 +178,7 @@ export default async function ProjectsPage({
       <ProjectsExplorer
         projects={response.data}
         meta={response.meta}
+        initialView={activeView}
         filters={{
           search: searchQuery,
           productType: activeProductType,

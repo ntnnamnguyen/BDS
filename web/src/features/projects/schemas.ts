@@ -664,6 +664,15 @@ export type ProjectAnalysis = z.output<typeof projectAnalysisSchema>;
 
 const nullableTextSchema = z.string().nullable();
 
+export const projectCoordinatesSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  address: nullableTextSchema.optional(),
+  approximate: z.boolean().optional(),
+});
+
+export type ProjectCoordinates = z.output<typeof projectCoordinatesSchema>;
+
 export const projectSummarySchema = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -697,6 +706,7 @@ export const projectSummarySchema = z.object({
   sortOrder: z.number().int(),
   seoTitle: nullableTextSchema,
   seoDescription: nullableTextSchema,
+  coordinates: projectCoordinatesSchema.nullable().optional(),
   publishedAt: isoDateTimeSchema.nullable().optional(),
   // Development mock projects predate this response field.
   updatedAt: isoDateTimeSchema.optional(),

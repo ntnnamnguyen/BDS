@@ -5,6 +5,7 @@ import {
   isProjectComplete,
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { resolveProjectCoordinates } from "@/features/projects/location";
 import {
   projectDetailSchema,
   projectSummarySchema,
@@ -67,6 +68,11 @@ const projectSummarySelect = {
   seoDescription: true,
   publishedAt: true,
   updatedAt: true,
+  page: {
+    select: {
+      blocks: true,
+    },
+  },
 } satisfies Prisma.ProjectSelect;
 
 const publicProjectDetailSelect = {
@@ -93,9 +99,16 @@ function toIso(value: Date | null | undefined): string | null {
 }
 
 function serializeProjectSummary(row: Record<string, unknown>): ProjectSummary {
+  const page = row.page as { blocks?: unknown } | null | undefined;
+  const coordinates = resolveProjectCoordinates({
+    blocks: page?.blocks,
+    location: typeof row.location === "string" ? row.location : null,
+  });
+
   return projectSummarySchema.parse({
     ...row,
     features: Array.isArray(row.features) ? row.features : [],
+    coordinates,
     legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
     priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
     publishedAt: toIso(row.publishedAt as Date | null | undefined),
@@ -106,9 +119,15 @@ function serializeProjectSummary(row: Record<string, unknown>): ProjectSummary {
 
 function serializeProjectDetail(row: Record<string, unknown>): ProjectDetail {
   const page = row.page as { blocks?: unknown; version?: number } | null;
+  const coordinates = resolveProjectCoordinates({
+    blocks: page?.blocks,
+    location: typeof row.location === "string" ? row.location : null,
+  });
+
   return projectDetailSchema.parse({
     ...row,
     features: Array.isArray(row.features) ? row.features : [],
+    coordinates,
     legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
     priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
     publishedAt: toIso(row.publishedAt as Date | null | undefined),

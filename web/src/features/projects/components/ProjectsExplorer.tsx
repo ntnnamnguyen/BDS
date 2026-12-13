@@ -3,8 +3,11 @@ import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { ProjectsFilterForm } from "@/features/projects/components/ProjectsFilterForm";
+import {
+  ProjectsExplorerInteractive,
+  type ProjectsViewMode,
+} from "@/features/projects/components/ProjectsExplorerInteractive";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
 import {
   BUDGET_FILTER_OPTIONS,
@@ -12,7 +15,6 @@ import {
   PRODUCT_TYPE_FILTER_OPTIONS,
   TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
-import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   getSalesStatusLabel,
   SALES_STATUSES,
@@ -27,6 +29,7 @@ import { cn } from "@/lib/utils";
 interface ProjectsExplorerProps {
   projects: ProjectSummary[];
   meta: PaginationMeta;
+  initialView?: ProjectsViewMode;
   filters?: {
     search?: string;
     productType?: ProjectProductType;
@@ -67,6 +70,7 @@ const desktopSelectClassName =
 export function ProjectsExplorer({
   projects,
   meta,
+  initialView = "split",
   filters,
   showMockData = false,
 }: ProjectsExplorerProps) {
@@ -278,53 +282,13 @@ export function ProjectsExplorer({
           })}
         </nav>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              projectId={project.id}
-              title={project.name}
-              location={project.location || "Hà Nội"}
-              price={project.priceRange || "Đang cập nhật giá thực tế"}
-              image={project.thumbnailUrl || "/images/project-fallback.svg"}
-              slug={project.slug}
-              productType={project.productType}
-              photoTakenAt={project.photoTakenAt}
-              salesStatus={project.salesStatus}
-              expectedYield={project.expectedYield}
-              legalSummaryLabel={formatLegalDossierProgressLabel(
-                project.legalDossier,
-              )}
-              legalDossier={project.legalDossier}
-              notSuitableFor={
-                project.analysis?.notSuitableFor[0] ??
-                project.analysis?.cons[0] ??
-                null
-              }
-              enableCompare
-            />
-          ))}
-        </div>
-
-        {projects.length === 0 && (
-          <div className="my-12 rounded-[10px] border border-tlc-border bg-tlc-surface px-6 py-16 text-center space-y-4">
-            <p className="font-heading text-xl font-semibold text-tlc-ink">
-              Chưa có dự án phù hợp với tổ hợp tiêu chí đang chọn.
-            </p>
-            <p className="mx-auto max-w-md text-sm text-tlc-muted">
-              Hãy nới rộng tầm tài chính hoặc bỏ bớt điều kiện số mốc pháp lý để
-              xem thêm hồ sơ thực địa.
-            </p>
-            {hasFilters && (
-              <Link
-                href="/projects"
-                className="inline-flex h-10 items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-              >
-                Quay lại danh sách đầy đủ
-              </Link>
-            )}
-          </div>
-        )}
+        <ProjectsExplorerInteractive
+          projects={projects}
+          initialView={initialView}
+          activeSearch={activeSearch}
+          hasFilters={hasFilters}
+          enableCompare
+        />
 
         {meta.total > 0 && totalPages > 1 && (
           <nav

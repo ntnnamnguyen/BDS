@@ -31,6 +31,8 @@ interface ProjectProps {
   legalDossier?: LegalDossier | null;
   notSuitableFor?: string | null;
   enableCompare?: boolean;
+  isHighlighted?: boolean;
+  onHoverChange?: (hovered: boolean) => void;
 }
 
 const SALES_STATUS_BADGE_CLASS: Record<SalesStatus, string> = {
@@ -57,6 +59,8 @@ export function ProjectCard({
   legalDossier,
   notSuitableFor,
   enableCompare = false,
+  isHighlighted = false,
+  onHoverChange,
 }: ProjectProps) {
   const tray = useOptionalCompareTray();
   const statusLabel = getSalesStatusLabel(salesStatus ?? null);
@@ -70,7 +74,17 @@ export function ProjectCard({
     : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine";
 
   return (
-    <article className="group relative grid grid-cols-1 gap-y-2 overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated transition-colors hover:border-tlc-border-strong sm:gap-y-3 md:grid-rows-subgrid md:row-span-8">
+    <article
+      data-project-id={projectId ?? slug}
+      onMouseEnter={onHoverChange ? () => onHoverChange(true) : undefined}
+      onMouseLeave={onHoverChange ? () => onHoverChange(false) : undefined}
+      className={cn(
+        "group relative grid grid-cols-1 gap-y-2 overflow-hidden rounded-[10px] border bg-tlc-elevated transition-all hover:border-tlc-border-strong sm:gap-y-3 md:grid-rows-subgrid md:row-span-8",
+        isHighlighted
+          ? "border-tlc-pine ring-2 ring-tlc-pine/30"
+          : "border-tlc-border",
+      )}
+    >
       {/* Track 1: Ảnh thực địa + nút so sánh & tem phân loại */}
       <div className="relative aspect-[16/9] overflow-hidden bg-tlc-media sm:aspect-[4/3]">
         {enableCompare && tray && (

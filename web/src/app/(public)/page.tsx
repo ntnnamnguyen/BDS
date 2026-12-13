@@ -1,20 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, Calculator, Scale, ShieldCheck } from "lucide-react";
+import { ArrowRight, Calculator, Scale } from "lucide-react";
 
-import { LuxuryButton } from "@/components/ui/luxury-button";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getProjects } from "@/features/projects/api.server";
+import { HomeHeroSection } from "@/features/projects/components/HomeHeroSection";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
-import {
-  BUDGET_FILTER_OPTIONS,
-  PRODUCT_TYPE_FILTER_OPTIONS,
-  TAY_HO_AREA_CHIPS,
-} from "@/features/projects/filters";
-import { getProjectImageSource } from "@/features/projects/image";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   getProductTypeLabel,
@@ -269,26 +262,16 @@ export default async function HomePage() {
   const showMockData = isApiMockFallbackEnabled();
 
   let showcaseCount = 5;
-  let spotlightThumb =
-    "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop";
-  let spotlightCaption =
-    "Khảo sát thực địa · Trục Võ Chí Công, Starlake K8 & KĐT Ciputra";
   let spotlightDate = "T12/2026";
-  let spotlightSlug = "/projects";
+  let heroProjects: ProjectSummary[] = [];
 
   try {
-    const firstList = await getProjects({ page: 1, limit: 1 });
+    const firstList = await getProjects({ page: 1, limit: 24 });
     showcaseCount = firstList.meta.total;
+    heroProjects = firstList.data;
     const firstProject = firstList.data[0];
-    if (firstProject) {
-      if (firstProject.thumbnailUrl) {
-        spotlightThumb = firstProject.thumbnailUrl;
-      }
-      spotlightCaption = `${firstProject.name} · ${firstProject.location ?? "Tây Hồ, Hà Nội"}`;
-      if (firstProject.photoTakenAt) {
-        spotlightDate = firstProject.photoTakenAt;
-      }
-      spotlightSlug = `/projects/${firstProject.slug}`;
+    if (firstProject?.photoTakenAt) {
+      spotlightDate = firstProject.photoTakenAt;
     }
   } catch {
     // Fallback cleanly to default showcase metadata
@@ -298,186 +281,12 @@ export default async function HomePage() {
     <main className="min-h-screen bg-tlc-canvas">
       <OrganizationSchema />
 
-      {/* 1. HERO SPLIT SECTION + EMBEDDED FILTER */}
-      <section
-        className="border-b border-tlc-border bg-tlc-canvas py-10 sm:py-14 lg:py-16"
-        aria-label="Giới thiệu và lọc nhanh hồ sơ"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="space-y-6 lg:col-span-7">
-              <p className="inline-flex items-center gap-2 rounded-full border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Thẩm định độc lập · BĐS hạng sang Tây Hồ
-              </p>
-
-              <h1 className="font-heading text-3xl font-bold leading-[1.15] tracking-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
-                Thẩm định dự án BĐS Tây Hồ bằng dữ liệu và minh chứng xác thực.
-              </h1>
-
-              {/* Embedded Quick-Filter Form -> /projects */}
-              <form
-                action="/projects"
-                method="GET"
-                className="rounded-[10px] border border-tlc-border bg-tlc-surface p-3.5 sm:p-5"
-              >
-                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted sm:mb-3">
-                  Lọc nhanh hồ sơ dự án theo nhu cầu thực tế
-                </p>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12 sm:gap-3">
-                  <div className="col-span-2 sm:col-span-4 sm:order-2">
-                    <label
-                      htmlFor="hero-search"
-                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
-                    >
-                      Khu vực / Dự án
-                    </label>
-                    <input
-                      id="hero-search"
-                      type="search"
-                      name="search"
-                      placeholder="Tìm Starlake, Ciputra, Quảng An..."
-                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none sm:h-11"
-                    />
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-4 sm:order-1">
-                    <label
-                      htmlFor="hero-product-type"
-                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
-                    >
-                      Loại hình
-                    </label>
-                    <select
-                      id="hero-product-type"
-                      name="productType"
-                      defaultValue=""
-                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:min-h-11 sm:px-3 sm:py-2.5"
-                    >
-                      {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="col-span-1 sm:col-span-4 sm:order-3">
-                    <label
-                      htmlFor="hero-budget"
-                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
-                    >
-                      Tầm tài chính
-                    </label>
-                    <select
-                      id="hero-budget"
-                      name="budget"
-                      defaultValue=""
-                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:min-h-11 sm:px-3 sm:py-2.5"
-                    >
-                      {BUDGET_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 flex flex-col gap-2.5 sm:mt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-                    <span className="shrink-0 whitespace-nowrap text-xs text-tlc-muted">
-                      Phổ biến:
-                    </span>
-                    {TAY_HO_AREA_CHIPS.slice(0, 4).map((area) => (
-                      <Link
-                        key={area}
-                        href={`/projects?search=${encodeURIComponent(area)}`}
-                        className="shrink-0 whitespace-nowrap rounded-full border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-[11px] font-medium text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-                      >
-                        {area}
-                      </Link>
-                    ))}
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover sm:h-11"
-                  >
-                    Tìm hồ sơ
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </form>
-
-              {/* 3 Trust Metrics */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3">
-                  <p className="font-heading text-xl font-bold tabular-nums text-tlc-ink">
-                    {showcaseCount} hồ sơ
-                  </p>
-                  <p className="text-xs text-tlc-muted">
-                    Căn hộ &amp; Thấp tầng trọng điểm
-                  </p>
-                </div>
-                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3">
-                  <p className="font-heading text-xl font-bold text-tlc-pine">
-                    100% có giá thật
-                  </p>
-                  <p className="text-xs text-tlc-muted">
-                    Không để trống &quot;Liên hệ&quot;
-                  </p>
-                </div>
-                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3">
-                  <p className="font-heading text-xl font-bold text-tlc-ink">
-                    {spotlightDate}
-                  </p>
-                  <p className="text-xs text-tlc-muted">
-                    Kỳ đối chiếu thực địa mới nhất
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Field Evidence Spotlight Card */}
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated">
-                <div className="relative aspect-[4/3] bg-tlc-media">
-                  <Image
-                    src={getProjectImageSource(spotlightThumb)}
-                    alt={spotlightCaption}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 42vw, 100vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-tlc-scrim/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-on-scrim">
-                      Starlake &amp; Ciputra
-                    </span>
-                    <span className="rounded-full bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on">
-                      Chụp {spotlightDate}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3 p-5">
-                  <p className="text-xs font-medium text-tlc-muted">
-                    {spotlightCaption}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <LuxuryButton asChild>
-                      <Link href={spotlightSlug}>Xem hồ sơ tiêu điểm</Link>
-                    </LuxuryButton>
-                    <LuxuryButton asChild variant="outline">
-                      <Link href="/methodology">Chuẩn 6 mốc pháp lý</Link>
-                    </LuxuryButton>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO SPLIT SECTION (5/7): EMBEDDED FILTER + INTERACTIVE MAPBOX */}
+      <HomeHeroSection
+        projects={heroProjects}
+        showcaseCount={showcaseCount}
+        spotlightDate={spotlightDate}
+      />
 
       {/* 2. QUICK 5-PROJECT COMPARISON TABLE */}
       <section
