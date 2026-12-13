@@ -55,12 +55,12 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
         </div>
 
         {/* Grid System */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
           {items.map((item) => (
-            <div key={item.id}>
-              <Card className="group border-none shadow-none bg-transparent overflow-hidden">
-                <CardContent className="p-0">
-                  {/* Image Area */}
+            <div key={item.id} className="grid grid-cols-1 grid-rows-subgrid row-span-2 gap-y-5">
+              <Card className="group contents border-none shadow-none bg-transparent">
+                <CardContent className="contents p-0">
+                  {/* Image Area (Track 1) */}
                   <div className="relative overflow-hidden">
                     <AspectRatio ratio={4 / 5}>
                       {item.image ? (
@@ -97,8 +97,8 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
                     )}
                   </div>
 
-                  {/* Info Area */}
-                  <div className="mt-6 flex items-start gap-4">
+                  {/* Info Area (Track 2) */}
+                  <div className="flex items-start gap-4">
                     {item.iconName && (
                       <div className="p-2 border border-luxury-bronze/20 rounded-sm">
                         <IconRender name={item.iconName} className="w-5 h-5 text-luxury-bronze" />

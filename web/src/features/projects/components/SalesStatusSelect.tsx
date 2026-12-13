@@ -3,16 +3,19 @@
 import type { SalesStatus } from '@/features/projects/schemas';
 
 interface SalesStatusSelectProps {
+  id?: string;
   defaultValue: string;
   options: readonly { value: SalesStatus; label: string }[];
 }
 
 export function SalesStatusSelect({
+  id,
   defaultValue,
   options,
 }: SalesStatusSelectProps) {
   return (
     <select
+      id={id}
       name="salesStatus"
       aria-label="Lọc theo trạng thái bán hàng"
       defaultValue={defaultValue}

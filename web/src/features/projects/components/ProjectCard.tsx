@@ -70,52 +70,55 @@ export function ProjectCard({
     : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine";
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated transition-colors hover:border-tlc-border-strong">
-      {enableCompare && tray && (
-        <button
-          type="button"
-          onClick={() =>
-            tray.toggleItem({
-              id: projectId ?? slug,
-              slug,
-              name: title,
-              location,
-              priceRange: price,
-              thumbnailUrl: image,
-            })
-          }
-          aria-pressed={selectedForCompare}
-          aria-label={
-            selectedForCompare
-              ? `Bỏ chọn so sánh ${title}`
-              : `Thêm ${title} vào so sánh`
-          }
-          className={cn(
-            "absolute top-3 right-3 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 font-sans text-[11px] font-semibold transition-colors",
-            selectedForCompare
-              ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on shadow-sm"
-              : "border-tlc-border bg-tlc-elevated/95 text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
-          )}
-        >
-          {selectedForCompare ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          <span>{selectedForCompare ? "Đang chọn" : "+ So sánh"}</span>
-        </button>
-      )}
+    <article className="group relative grid grid-cols-1 gap-y-2 overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated transition-colors hover:border-tlc-border-strong sm:gap-y-3 md:grid-rows-subgrid md:row-span-8">
+      {/* Track 1: Ảnh thực địa + nút so sánh & tem phân loại */}
+      <div className="relative aspect-[16/9] overflow-hidden bg-tlc-media sm:aspect-[4/3]">
+        {enableCompare && tray && (
+          <button
+            type="button"
+            onClick={() =>
+              tray.toggleItem({
+                id: projectId ?? slug,
+                slug,
+                name: title,
+                location,
+                priceRange: price,
+                thumbnailUrl: image,
+              })
+            }
+            aria-pressed={selectedForCompare}
+            aria-label={
+              selectedForCompare
+                ? `Bỏ chọn so sánh ${title}`
+                : `Thêm ${title} vào so sánh`
+            }
+            className={cn(
+              "absolute top-3 right-3 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 font-sans text-[11px] font-semibold transition-colors",
+              selectedForCompare
+                ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on shadow-sm"
+                : "border-tlc-border bg-tlc-elevated/95 text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+            )}
+          >
+            {selectedForCompare ? (
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{selectedForCompare ? "Đang chọn" : "+ So sánh"}</span>
+          </button>
+        )}
 
-      <Link
-        href={`/projects/${slug}`}
-        className="flex flex-1 flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
-        aria-label={`Xem hồ sơ thẩm định: ${title}`}
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-tlc-media">
+        <Link
+          href={`/projects/${slug}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="block h-full w-full cursor-pointer"
+        >
           <Image
             src={getProjectImageSource(image)}
-            alt={title}
+            alt=""
             fill
+            loading="eager"
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
@@ -135,66 +138,88 @@ export function ProjectCard({
               </span>
             )}
           </div>
+        </Link>
+      </div>
+
+      {/* Tracks 2–8: display:contents để các hàng con căn thẳng trực tiếp theo Subgrid */}
+      <Link
+        href={`/projects/${slug}`}
+        aria-label={`Xem hồ sơ thẩm định: ${title}`}
+        className="contents cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+      >
+        {/* Track 2: Địa chỉ & Trạng thái */}
+        <div className="flex items-start justify-between gap-2 px-4 pt-1 sm:px-5 sm:pt-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-tlc-muted line-clamp-1">
+            {location}
+          </p>
+          {salesStatus && (
+            <span
+              className={cn(
+                "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                SALES_STATUS_BADGE_CLASS[salesStatus],
+              )}
+            >
+              {statusLabel}
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-tlc-muted line-clamp-1">
-              {location}
-            </p>
-            {salesStatus && (
-              <span
-                className={cn(
-                  "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
-                  SALES_STATUS_BADGE_CLASS[salesStatus],
-                )}
-              >
-                {statusLabel}
-              </span>
-            )}
-          </div>
+        {/* Track 3: Tên dự án */}
+        <h3 className="px-4 font-heading text-base font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine sm:px-5 sm:text-lg">
+          {title}
+        </h3>
 
-          <h3 className="font-heading text-lg font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine">
-            {title}
-          </h3>
+        {/* Track 4: Khoảng giá */}
+        <p className="px-4 font-sans text-sm font-bold tabular-nums text-tlc-ink sm:px-5 sm:text-[15px]">
+          {price}
+        </p>
 
-          <p className="font-sans text-[15px] font-bold tabular-nums text-tlc-ink">
-            {price}
-          </p>
-
+        {/* Track 5: Thanh 6 mốc pháp lý (hoặc slot giữ chỗ) */}
+        <div className="px-4 sm:px-5">
           {legalDossier ? (
             <LegalProgressBar legalDossier={legalDossier} compact />
+          ) : legalSummaryLabel ? (
+            <span className="inline-flex w-fit items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
+              {legalSummaryLabel}
+            </span>
           ) : (
-            legalSummaryLabel && (
-              <span className="inline-flex w-fit items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
-                {legalSummaryLabel}
-              </span>
-            )
+            <span className="inline-flex w-fit items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-medium text-tlc-muted">
+              Đang chuẩn hóa 6 mốc pháp lý
+            </span>
           )}
+        </div>
 
-          {expectedYield && (
-            <p className="text-xs text-tlc-body">
-              <span className="text-tlc-muted">Lợi suất / khai thác: </span>
-              <span className="font-medium text-tlc-ink">{expectedYield}</span>
-            </p>
-          )}
+        {/* Track 6: Lợi suất / khai thác (chỉ giữ chỗ từ md trở lên) */}
+        {expectedYield ? (
+          <p className="line-clamp-1 px-4 text-[11px] text-tlc-body sm:line-clamp-none sm:px-5 sm:text-xs">
+            <span className="text-tlc-muted">Lợi suất / khai thác: </span>
+            <span className="font-medium text-tlc-ink">{expectedYield}</span>
+          </p>
+        ) : (
+          <div className="hidden md:block" aria-hidden="true" />
+        )}
 
-          {notSuitableFor && (
-            <div className="rounded-[6px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg px-3 py-2 text-xs leading-relaxed text-tlc-body">
+        {/* Track 7: Khung cảnh báo Không phù hợp nếu… (chỉ giữ chỗ từ md trở lên) */}
+        {notSuitableFor ? (
+          <div className="px-4 sm:px-5">
+            <div className="h-full rounded-[6px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg px-2.5 py-1.5 text-[11px] leading-snug text-tlc-body sm:px-3 sm:py-2 sm:text-xs sm:leading-relaxed">
               <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-risk">
                 Không phù hợp nếu…
               </span>
               <span className="line-clamp-2">{notSuitableFor}</span>
             </div>
-          )}
-
-          <div className="mt-auto flex items-center justify-between border-t border-tlc-border pt-3 text-xs font-semibold text-tlc-pine">
-            <span>Xem hồ sơ thẩm định chi tiết</span>
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
           </div>
+        ) : (
+          <div className="hidden md:block" aria-hidden="true" />
+        )}
+
+        {/* Track 8: Chân thẻ CTA */}
+        <div className="mx-4 mt-auto mb-3.5 flex items-center justify-between border-t border-tlc-border pt-2.5 text-xs font-semibold text-tlc-pine sm:mx-5 sm:mb-5 sm:pt-3">
+          <span>Xem hồ sơ thẩm định chi tiết</span>
+          <ArrowRight
+            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </div>
       </Link>
     </article>

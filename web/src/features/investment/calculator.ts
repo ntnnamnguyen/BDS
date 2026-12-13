@@ -122,7 +122,7 @@ export function createInvestmentReportData(
     formatMonthlyPayment: formatVND(calculation.totalMonthlyPayment),
     formatNetCashflow: formatVND(calculation.netCashflow),
     forecastYears: input.forecastYears,
-    roe: calculation.roe,
+    roe: Number(calculation.roe.toFixed(2)),
     formatFutureValue: formatVND(calculation.futureValue),
     formatCapitalGain: formatVND(calculation.totalCapitalGain),
     formatAccumulatedRent: formatVND(calculation.totalNetRentAccumulated),

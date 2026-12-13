@@ -23,6 +23,24 @@ export const metadata: Metadata = {
   title: siteConfig.name,
   description: siteConfig.description,
   referrer: "origin-when-cross-origin",
+  icons: {
+    icon: [
+      {
+        url: "/brand/favicon.svg",
+        type: "image/svg+xml",
+      },
+      {
+        url: "/brand/mark-light.svg",
+        media: "(prefers-color-scheme: light)",
+        type: "image/svg+xml",
+      },
+      {
+        url: "/brand/mark-dark.svg",
+        media: "(prefers-color-scheme: dark)",
+        type: "image/svg+xml",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({

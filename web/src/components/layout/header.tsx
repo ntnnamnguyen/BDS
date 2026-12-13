@@ -9,22 +9,20 @@ export function Header({ data }: { data: readonly NavItem[] }) {
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine"
+          className="flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine"
         >
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-[6px] bg-tlc-pine font-heading text-base font-bold text-tlc-pine-on"
-          >
-            H
-          </span>
-          <span className="flex flex-col">
-            <span className="font-heading text-base font-bold leading-tight tracking-tight text-tlc-ink">
-              Hanoi Estate
-            </span>
-            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted xl:block">
-              Thẩm định căn hộ &amp; biệt thự Tây Hồ
-            </span>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-light.svg"
+            alt="Thế Nam Advisory"
+            className="h-8 w-auto dark:hidden sm:h-9"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-dark.svg"
+            alt="Thế Nam Advisory"
+            className="hidden h-8 w-auto dark:block sm:h-9"
+          />
           <span className="sr-only"> - Trang chủ</span>
         </Link>
 

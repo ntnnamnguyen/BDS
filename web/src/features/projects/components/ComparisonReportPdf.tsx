@@ -1,6 +1,5 @@
 import {
   Document,
-  Font,
   Page,
   StyleSheet,
   Text,
@@ -12,23 +11,18 @@ import type {
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
-
-Font.register({
-  family: "Montserrat",
-  fonts: [
-    { src: "/fonts/Montserrat-VariableFont_wght.ttf", fontWeight: 400 },
-    { src: "/fonts/Montserrat-VariableFont_wght.ttf", fontWeight: 700 },
-  ],
-});
+import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
 
 // Always render printable Light Mode (#FFFFFF + #1F3A32 Pine) per Dual-Theme spec
 const styles = StyleSheet.create({
   page: {
-    padding: 36,
+    paddingTop: 26,
+    paddingBottom: 38,
+    paddingHorizontal: 32,
     backgroundColor: "#FFFFFF",
-    fontFamily: "Montserrat",
+    fontFamily: PDF_FONT_FAMILY,
     color: "#18181B",
-    lineHeight: 1.4,
+    lineHeight: 1.38,
   },
   header: {
     flexDirection: "row",
@@ -36,50 +30,57 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     borderBottomWidth: 1.5,
     borderBottomColor: "#1F3A32",
-    paddingBottom: 12,
-    marginBottom: 18,
+    paddingBottom: 9,
+    marginBottom: 12,
   },
-  brand: { fontSize: 13, fontWeight: 700, color: "#1F3A32" },
-  subtitle: { fontSize: 8, color: "#6B655E", marginTop: 2 },
-  date: { fontSize: 8, color: "#6B655E" },
+  brand: { fontSize: 12.5, fontWeight: 700, color: "#1F3A32" },
+  subtitle: { fontSize: 7.5, fontWeight: 600, color: "#8C6239", marginTop: 2 },
+  date: { fontSize: 8, color: "#5C5852" },
   benchmarkBox: {
     backgroundColor: "#F7F6F3",
-    borderWidth: 1,
+    borderWidth: 0.75,
     borderColor: "#E4E2DC",
     borderRadius: 4,
-    padding: 10,
-    marginBottom: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    marginBottom: 10,
   },
-  benchmarkText: { fontSize: 8.5, color: "#18181B" },
+  benchmarkText: { fontSize: 8, fontWeight: 600, color: "#18181B" },
   tableHeader: {
     flexDirection: "row",
     backgroundColor: "#EDF3F0",
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: "#C2D6CD",
-    paddingVertical: 7,
+    paddingVertical: 6,
     paddingHorizontal: 6,
   },
   row: {
     flexDirection: "row",
-    borderBottomWidth: 0.75,
+    borderBottomWidth: 0.6,
     borderBottomColor: "#E4E2DC",
-    paddingVertical: 7,
+    paddingVertical: 5.5,
     paddingHorizontal: 6,
   },
-  labelCol: { width: "22%", paddingRight: 6 },
+  labelCol: { width: "21%", paddingRight: 6 },
   itemCol: { flex: 1, paddingHorizontal: 4 },
   thText: { fontSize: 8, fontWeight: 700, color: "#1F3A32" },
   labelText: { fontSize: 8, fontWeight: 700, color: "#44403C" },
   cellText: { fontSize: 8, color: "#18181B" },
-  mutedText: { fontSize: 7.5, color: "#6B655E", marginTop: 2 },
+  mutedText: { fontSize: 7.2, color: "#5C5852", marginTop: 1.5 },
   footer: {
-    marginTop: 18,
-    borderTopWidth: 1,
+    position: "absolute",
+    bottom: 18,
+    left: 32,
+    right: 32,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderTopWidth: 0.6,
     borderTopColor: "#E4E2DC",
-    paddingTop: 8,
-    fontSize: 7,
-    color: "#6B655E",
+    paddingTop: 6,
+    fontSize: 6.8,
+    color: "#5C5852",
   },
 });
 
@@ -98,20 +99,20 @@ export function ComparisonReportPdf({
   }).format(new Date());
 
   return (
-    <Document>
+    <Document title="Bảng So Sánh Dự Án BĐS — Hanoi Estate">
       <Page size="A4" orientation="landscape" style={styles.page}>
-        <View style={styles.header}>
+        <View style={styles.header} wrap={false}>
           <View>
-            <Text style={styles.brand}>Hanoi Estate — Bảng So Sánh Dự Án</Text>
+            <Text style={styles.brand}>HANOI ESTATE — Bảng So Sánh Dự Án</Text>
             <Text style={styles.subtitle}>
-              Thẩm định độc lập BĐS Tây Hồ &amp; Hà Nội · Xuất bản in Light Mode
+              Thẩm định độc lập BĐS Tây Hồ &amp; Hà Nội · Bản in Light Mode chuẩn
             </Text>
           </View>
           <Text style={styles.date}>Ngày xuất: {generatedAt}</Text>
         </View>
 
         {benchmark.averagePricePerSqm !== null && (
-          <View style={styles.benchmarkBox}>
+          <View style={styles.benchmarkBox} wrap={false}>
             <Text style={styles.benchmarkText}>
               Đơn giá tham chiếu trung bình nhóm ({benchmark.itemsWithPriceCount}/
               {items.length} dự án): {formatVND(benchmark.averagePricePerSqm)}/m²
@@ -119,7 +120,7 @@ export function ComparisonReportPdf({
           </View>
         )}
 
-        <View style={styles.tableHeader}>
+        <View style={styles.tableHeader} wrap={false}>
           <View style={styles.labelCol}>
             <Text style={styles.thText}>Tiêu chí</Text>
           </View>
@@ -133,9 +134,9 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Khoảng giá</Text>
+            <Text style={styles.labelText}>Khoảng giá thực tế</Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
@@ -146,7 +147,7 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
             <Text style={styles.labelText}>Trạng thái bán</Text>
           </View>
@@ -157,7 +158,7 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
             <Text style={styles.labelText}>Pháp lý 6 mốc</Text>
           </View>
@@ -173,9 +174,9 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Lợi suất dự kiến</Text>
+            <Text style={styles.labelText}>Lợi suất cho thuê</Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
@@ -186,7 +187,7 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
             <Text style={styles.labelText}>Mật độ &amp; Diện tích</Text>
           </View>
@@ -202,7 +203,7 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <View style={styles.row}>
+        <View style={styles.row} wrap={false}>
           <View style={styles.labelCol}>
             <Text style={styles.labelText}>Không phù hợp nếu</Text>
           </View>
@@ -217,10 +218,17 @@ export function ComparisonReportPdf({
           ))}
         </View>
 
-        <Text style={styles.footer}>
-          Tài liệu tổng hợp từ hồ sơ Hanoi Estate để tham khảo đối chiếu cá nhân;
-          không thay thế tư vấn pháp lý hoặc tài chính chính thức.
-        </Text>
+        <View style={styles.footer} fixed>
+          <Text>
+            Tài liệu tổng hợp từ hồ sơ Hanoi Estate phục vụ đối chiếu cá nhân;
+            không thay thế tư vấn pháp lý hoặc tài chính chính thức.
+          </Text>
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `© Hanoi Estate · Trang ${pageNumber} / ${totalPages}`
+            }
+          />
+        </View>
       </Page>
     </Document>
   );

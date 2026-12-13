@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
+import { ProjectsFilterForm } from "@/features/projects/components/ProjectsFilterForm";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
 import {
   BUDGET_FILTER_OPTIONS,
@@ -60,7 +61,7 @@ export function buildProjectsHref(params: {
   return qs ? `/projects?${qs}` : "/projects";
 }
 
-const selectClassName =
+const desktopSelectClassName =
   "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
 
 export function ProjectsExplorer({
@@ -86,9 +87,9 @@ export function ProjectsExplorer({
   const totalPages = Math.max(1, meta.totalPages);
 
   return (
-    <main className="min-h-screen bg-tlc-canvas py-10 sm:py-14">
+    <main className="min-h-screen bg-tlc-canvas py-6 pb-20 sm:py-14 lg:pb-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 space-y-4">
+        <div className="mb-5 space-y-2.5 sm:mb-8 sm:space-y-4">
           <SectionHeading
             as="h1"
             subtitle="Hồ sơ thẩm định · Thực địa Tây Hồ & Hà Nội"
@@ -97,25 +98,33 @@ export function ProjectsExplorer({
           {showMockData && (
             <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
           )}
-          <p className="max-w-3xl text-sm leading-relaxed text-tlc-body sm:text-[15px]">
+          <p className="max-w-3xl text-xs leading-relaxed text-tlc-body sm:text-[15px]">
             Tất cả dự án đều công khai khoảng giá thực tế, tiến độ 6 mốc pháp lý
             gốc, ảnh hiện trường có tem thời gian và cảnh báo điểm trừ trước khi
             liên hệ.
           </p>
         </div>
 
-        {/* Bộ lọc 4 trục chuẩn Penpot */}
-        <form
-          action="/projects"
-          method="GET"
-          className="mb-6 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
-        >
-          {activeFeatured && (
-            <input type="hidden" name="featured" value="true" />
-          )}
+        <div className="mb-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-3 sm:mb-6 sm:p-5">
+          <ProjectsFilterForm
+            activeSearch={activeSearch}
+            activeProductType={activeProductType}
+            activeBudget={activeBudget}
+            activeMinLegal={activeMinLegal}
+            activeSalesStatus={activeSalesStatus}
+            activeFeatured={activeFeatured}
+          />
 
-          <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="relative lg:col-span-3">
+          <form
+            action="/projects"
+            method="GET"
+            className="hidden md:grid md:grid-cols-12 md:items-center md:gap-3"
+          >
+            {activeFeatured && (
+              <input type="hidden" name="featured" value="true" />
+            )}
+
+            <div className="relative md:col-span-4 lg:col-span-3">
               <Search
                 size={15}
                 aria-hidden="true"
@@ -131,12 +140,12 @@ export function ProjectsExplorer({
               />
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="md:col-span-4 lg:col-span-2">
               <select
                 name="productType"
                 aria-label="Lọc theo loại hình sản phẩm"
                 defaultValue={activeProductType ?? ""}
-                className={selectClassName}
+                className={desktopSelectClassName}
               >
                 {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
                   <option key={option.value || "all"} value={option.value}>
@@ -146,12 +155,12 @@ export function ProjectsExplorer({
               </select>
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="md:col-span-4 lg:col-span-2">
               <select
                 name="budget"
                 aria-label="Lọc theo tầm ngân sách"
                 defaultValue={activeBudget ?? ""}
-                className={selectClassName}
+                className={desktopSelectClassName}
               >
                 {BUDGET_FILTER_OPTIONS.map((option) => (
                   <option key={option.value || "all"} value={option.value}>
@@ -161,12 +170,12 @@ export function ProjectsExplorer({
               </select>
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="md:col-span-5 lg:col-span-2">
               <select
                 name="minLegalMilestones"
                 aria-label="Lọc theo số mốc pháp lý đã xác minh"
                 defaultValue={activeMinLegal ? String(activeMinLegal) : ""}
-                className={selectClassName}
+                className={desktopSelectClassName}
               >
                 {LEGAL_MILESTONE_FILTER_OPTIONS.map((option) => (
                   <option key={option.value || "all"} value={option.value}>
@@ -176,7 +185,7 @@ export function ProjectsExplorer({
               </select>
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="md:col-span-5 lg:col-span-2">
               <SalesStatusSelect
                 defaultValue={activeSalesStatus ?? ""}
                 options={SALES_STATUSES.map((status) => ({
@@ -186,7 +195,7 @@ export function ProjectsExplorer({
               />
             </div>
 
-            <div className="flex items-center gap-2 lg:col-span-1">
+            <div className="flex items-center gap-2 md:col-span-2 lg:col-span-1">
               <button
                 type="submit"
                 className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine px-4 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
@@ -194,31 +203,34 @@ export function ProjectsExplorer({
                 Lọc
               </button>
             </div>
-          </div>
+          </form>
 
           {hasFilters && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tlc-border pt-3 text-xs text-tlc-muted">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-tlc-border pt-2.5 text-xs text-tlc-muted sm:mt-3 sm:pt-3">
               <p>
-                Tìm thấy <strong className="tabular-nums text-tlc-ink">{meta.total}</strong>{" "}
+                Tìm thấy{" "}
+                <strong className="tabular-nums text-tlc-ink">
+                  {meta.total}
+                </strong>{" "}
                 hồ sơ phù hợp tiêu chí đang chọn.
               </p>
               <Link
                 href="/projects"
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-1.5 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-3 sm:py-1.5"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Đặt lại bộ lọc
               </Link>
             </div>
           )}
-        </form>
+        </div>
 
-        {/* Chip tiểu khu Tây Hồ */}
+        {/* Chip tiểu khu Tây Hồ: cuộn ngang 1 dòng trên mobile */}
         <nav
           aria-label="Lọc nhanh theo tiểu khu Tây Hồ"
-          className="mb-10 flex flex-wrap items-center gap-2 border-b border-tlc-border pb-5"
+          className="mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-tlc-border pb-3.5 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:pb-5"
         >
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+          <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
             Tiểu khu:
           </span>
           <Link
@@ -230,7 +242,7 @@ export function ProjectsExplorer({
               featured: activeFeatured,
             })}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+              "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
               !activeSearch
                 ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                 : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -254,7 +266,7 @@ export function ProjectsExplorer({
                   featured: activeFeatured,
                 })}
                 className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                   isActive
                     ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                     : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -266,32 +278,31 @@ export function ProjectsExplorer({
           })}
         </nav>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
           {projects.map((project) => (
-            <div key={project.id} className="h-full">
-              <ProjectCard
-                projectId={project.id}
-                title={project.name}
-                location={project.location || "Hà Nội"}
-                price={project.priceRange || "Đang cập nhật giá thực tế"}
-                image={project.thumbnailUrl || "/images/project-fallback.svg"}
-                slug={project.slug}
-                productType={project.productType}
-                photoTakenAt={project.photoTakenAt}
-                salesStatus={project.salesStatus}
-                expectedYield={project.expectedYield}
-                legalSummaryLabel={formatLegalDossierProgressLabel(
-                  project.legalDossier,
-                )}
-                legalDossier={project.legalDossier}
-                notSuitableFor={
-                  project.analysis?.notSuitableFor[0] ??
-                  project.analysis?.cons[0] ??
-                  null
-                }
-                enableCompare
-              />
-            </div>
+            <ProjectCard
+              key={project.id}
+              projectId={project.id}
+              title={project.name}
+              location={project.location || "Hà Nội"}
+              price={project.priceRange || "Đang cập nhật giá thực tế"}
+              image={project.thumbnailUrl || "/images/project-fallback.svg"}
+              slug={project.slug}
+              productType={project.productType}
+              photoTakenAt={project.photoTakenAt}
+              salesStatus={project.salesStatus}
+              expectedYield={project.expectedYield}
+              legalSummaryLabel={formatLegalDossierProgressLabel(
+                project.legalDossier,
+              )}
+              legalDossier={project.legalDossier}
+              notSuitableFor={
+                project.analysis?.notSuitableFor[0] ??
+                project.analysis?.cons[0] ??
+                null
+              }
+              enableCompare
+            />
           ))}
         </div>
 
@@ -318,7 +329,7 @@ export function ProjectsExplorer({
         {meta.total > 0 && totalPages > 1 && (
           <nav
             aria-label="Phân trang danh mục dự án"
-            className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-tlc-border pt-6 font-sans text-xs text-tlc-muted"
+            className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-tlc-border pt-4 font-sans text-xs text-tlc-muted sm:mt-14 sm:gap-4 sm:pt-6"
           >
             <p className="tabular-nums">
               Trang <strong className="text-tlc-ink">{meta.page}</strong> /{" "}

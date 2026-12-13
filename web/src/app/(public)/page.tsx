@@ -227,7 +227,7 @@ async function FeaturedProjects({ showMockData }: { showMockData: boolean }) {
         <MockDataBadge className="mb-6 border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
       )}
       {featuredProjects.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
           {featuredProjects.map((project) => (
             <ProjectCard
               key={project.id}
@@ -325,16 +325,32 @@ export default async function HomePage() {
               <form
                 action="/projects"
                 method="GET"
-                className="rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+                className="rounded-[10px] border border-tlc-border bg-tlc-surface p-3.5 sm:p-5"
               >
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted sm:mb-3">
                   Lọc nhanh hồ sơ dự án theo nhu cầu thực tế
                 </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                  <div className="sm:col-span-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12 sm:gap-3">
+                  <div className="col-span-2 sm:col-span-4 sm:order-2">
+                    <label
+                      htmlFor="hero-search"
+                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
+                    >
+                      Khu vực / Dự án
+                    </label>
+                    <input
+                      id="hero-search"
+                      type="search"
+                      name="search"
+                      placeholder="Tìm Starlake, Ciputra, Quảng An..."
+                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none sm:h-11"
+                    />
+                  </div>
+
+                  <div className="col-span-1 sm:col-span-4 sm:order-1">
                     <label
                       htmlFor="hero-product-type"
-                      className="mb-1 block text-xs font-medium text-tlc-muted"
+                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
                     >
                       Loại hình
                     </label>
@@ -342,7 +358,7 @@ export default async function HomePage() {
                       id="hero-product-type"
                       name="productType"
                       defaultValue=""
-                      className="min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none"
+                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:min-h-11 sm:px-3 sm:py-2.5"
                     >
                       {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
                         <option key={option.value || "all"} value={option.value}>
@@ -352,26 +368,10 @@ export default async function HomePage() {
                     </select>
                   </div>
 
-                  <div className="sm:col-span-4">
-                    <label
-                      htmlFor="hero-search"
-                      className="mb-1 block text-xs font-medium text-tlc-muted"
-                    >
-                      Khu vực / Dự án
-                    </label>
-                    <input
-                      id="hero-search"
-                      type="search"
-                      name="search"
-                      placeholder="Starlake, Ciputra, Quảng An..."
-                      className="h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-4">
+                  <div className="col-span-1 sm:col-span-4 sm:order-3">
                     <label
                       htmlFor="hero-budget"
-                      className="mb-1 block text-xs font-medium text-tlc-muted"
+                      className="sr-only sm:not-sr-only sm:mb-1 sm:block text-xs font-medium text-tlc-muted"
                     >
                       Tầm tài chính
                     </label>
@@ -379,7 +379,7 @@ export default async function HomePage() {
                       id="hero-budget"
                       name="budget"
                       defaultValue=""
-                      className="min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none"
+                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:min-h-11 sm:px-3 sm:py-2.5"
                     >
                       {BUDGET_FILTER_OPTIONS.map((option) => (
                         <option key={option.value || "all"} value={option.value}>
@@ -390,14 +390,16 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-tlc-muted">Phổ biến:</span>
+                <div className="mt-2.5 flex flex-col gap-2.5 sm:mt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                    <span className="shrink-0 whitespace-nowrap text-xs text-tlc-muted">
+                      Phổ biến:
+                    </span>
                     {TAY_HO_AREA_CHIPS.slice(0, 4).map((area) => (
                       <Link
                         key={area}
                         href={`/projects?search=${encodeURIComponent(area)}`}
-                        className="rounded-full border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-[11px] font-medium text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                        className="shrink-0 whitespace-nowrap rounded-full border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-[11px] font-medium text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                       >
                         {area}
                       </Link>
@@ -406,7 +408,7 @@ export default async function HomePage() {
 
                   <button
                     type="submit"
-                    className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover sm:h-11"
                   >
                     Tìm hồ sơ
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -615,12 +617,12 @@ export default async function HomePage() {
               ].map(([index, title, description]) => (
                 <article
                   key={index}
-                  className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6"
+                  className="grid grid-cols-1 grid-rows-subgrid row-span-3 gap-y-2.5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6"
                 >
-                  <p className="mb-4 font-sans text-xs font-bold tracking-[0.06em] text-tlc-pine">
+                  <p className="pb-1 font-sans text-xs font-bold tracking-[0.06em] text-tlc-pine">
                     {index}
                   </p>
-                  <h3 className="mb-2 font-heading text-lg font-semibold text-tlc-ink">
+                  <h3 className="font-heading text-lg font-semibold text-tlc-ink">
                     {title}
                   </h3>
                   <p className="text-sm leading-relaxed text-tlc-body">

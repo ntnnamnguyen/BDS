@@ -414,33 +414,31 @@ export function AnalysisClient({
                   return (
                     <div
                       key={scenario.key}
-                      className="flex flex-col justify-between rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
+                      className="grid grid-cols-1 grid-rows-subgrid row-span-4 gap-y-2 rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-tlc-body">
-                            {scenario.rate.toFixed(1)}%/năm
-                          </span>
-                          <span
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase",
-                              statusStyle,
-                            )}
-                          >
-                            {scenario.badgeLabel}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-tlc-muted">
-                          {scenario.title}
-                        </p>
-                        <p className="mt-2 font-heading text-lg font-bold tabular-nums text-tlc-ink">
-                          {formatVND(Math.round(scenario.monthlyPayment))}
-                          <span className="text-xs font-normal text-tlc-muted">
-                            /th
-                          </span>
-                        </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-tlc-body">
+                          {scenario.rate.toFixed(1)}%/năm
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase",
+                            statusStyle,
+                          )}
+                        >
+                          {scenario.badgeLabel}
+                        </span>
                       </div>
-                      <p className="mt-3 border-t border-tlc-border pt-2 text-[11px] tabular-nums text-tlc-body">
+                      <p className="text-xs text-tlc-muted">
+                        {scenario.title}
+                      </p>
+                      <p className="font-heading text-lg font-bold tabular-nums text-tlc-ink">
+                        {formatVND(Math.round(scenario.monthlyPayment))}
+                        <span className="text-xs font-normal text-tlc-muted">
+                          /th
+                        </span>
+                      </p>
+                      <p className="mt-1 border-t border-tlc-border pt-2 text-[11px] tabular-nums text-tlc-body">
                         {scenario.monthlyGap > 0 ? (
                           <>
                             Bù sau thuê:{" "}

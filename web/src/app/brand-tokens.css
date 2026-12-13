@@ -1,0 +1,40 @@
+/* Thế Nam Advisory — Final Design Tokens (Light & Dark) for Next.js / Tailwind CSS */
+:root {
+  --tna-pine-950: #111D1A;
+  --tna-pine-900: #142621;
+  --tna-pine-800: #1F3A32;
+  --tna-pine-700: #2A4D43;
+  --tna-pine-100: #E6ECEA;
+  --tna-bronze-800: #634322;
+  --tna-bronze-600: #8C6239;
+  --tna-bronze-300: #D4B483;
+  --tna-neutral-0: #FFFFFF;
+  --tna-neutral-50: #F8F7F4;
+  --tna-neutral-100: #EFECE6;
+  --tna-neutral-200: #DDD9D0;
+  --tna-neutral-600: #3A4D47;
+
+  --bg-canvas: var(--tna-neutral-50);
+  --bg-surface: var(--tna-neutral-0);
+  --text-primary: var(--tna-pine-900);
+  --text-secondary: var(--tna-neutral-600);
+  --brand-primary: var(--tna-pine-800);
+  --brand-accent: var(--tna-bronze-600);
+  --brand-accent-text: var(--tna-bronze-800);
+  --border-default: var(--tna-neutral-200);
+
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+.dark, [data-theme="dark"] {
+  --bg-canvas: var(--tna-pine-950);
+  --bg-surface: var(--tna-pine-800);
+  --text-primary: var(--tna-neutral-50);
+  --text-secondary: var(--tna-pine-100);
+  --brand-primary: var(--tna-neutral-50);
+  --brand-accent: var(--tna-bronze-300);
+  --brand-accent-text: var(--tna-bronze-300);
+  --border-default: var(--tna-pine-700);
+}

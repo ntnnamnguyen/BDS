@@ -8,7 +8,9 @@ import {
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import {
   calculateInterestStressScenarios,
+  calculateInvestment,
   calculateProjectPaymentComparison,
+  createInvestmentReportData,
 } from "@/features/investment/calculator";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import {
@@ -1057,4 +1059,22 @@ test("Stress-test engine: calculateInterestStressScenarios returns 8.5%, 11%, 12
   assert.equal(lowPromo.safetyLevel, "SAFE");
   assert.equal(lowStress.monthlyGap, 0);
   assert.equal(lowStress.safetyLevel, "SAFE");
+});
+
+test("PDF report data: createInvestmentReportData rounds ROE to at most 2 decimals", () => {
+  const input = {
+    price: 18_000_000_000,
+    loanPcnt: 50,
+    interest: 10.5,
+    loanTerm: 20,
+    rent: 55_000_000,
+    appreciation: 5,
+    opexPcnt: 10,
+    forecastYears: 5,
+  };
+  const calculation = calculateInvestment(input);
+  const report = createInvestmentReportData(input, calculation);
+
+  assert.equal(report.roe, Number(calculation.roe.toFixed(2)));
+  assert.ok(!String(report.roe).includes("00000"), "ROE must not leak raw float precision");
 });

@@ -120,7 +120,12 @@ export default async function PostPage({ params }: PageProps) {
           <MockDataBadge />
         </div>
       )}
-      <PostLayout metadata={post.metadata} headings={headings}>
+      <PostLayout
+        slug={slug}
+        metadata={post.metadata}
+        headings={headings}
+        rawContent={post.content}
+      >
         <ArticleContentRenderer source={post.content} />
       </PostLayout>
     </>

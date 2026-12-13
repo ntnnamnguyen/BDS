@@ -151,9 +151,9 @@ export const ChartEngine = ({
       </div>
 
       {/* Chart container */}
-      <div className="w-full h-95 min-h-75">
+      <div className="w-full min-h-[360px]">
         {isClient && (
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <ResponsiveContainer width="100%" height={360} minWidth={10}>
             {renderChart()}
           </ResponsiveContainer>
         )}

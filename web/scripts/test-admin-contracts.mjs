@@ -388,3 +388,46 @@ test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference c
     "Admin must use Brand Pine styling and lock Toaster to light mode",
   );
 });
+
+test("PDF & Vite root-cause contracts: 1-click static-font PDFs and pre-scanned Vite client entries", async () => {
+  const pdfHelper = await readFile(
+    path.join(root, "src/lib/pdf/download-pdf.ts"),
+    "utf8",
+  );
+  assert.ok(
+    pdfHelper.includes("PlusJakartaSans-Regular.ttf") &&
+      pdfHelper.includes("PlusJakartaSans-SemiBold.ttf") &&
+      pdfHelper.includes("PlusJakartaSans-Bold.ttf") &&
+      pdfHelper.includes("window.location.origin"),
+    "download-pdf.ts must register static PlusJakartaSans weights with absolute browser origin",
+  );
+
+  for (const fontFile of [
+    "PlusJakartaSans-Regular.ttf",
+    "PlusJakartaSans-SemiBold.ttf",
+    "PlusJakartaSans-Bold.ttf",
+  ]) {
+    const buf = await readFile(path.join(root, "public/fonts", fontFile));
+    assert.ok(buf.byteLength > 50_000, `Static font ${fontFile} must be present`);
+  }
+
+  for (const relPath of [
+    "src/features/investment/components/LazyReportDownloadButton.tsx",
+    "src/features/projects/components/ComparisonPdfButton.tsx",
+    "src/features/insights/mdx/components/DownloadPdfButton.tsx",
+  ]) {
+    const source = await readFile(path.join(root, relPath), "utf8");
+    assert.ok(
+      source.includes("downloadReactPdfDocument") &&
+        !source.includes("PDFDownloadLink"),
+      `${relPath} must use 1-click imperative downloadReactPdfDocument instead of 2-click PDFDownloadLink`,
+    );
+  }
+
+  const viteConfig = await readFile(path.join(root, "vite.config.ts"), "utf8");
+  assert.ok(
+    viteConfig.includes("src/features/**/*.{ts,tsx}") &&
+      viteConfig.includes("src/generated/prisma/**"),
+    "vite.config.ts must scan src/features client entries upfront and ignore generated Prisma writes",
+  );
+});

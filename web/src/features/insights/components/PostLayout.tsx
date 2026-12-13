@@ -20,12 +20,16 @@ interface PostLayoutProps {
   children: React.ReactNode;
   metadata: PostMetadata;
   headings?: readonly ArticleHeadingItem[];
+  slug?: string;
+  rawContent?: string;
 }
 
 export const PostLayout = ({
   children,
   metadata,
   headings = [],
+  slug,
+  rawContent,
 }: PostLayoutProps) => {
   const indexabilityIssues = getPostIndexabilityIssues(metadata);
 
@@ -56,7 +60,11 @@ export const PostLayout = ({
             </ol>
           </nav>
 
-          <DownloadPdfButton />
+          <DownloadPdfButton
+            slug={slug}
+            metadata={metadata}
+            rawContent={rawContent}
+          />
         </div>
 
         {/* Header bài viết */}

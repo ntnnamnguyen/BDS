@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Scale, Trash2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, Scale, Trash2, X } from "lucide-react";
 
 import { MAX_COMPARE_PROJECTS } from "@/features/projects/compare";
 import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
@@ -10,6 +11,7 @@ import { useOptionalCompareTray } from "@/features/projects/components/CompareTr
 export function CompareTrayBar() {
   const pathname = usePathname();
   const tray = useOptionalCompareTray();
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   if (!tray || tray.items.length === 0 || pathname === "/projects/compare") {
     return null;
@@ -49,11 +51,62 @@ export function CompareTrayBar() {
   return (
     <aside
       aria-label="Khay chọn dự án so sánh"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-5xl rounded-[10px] border border-tlc-pine-border bg-tlc-scrim/95 px-4 py-3.5 text-tlc-on-scrim shadow-2xl backdrop-blur-md sm:px-5 sm:py-4"
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-5xl rounded-[10px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-2xl backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:px-5 sm:py-4"
     >
-      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+      {/* Thanh rút gọn 1 dòng trên Mobile (< lg) */}
+      <div className="flex items-center justify-between gap-2 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileExpanded((prev) => !prev)}
+          aria-expanded={mobileExpanded}
+          className="flex min-w-0 cursor-pointer items-center gap-1.5 text-xs font-semibold text-tlc-bronze"
+        >
+          <Scale className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            So sánh ({tray.items.length}/{MAX_COMPARE_PROJECTS})
+          </span>
+          {mobileExpanded ? (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {ready ? (
+            <Link
+              href={compareHref}
+              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+            >
+              <span>Đối chiếu</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : (
+            <span className="inline-flex h-8 items-center rounded-[6px] border border-white/20 bg-white/10 px-2.5 text-[11px] text-white/80">
+              +1 dự án nữa
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={tray.clearAll}
+            aria-label="Xóa danh sách so sánh"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border border-white/20 text-white/75 transition-colors hover:border-white/50 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Chi tiết chip: luôn mở trên lg+, mở theo toggle trên mobile */}
+      <div
+        className={
+          mobileExpanded
+            ? "mt-2.5 flex flex-col gap-3 border-t border-white/15 pt-2.5 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:border-t-0 lg:pt-0"
+            : "hidden lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-3.5"
+        }
+      >
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="mr-1 flex items-center gap-2 text-xs font-semibold text-tlc-bronze">
+          <div className="mr-1 hidden items-center gap-2 text-xs font-semibold text-tlc-bronze lg:flex">
             <Scale className="h-4 w-4" aria-hidden="true" />
             <span>
               So sánh ({tray.items.length}/{MAX_COMPARE_PROJECTS})
@@ -63,9 +116,9 @@ export function CompareTrayBar() {
           {tray.items.map((item) => (
             <div
               key={item.slug}
-              className="flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-3 py-1.5 text-xs"
+              className="flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-2.5 py-1 text-xs sm:px-3 sm:py-1.5"
             >
-              <span className="max-w-[160px] truncate font-medium text-white">
+              <span className="max-w-[140px] truncate font-medium text-white sm:max-w-[160px]">
                 {item.name}
               </span>
               <button
@@ -89,7 +142,7 @@ export function CompareTrayBar() {
           ))}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <div className="hidden shrink-0 flex-wrap items-center gap-2.5 lg:flex">
           <button
             type="button"
             onClick={tray.clearAll}
