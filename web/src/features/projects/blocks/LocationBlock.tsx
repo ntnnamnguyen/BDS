@@ -13,6 +13,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import type { LocationBlockData } from '@/features/projects/schemas';
+import { isPlainRecord } from '@/lib/format';
 import { useHasMounted } from '@/lib/use-has-mounted';
 
 interface LocationBlockProps {
@@ -56,10 +57,6 @@ const MAP_STYLES: Record<NormalizedMapConfig['style'], string> = {
   satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function textValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -78,7 +75,7 @@ function boundedNumber(
 }
 
 function normalizeCoordinates(value: unknown): Coordinates | null {
-  if (!isRecord(value)) return null;
+  if (!isPlainRecord(value)) return null;
 
   const lat = boundedNumber(value.lat, -90, 90);
   const lng = boundedNumber(value.lng, -180, 180);
@@ -86,15 +83,15 @@ function normalizeCoordinates(value: unknown): Coordinates | null {
 }
 
 function unwrapLocationData(input: unknown): Record<string, unknown> | null {
-  if (!isRecord(input)) return null;
-  return isRecord(input.data) ? input.data : input;
+  if (!isPlainRecord(input)) return null;
+  return isPlainRecord(input.data) ? input.data : input;
 }
 
 function normalizeLocation(input: unknown): NormalizedLocation | null {
   const raw = unwrapLocationData(input);
   if (!raw) return null;
 
-  const rawMapConfig = isRecord(raw.mapConfig) ? raw.mapConfig : null;
+  const rawMapConfig = isPlainRecord(raw.mapConfig) ? raw.mapConfig : null;
   const coordinates = normalizeCoordinates(rawMapConfig);
   const address = rawMapConfig ? textValue(rawMapConfig.address) : '';
   const rawStyle = rawMapConfig ? textValue(rawMapConfig.style) : '';
@@ -117,10 +114,10 @@ function normalizeLocation(input: unknown): NormalizedLocation | null {
 
   const poiGroups = Array.isArray(raw.poiGroups)
     ? raw.poiGroups.flatMap((candidate, groupIndex) => {
-        if (!isRecord(candidate) || !Array.isArray(candidate.items)) return [];
+        if (!isPlainRecord(candidate) || !Array.isArray(candidate.items)) return [];
 
         const items = candidate.items.flatMap((item): NormalizedPoiItem[] => {
-          if (!isRecord(item)) return [];
+          if (!isPlainRecord(item)) return [];
 
           const name = textValue(item.name);
           const value = textValue(item.value);
@@ -156,7 +153,7 @@ function normalizeLocation(input: unknown): NormalizedLocation | null {
 
   const highlights = Array.isArray(raw.highlights)
     ? raw.highlights.flatMap((candidate) => {
-        if (!isRecord(candidate)) return [];
+        if (!isPlainRecord(candidate)) return [];
         const title = textValue(candidate.title);
         const content = textValue(candidate.content);
         return title || content ? [{ title, content }] : [];
@@ -199,6 +196,8 @@ function buildExternalMapUrl(location: NormalizedLocation): string | null {
 export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<import('mapbox-gl').Map | null>(null);
+  const activeStyleRef = useRef<NormalizedMapConfig['style'] | null>(null);
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
   const isDarkTheme = hasMounted && resolvedTheme === 'dark';
@@ -218,10 +217,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
   const mapIdentity = location?.mapConfig
     ? JSON.stringify({
         heading: location.heading,
-        mapConfig: {
-          ...location.mapConfig,
-          style: effectiveMapStyle,
-        },
+        mapConfig: location.mapConfig,
         poiGroups: location.poiGroups,
       })
     : '';
@@ -242,6 +238,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
   useEffect(() => {
     const currentLocation = location;
     if (
+      !hasMounted ||
       !canRenderMap ||
       !currentLocation?.mapConfig ||
       !mapContainerRef.current
@@ -251,6 +248,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
 
     const container = mapContainerRef.current;
     const { heading: locationHeading, mapConfig, poiGroups } = currentLocation;
+    const initialStyle = effectiveMapStyle ?? mapConfig.style;
     let disposed = false;
     let didLoad = false;
     let map: import('mapbox-gl').Map | null = null;
@@ -261,13 +259,14 @@ export function LocationBlock({ data }: LocationBlockProps) {
         const mapboxgl = (await import('mapbox-gl')).default;
         if (disposed) return;
 
+        activeStyleRef.current = initialStyle;
         map = new mapboxgl.Map({
           accessToken: token,
           attributionControl: true,
           center: [mapConfig.lng, mapConfig.lat],
           container,
           cooperativeGestures: true,
-          style: MAP_STYLES[effectiveMapStyle ?? mapConfig.style],
+          style: MAP_STYLES[initialStyle],
           zoom: mapConfig.zoom,
         });
 
@@ -276,6 +275,8 @@ export function LocationBlock({ data }: LocationBlockProps) {
           map = null;
           return;
         }
+
+        mapRef.current = map;
 
         map.getCanvas().setAttribute(
           'aria-label',
@@ -361,8 +362,20 @@ export function LocationBlock({ data }: LocationBlockProps) {
       disposed = true;
       resizeObserver?.disconnect();
       map?.remove();
+      mapRef.current = null;
+      activeStyleRef.current = null;
     };
-  }, [canRenderMap, effectiveMapStyle, location, mapIdentity, token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMounted, canRenderMap, location, mapIdentity, token]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !hasMounted || !effectiveMapStyle) return;
+    if (activeStyleRef.current && activeStyleRef.current !== effectiveMapStyle) {
+      activeStyleRef.current = effectiveMapStyle;
+      map.setStyle(MAP_STYLES[effectiveMapStyle]);
+    }
+  }, [effectiveMapStyle, hasMounted]);
 
   if (!location) {
     return (

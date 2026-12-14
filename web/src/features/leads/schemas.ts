@@ -76,6 +76,12 @@ export const LEAD_INTENT_LABELS: Record<LeadIntent, string> = {
   PROJECT_COMPARISON: "So sánh dự án",
 };
 
+export const PREFERRED_CALL_WINDOWS = [
+  "Sáng 9–11h",
+  "Chiều 14–17h",
+  "Tối 19–21h",
+] as const;
+
 export const WATCHLIST_TOPICS = [
   "PRICE_UPDATE",
   "LEGAL_MILESTONE",

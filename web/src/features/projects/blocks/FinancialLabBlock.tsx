@@ -33,7 +33,7 @@ const PAYMENT_OPTION_LABELS: Record<ProjectPaymentOptionKey, string> = {
 function formatCompactBillion(value: number): string {
   if (value <= 0) return "0 đ";
   if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2).replace(/\.00$/, "")} tỷ`;
+    return `${(value / 1_000_000_000).toFixed(2).replace(/\.?0+$/, "")} tỷ`;
   }
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")} triệu`;
@@ -566,13 +566,21 @@ export function FinancialLabBlock({
               {result.htlsLoan.warningMessage && (
                 <div
                   className={cn(
-                    "mt-6 flex items-start gap-3 border p-4 text-xs leading-relaxed",
+                    "mt-6 flex items-start gap-3 rounded-[8px] border p-4 text-xs leading-relaxed text-tlc-ink",
                     result.htlsLoan.hasHighStressWarning
-                      ? "border-rose-800/30 bg-rose-50/70 text-rose-950"
-                      : "border-amber-700/30 bg-amber-50/70 text-amber-950",
+                      ? "border-tlc-risk-border bg-tlc-risk-bg"
+                      : "border-amber-600/30 bg-tlc-warn-bg",
                   )}
                 >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <AlertTriangle
+                    className={cn(
+                      "mt-0.5 h-4 w-4 shrink-0",
+                      result.htlsLoan.hasHighStressWarning
+                        ? "text-tlc-risk"
+                        : "text-tlc-warn",
+                    )}
+                    aria-hidden="true"
+                  />
                   <p>{result.htlsLoan.warningMessage}</p>
                 </div>
               )}

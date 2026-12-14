@@ -1,3 +1,5 @@
+import { isPlainRecord } from "@/lib/format";
+
 export interface ProjectMapCoordinates {
   lat: number;
   lng: number;
@@ -49,10 +51,6 @@ const FALLBACK_LOCATION_KEYWORDS: ReadonlyArray<{
   { keywords: ["ha noi"], coords: { lat: 21.0285, lng: 105.8542 } },
 ];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function normalizeText(value: string): string {
   return value
     .normalize("NFD")
@@ -78,13 +76,13 @@ export function extractCoordinatesFromBlocks(
   if (!Array.isArray(blocks)) return null;
 
   for (const block of blocks) {
-    if (!isRecord(block)) continue;
+    if (!isPlainRecord(block)) continue;
     if (block.type !== "LOCATION" && block.type !== "LOCATION_MAP") continue;
 
-    const rawData = isRecord(block.data) ? block.data : null;
+    const rawData = isPlainRecord(block.data) ? block.data : null;
     if (!rawData) continue;
-    const unwrapped = isRecord(rawData.data) ? rawData.data : rawData;
-    const mapConfig = isRecord(unwrapped.mapConfig) ? unwrapped.mapConfig : null;
+    const unwrapped = isPlainRecord(rawData.data) ? rawData.data : rawData;
+    const mapConfig = isPlainRecord(unwrapped.mapConfig) ? unwrapped.mapConfig : null;
     if (!mapConfig) continue;
 
     const lat = validCoord(mapConfig.lat, -90, 90);

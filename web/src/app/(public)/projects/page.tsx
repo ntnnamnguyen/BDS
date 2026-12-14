@@ -138,8 +138,8 @@ export default async function ProjectsPage({
   } = parseProjectsQuery(resolved);
 
   const response = await getProjects({
-    page: currentPage,
-    limit: 12,
+    page: activeView === "map" ? 1 : currentPage,
+    limit: activeView === "map" ? 50 : 12,
     search: searchQuery,
     productType: activeProductType,
     budget: activeBudget,

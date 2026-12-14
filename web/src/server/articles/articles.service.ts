@@ -14,21 +14,10 @@ import {
 } from "@/features/insights/schemas";
 import { Prisma, PublicationStatus } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
+import { slugifyVietnamese } from "@/lib/format";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
-
-function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 function toIsoDate(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -192,7 +181,7 @@ export async function createArticle(
   actor?: AdminActorProfile,
 ): Promise<AdminArticle> {
   const prisma = getPrisma();
-  const baseSlug = slugify(input.title);
+  const baseSlug = slugifyVietnamese(input.title);
   if (!baseSlug) {
     throw new ApiError("Tiêu đề không thể tạo slug hợp lệ.", {
       status: 400,

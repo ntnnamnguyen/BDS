@@ -5,6 +5,13 @@ import {
   createBreadcrumbSchema,
   createCollectionPageSchema,
 } from "@/lib/seo/json-ld";
+import {
+  buildQueryHref,
+  formatViDate,
+  isPlainRecord,
+  normalizeNullableText,
+  slugifyVietnamese,
+} from "@/lib/format";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import {
   calculateInterestStressScenarios,
@@ -1157,4 +1164,68 @@ test("Mapbox location helpers: extracts coordinates, resolves fallbacks, formats
     overlapping[1]?.displayCoords,
     "Overlapping fallback pins must be deterministically separated",
   );
+});
+
+test("Investment calculator consistency: amortizing monthly payment matches stress-test and ROE excludes principal payoff as expense", () => {
+  const input = {
+    price: 18_000_000_000,
+    loanPcnt: 50,
+    interest: 8.5,
+    loanTerm: 20,
+    rent: 55_000_000,
+    appreciation: 6,
+    opexPcnt: 10,
+    forecastYears: 5,
+  };
+  const calc = calculateInvestment(input);
+  const stress = calculateInterestStressScenarios({
+    loanAmount: calc.loanAmount,
+    loanTermYears: input.loanTerm,
+    netMonthlyRent: calc.netRentMonthly,
+  });
+  const promo85 = stress.find((s) => s.rate === 8.5);
+  assert.ok(promo85);
+  assert.equal(
+    Math.round(calc.totalMonthlyPayment),
+    Math.round(promo85.monthlyPayment),
+    "KPI monthly payment must match 8.5% stress-test card",
+  );
+  assert.equal(
+    Math.round(calc.netCashflow),
+    Math.round(promo85.netMonthlyCashflow),
+    "KPI net cashflow must match 8.5% stress-test card",
+  );
+  assert.equal(
+    Math.round(calc.totalProfit),
+    Math.round(calc.totalCapitalGain + calc.totalNetRentAccumulated),
+  );
+  // Principal payoff builds equity rather than reducing net profit
+  const naiveProfitSubtractingPrincipal =
+    calc.totalCapitalGain + calc.netCashflow * 12 * input.forecastYears;
+  assert.ok(
+    calc.totalProfit > naiveProfitSubtractingPrincipal,
+    "Total profit must not count repaid loan principal as an expense",
+  );
+});
+
+test("Shared format helpers handle Vietnamese slugs, safe dates, nullable text, records, and query hrefs", () => {
+  assert.equal(slugifyVietnamese("Đường Võ Chí Công — Tây Hồ!"), "duong-vo-chi-cong-tay-ho");
+  assert.equal(isPlainRecord({ a: 1 }), true);
+  assert.equal(isPlainRecord([]), false);
+  assert.equal(isPlainRecord(null), false);
+  assert.equal(normalizeNullableText("  abc  "), "abc");
+  assert.equal(normalizeNullableText("   "), null);
+  assert.equal(normalizeNullableText(undefined), undefined);
+  assert.equal(formatViDate("not-a-date", "N/A"), "N/A");
+  assert.equal(formatViDate(null, "Chưa rõ"), "Chưa rõ");
+  assert.ok(formatViDate("2026-10-01T00:00:00.000Z").includes("2026"));
+  assert.equal(
+    buildQueryHref("/projects", { search: "Starlake", page: 1, empty: "", missing: undefined }),
+    "/projects?search=Starlake",
+  );
+  assert.equal(
+    buildQueryHref("/admin/projects", { featured: false, page: 2 }),
+    "/admin/projects?featured=false&page=2",
+  );
+  assert.equal(buildQueryHref("/projects", { page: 1 }), "/projects");
 });

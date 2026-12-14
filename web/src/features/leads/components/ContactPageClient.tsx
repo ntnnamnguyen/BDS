@@ -23,6 +23,7 @@ import {
   isTurnstileConfiguredClient,
   TurnstileWidget,
 } from '@/features/leads/components/TurnstileWidget';
+import { PREFERRED_CALL_WINDOWS } from '@/features/leads/schemas';
 import {
   trackAnalyticsEvent,
   trackAnalyticsEventOnce,
@@ -60,8 +61,6 @@ const CONSULTATION_TOPICS = [
 
 type ConsultationTopicId = (typeof CONSULTATION_TOPICS)[number]['id'];
 type ContactChannelPreference = 'ZALO_PDF_ONLY' | 'CALL_SCHEDULED';
-
-const CALL_WINDOWS = ['Sáng 9–11h', 'Chiều 14–17h', 'Tối 19–21h'] as const;
 
 function buildStarterMessage(
   topicId?: string,
@@ -109,7 +108,7 @@ export function ContactPageClient({
     );
   const [contactChannel, setContactChannel] =
     useState<ContactChannelPreference>('ZALO_PDF_ONLY');
-  const [callWindow, setCallWindow] = useState<string>(CALL_WINDOWS[1]);
+  const [callWindow, setCallWindow] = useState<string>(PREFERRED_CALL_WINDOWS[1]);
   const [messageValue, setMessageValue] = useState(() =>
     buildStarterMessage(initialTopic, initialProjectName),
   );
@@ -337,7 +336,7 @@ export function ContactPageClient({
                   {contactChannel === 'CALL_SCHEDULED' && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <span className="text-xs text-tlc-muted">Khung giờ:</span>
-                      {CALL_WINDOWS.map((slot) => (
+                      {PREFERRED_CALL_WINDOWS.map((slot) => (
                         <button
                           key={slot}
                           type="button"

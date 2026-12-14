@@ -24,6 +24,7 @@ import {
   type SalesStatus,
 } from "@/features/projects/schemas";
 import type { PaginationMeta } from "@/lib/api/schemas";
+import { buildQueryHref } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface ProjectsExplorerProps {
@@ -48,20 +49,19 @@ export function buildProjectsHref(params: {
   minLegalMilestones?: number;
   salesStatus?: SalesStatus;
   featured?: boolean;
+  view?: ProjectsViewMode;
   page?: number;
 }): string {
-  const query = new URLSearchParams();
-  if (params.search) query.set("search", params.search);
-  if (params.productType) query.set("productType", params.productType);
-  if (params.budget) query.set("budget", params.budget);
-  if (params.minLegalMilestones) {
-    query.set("minLegalMilestones", String(params.minLegalMilestones));
-  }
-  if (params.salesStatus) query.set("salesStatus", params.salesStatus);
-  if (params.featured) query.set("featured", "true");
-  if (params.page && params.page > 1) query.set("page", String(params.page));
-  const qs = query.toString();
-  return qs ? `/projects?${qs}` : "/projects";
+  return buildQueryHref("/projects", {
+    search: params.search,
+    productType: params.productType,
+    budget: params.budget,
+    minLegalMilestones: params.minLegalMilestones,
+    salesStatus: params.salesStatus,
+    featured: params.featured ? "true" : undefined,
+    view: params.view && params.view !== "split" ? params.view : undefined,
+    page: params.page,
+  });
 }
 
 const desktopSelectClassName =
@@ -117,6 +117,7 @@ export function ProjectsExplorer({
             activeMinLegal={activeMinLegal}
             activeSalesStatus={activeSalesStatus}
             activeFeatured={activeFeatured}
+            activeView={initialView}
           />
 
           <form
@@ -126,6 +127,9 @@ export function ProjectsExplorer({
           >
             {activeFeatured && (
               <input type="hidden" name="featured" value="true" />
+            )}
+            {initialView !== "split" && (
+              <input type="hidden" name="view" value={initialView} />
             )}
 
             <div className="relative md:col-span-4 lg:col-span-3">
@@ -219,7 +223,7 @@ export function ProjectsExplorer({
                 hồ sơ phù hợp tiêu chí đang chọn.
               </p>
               <Link
-                href="/projects"
+                href={buildProjectsHref({ view: initialView })}
                 className="inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-3 sm:py-1.5"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -244,6 +248,7 @@ export function ProjectsExplorer({
               minLegalMilestones: activeMinLegal,
               salesStatus: activeSalesStatus,
               featured: activeFeatured,
+              view: initialView,
             })}
             className={cn(
               "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
@@ -268,6 +273,7 @@ export function ProjectsExplorer({
                   minLegalMilestones: activeMinLegal,
                   salesStatus: activeSalesStatus,
                   featured: activeFeatured,
+                  view: initialView,
                 })}
                 className={cn(
                   "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
@@ -310,6 +316,7 @@ export function ProjectsExplorer({
                     minLegalMilestones: activeMinLegal,
                     salesStatus: activeSalesStatus,
                     featured: activeFeatured,
+                    view: initialView,
                     page: meta.page - 1,
                   })}
                   className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
@@ -335,6 +342,7 @@ export function ProjectsExplorer({
                     minLegalMilestones: activeMinLegal,
                     salesStatus: activeSalesStatus,
                     featured: activeFeatured,
+                    view: initialView,
                     page: meta.page + 1,
                   })}
                   className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"

@@ -1,4 +1,4 @@
-# AGENTS.md — Quy tắc chung cho dự án BDS (Hanoi Estate)
+# AGENTS.md — Quy tắc chung cho dự án BDS (Thế Nam Advisory)
 
 Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (**Next.js 16 App Router + React 19** chạy qua **`vinext` + Vite 8** trên **Cloudflare Workers (`workerd`)**, dùng **Cloudflare D1 + Prisma 7**, **Cloudflare R2** và **Cloudflare Turnstile**). Quy tắc kỹ thuật chi tiết của `web/` nằm ở `web/AGENTS.md`; quy trình Git ở `GITHUB.md`.
 

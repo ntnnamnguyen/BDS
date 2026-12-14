@@ -27,6 +27,7 @@ import {
 } from "@/features/projects/compare";
 import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPdfButton";
 import { getProjectImageSource } from "@/features/projects/image";
+import { formatViDate } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { cn } from "@/lib/utils";
 
@@ -46,15 +47,8 @@ interface ProjectComparisonMatrixProps {
 
 type GroupKey = "pricing" | "legal" | "density" | "advisor";
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "Chưa cập nhật";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Chưa cập nhật";
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(parsed);
-}
+const formatDate = (value: string | null | undefined): string =>
+  formatViDate(value, "Chưa cập nhật");
 
 function formatMillionPerSqm(value: number): string {
   const millions = value / 1_000_000;

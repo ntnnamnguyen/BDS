@@ -54,34 +54,45 @@ export function MapControlsAndLegend({
 }: MapToolbarProps) {
   return (
     <>
-      <div className="pointer-events-none absolute top-3 left-3 right-28 z-10 flex flex-wrap items-center gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-tlc-border bg-tlc-elevated/95 px-3 py-1.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm">
-          <MapPin className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
-          <span className="tabular-nums">{projectCount} dự án trên bản đồ</span>
+      <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-8.5rem)] sm:max-w-[calc(100%-15rem)]">
+        <div className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 rounded-full border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm sm:px-3">
+          <MapPin
+            className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+            aria-hidden="true"
+          />
+          <span className="truncate tabular-nums">
+            {projectCount} dự án
+            <span className="hidden sm:inline"> trên bản đồ</span>
+          </span>
         </div>
-
-        {showSearchInBounds && onSearchInBounds && (
-          <button
-            type="button"
-            onClick={onSearchInBounds}
-            className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-tlc-pine bg-tlc-pine px-3 py-1.5 text-[11px] font-semibold text-tlc-pine-on shadow-md transition-colors hover:bg-tlc-pine-hover"
-          >
-            <Search className="h-3 w-3" aria-hidden="true" />
-            Tìm trong vùng bản đồ này
-          </button>
-        )}
-
-        {hasActiveBounds && onClearBounds && (
-          <button
-            type="button"
-            onClick={onClearBounds}
-            className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze"
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-            Xóa vùng đang lọc
-          </button>
-        )}
       </div>
+
+      {((showSearchInBounds && onSearchInBounds) ||
+        (hasActiveBounds && onClearBounds)) && (
+        <div className="pointer-events-none absolute top-13 left-3 right-14 z-10 flex flex-wrap items-center gap-1.5 sm:top-13 sm:right-16">
+          {showSearchInBounds && onSearchInBounds && (
+            <button
+              type="button"
+              onClick={onSearchInBounds}
+              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-tlc-pine bg-tlc-pine px-3 py-1.5 text-[11px] font-semibold text-tlc-pine-on shadow-md transition-colors hover:bg-tlc-pine-hover"
+            >
+              <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Tìm trong vùng này</span>
+            </button>
+          )}
+
+          {hasActiveBounds && onClearBounds && (
+            <button
+              type="button"
+              onClick={onClearBounds}
+              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze"
+            >
+              <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Xóa vùng lọc</span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
         <div className="flex items-center gap-1.5">
@@ -167,11 +178,13 @@ export function MapControlsAndLegend({
 export function MapStateOverlays({
   mapStatus,
   mappableProjects,
+  visibleProjectCount,
   activeBoundsFilter,
   onClearBounds,
 }: {
   mapStatus: MapStatus;
   mappableProjects: readonly MappableProject[];
+  visibleProjectCount?: number;
   activeBoundsFilter?: MapBounds | null;
   onClearBounds?: () => void;
 }) {
@@ -191,6 +204,32 @@ export function MapStateOverlays({
               type="button"
               onClick={onClearBounds}
               className="mt-1 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              Khôi phục toàn khu
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    mapStatus === "ready" &&
+    activeBoundsFilter &&
+    visibleProjectCount === 0
+  ) {
+    return (
+      <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 rounded-[10px] border border-tlc-border bg-tlc-elevated/95 px-3.5 py-2.5 text-center shadow-lg backdrop-blur-sm">
+          <p className="text-xs font-medium text-tlc-ink">
+            Không có dự án trong vùng đang lọc · Kéo/thu nhỏ bản đồ hoặc:
+          </p>
+          {onClearBounds && (
+            <button
+              type="button"
+              onClick={onClearBounds}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] bg-tlc-pine px-2.5 text-[11px] font-semibold text-tlc-pine-on hover:bg-tlc-pine-hover"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Khôi phục toàn khu

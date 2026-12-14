@@ -33,12 +33,20 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 border-b border-tlc-border pb-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <div className="flex items-center gap-2.5">
-              <span
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/mark-light.svg"
+                alt=""
                 aria-hidden="true"
-                className="flex size-8 items-center justify-center rounded-[6px] bg-tlc-pine font-heading text-base font-bold text-tlc-pine-on"
-              >
-                H
-              </span>
+                className="h-7 w-auto shrink-0 dark:hidden"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/mark-dark.svg"
+                alt=""
+                aria-hidden="true"
+                className="hidden h-7 w-auto shrink-0 dark:block"
+              />
               <span className="font-heading text-lg font-bold tracking-tight text-tlc-ink">
                 {siteConfig.name}
               </span>

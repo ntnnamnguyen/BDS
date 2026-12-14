@@ -22,6 +22,7 @@ import {
 } from "@/features/projects/schemas";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { buildQueryHref } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -51,20 +52,7 @@ function buildFilterHref(params: {
   completeness?: CompletenessFilter;
   page?: number;
 }): string {
-  const query = new URLSearchParams();
-  if (params.search) query.set("search", params.search);
-  if (params.publicationStatus) {
-    query.set("publicationStatus", params.publicationStatus);
-  }
-  if (params.salesStatus) query.set("salesStatus", params.salesStatus);
-  if (params.featured !== undefined) {
-    query.set("featured", String(params.featured));
-  }
-  if (params.completeness) query.set("completeness", params.completeness);
-  if (params.page && params.page > 1) query.set("page", String(params.page));
-
-  const qs = query.toString();
-  return qs ? `/admin/projects?${qs}` : "/admin/projects";
+  return buildQueryHref("/admin/projects", params);
 }
 
 export default async function ProjectListPage({

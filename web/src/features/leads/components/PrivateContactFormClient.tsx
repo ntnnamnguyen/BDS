@@ -11,6 +11,7 @@ import {
   isTurnstileConfiguredClient,
   TurnstileWidget,
 } from "@/features/leads/components/TurnstileWidget";
+import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import {
   Dialog,
@@ -58,12 +59,25 @@ export function PrivateContactFormClient({
   const [contactChannel, setContactChannel] = useState<
     "ZALO_PDF_ONLY" | "CALL_SCHEDULED"
   >("ZALO_PDF_ONLY");
+  const [callWindow, setCallWindow] = useState<string>(PREFERRED_CALL_WINDOWS[1]);
+  const [messageValue, setMessageValue] = useState(defaultMessage ?? "");
+  const [messageEdited, setMessageEdited] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
   const turnstileEnabled = isTurnstileConfiguredClient();
   const formRef = useRef<HTMLFormElement>(null);
   const requestIdRef = useRef<string | null>(null);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && !messageEdited) {
+      setMessageValue(defaultMessage ?? "");
+    }
+    if (!nextOpen) {
+      setMessageEdited(false);
+    }
+    setOpen(nextOpen);
+  };
 
   const clientAction = (formData: FormData) => {
     requestIdRef.current ??= crypto.randomUUID();
@@ -72,6 +86,9 @@ export function PrivateContactFormClient({
     const mergedInterestData: Record<string, LeadInterestPrimitive> = {
       ...(interestData ?? {}),
       preferredContactChannel: contactChannel,
+      ...(contactChannel === "CALL_SCHEDULED"
+        ? { preferredCallWindow: callWindow }
+        : {}),
     };
     formData.set("interestData", JSON.stringify(mergedInterestData));
 
@@ -90,10 +107,12 @@ export function PrivateContactFormClient({
           toast.success(
             contactChannel === "ZALO_PDF_ONLY"
               ? "Đã ghi nhận! Tôi sẽ gửi bảng tính qua Zalo và không gọi điện làm phiền."
-              : "Yêu cầu trao đổi đã được gửi riêng tư.",
+              : `Đã ghi nhận lịch hẹn trao đổi 15 phút (${callWindow}).`,
           );
           requestIdRef.current = null;
           formRef.current?.reset();
+          setMessageValue(defaultMessage ?? "");
+          setMessageEdited(false);
           setOpen(false);
           return;
         }
@@ -111,7 +130,7 @@ export function PrivateContactFormClient({
     hasMounted && resolvedTheme === "dark" ? "dark" : "light";
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <LuxuryButton variant={triggerVariant} className={triggerClassName}>
           {triggerLabel}
@@ -183,6 +202,30 @@ export function PrivateContactFormClient({
             </button>
           </div>
 
+          {contactChannel === "CALL_SCHEDULED" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-tlc-muted">
+                Khung giờ:
+              </span>
+              {PREFERRED_CALL_WINDOWS.map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => setCallWindow(slot)}
+                  aria-pressed={callWindow === slot}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    callWindow === slot
+                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                      : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
+                  )}
+                >
+                  {slot}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label
               htmlFor="private-contact-name"
@@ -226,7 +269,11 @@ export function PrivateContactFormClient({
             <textarea
               name="message"
               id="private-contact-message"
-              defaultValue={defaultMessage}
+              value={messageValue}
+              onChange={(event) => {
+                setMessageValue(event.target.value);
+                setMessageEdited(true);
+              }}
               className="min-h-[90px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />

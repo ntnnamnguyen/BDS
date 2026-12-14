@@ -1,0 +1,150 @@
+"use client";
+
+import { Plus, Trash2 } from "lucide-react";
+
+import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
+import type { SalesPolicyBlockData } from "@/features/projects/schemas";
+
+import {
+  blockEditorInputClass as inputClass,
+  blockEditorLabelClass as labelClass,
+} from "./styles";
+
+export function SalesPolicyFields({
+  data,
+  onChange,
+}: {
+  data: SalesPolicyBlockData;
+  onChange: (next: SalesPolicyBlockData) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label className={labelClass}>Tiêu đề (Heading)</label>
+          <input
+            type="text"
+            value={data.heading}
+            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Mô tả phụ (SubHeading)</label>
+          <input
+            type="text"
+            value={data.subHeading}
+            onChange={(e) => onChange({ ...data, subHeading: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Tài liệu Chính sách (PDF)</label>
+          <MediaPickerInput
+            value={data.policyFileUrl ?? ""}
+            folder="documents"
+            accept="all"
+            placeholder="/documents/sales-policy.pdf"
+            onChange={(val) => {
+              const { policyFileUrl: _removed, ...restData } = data;
+              void _removed;
+              onChange(val ? { ...restData, policyFileUrl: val } : restData);
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
+            Danh sách Chính sách ưu đãi ({data.policies.length})
+          </h4>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...data,
+                policies: [
+                  ...data.policies,
+                  {
+                    title: "Ưu đãi thanh toán",
+                    description: "Chiết khấu thanh toán sớm theo quy định CĐT.",
+                    iconName: "BadgePercent",
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
+          >
+            <Plus size={14} /> Thêm chính sách
+          </button>
+        </div>
+
+        {data.policies.map((pol, idx) => (
+          <div
+            key={idx}
+            className="grid grid-cols-1 sm:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-start"
+          >
+            <div className="sm:col-span-4">
+              <label className={labelClass}>Tên chính sách</label>
+              <input
+                type="text"
+                value={pol.title}
+                onChange={(e) => {
+                  const next = [...data.policies];
+                  next[idx] = { ...pol, title: e.target.value };
+                  onChange({ ...data, policies: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="sm:col-span-5">
+              <label className={labelClass}>Nội dung ưu đãi</label>
+              <input
+                type="text"
+                value={pol.description}
+                onChange={(e) => {
+                  const next = [...data.policies];
+                  next[idx] = { ...pol, description: e.target.value };
+                  onChange({ ...data, policies: next });
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Biểu tượng (Icon)</label>
+              <select
+                value={pol.iconName}
+                onChange={(e) => {
+                  const next = [...data.policies];
+                  next[idx] = { ...pol, iconName: e.target.value };
+                  onChange({ ...data, policies: next });
+                }}
+                className={inputClass}
+              >
+                <option value="BadgePercent">BadgePercent</option>
+                <option value="TrendingDown">TrendingDown</option>
+                <option value="Gift">Gift</option>
+                <option value="Crown">Crown</option>
+              </select>
+            </div>
+            <div className="sm:col-span-1 flex justify-end pt-5">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...data,
+                    policies: data.policies.filter((_, i) => i !== idx),
+                  })
+                }
+                className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

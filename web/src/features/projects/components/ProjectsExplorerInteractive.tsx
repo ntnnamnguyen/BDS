@@ -11,11 +11,11 @@ import {
 import { useMemo, useRef, useState } from "react";
 
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
+import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   isCoordinateInBounds,
-  resolveProjectCoordinates,
   TAY_HO_AREA_VIEWPORTS,
   type MapBounds,
 } from "@/features/projects/location";
@@ -76,6 +76,18 @@ export function ProjectsExplorerInteractive({
   const [boundsFilter, setBoundsFilter] = useState<MapBounds | null>(null);
   const listSectionRef = useRef<HTMLDivElement>(null);
 
+  const handleChangeViewMode = (nextMode: ProjectsViewMode) => {
+    setViewMode(nextMode);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (nextMode === "split") {
+      url.searchParams.delete("view");
+    } else {
+      url.searchParams.set("view", nextMode);
+    }
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  };
+
   const areaFocusViewport = useMemo(() => {
     if (!activeSearch) return null;
     const matchEntry = Object.entries(TAY_HO_AREA_VIEWPORTS).find(
@@ -85,16 +97,24 @@ export function ProjectsExplorerInteractive({
     return matchEntry ? matchEntry[1] : null;
   }, [activeSearch]);
 
+  const displayCoordsById = useMemo(() => {
+    const mappable = buildMappableProjects(projects);
+    return new Map(
+      mappable.map((item) => [
+        item.project.id,
+        { lat: item.displayCoords[1], lng: item.displayCoords[0] },
+      ]),
+    );
+  }, [projects]);
+
   const visibleProjects = useMemo(() => {
     if (!boundsFilter) return projects;
     return projects.filter((project) => {
-      const coords = resolveProjectCoordinates({
-        coordinates: project.coordinates,
-        location: project.location,
-      });
-      return isCoordinateInBounds(coords, boundsFilter);
+      const displayCoord = displayCoordsById.get(project.id);
+      if (!displayCoord) return false;
+      return isCoordinateInBounds(displayCoord, boundsFilter);
     });
-  }, [projects, boundsFilter]);
+  }, [projects, boundsFilter, displayCoordsById]);
 
   const handleSelectFromMap = (projectId: string | null) => {
     setSelectedProjectId(projectId);
@@ -146,13 +166,13 @@ export function ProjectsExplorerInteractive({
             active={viewMode !== "map"}
             icon={LayoutGrid}
             label="Danh sách"
-            onClick={() => setViewMode("list")}
+            onClick={() => handleChangeViewMode("list")}
           />
           <ViewModeButton
             active={viewMode === "map"}
             icon={MapIcon}
             label={`Bản đồ (${visibleProjects.length})`}
-            onClick={() => setViewMode("map")}
+            onClick={() => handleChangeViewMode("map")}
           />
         </div>
 
@@ -166,26 +186,27 @@ export function ProjectsExplorerInteractive({
             active={viewMode === "split"}
             icon={Columns2}
             label="Chia đôi"
-            onClick={() => setViewMode("split")}
+            onClick={() => handleChangeViewMode("split")}
           />
           <ViewModeButton
             active={viewMode === "list"}
             icon={LayoutGrid}
             label="Danh sách"
-            onClick={() => setViewMode("list")}
+            onClick={() => handleChangeViewMode("list")}
           />
           <ViewModeButton
             active={viewMode === "map"}
             icon={MapIcon}
             label="Bản đồ"
-            onClick={() => setViewMode("map")}
+            onClick={() => handleChangeViewMode("map")}
           />
         </div>
       </div>
 
       {viewMode === "map" ? (
         <ProjectMapLocator
-          projects={visibleProjects}
+          projects={projects}
+          visibleProjectCount={visibleProjects.length}
           mode="full"
           hoveredProjectId={hoveredProjectId}
           selectedProjectId={selectedProjectId}
@@ -287,7 +308,8 @@ export function ProjectsExplorerInteractive({
           {viewMode === "split" && (
             <div className="hidden lg:sticky lg:top-24 lg:col-span-5 lg:block">
               <ProjectMapLocator
-                projects={visibleProjects}
+                projects={projects}
+                visibleProjectCount={visibleProjects.length}
                 mode="split"
                 hoveredProjectId={hoveredProjectId}
                 selectedProjectId={selectedProjectId}

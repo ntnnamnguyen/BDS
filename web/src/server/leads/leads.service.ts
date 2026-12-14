@@ -24,6 +24,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
+import { hasPrismaCode } from "@/server/db/prisma-errors";
 import {
   resolveLeadReopen,
   resolveLeadStatusTransition,
@@ -46,15 +47,6 @@ const adminLeadDetailInclude = {
     take: 100,
   },
 } satisfies Prisma.LeadInclude;
-
-function hasPrismaCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === code
-  );
-}
 
 function serializeAdminLead(row: {
   id: string;

@@ -37,6 +37,7 @@ import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
 } from "@/lib/env.server";
+import { formatViDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface ProjectDetailViewProps {
@@ -47,13 +48,8 @@ interface ProjectDetailViewProps {
   initialUnitId?: string;
 }
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "Chưa xác minh";
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date(value));
-}
+const formatDate = (value: string | null | undefined): string =>
+  formatViDate(value, "Chưa xác minh");
 
 export function ProjectDetailView({
   project,

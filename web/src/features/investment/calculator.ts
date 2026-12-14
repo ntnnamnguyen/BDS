@@ -72,16 +72,30 @@ export function calculateInvestment(
   const equity = price - loanAmount;
   const monthlyOpex = rent * (opexPcnt / 100);
   const netRentMonthly = rent - monthlyOpex;
-  const loanMonths = loanTerm * 12;
-  const monthlyInterest =
-    loanAmount > 0 ? (loanAmount * (interest / 100)) / 12 : 0;
-  const monthlyPrincipal =
-    loanAmount > 0 && loanMonths > 0 ? loanAmount / loanMonths : 0;
-  const totalMonthlyPayment = monthlyPrincipal + monthlyInterest;
+  const loanMonths = Math.max(0, Math.round(loanTerm * 12));
+  const totalMonthlyPayment = calculateMonthlyAmortizingPayment(
+    loanAmount,
+    interest,
+    loanMonths,
+  );
   const netCashflow = netRentMonthly - totalMonthlyPayment;
   const futureValue = price * Math.pow(1 + appreciation / 100, forecastYears);
   const totalCapitalGain = futureValue - price;
-  const totalNetRentAccumulated = netCashflow * 12 * forecastYears;
+  const forecastMonths = Math.max(0, Math.round(forecastYears * 12));
+  const paidMonths = Math.min(forecastMonths, loanMonths);
+  const remainingLoanBalance = calculateRemainingLoanBalance(
+    loanAmount,
+    interest,
+    loanMonths,
+    paidMonths,
+  );
+  const principalPaid = Math.max(0, loanAmount - remainingLoanBalance);
+  const totalInterestPaid = Math.max(
+    0,
+    totalMonthlyPayment * paidMonths - principalPaid,
+  );
+  const totalNetRentAccumulated =
+    netRentMonthly * forecastMonths - totalInterestPaid;
   const totalProfit = totalCapitalGain + totalNetRentAccumulated;
   const annualYield = price > 0 ? ((netRentMonthly * 12) / price) * 100 : 0;
   const roe =
@@ -239,6 +253,27 @@ function calculateMonthlyAmortizingPayment(
     return principal / months;
   }
   return (principal * monthlyRate * factor) / (factor - 1);
+}
+
+function calculateRemainingLoanBalance(
+  principal: number,
+  annualRatePercent: number,
+  totalMonths: number,
+  paidMonths: number,
+): number {
+  if (principal <= 0 || totalMonths <= 0 || paidMonths >= totalMonths) return 0;
+  if (paidMonths <= 0) return principal;
+  if (annualRatePercent <= 0) {
+    return principal * (1 - paidMonths / totalMonths);
+  }
+
+  const monthlyRate = annualRatePercent / 100 / 12;
+  const totalFactor = Math.pow(1 + monthlyRate, totalMonths);
+  const paidFactor = Math.pow(1 + monthlyRate, paidMonths);
+  if (!Number.isFinite(totalFactor) || !Number.isFinite(paidFactor) || totalFactor <= 1) {
+    return principal * (1 - paidMonths / totalMonths);
+  }
+  return Math.max(0, principal * ((totalFactor - paidFactor) / (totalFactor - 1)));
 }
 
 function buildStressScenario(

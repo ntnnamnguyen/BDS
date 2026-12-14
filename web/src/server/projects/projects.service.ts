@@ -26,9 +26,11 @@ import {
   SalesStatus,
 } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
+import { normalizeNullableText, slugifyVietnamese } from "@/lib/format";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
+import { hasPrismaCode } from "@/server/db/prisma-errors";
 import {
   resolvePublicationTransition,
   type ProjectPublicationAction,
@@ -144,27 +146,6 @@ function serializeProjectDetail(row: Record<string, unknown>): ProjectDetail {
   });
 }
 
-function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function hasPrismaCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === code
-  );
-}
-
 function rethrowKnownProjectError(error: unknown): never {
   if (error instanceof ApiError) throw error;
 
@@ -190,12 +171,6 @@ function rethrowKnownProjectError(error: unknown): never {
   }
 
   throw error;
-}
-
-function normalizeNullableText(value: string | null | undefined): string | null | undefined {
-  if (value === undefined) return undefined;
-  if (value === null) return null;
-  return value.trim() || null;
 }
 
 function normalizeEditorMetadata(
@@ -511,7 +486,7 @@ export async function createProject(
   actor?: AdminActorProfile,
 ): Promise<ProjectDetail> {
   const prisma = getPrisma();
-  const slug = slugify(input.name);
+  const slug = slugifyVietnamese(input.name);
   if (!slug) {
     throw new ApiError("Tên dự án không thể tạo slug hợp lệ.", {
       status: 400,

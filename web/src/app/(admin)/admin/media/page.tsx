@@ -11,6 +11,7 @@ import {
   type MediaItem,
 } from "@/features/media/schemas";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { buildQueryHref } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -27,12 +28,7 @@ function buildFilterHref(params: {
   search?: string;
   page?: number;
 }): string {
-  const query = new URLSearchParams();
-  if (params.folder) query.set("folder", params.folder);
-  if (params.search) query.set("search", params.search);
-  if (params.page && params.page > 1) query.set("page", String(params.page));
-  const qs = query.toString();
-  return qs ? `/admin/media?${qs}` : "/admin/media";
+  return buildQueryHref("/admin/media", params);
 }
 
 export default async function AdminMediaPage({

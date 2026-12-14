@@ -36,6 +36,7 @@ import {
 } from "@/features/leads/schemas";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { buildQueryHref } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -79,15 +80,7 @@ function buildFilterHref(params: {
   search?: string;
   page?: number;
 }): string {
-  const query = new URLSearchParams();
-  if (params.status) query.set("status", params.status);
-  if (params.intent) query.set("intent", params.intent);
-  if (params.followUp) query.set("followUp", params.followUp);
-  if (params.projectId) query.set("projectId", params.projectId);
-  if (params.search) query.set("search", params.search);
-  if (params.page && params.page > 1) query.set("page", String(params.page));
-  const qs = query.toString();
-  return qs ? `/admin/leads?${qs}` : "/admin/leads";
+  return buildQueryHref("/admin/leads", params);
 }
 
 export default async function AdminLeadsPage({

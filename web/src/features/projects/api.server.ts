@@ -28,6 +28,7 @@ import {
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { normalizeNullableText } from "@/lib/format";
 import {
   MOCK_PROJECTS,
   MOCK_PUBLIC_PROJECTS,
@@ -59,10 +60,6 @@ async function shouldServeMockProjects(): Promise<boolean> {
 
 const mockProjectOverrides = new Map<string, ProjectDetail>();
 const mockDeletedProjectIds = new Set<string>();
-
-function normalizeNullableText(value: string | null | undefined) {
-  return typeof value === "string" ? value.trim() || null : value;
-}
 
 function normalizeMockMetadata(
   input: UpdateProjectMetadataInput,

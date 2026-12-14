@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
+import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import {
   BUDGET_FILTER_OPTIONS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
@@ -33,6 +34,7 @@ interface ProjectsFilterFormProps {
   activeMinLegal?: number;
   activeSalesStatus?: SalesStatus;
   activeFeatured?: boolean;
+  activeView?: ProjectsViewMode;
 }
 
 const selectClassName =
@@ -45,9 +47,14 @@ export function ProjectsFilterForm({
   activeMinLegal,
   activeSalesStatus,
   activeFeatured,
+  activeView,
 }: ProjectsFilterFormProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [searchValue, setSearchValue] = useState(activeSearch ?? "");
+  const resetHref =
+    activeView && activeView !== "split"
+      ? `/projects?view=${activeView}`
+      : "/projects";
 
   const activeSheetFilterCount = [
     activeProductType,
@@ -68,6 +75,9 @@ export function ProjectsFilterForm({
       className="flex items-center gap-2 md:hidden"
     >
       {activeFeatured && <input type="hidden" name="featured" value="true" />}
+      {activeView && activeView !== "split" && (
+        <input type="hidden" name="view" value={activeView} />
+      )}
       {activeProductType && (
         <input type="hidden" name="productType" value={activeProductType} />
       )}
@@ -132,6 +142,9 @@ export function ProjectsFilterForm({
           <form action="/projects" method="GET" className="space-y-3">
             {activeFeatured && (
               <input type="hidden" name="featured" value="true" />
+            )}
+            {activeView && activeView !== "split" && (
+              <input type="hidden" name="view" value={activeView} />
             )}
             {searchValue.trim() && (
               <input type="hidden" name="search" value={searchValue.trim()} />
@@ -216,7 +229,7 @@ export function ProjectsFilterForm({
 
             <div className="flex items-center gap-2.5 pt-2">
               <Link
-                href="/projects"
+                href={resetHref}
                 onClick={() => setSheetOpen(false)}
                 className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-3 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >

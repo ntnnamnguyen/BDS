@@ -7,6 +7,7 @@ import { ArrowRight, ChevronDown, ChevronUp, Scale, Trash2, X } from "lucide-rea
 
 import { MAX_COMPARE_PROJECTS } from "@/features/projects/compare";
 import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
+import { cn } from "@/lib/utils";
 
 export function CompareTrayBar() {
   const pathname = usePathname();
@@ -23,10 +24,17 @@ export function CompareTrayBar() {
   const ready = tray.items.length >= 2;
   const emptySlotCount = Math.max(0, MAX_COMPARE_PROJECTS - tray.items.length);
   const isCatalogPage = pathname === "/projects";
+  const isProjectDetailPage =
+    pathname.startsWith("/projects/") && pathname !== "/projects/compare";
 
   if (!isCatalogPage) {
     return (
-      <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2.5 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-xl backdrop-blur-md">
+      <div
+        className={cn(
+          "fixed right-4 z-50 flex items-center gap-2.5 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-xl backdrop-blur-md",
+          isProjectDetailPage ? "bottom-20 md:bottom-4" : "bottom-4",
+        )}
+      >
         <Scale className="h-4 w-4 text-tlc-bronze" aria-hidden="true" />
         <Link
           href={ready ? compareHref : "/projects"}

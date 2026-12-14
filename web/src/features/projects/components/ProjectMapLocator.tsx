@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 
 export interface ProjectMapLocatorProps {
   projects: ProjectSummary[];
+  visibleProjectCount?: number;
   mode: "hero" | "split" | "full";
   hoveredProjectId?: string | null;
   selectedProjectId?: string | null;
@@ -63,6 +64,7 @@ const CONTAINER_HEIGHT_BY_MODE: Record<ProjectMapLocatorProps["mode"], string> =
 
 export function ProjectMapLocator({
   projects,
+  visibleProjectCount,
   mode,
   hoveredProjectId,
   selectedProjectId,
@@ -83,6 +85,17 @@ export function ProjectMapLocator({
   const activeStyleUrlRef = useRef<string>("");
   const markersRef = useRef<Map<string, MarkerEntry>>(new Map());
   const programmaticMoveRef = useRef(false);
+  const hadFocusViewportRef = useRef(false);
+  const latestFocusViewportRef = useRef<MapViewport | null | undefined>(
+    focusViewport,
+  );
+  const latestActiveBoundsRef = useRef<MapBounds | null | undefined>(
+    activeBoundsFilter,
+  );
+  const latestMappableProjectsRef = useRef<MappableProject[]>([]);
+  const handleHoverRef = useRef<(id: string | null) => void>(() => {});
+  const handleSelectRef = useRef<(id: string | null) => void>(() => {});
+  const fitAllProjectsRef = useRef<(animate?: boolean) => void>(() => {});
 
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
@@ -192,9 +205,33 @@ export function ProjectMapLocator({
     [mappableProjects, mode],
   );
 
-  // Initialize Mapbox once when token and container are present
   useEffect(() => {
-    if (!hasPublicToken || !containerRef.current) return;
+    handleHoverRef.current = handleHover;
+  }, [handleHover]);
+
+  useEffect(() => {
+    handleSelectRef.current = handleSelect;
+  }, [handleSelect]);
+
+  useEffect(() => {
+    fitAllProjectsRef.current = fitAllProjects;
+  }, [fitAllProjects]);
+
+  useEffect(() => {
+    latestFocusViewportRef.current = focusViewport;
+  }, [focusViewport]);
+
+  useEffect(() => {
+    latestActiveBoundsRef.current = activeBoundsFilter;
+  }, [activeBoundsFilter]);
+
+  useEffect(() => {
+    latestMappableProjectsRef.current = mappableProjects;
+  }, [mappableProjects]);
+
+  // Initialize Mapbox once mounted with resolved theme so Dark Mode does not double-load styles
+  useEffect(() => {
+    if (!hasMounted || !hasPublicToken || !containerRef.current) return;
 
     const container = containerRef.current;
     let disposed = false;
@@ -234,7 +271,7 @@ export function ProjectMapLocator({
             "Bản đồ tương tác vị trí các dự án bất động sản Tây Hồ & Hà Nội",
           );
 
-        map.on("click", () => handleSelect(null));
+        map.on("click", () => handleSelectRef.current(null));
         map.on("moveend", () => {
           if (programmaticMoveRef.current) {
             programmaticMoveRef.current = false;
@@ -286,20 +323,21 @@ export function ProjectMapLocator({
       markersMap.clear();
       mapRef.current?.remove();
       mapRef.current = null;
+      activeStyleUrlRef.current = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasPublicToken, token, mode]);
+  }, [hasMounted, hasPublicToken, token, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !hasMounted) return;
 
     const targetStyle = getMapStyleUrl(styleMode, isDarkTheme);
     if (activeStyleUrlRef.current && activeStyleUrlRef.current !== targetStyle) {
       activeStyleUrlRef.current = targetStyle;
       map.setStyle(targetStyle);
     }
-  }, [styleMode, isDarkTheme]);
+  }, [styleMode, isDarkTheme, hasMounted]);
 
   const mappableSignature = useMemo(
     () =>
@@ -323,9 +361,11 @@ export function ProjectMapLocator({
     }
     existing.clear();
 
-    for (const item of mappableProjects) {
-      const { element, button } = createMarkerDom(item, handleHover, (id) =>
-        handleSelect(id),
+    for (const item of latestMappableProjectsRef.current) {
+      const { element, button } = createMarkerDom(
+        item,
+        (id) => handleHoverRef.current(id),
+        (id) => handleSelectRef.current(id),
       );
       const marker = new mapboxgl.Marker({ element, anchor: "bottom" })
         .setLngLat(item.displayCoords)
@@ -339,19 +379,10 @@ export function ProjectMapLocator({
       });
     }
 
-    if (!activeBoundsFilter && !focusViewport) {
-      fitAllProjects(false);
+    if (!latestActiveBoundsRef.current && !latestFocusViewportRef.current) {
+      fitAllProjectsRef.current(false);
     }
-  }, [
-    mappableSignature,
-    mapStatus,
-    mappableProjects,
-    handleHover,
-    handleSelect,
-    fitAllProjects,
-    activeBoundsFilter,
-    focusViewport,
-  ]);
+  }, [mappableSignature, mapStatus]);
 
   useEffect(() => {
     for (const [id, entry] of markersRef.current.entries()) {
@@ -363,18 +394,29 @@ export function ProjectMapLocator({
         id === effectiveSelectedId,
       );
     }
-  }, [effectiveHoveredId, effectiveSelectedId, mappableSignature]);
+  }, [effectiveHoveredId, effectiveSelectedId, mappableSignature, mapStatus]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !focusViewport || mapStatus !== "ready") return;
+    if (!map || mapStatus !== "ready") return;
 
-    programmaticMoveRef.current = true;
-    map.flyTo({
-      center: [focusViewport.lng, focusViewport.lat],
-      zoom: focusViewport.zoom,
-      duration: getMotionDuration(650),
-    });
+    if (focusViewport) {
+      hadFocusViewportRef.current = true;
+      programmaticMoveRef.current = true;
+      map.flyTo({
+        center: [focusViewport.lng, focusViewport.lat],
+        zoom: focusViewport.zoom,
+        duration: getMotionDuration(650),
+      });
+      return;
+    }
+
+    if (hadFocusViewportRef.current) {
+      hadFocusViewportRef.current = false;
+      if (!latestActiveBoundsRef.current) {
+        fitAllProjectsRef.current(true);
+      }
+    }
   }, [focusViewport, mapStatus]);
 
   useEffect(() => {
@@ -443,7 +485,7 @@ export function ProjectMapLocator({
       />
 
       <MapControlsAndLegend
-        projectCount={mappableProjects.length}
+        projectCount={visibleProjectCount ?? mappableProjects.length}
         mapStatus={mapStatus}
         styleMode={styleMode}
         onToggleStyle={() =>
@@ -479,6 +521,7 @@ export function ProjectMapLocator({
       <MapStateOverlays
         mapStatus={mapStatus}
         mappableProjects={mappableProjects}
+        visibleProjectCount={visibleProjectCount}
         activeBoundsFilter={activeBoundsFilter}
         onClearBounds={onClearBoundsFilter ? handleClearBounds : undefined}
       />
