@@ -24,7 +24,7 @@ File này bổ sung quy tắc thực thi riêng cho `web/` (áp dụng song song
 ## 3. UI, Styling & Components
 
 - **Styling**: Tailwind CSS v4 (`@theme inline` trong `src/app/globals.css`), `shadcn/ui` (`components.json`: `style: "radix-nova"`, `iconLibrary: "lucide"`).
-- **Thiết kế**: Tuân thủ hệ token Dual-Theme **Tay Ho Luxury Clarity** (`--tlc-*` trong `src/app/globals.css`, Light `#FFFFFF` mặc định + Obsidian `.dark` `#111312`) — dùng `text-tlc-pine-on` trên `bg-tlc-pine` để giữ tương phản AA/AAA ở cả 2 chế độ, giữ tương phản nút outline (`LuxuryButton`), tránh tràn ngang trên mobile `390px` (`min-w-0` trên grid/flex children, `overflow-x-auto` cho bảng dữ liệu), không xóa cảnh báo rủi ro (`notSuitableFor`), 6 mốc pháp lý (`LegalProgressBar`), bộ lọc 4 trục (`productType`, `budget`, `minLegalMilestones`, `search`) hoặc widget Watchlist.
+- **Thiết kế**: Tuân thủ hệ token Dual-Theme **Thế Nam Advisory** (`brand-tokens.css` ánh xạ vào `--tlc-*` trong `src/app/globals.css`, Light `#F8F7F4` mặc định + Deep Pine `.dark` `#111D1A` / `#1F3A32` / `#D4B483`, font `Plus Jakarta Sans` + `Inter` + `IBM Plex Mono`) — dùng `text-tlc-pine-on` trên `bg-tlc-pine` để giữ tương phản AA/AAA ở cả 2 chế độ, giữ tương phản nút outline (`LuxuryButton`), tránh tràn ngang trên mobile `390px` (`min-w-0` trên grid/flex children, `overflow-x-auto` cho bảng dữ liệu), không xóa cảnh báo rủi ro (`notSuitableFor`), 6 mốc pháp lý (`LegalProgressBar`), bộ lọc 4 trục (`productType`, `budget`, `minLegalMilestones`, `search`) hoặc widget Watchlist.
 - **Admin UI**: Không gắn lại route chết `/admin/settings`; giữ đầy đủ liên kết `/admin/audit`, `/admin/users` và `logoutAction` thực trong `AdminShell`.
 
 ## 4. Package Manager & Lệnh kiểm tra (`cwd: web/`)

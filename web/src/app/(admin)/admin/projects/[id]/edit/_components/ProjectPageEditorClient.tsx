@@ -339,7 +339,7 @@ export function ProjectPageEditorClient({
   const activeBlock = editingIndex !== null ? (blocks[editingIndex] ?? null) : null;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="max-w-7xl mx-auto space-y-8 pb-20">
       {/* --- HEADER --- */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
@@ -431,11 +431,11 @@ export function ProjectPageEditorClient({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* --- CỘT TRÁI: QUẢN LÝ BLOCKS (DRAG & DROP) --- */}
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* --- CỘT TRÁI (5/12): QUẢN LÝ BLOCKS (DRAG & DROP) --- */}
+        <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
           <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between gap-2 mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">
                   Cấu trúc trang (Blocks)
@@ -447,7 +447,7 @@ export function ProjectPageEditorClient({
               <button
                 type="button"
                 onClick={() => setIsAddDialogOpen(true)}
-                className="flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-bold text-[#1F3A32] hover:bg-[#DCEAE3] uppercase tracking-wider transition-colors cursor-pointer"
+                className="flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-bold text-[#1F3A32] hover:bg-[#DCEAE3] uppercase tracking-wider transition-colors cursor-pointer shrink-0"
               >
                 <Plus size={14} /> Thêm Block
               </button>
@@ -475,13 +475,13 @@ export function ProjectPageEditorClient({
                             <div
                               ref={draggableProvided.innerRef}
                               {...draggableProvided.draggableProps}
-                              className={`group flex items-center justify-between p-4 border rounded-xl transition-all ${
+                              className={`group flex items-center justify-between p-3.5 border rounded-xl transition-all ${
                                 snapshot.isDragging
                                   ? "bg-white border-[#1F3A32] shadow-xl ring-2 ring-[#1F3A32]/20 z-20"
                                   : "bg-slate-50 border-slate-100 hover:border-[#8DB3A4] hover:bg-white hover:shadow-md"
                               }`}
                             >
-                              <div className="flex items-center gap-4 min-w-0 flex-1 pr-3">
+                              <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                 <div
                                   {...draggableProvided.dragHandleProps}
                                   className="cursor-grab active:cursor-grabbing text-slate-300 group-hover:text-slate-500 transition-colors p-1 -ml-1"
@@ -495,7 +495,7 @@ export function ProjectPageEditorClient({
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 mb-1">
                                     <span className="text-[10px] font-bold text-[#1F3A32] uppercase tracking-widest leading-none">
                                       {block.type}
                                     </span>
@@ -525,7 +525,7 @@ export function ProjectPageEditorClient({
                                   title="Chỉnh sửa nội dung Block"
                                 >
                                   <Settings2 size={16} />
-                                  <span className="hidden sm:inline">
+                                  <span className="hidden xl:inline">
                                     Chỉnh sửa
                                   </span>
                                 </button>
@@ -562,134 +562,6 @@ export function ProjectPageEditorClient({
               </span>
             </button>
           </div>
-        </div>
-
-        {/* --- CỘT PHẢI: THÔNG TIN BỔ SUNG --- */}
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-            <h3 className="font-bold text-slate-800">Thông tin dự án</h3>
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  Tên dự án
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setIsDirty(true);
-                  }}
-                  className="w-full mt-1 p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20 focus:border-[#1F3A32] transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  Trạng thái xuất bản
-                </label>
-                <div className="mt-2 space-y-3">
-                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
-                    {publicationStatus}
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {publicationStatus === "DRAFT" && (
-                      <>
-                        {canPublish && (
-                          <button
-                            type="button"
-                            disabled={isPending || qualityIssues.length > 0}
-                            onClick={() => handleSaveChanges("PUBLISH")}
-                            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                            title={
-                              qualityIssues.length > 0
-                                ? "Hoàn tất checklist chất lượng trước khi xuất bản"
-                                : "Lưu và xuất bản"
-                            }
-                          >
-                            Xuất bản
-                          </button>
-                        )}
-                        {canDeleteDraft && (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => setIsDeleteDialogOpen(true)}
-                            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
-                          >
-                            Xóa bản nháp
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {publicationStatus === "PUBLISHED" && canPublish && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleSaveChanges("ARCHIVE")}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50"
-                      >
-                        Lưu trữ
-                      </button>
-                    )}
-                    {publicationStatus === "ARCHIVED" && canPublish && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleSaveChanges("RESTORE_DRAFT")}
-                        className="rounded-lg bg-[#1F3A32] px-3 py-2 text-xs font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
-                      >
-                        Khôi phục về bản nháp
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  Slug (Đường dẫn)
-                </label>
-                <div className="flex items-center gap-1 mt-1 p-3 bg-slate-100 border border-slate-100 rounded-xl text-sm text-slate-500 font-mono">
-                  <span className="shrink-0">/projects/</span>
-                  <input
-                    type="text"
-                    value={slug}
-                    onChange={(e) => {
-                      setSlug(e.target.value);
-                      setIsDirty(true);
-                    }}
-                    className="bg-transparent border-none focus:outline-none w-full text-slate-800"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1.5">
-                  Ảnh đại diện dự án (Thumbnail)
-                </label>
-                <MediaPickerInput
-                  value={thumbnailUrl}
-                  onChange={(url) => {
-                    setThumbnailUrl(url);
-                    setIsDirty(true);
-                  }}
-                  folder="projects"
-                  placeholder="Chọn từ Thư viện hoặc Tải ảnh lên..."
-                />
-              </div>
-            </div>
-          </div>
-
-          <ProjectQualityEditor
-            value={quality}
-            issues={qualityIssues}
-            onChange={(patch) => {
-              setQuality((current) => ({ ...current, ...patch }));
-              setIsDirty(true);
-            }}
-          />
 
           <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-sm shadow-[#1F3A32]/10 text-white">
             <div className="flex items-center gap-2 mb-3">
@@ -702,7 +574,7 @@ export function ProjectPageEditorClient({
               Dự án BĐS Luxury nên bắt đầu bằng{" "}
               <strong className="text-[#63A68B]">LOCATION</strong> để khẳng định vị
               thế độc tôn, tiếp nối bằng{" "}
-              <strong className="text-[#63A68B]">FACILITIES_GRID</strong> &{" "}
+              <strong className="text-[#63A68B]">FACILITIES_GRID</strong> &amp;{" "}
               <strong className="text-[#63A68B]">IMAGE_GALLERY</strong> để khơi
               gợi cảm xúc, và kết thúc bằng{" "}
               <strong className="text-[#63A68B]">PRICING_TABLE</strong> /{" "}
@@ -710,7 +582,165 @@ export function ProjectPageEditorClient({
             </p>
           </div>
         </div>
+
+        {/* --- CỘT PHẢI (7/12): THÔNG TIN DỰ ÁN & CHẤT LƯỢNG XUẤT BẢN --- */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="font-bold text-slate-800 text-base">
+                  Thông tin dự án &amp; Trạng thái
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Cấu hình định danh, đường dẫn URL, trạng thái xuất bản và ảnh đại diện.
+                </p>
+              </div>
+              <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">
+                {publicationStatus}
+              </span>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">
+                  Tên dự án
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  className="w-full mt-1.5 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20 focus:border-[#1F3A32] transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">
+                  Slug (Đường dẫn)
+                </label>
+                <div className="flex items-center gap-1 mt-1.5 p-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 font-mono">
+                  <span className="shrink-0">/projects/</span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlug(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    className="bg-transparent border-none focus:outline-none w-full text-slate-800"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">
+                Thao tác xuất bản
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {publicationStatus === "DRAFT" && (
+                  <>
+                    {canPublish && (
+                      <button
+                        type="button"
+                        disabled={isPending || qualityIssues.length > 0}
+                        onClick={() => handleSaveChanges("PUBLISH")}
+                        className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        title={
+                          qualityIssues.length > 0
+                            ? "Hoàn tất checklist chất lượng trước khi xuất bản"
+                            : "Lưu và xuất bản"
+                        }
+                      >
+                        Xuất bản
+                      </button>
+                    )}
+                    {canDeleteDraft && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => setIsDeleteDialogOpen(true)}
+                        className="rounded-lg border border-red-200 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                      >
+                        Xóa bản nháp
+                      </button>
+                    )}
+                  </>
+                )}
+                {publicationStatus === "PUBLISHED" && canPublish && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleSaveChanges("ARCHIVE")}
+                    className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  >
+                    Lưu trữ
+                  </button>
+                )}
+                {publicationStatus === "ARCHIVED" && canPublish && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleSaveChanges("RESTORE_DRAFT")}
+                    className="rounded-lg bg-[#1F3A32] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#162B25] disabled:opacity-50 cursor-pointer"
+                  >
+                    Khôi phục về bản nháp
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1.5">
+                Ảnh đại diện dự án (Thumbnail)
+              </label>
+              <MediaPickerInput
+                value={thumbnailUrl}
+                onChange={(url) => {
+                  setThumbnailUrl(url);
+                  setIsDirty(true);
+                }}
+                folder="projects"
+                placeholder="Chọn từ Thư viện hoặc Tải ảnh lên..."
+              />
+            </div>
+          </div>
+
+          <ProjectQualityEditor
+            value={quality}
+            issues={qualityIssues}
+            onChange={(patch) => {
+              setQuality((current) => ({ ...current, ...patch }));
+              setIsDirty(true);
+            }}
+          />
+        </div>
       </div>
+
+      {/* Thanh lưu nhanh cố định dưới cùng để thuận tiện khi cuộn dài */}
+      {isDirty && (
+        <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F3A32]/25 bg-white/95 px-5 py-3 shadow-lg backdrop-blur-md">
+          <p className="text-xs font-medium text-slate-700">
+            Bạn đang có thay đổi chưa lưu trên hồ sơ{" "}
+            <strong className="font-semibold text-slate-900">{name}</strong>.
+          </p>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => handleSaveChanges("NONE")}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1F3A32] px-4 py-2 text-xs font-semibold text-white hover:bg-[#162B25] disabled:opacity-60 cursor-pointer"
+          >
+            {isPending ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            <span>{isPending ? "Đang lưu..." : "Lưu thay đổi ngay"}</span>
+          </button>
+        </div>
+      )}
 
       {/* --- DIALOG CHỌN LOẠI BLOCK MỚI --- */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -749,7 +779,7 @@ export function ProjectPageEditorClient({
         </DialogContent>
       </Dialog>
 
-      {/* --- DIALOG CHỈNH SỬA CHI TIẾT BLOCK --- */}
+      {/* --- DIALOG XÁC NHẬN XÓA BẢN NHÁP --- */}
       <Dialog
         open={isDeleteDialogOpen}
         onOpenChange={(open) => {
@@ -820,4 +850,3 @@ export function ProjectPageEditorClient({
     </div>
   );
 }
-

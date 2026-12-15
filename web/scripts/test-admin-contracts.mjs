@@ -308,10 +308,29 @@ test("PROJECT_OVERVIEW tab & editor contracts: creatable, registered in ProjectD
 });
 
 test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference contracts", async () => {
+  const brandTokensCss = await readFile(
+    path.join(root, "src/app/brand-tokens.css"),
+    "utf8",
+  );
   const globalsCss = await readFile(path.join(root, "src/app/globals.css"), "utf8");
+  const rootLayout = await readFile(path.join(root, "src/app/layout.tsx"), "utf8");
   assert.ok(
-    globalsCss.includes(".dark {") && globalsCss.includes("#111312"),
-    "globals.css must define Obsidian Dark mode token #111312",
+    brandTokensCss.includes("#111D1A") &&
+      brandTokensCss.includes("#1F3A32") &&
+      brandTokensCss.includes("#D4B483"),
+    "brand-tokens.css must define Thế Nam Advisory brand palette (#111D1A / #1F3A32 / #D4B483)",
+  );
+  assert.ok(
+    globalsCss.includes('@import "./brand-tokens.css"') &&
+      globalsCss.includes(".dark,") &&
+      globalsCss.includes("var(--bg-canvas)") &&
+      globalsCss.includes("var(--brand-primary)"),
+    "globals.css must import brand-tokens.css and map semantic tokens to brand variables",
+  );
+  assert.ok(
+    rootLayout.includes("IBM_Plex_Mono") &&
+      rootLayout.includes("--font-ibm-plex-mono"),
+    "layout.tsx must load IBM Plex Mono with CSS variable --font-ibm-plex-mono",
   );
 
   const publicLayout = await readFile(
@@ -429,5 +448,37 @@ test("PDF & Vite root-cause contracts: 1-click static-font PDFs and pre-scanned 
     viteConfig.includes("src/features/**/*.{ts,tsx}") &&
       viteConfig.includes("src/generated/prisma/**"),
     "vite.config.ts must scan src/features client entries upfront and ignore generated Prisma writes",
+  );
+});
+
+test("Admin editors: project form layout is spacious and article editor supports pie chart & image insertion", async () => {
+  const projectEditor = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectPageEditorClient.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    projectEditor.includes("max-w-7xl") &&
+      projectEditor.includes("lg:col-span-5") &&
+      projectEditor.includes("lg:col-span-7"),
+    "ProjectPageEditorClient must use spacious 12-column (5/7) layout",
+  );
+
+  const articleEditor = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/content/[id]/edit/_components/ArticleEditorClient.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    articleEditor.includes("type=\"pie\"") &&
+      articleEditor.includes("+ Biểu đồ tròn") &&
+      articleEditor.includes("+ Thêm ảnh") &&
+      articleEditor.includes("<SafeImage") &&
+      articleEditor.includes("insertAtCursor"),
+    "ArticleEditorClient must provide pie chart and image insertion at cursor position",
   );
 });

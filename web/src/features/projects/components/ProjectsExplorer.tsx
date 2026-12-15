@@ -93,21 +93,18 @@ export function ProjectsExplorer({
   return (
     <main className="min-h-screen bg-tlc-canvas py-6 pb-20 sm:py-14 lg:pb-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-5 space-y-2.5 sm:mb-8 sm:space-y-4">
-          <SectionHeading
-            as="h1"
-            subtitle="Hồ sơ thẩm định · Thực địa Tây Hồ & Hà Nội"
-            title="Danh mục Dự án đã Kiểm chứng"
-          />
-          {showMockData && (
-            <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
-          )}
-          <p className="max-w-3xl text-xs leading-relaxed text-tlc-body sm:text-[15px]">
-            Tất cả dự án đều công khai khoảng giá thực tế, tiến độ 6 mốc pháp lý
-            gốc, ảnh hiện trường có tem thời gian và cảnh báo điểm trừ trước khi
-            liên hệ.
-          </p>
-        </div>
+        <SectionHeading
+          as="h1"
+          subtitle="Hồ sơ thẩm định · Thực địa Tây Hồ & Hà Nội"
+          title="Danh mục Dự án đã Kiểm chứng"
+          badge={
+            showMockData ? (
+              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+            ) : null
+          }
+          description="Tất cả dự án đều công khai khoảng giá thực tế, tiến độ 6 mốc pháp lý gốc, ảnh hiện trường có tem thời gian và cảnh báo điểm trừ trước khi liên hệ."
+          className="mb-5 sm:mb-8"
+        />
 
         <div className="mb-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-3 sm:mb-6 sm:p-5">
           <ProjectsFilterForm

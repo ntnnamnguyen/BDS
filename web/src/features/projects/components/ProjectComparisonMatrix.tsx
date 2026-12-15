@@ -9,12 +9,12 @@ import {
   ChevronDown,
   ChevronUp,
   Plus,
-  Scale,
   ShieldAlert,
   X,
 } from "lucide-react";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { formatVND } from "@/features/investment/calculator";
 import {
   PrivateContactFormClient,
@@ -173,47 +173,42 @@ export function ProjectComparisonMatrix({
           </ol>
         </nav>
 
-        <header className="flex flex-col gap-6 border-b border-tlc-border pb-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-              <Scale className="h-4 w-4" aria-hidden="true" />
-              <span>
-                Ma trận đối chiếu song song · Tối đa {MAX_COMPARE_PROJECTS} dự án
-              </span>
-            </div>
-            <h1 className="font-heading text-3xl font-bold text-tlc-ink sm:text-4xl">
-              Bảng So sánh Dự án &amp; Định vị Giá
-            </h1>
-            {showMockData && (
-              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
-            )}
-            <p className="text-sm leading-relaxed text-tlc-body">
-              Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý
-              gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/projects"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Danh mục
-            </Link>
-            <ComparisonPdfButton items={items} benchmark={benchmark} />
-            {items.length >= 2 && (
-              <PrivateContactFormClient
-                mockConfig={leadMockConfig}
-                sourcePath="/projects/compare"
-                interestData={interestData}
-                scenarioSummary={scenarioSummary}
-                defaultMessage={`Tôi đang đặt ${items.map((i) => i.name).join(", ")} lên bàn cân và muốn nhận phân tích đối chiếu chuyên sâu.`}
-                triggerLabel={`Nhờ cố vấn phân tích (${items.length} dự án)`}
-                triggerVariant="primary"
-              />
-            )}
-          </div>
+        <header className="border-b border-tlc-border pb-6">
+          <SectionHeading
+            as="h1"
+            subtitle={`Ma trận đối chiếu song song · Tối đa ${MAX_COMPARE_PROJECTS} dự án`}
+            title="Bảng So sánh Dự án & Định vị Giá"
+            badge={
+              showMockData ? (
+                <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+              ) : null
+            }
+            description="Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
+            className="mb-0 sm:mb-0"
+            actions={
+              <>
+                <Link
+                  href="/projects"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Danh mục
+                </Link>
+                <ComparisonPdfButton items={items} benchmark={benchmark} />
+                {items.length >= 2 && (
+                  <PrivateContactFormClient
+                    mockConfig={leadMockConfig}
+                    sourcePath="/projects/compare"
+                    interestData={interestData}
+                    scenarioSummary={scenarioSummary}
+                    defaultMessage={`Tôi đang đặt ${items.map((i) => i.name).join(", ")} lên bàn cân và muốn nhận phân tích đối chiếu chuyên sâu.`}
+                    triggerLabel={`Nhờ cố vấn phân tích (${items.length} dự án)`}
+                    triggerVariant="primary"
+                  />
+                )}
+              </>
+            }
+          />
         </header>
 
         {/* Thanh chọn / thêm bớt dự án đang so sánh */}

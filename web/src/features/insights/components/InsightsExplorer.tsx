@@ -7,6 +7,7 @@ import { ArrowRight, Calendar, Clock, Search, X } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { PostSummary } from '@/features/insights/schemas';
 import { cn } from '@/lib/utils';
@@ -49,21 +50,17 @@ export function InsightsExplorer({ initialPosts }: Props) {
     <main className="min-h-screen bg-tlc-canvas py-6 text-tlc-ink sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header sáng chuẩn Dual-Theme */}
-        <header className="mb-5 space-y-2.5 border-b border-tlc-border pb-5 sm:mb-8 sm:space-y-3 sm:pb-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-            Báo cáo thực địa · Cập nhật hàng tuần
-          </p>
-          <h1 className="font-heading text-2xl font-bold leading-tight text-tlc-ink sm:text-4xl">
-            Ghi chép công trường &amp; Phân tích dữ liệu Tây Hồ
-          </h1>
-          <p className="max-w-3xl text-xs leading-relaxed text-tlc-body sm:text-[15px]">
-            Mỗi báo cáo đều kèm bối cảnh khảo sát, bảng dữ liệu đối chiếu,
-            phương pháp kiểm chứng và tóm tắt nhanh trong 30 giây trước khi
-            đọc sâu.
-          </p>
+        <header className="mb-5 border-b border-tlc-border pb-5 sm:mb-8 sm:pb-8">
+          <SectionHeading
+            as="h1"
+            subtitle="Báo cáo thực địa · Cập nhật hàng tuần"
+            title="Ghi chép công trường & Phân tích dữ liệu Tây Hồ"
+            description="Mỗi báo cáo đều kèm bối cảnh khảo sát, bảng dữ liệu đối chiếu, phương pháp kiểm chứng và tóm tắt nhanh trong 30 giây trước khi đọc sâu."
+            className="mb-0 sm:mb-0"
+          />
 
           {/* Thanh lọc chuyên mục (cuộn ngang 1 dòng trên mobile) & tìm kiếm */}
-          <div className="flex flex-col gap-3 pt-2 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-4">
+          <div className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-5">
             <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;

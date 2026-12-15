@@ -1,16 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./brand-tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   /* --- TYPOGRAPHY --- */
-  --font-sans: var(--font-inter);
-  --font-serif: var(--font-heading);
-  --font-heading: var(--font-heading);
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
 
-  /* --- TAY HO LUXURY CLARITY (DUAL-THEME SEMANTIC TOKENS) --- */
+  /* --- THẾ NAM ADVISORY DUAL-THEME SEMANTIC TOKENS (MAPPED FROM brand-tokens.css) --- */
   --color-tlc-canvas: var(--tlc-canvas);
   --color-tlc-surface: var(--tlc-surface);
   --color-tlc-elevated: var(--tlc-elevated);
@@ -83,30 +85,30 @@
 :root {
   color-scheme: light;
 
-  --tlc-canvas: #FFFFFF;
-  --tlc-surface: #F7F6F3;
-  --tlc-elevated: #FFFFFF;
-  --tlc-subtle: #EFECE6;
-  --tlc-media: #D6D3CD;
-  --tlc-scrim: #18181B;
-  --tlc-on-scrim: #FFFFFF;
+  --tlc-canvas: var(--bg-canvas);
+  --tlc-surface: var(--tna-neutral-100);
+  --tlc-elevated: var(--bg-surface);
+  --tlc-subtle: var(--tna-pine-100);
+  --tlc-media: var(--tna-neutral-200);
+  --tlc-scrim: var(--tna-pine-950);
+  --tlc-on-scrim: var(--tna-neutral-50);
 
-  --tlc-border: #E4E2DC;
-  --tlc-border-strong: #C7C3B8;
+  --tlc-border: var(--border-default);
+  --tlc-border-strong: #C4BFB4;
 
-  --tlc-ink: #18181B;
-  --tlc-body: #44403C;
-  --tlc-muted: #6B655E;
+  --tlc-ink: var(--text-primary);
+  --tlc-body: var(--text-secondary);
+  --tlc-muted: #556962;
 
-  --tlc-pine: #1F3A32;
-  --tlc-pine-hover: #162B25;
-  --tlc-pine-on: #FFFFFF;
-  --tlc-pine-tint: #EDF3F0;
-  --tlc-pine-border: #C2D6CD;
+  --tlc-pine: var(--brand-primary);
+  --tlc-pine-hover: var(--tna-pine-900);
+  --tlc-pine-on: var(--tna-neutral-0);
+  --tlc-pine-tint: var(--tna-pine-100);
+  --tlc-pine-border: #C0D2CB;
 
-  --tlc-bronze: #8C6239;
+  --tlc-bronze: var(--brand-accent-text);
   --tlc-bronze-tint: #FBF6F0;
-  --tlc-bronze-border: #E6D3BD;
+  --tlc-bronze-border: #E5D4BD;
 
   --tlc-safe: #15803D;
   --tlc-safe-bg: #F0FDF4;
@@ -139,42 +141,43 @@
   --radius: 0.375rem;
 }
 
-.dark {
+.dark,
+[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Obsidian Pine Dark Mode (khong dung #000000 de chong loa chu) */
-  --tlc-canvas: #111312;
-  --tlc-surface: #181B1A;
-  --tlc-elevated: #202422;
-  --tlc-subtle: #242927;
-  --tlc-media: #2E3432;
-  --tlc-scrim: #0B0D0C;
-  --tlc-on-scrim: #F4F3EF;
+  /* Thế Nam Advisory Deep Pine Dark Mode (#111D1A canvas / #1F3A32 elevated / #D4B483 bronze) */
+  --tlc-canvas: var(--bg-canvas);
+  --tlc-surface: var(--tna-pine-900);
+  --tlc-elevated: var(--bg-surface);
+  --tlc-subtle: #25433A;
+  --tlc-media: #193029;
+  --tlc-scrim: #0B1412;
+  --tlc-on-scrim: var(--tna-neutral-50);
 
-  --tlc-border: #2A2F2D;
-  --tlc-border-strong: #434B48;
+  --tlc-border: var(--border-default);
+  --tlc-border-strong: #3C6A5D;
 
-  --tlc-ink: #F4F3EF;
-  --tlc-body: #C5C2BA;
-  --tlc-muted: #969188;
+  --tlc-ink: var(--text-primary);
+  --tlc-body: var(--text-secondary);
+  --tlc-muted: #A9BCB6;
 
-  --tlc-pine: #63A68B;
-  --tlc-pine-hover: #76B89D;
-  --tlc-pine-on: #0E1412;
-  --tlc-pine-tint: #172822;
-  --tlc-pine-border: #2E5244;
+  --tlc-pine: var(--brand-primary);
+  --tlc-pine-hover: var(--tna-pine-100);
+  --tlc-pine-on: var(--tna-pine-950);
+  --tlc-pine-tint: #193029;
+  --tlc-pine-border: var(--tna-pine-700);
 
-  --tlc-bronze: #D4A373;
-  --tlc-bronze-tint: #282018;
-  --tlc-bronze-border: #54402B;
+  --tlc-bronze: var(--brand-accent);
+  --tlc-bronze-tint: #2B241B;
+  --tlc-bronze-border: #5E4A32;
 
   --tlc-safe: #4ADE80;
-  --tlc-safe-bg: #12261C;
+  --tlc-safe-bg: #102B1F;
   --tlc-warn: #FBBF24;
-  --tlc-warn-bg: #292013;
+  --tlc-warn-bg: #2D2314;
   --tlc-risk: #FB7185;
-  --tlc-risk-bg: #2A151B;
-  --tlc-risk-border: #5C2433;
+  --tlc-risk-bg: #321821;
+  --tlc-risk-border: #682B3D;
 }
 
 .mapboxgl-map {
@@ -255,7 +258,7 @@
 
   body {
     background-color: white !important;
-    color: #18181B !important;
+    color: #142621 !important;
   }
 
   h2, h3, img, .recharts-responsive-container, table {
@@ -284,7 +287,7 @@
 
 /* react-medium-zoom */
 [data-rmz-overlay] {
-  background-color: rgba(11, 13, 12, 0.9) !important;
+  background-color: rgba(11, 20, 18, 0.9) !important;
 }
 
 [data-rmz-btn-unzoom] {

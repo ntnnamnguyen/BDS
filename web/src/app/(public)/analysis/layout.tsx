@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/ui/section-heading";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
@@ -14,22 +15,15 @@ export default function AnalysisLayout({
     <main className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
       <section
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-        aria-labelledby="analysis-heading"
+        aria-label="Giới thiệu công cụ tính dòng tiền"
       >
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Công cụ tài chính thực tế · BĐS hạng sang Tây Hồ
-        </p>
-        <h1
-          id="analysis-heading"
-          className="mt-2 max-w-4xl font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl"
-        >
-          Tính dòng tiền &amp; Stress-Test lãi suất sau ân hạn
-        </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-tlc-body sm:text-[15px]">
-          Mô phỏng áp lực trả nợ gốc + lãi ở 3 kịch bản lãi suất (8,5% · 11,0% ·
-          12,5%) và mức bù dòng tiền thực tế sau khi trừ giá thuê Expat. Kết quả
-          là mô phỏng tham khảo, không phải cam kết lợi nhuận.
-        </p>
+        <SectionHeading
+          as="h1"
+          subtitle="Công cụ tài chính thực tế · BĐS hạng sang Tây Hồ"
+          title="Tính dòng tiền & Stress-Test lãi suất sau ân hạn"
+          description="Mô phỏng áp lực trả nợ gốc + lãi ở 3 kịch bản lãi suất (8,5% · 11,0% · 12,5%) và mức bù dòng tiền thực tế sau khi trừ giá thuê Expat. Kết quả là mô phỏng tham khảo, không phải cam kết lợi nhuận."
+          className="mb-6 sm:mb-8"
+        />
 
         <div className="mt-8 grid gap-4 border-y border-tlc-border py-6 md:grid-cols-3">
           <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
