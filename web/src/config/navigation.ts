@@ -25,4 +25,10 @@ export const PUBLIC_NAVIGATION_ITEMS = [
     link: "/expert-insights",
     slug: "expert-insights",
   },
+  {
+    id: "methodology",
+    name: "Phương pháp thẩm định",
+    link: "/methodology",
+    slug: "methodology",
+  },
 ] satisfies readonly NavItem[];

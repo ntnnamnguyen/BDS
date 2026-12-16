@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
   FileCheck2,
-  Scale,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
@@ -157,14 +157,14 @@ export function ProjectDetailView({
         <ProjectViewObserver projectId={project.id} projectSlug={project.slug} />
       )}
       {preview && (
-        <aside className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 bg-tlc-scrim px-6 py-3 text-sm text-tlc-on-scrim">
+        <aside className="sticky top-0 z-50 flex min-h-[56px] flex-wrap items-center justify-between gap-2 bg-tlc-scrim px-4 py-2.5 text-xs text-tlc-on-scrim sm:gap-3 sm:px-6 sm:py-3 sm:text-sm">
           <p>
             Bản xem trước bảo vệ · {project.publicationStatus} · nội dung v
             {project.contentVersion}
           </p>
           <Link
             href={`/admin/projects/${project.id}/edit`}
-            className="rounded-[6px] bg-white px-3 py-1.5 font-semibold text-zinc-900"
+            className="shrink-0 rounded-[6px] bg-tlc-on-scrim px-3 py-1.5 font-semibold text-tlc-scrim transition-opacity hover:opacity-90"
           >
             Quay lại chỉnh sửa
           </Link>
@@ -265,7 +265,7 @@ export function ProjectDetailView({
                 ))}
               </dl>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
                 {!preview && (
                   <CompareProjectQuickButton
                     projectId={project.id}
@@ -278,10 +278,9 @@ export function ProjectDetailView({
                 )}
                 <Link
                   href={`/projects/compare?slugs=${encodeURIComponent(project.slug)}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-tlc-pine underline-offset-4 transition-colors hover:underline"
                 >
-                  <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-                  Đặt lên bàn cân so sánh
+                  Mở bảng so sánh →
                 </Link>
               </div>
             </div>
@@ -379,14 +378,6 @@ export function ProjectDetailView({
               3. Mặt bằng · Giá · Dòng tiền · Mapbox
             </a>
           )}
-          {!preview && (
-            <a
-              href="#project-private-consultation"
-              className="shrink-0 whitespace-nowrap rounded-[6px] bg-tlc-pine px-3 py-1.5 font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-            >
-              Trao đổi 1-1
-            </a>
-          )}
         </nav>
 
         {/* HỒ SƠ PHÁP LÝ 6 CỘT MỐC */}
@@ -425,7 +416,7 @@ export function ProjectDetailView({
           </div>
 
           {normalizedLegalDossier && legalSummary ? (
-            <div className="mt-5 space-y-6">
+            <div className="mt-5 space-y-5 sm:space-y-6">
               <LegalProgressBar legalDossier={normalizedLegalDossier} />
 
               {normalizedLegalDossier.summaryNote && (
@@ -434,7 +425,34 @@ export function ProjectDetailView({
                 </p>
               )}
 
-              <ol className="grid gap-4 md:grid-cols-2">
+              <div>
+                <input
+                  id="legal-milestones-mobile-toggle"
+                  type="checkbox"
+                  className="peer sr-only md:hidden"
+                />
+                <label
+                  htmlFor="legal-milestones-mobile-toggle"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine md:hidden"
+                >
+                  <span>
+                    <span className="legal-when-closed">
+                      Xem chi tiết {normalizedLegalDossier.milestones.length}{" "}
+                      cột mốc ({legalSummary.verifiedCount}/
+                      {legalSummary.applicableCount} đạt chuẩn)
+                    </span>
+                    <span className="legal-when-open hidden">
+                      Thu gọn {normalizedLegalDossier.milestones.length} cột mốc
+                      pháp lý
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className="legal-chevron h-4 w-4 shrink-0 text-tlc-pine transition-transform"
+                    aria-hidden="true"
+                  />
+                </label>
+
+                <ol className="mt-4 hidden gap-4 peer-checked:grid md:mt-0 md:grid md:grid-cols-2">
                 {normalizedLegalDossier.milestones.map((milestone, index) => {
                   const statusMeta = LEGAL_MILESTONE_STATUS_META[milestone.status];
                   const definition = LEGAL_MILESTONE_DEFINITIONS.find(
@@ -523,7 +541,8 @@ export function ProjectDetailView({
                     </li>
                   );
                 })}
-              </ol>
+                </ol>
+              </div>
             </div>
           ) : (
             <div className="mt-5 space-y-2 text-sm text-tlc-body">
@@ -535,10 +554,9 @@ export function ProjectDetailView({
         </section>
       </div>
 
-      {/* NỘI DUNG THẨM ĐỊNH 2 CHIỀU + SIDEBAR TƯ VẤN (trên < lg đẩy sidebar xuống sau Tabs) */}
-      <div className="flex flex-col lg:block">
-        <div className="contents lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-10">
-          <div className="order-1 mx-auto w-full max-w-7xl space-y-10 px-4 pb-10 sm:px-6 lg:col-span-8 lg:mx-0 lg:max-w-none lg:px-0 lg:pb-0">
+      {/* NỘI DUNG THẨM ĐỊNH 2 CHIỀU + TABS + SIDEBAR TƯ VẤN (DOM khớp mobile; lg đặt sidebar lên hàng 1 cột phải) */}
+      <div className="flex flex-col lg:grid lg:grid-cols-[1fr_minmax(0,calc((min(100%_-_4rem,76rem)_-_2.5rem)_*_2_/_3))_2.5rem_minmax(0,calc((min(100%_-_4rem,76rem)_-_2.5rem)_/_3))_1fr]">
+        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 pb-10 sm:px-6 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:max-w-none lg:px-0 lg:pb-10">
             {project.description && (
               <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8">
                 <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
@@ -655,62 +673,62 @@ export function ProjectDetailView({
             )}
           </div>
 
-          <aside
-            id="project-private-consultation"
-            className="order-3 mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:order-2 lg:col-span-4 lg:mx-0 lg:max-w-none lg:px-0 lg:py-0"
-          >
-            <div className="space-y-6 lg:sticky lg:top-24">
-              <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6">
-                <p className="text-center text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                  Trao đổi độc lập 1-1
-                </p>
-                <h2 className="mt-1 text-center font-heading text-xl font-semibold text-tlc-ink">
-                  Nhận bảng giá &amp; dòng tiền dự án này
-                </h2>
-                {preview ? (
-                  <p className="mt-4 text-center text-sm text-tlc-muted">
-                    Biểu mẫu liên hệ bị tắt trong chế độ xem trước.
-                  </p>
-                ) : (
-                  <div className="mt-5">
-                    <PrivateContactForm
-                      projectId={project.id}
-                      sourcePath={`/projects/${project.slug}`}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {!preview && (
-                <ProjectWatchlistWidget
-                  projectId={project.id}
-                  projectName={project.name}
-                  sourcePath={`/projects/${project.slug}`}
-                  mockConfig={leadMockConfig}
-                  variant="card"
-                />
-              )}
-            </div>
-          </aside>
+          {/* 4. HỆ BLOCK PHÂN TÍCH CHUYÊN SÂU 9 TAB (BẢO TOÀN SSR HIDDEN PANELS) */}
+        <div className="lg:col-span-full lg:row-start-2">
+          <ProjectDetailTabs
+            blocks={project.page?.blocks}
+            basePath={`/projects/${project.slug}`}
+            initialTabSlug={initialTabSlug}
+            initialUnitId={initialUnitId}
+            isPreview={preview}
+            leadContext={{
+              projectId: project.id,
+              projectName: project.name,
+              sourcePath: `/projects/${project.slug}`,
+              preview,
+              leadMockConfig,
+              salesStatus: project.salesStatus,
+            }}
+          />
         </div>
 
-      {/* 4. HỆ BLOCK PHÂN TÍCH CHUYÊN SÂU 9 TAB (BẢO TOÀN SSR HIDDEN PANELS) */}
-      <div className="order-2">
-        <ProjectDetailTabs
-          blocks={project.page?.blocks}
-          basePath={`/projects/${project.slug}`}
-          initialTabSlug={initialTabSlug}
-          initialUnitId={initialUnitId}
-          leadContext={{
-            projectId: project.id,
-            projectName: project.name,
-            sourcePath: `/projects/${project.slug}`,
-            preview,
-            leadMockConfig,
-            salesStatus: project.salesStatus,
-          }}
-        />
-      </div>
+        <aside
+          id="project-private-consultation"
+          className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:col-start-4 lg:row-start-1 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-10"
+        >
+          <div className="space-y-6 lg:sticky lg:top-24">
+            <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6">
+              <p className="text-center text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+                Trao đổi độc lập 1-1
+              </p>
+              <h2 className="mt-1 text-center font-heading text-xl font-semibold text-tlc-ink">
+                Nhận bảng giá &amp; dòng tiền dự án này
+              </h2>
+              {preview ? (
+                <p className="mt-4 text-center text-sm text-tlc-muted">
+                  Biểu mẫu liên hệ bị tắt trong chế độ xem trước.
+                </p>
+              ) : (
+                <div className="mt-5">
+                  <PrivateContactForm
+                    projectId={project.id}
+                    sourcePath={`/projects/${project.slug}`}
+                  />
+                </div>
+              )}
+            </div>
+
+            {!preview && (
+              <ProjectWatchlistWidget
+                projectId={project.id}
+                projectName={project.name}
+                sourcePath={`/projects/${project.slug}`}
+                mockConfig={leadMockConfig}
+                variant="card"
+              />
+            )}
+          </div>
+        </aside>
       </div>
 
       <section className="border-t border-tlc-border bg-tlc-surface px-4 py-10 sm:px-6 lg:px-8">

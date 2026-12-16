@@ -59,9 +59,33 @@ export function InsightsExplorer({ initialPosts }: Props) {
             className="mb-0 sm:mb-0"
           />
 
-          {/* Thanh lọc chuyên mục (cuộn ngang 1 dòng trên mobile) & tìm kiếm */}
-          <div className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-5">
-            <div className="relative md:static">
+          {/* Tìm kiếm (trên mobile đặt trước dải lọc chuyên mục) & Lọc chuyên mục */}
+          <div className="flex flex-col gap-3 pt-4 md:flex-row-reverse md:items-center md:justify-between md:gap-4 md:pt-5">
+            <div className="relative w-full md:w-72 md:shrink-0">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
+                aria-hidden="true"
+              />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Tìm kiếm báo cáo thực địa"
+                placeholder="Tìm Starlake, Ciputra, pháp lý..."
+                className="h-10 rounded-[6px] border-tlc-border bg-tlc-surface pl-9 pr-8 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0 md:text-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-tlc-muted hover:text-tlc-ink"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative min-w-0 md:static">
               <div className="flex flex-nowrap gap-2 overflow-x-auto pr-8 pb-1 md:flex-wrap md:overflow-visible md:pr-0 md:pb-0">
                 {categories.map((cat) => {
                   const isActive = activeCategory === cat;
@@ -86,30 +110,6 @@ export function InsightsExplorer({ initialPosts }: Props) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-tlc-canvas to-transparent md:hidden"
               />
-            </div>
-
-            <div className="relative w-full md:w-72">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Tìm kiếm báo cáo thực địa"
-                placeholder="Tìm Starlake, Ciputra, pháp lý..."
-                className="h-10 rounded-[6px] border-tlc-border bg-tlc-surface pl-9 pr-8 text-xs text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Xóa từ khóa tìm kiếm"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-tlc-muted hover:text-tlc-ink"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         </header>
@@ -216,21 +216,21 @@ export function InsightsExplorer({ initialPosts }: Props) {
                   </div>
 
                   <article className="flex min-w-0 flex-col justify-center gap-1 md:contents">
-                    <div className="flex flex-nowrap items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[11px] font-medium tabular-nums text-tlc-muted sm:flex-wrap sm:gap-x-2 md:gap-3 md:px-5 md:pt-2">
-                      <span className="truncate font-bold uppercase tracking-[0.05em] text-tlc-pine md:hidden">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium tabular-nums text-tlc-muted md:gap-3 md:px-5 md:pt-2">
+                      <span className="max-w-[9rem] truncate font-bold uppercase tracking-[0.05em] text-tlc-pine md:hidden">
                         {post.category}
                       </span>
-                      <span className="shrink-0 md:hidden">·</span>
+                      <span className="shrink-0 md:hidden" aria-hidden="true">·</span>
                       <span className="shrink-0">{post.date}</span>
-                      <span className="hidden shrink-0 sm:inline">·</span>
-                      <span className="hidden shrink-0 sm:inline">{post.readTime}</span>
+                      <span className="shrink-0" aria-hidden="true">·</span>
+                      <span className="shrink-0">{post.readTime}</span>
                     </div>
 
                     <h3 className="line-clamp-2 font-heading text-sm font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine md:line-clamp-none md:px-5 md:text-lg">
                       {post.title}
                     </h3>
 
-                    <p className="hidden px-5 text-xs leading-relaxed text-tlc-body line-clamp-3 md:block">
+                    <p className="line-clamp-1 text-xs leading-relaxed text-tlc-body md:line-clamp-3 md:px-5">
                       {post.excerpt}
                     </p>
 

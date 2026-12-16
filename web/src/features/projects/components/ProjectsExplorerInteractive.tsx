@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Columns2,
   LayoutGrid,
@@ -72,7 +71,6 @@ export function ProjectsExplorerInteractive({
   hasFilters = false,
   enableCompare = true,
 }: ProjectsExplorerInteractiveProps) {
-  const router = useRouter();
   const [viewMode, setViewMode] = useState<ProjectsViewMode>(initialView);
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -90,9 +88,11 @@ export function ProjectsExplorerInteractive({
     } else {
       url.searchParams.set("view", nextMode);
     }
-    router.replace(`${url.pathname}${url.search}${url.hash}`, {
-      scroll: false,
-    });
+    window.history.replaceState(
+      null,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
   };
 
   const areaFocusViewport = useMemo(() => {
@@ -140,9 +140,26 @@ export function ProjectsExplorerInteractive({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-tlc-muted">
+    <div
+      className={cn(
+        viewMode === "map"
+          ? "space-y-2.5 lg:space-y-6"
+          : "space-y-4 sm:space-y-6",
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-col lg:flex-row lg:items-center lg:justify-between",
+          viewMode === "map" ? "gap-2 lg:gap-3" : "gap-3",
+        )}
+      >
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 text-xs text-tlc-muted",
+            viewMode === "map" && !boundsFilter && "hidden lg:flex",
+            viewMode === "map" && boundsFilter && "justify-between lg:justify-start",
+          )}
+        >
           <p>
             Hiển thị{" "}
             <strong className="tabular-nums text-tlc-ink">

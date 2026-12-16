@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { SectionHeading } from "@/components/ui/section-heading";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
@@ -14,21 +15,15 @@ export default function AboutPage() {
   return (
     <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
       <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Người xây dựng Thế Nam Advisory
-        </p>
-        <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
-          Nguyễn Thế Nam
-        </h1>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
-          Thế Nam Advisory được xây dựng từ sự kết hợp giữa tư duy phân tích dữ
-          liệu của một lập trình viên và việc khảo sát thực tế thị trường bất
-          động sản Tây Hồ &amp; Hà Nội. Mục tiêu của website là giúp người đọc
-          nhìn rõ văn bản pháp lý, dòng tiền sau ân hạn và các điểm trừ thực tế
-          đứng sau một quyết định xuống tiền.
-        </p>
+        <SectionHeading
+          as="h1"
+          subtitle="Người xây dựng Thế Nam Advisory"
+          title="Nguyễn Thế Nam"
+          description="Thế Nam Advisory được xây dựng từ sự kết hợp giữa tư duy phân tích dữ liệu của một lập trình viên và việc khảo sát thực tế thị trường bất động sản Tây Hồ & Hà Nội. Mục tiêu của website là giúp người đọc nhìn rõ văn bản pháp lý, dòng tiền sau ân hạn và các điểm trừ thực tế đứng sau một quyết định xuống tiền."
+          className="mb-10 sm:mb-10"
+        />
 
-        <div className="mt-10 grid gap-6 border-t border-tlc-border pt-10 md:grid-cols-2">
+        <div className="grid gap-6 border-t border-tlc-border pt-10 md:grid-cols-2">
           <section
             aria-labelledby="responsibility-heading"
             className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6"

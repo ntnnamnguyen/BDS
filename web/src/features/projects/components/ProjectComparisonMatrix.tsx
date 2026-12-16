@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ArrowLeft,
   ChevronDown,
@@ -71,11 +71,115 @@ function shortProjectName(name: string): string {
   return `${trimmed.slice(0, 13)}…`;
 }
 
+const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
+
+function subscribeDesktopViewport(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getDesktopViewportSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
 const MOBILE_ROW_TH_BASE =
-  "col-span-2 block w-full border-b border-r-0 border-tlc-border bg-tlc-surface/70 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.04em] md:sticky md:left-0 md:z-10 md:table-cell md:w-auto md:border-b-0 md:border-r md:bg-tlc-elevated md:p-3.5 md:text-xs md:normal-case md:tracking-normal";
+  "block w-full border-b border-r-0 border-tlc-border bg-tlc-surface/70 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.04em] md:sticky md:left-0 md:z-10 md:table-cell md:w-auto md:border-b-0 md:border-r md:bg-tlc-elevated md:p-3.5 md:text-xs md:normal-case md:tracking-normal";
 
 const MOBILE_DATA_TD_BASE =
   "block border-r border-tlc-border p-3 last:border-r-0 md:table-cell md:p-3.5";
+
+function ComparisonGroupHeaderRow({
+  id,
+  title,
+  colSpan,
+  isOpen,
+  onToggle,
+}: {
+  id: string;
+  title: string;
+  colSpan: number;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <tr id={id} role="row" className="block bg-tlc-surface md:table-row">
+      <td
+        role="cell"
+        colSpan={colSpan}
+        className="block w-full px-4 py-3 md:table-cell"
+      >
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
+        >
+          <span>{title}</span>
+          {isOpen ? (
+            <ChevronUp className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+          )}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function ComparisonDataRow({
+  label,
+  labelClassName,
+  cellClassName,
+  items,
+  isColumnHiddenOnMobile,
+  renderCell,
+}: {
+  label: ReactNode;
+  labelClassName?: string;
+  cellClassName?: string;
+  items: readonly ProjectComparisonItem[];
+  isColumnHiddenOnMobile: (index: number) => boolean;
+  renderCell: (item: ProjectComparisonItem) => ReactNode;
+}) {
+  const isSingleItem = items.length === 1;
+  return (
+    <tr
+      role="row"
+      className={cn(
+        "grid md:table-row",
+        isSingleItem ? "grid-cols-1" : "grid-cols-2",
+      )}
+    >
+      <th
+        role="rowheader"
+        scope="row"
+        className={cn(
+          MOBILE_ROW_TH_BASE,
+          isSingleItem ? "col-span-1" : "col-span-2",
+          labelClassName,
+        )}
+      >
+        {label}
+      </th>
+      {items.map((item, idx) => (
+        <td
+          key={item.slug}
+          role="cell"
+          className={cn(
+            MOBILE_DATA_TD_BASE,
+            cellClassName,
+            isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
+          )}
+        >
+          {renderCell(item)}
+        </td>
+      ))}
+    </tr>
+  );
+}
 
 export function ProjectComparisonMatrix({
   items,
@@ -85,18 +189,41 @@ export function ProjectComparisonMatrix({
   leadMockConfig,
 }: ProjectComparisonMatrixProps) {
   const router = useRouter();
-  const [openGroups, setOpenGroups] = useState<Record<GroupKey, boolean>>({
-    pricing: true,
-    legal: true,
-    density: true,
-    advisor: true,
-  });
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopViewport,
+    getDesktopViewportSnapshot,
+    () => false,
+  );
+  const [groupOverrides, setGroupOverrides] = useState<
+    Partial<Record<GroupKey, boolean>>
+  >({});
   const [pickerSlug, setPickerSlug] = useState<string>("");
   const [onlyDifferences, setOnlyDifferences] = useState<boolean>(false);
   const [mobilePair, setMobilePair] = useState<[number, number]>([0, 1]);
 
+  const openGroups: Record<GroupKey, boolean> = {
+    pricing: groupOverrides.pricing ?? true,
+    legal: groupOverrides.legal ?? isDesktop,
+    density: groupOverrides.density ?? isDesktop,
+    advisor: groupOverrides.advisor ?? isDesktop,
+  };
+  const allGroupsOpen = Object.values(openGroups).every(Boolean);
+
   const toggleGroup = (key: GroupKey) => {
-    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+    setGroupOverrides((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? (key === "pricing" ? true : isDesktop)),
+    }));
+  };
+
+  const handleToggleAllGroups = () => {
+    const nextSecondary = !allGroupsOpen;
+    setGroupOverrides({
+      pricing: true,
+      legal: nextSecondary,
+      density: nextSecondary,
+      advisor: nextSecondary,
+    });
   };
 
   const navigateWithSlugs = (nextSlugs: string[]) => {
@@ -161,6 +288,9 @@ export function ProjectComparisonMatrix({
     index !== mobilePair[0] &&
     index !== mobilePair[1];
 
+  const mobileGridColsClass =
+    items.length === 1 ? "grid-cols-1" : "grid-cols-2";
+
   const interestData: Record<string, LeadInterestPrimitive> = {
     kind: "project_comparison_scenario",
     comparedSlugs: items.map((i) => i.slug).join(","),
@@ -221,17 +351,6 @@ export function ProjectComparisonMatrix({
                   Danh mục
                 </Link>
                 <ComparisonPdfButton items={items} benchmark={benchmark} />
-                {items.length >= 2 && (
-                  <PrivateContactFormClient
-                    mockConfig={leadMockConfig}
-                    sourcePath="/projects/compare"
-                    interestData={interestData}
-                    scenarioSummary={scenarioSummary}
-                    defaultMessage={`Tôi đang đặt ${items.map((i) => i.name).join(", ")} lên bàn cân và muốn nhận phân tích đối chiếu chuyên sâu.`}
-                    triggerLabel={`Tư vấn (${items.length} dự án)`}
-                    triggerVariant="primary"
-                  />
-                )}
               </>
             }
           />
@@ -345,6 +464,30 @@ export function ProjectComparisonMatrix({
                   </span>
                 </label>
 
+                <button
+                  type="button"
+                  onClick={handleToggleAllGroups}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  {allGroupsOpen ? (
+                    <>
+                      <ChevronUp
+                        className="h-3.5 w-3.5 text-tlc-pine"
+                        aria-hidden="true"
+                      />
+                      <span>Thu gọn</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown
+                        className="h-3.5 w-3.5 text-tlc-pine"
+                        aria-hidden="true"
+                      />
+                      <span>Mở tất cả</span>
+                    </>
+                  )}
+                </button>
+
                 {mobilePairOptions.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 md:hidden">
                     <span className="text-[11px] font-semibold text-tlc-muted">
@@ -387,11 +530,24 @@ export function ProjectComparisonMatrix({
             </div>
 
             {/* Ma trận so sánh */}
-            <div className="overflow-x-visible rounded-[10px] border border-tlc-border bg-tlc-elevated md:overflow-x-auto lg:overflow-x-visible">
-              <table className="block w-full border-collapse text-left md:table md:table-fixed">
-                <thead className="block border-b border-tlc-border bg-tlc-surface md:table-header-group lg:sticky lg:top-[68px] lg:z-30 lg:bg-tlc-surface/95 lg:backdrop-blur-md">
-                  <tr className="grid grid-cols-2 md:table-row">
-                    <th className="hidden w-36 border-r border-tlc-border bg-tlc-surface p-3.5 align-bottom sm:w-44 md:sticky md:left-0 md:z-20 md:table-cell lg:w-52">
+            <div className="overflow-x-clip rounded-[10px] border border-tlc-border bg-tlc-elevated">
+              <table
+                role="table"
+                className="block w-full border-collapse text-left md:table md:table-fixed"
+              >
+                <thead
+                  role="rowgroup"
+                  className="sticky top-[68px] z-20 block border-b border-tlc-border bg-tlc-surface/95 backdrop-blur-md md:table-header-group lg:z-30"
+                >
+                  <tr
+                    role="row"
+                    className={cn("grid md:table-row", mobileGridColsClass)}
+                  >
+                    <th
+                      role="columnheader"
+                      scope="col"
+                      className="hidden w-36 border-r border-tlc-border bg-tlc-surface/95 p-3.5 align-bottom md:table-cell md:w-44 lg:w-52"
+                    >
                       <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                         Tiêu chí thẩm định
                       </span>
@@ -406,12 +562,14 @@ export function ProjectComparisonMatrix({
                       return (
                         <th
                           key={item.slug}
+                          role="columnheader"
+                          scope="col"
                           className={cn(
-                            "block border-r border-tlc-border p-3 align-top last:border-r-0 md:table-cell md:p-3.5",
+                            "block border-r border-tlc-border p-2.5 align-top last:border-r-0 md:table-cell md:p-3.5",
                             isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                           )}
                         >
-                          <div className="space-y-2.5">
+                          <div className="space-y-1.5 md:space-y-2.5">
                             <div className="flex items-start gap-2.5">
                               <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-[6px] bg-tlc-media sm:block">
                                 <Image
@@ -473,51 +631,37 @@ export function ProjectComparisonMatrix({
                   </tr>
                 </thead>
 
-                <tbody className="block divide-y divide-tlc-border text-xs text-tlc-ink md:table-row-group">
+                <tbody
+                  role="rowgroup"
+                  className="block divide-y divide-tlc-border text-xs text-tlc-ink md:table-row-group"
+                >
                   {/* NHÓM 1: ĐỊNH GIÁ & LỢI SUẤT */}
-                  <tr id="compare-pricing" className="block bg-tlc-surface md:table-row">
-                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup("pricing")}
-                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
-                      >
-                        <span>1. Định giá &amp; Lợi suất</span>
-                        {openGroups.pricing ? (
-                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
+                  <ComparisonGroupHeaderRow
+                    id="compare-pricing"
+                    title="1. Định giá & Lợi suất"
+                    colSpan={items.length + 1}
+                    isOpen={openGroups.pricing}
+                    onToggle={() => toggleGroup("pricing")}
+                  />
                   {openGroups.pricing && (
                     <>
                       {showRow(items.map((i) => i.priceRange)) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Khoảng giá công bố
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
+                        <ComparisonDataRow
+                          label="Khoảng giá công bố"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => (
+                            <>
                               <p className="font-heading text-sm font-bold tabular-nums text-tlc-ink sm:text-base">
                                 {item.priceRange || "Chưa đủ dữ liệu"}
                               </p>
                               <p className="mt-1 text-[11px] text-tlc-muted">
                                 Cập nhật: {formatDate(item.priceAsOf)}
                               </p>
-                            </td>
-                          ))}
-                        </tr>
+                            </>
+                          )}
+                        />
                       )}
                       {showRow(
                         items.map((i) =>
@@ -526,14 +670,12 @@ export function ProjectComparisonMatrix({
                             : "",
                         ),
                       ) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Đơn giá tham chiếu (Mặt bằng)
-                          </th>
-                          {items.map((item, idx) => {
+                        <ComparisonDataRow
+                          label="Đơn giá tham chiếu (Mặt bằng)"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => {
                             const maxRef = benchmark.maxPricePerSqm ?? 0;
                             const barWidth =
                               item.referencePricePerSqm && maxRef > 0
@@ -555,88 +697,69 @@ export function ProjectComparisonMatrix({
                                   )
                                 : null;
 
-                            return (
-                              <td
-                                key={item.slug}
-                                className={cn(
-                                  MOBILE_DATA_TD_BASE,
-                                  isColumnHiddenOnMobile(idx) &&
-                                    "hidden md:table-cell",
-                                )}
-                              >
-                                {item.referencePricePerSqm ? (
-                                  <div className="space-y-2">
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                      <span className="font-bold tabular-nums text-tlc-ink">
-                                        {formatMillionPerSqm(
-                                          item.referencePricePerSqm,
-                                        )}
-                                      </span>
-                                      {deltaPct !== null && (
-                                        <span
-                                          className={cn(
-                                            "text-[11px] font-semibold tabular-nums",
-                                            deltaPct > 0
-                                              ? "text-tlc-warn"
-                                              : deltaPct < 0
-                                                ? "text-tlc-safe"
-                                                : "text-tlc-muted",
-                                          )}
-                                        >
-                                          {deltaPct > 0
-                                            ? `+${deltaPct}%`
-                                            : `${deltaPct}%`}{" "}
-                                          vs TB
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
-                                      <div
-                                        className="h-full rounded-full bg-tlc-pine"
-                                        style={{ width: `${barWidth}%` }}
-                                      />
-                                    </div>
-                                    {item.pricePerSqmRange &&
-                                      item.pricePerSqmRange.min !==
-                                        item.pricePerSqmRange.max && (
-                                        <p className="text-[11px] tabular-nums text-tlc-muted">
-                                          Biên độ:{" "}
-                                          {formatMillionPerSqm(
-                                            item.pricePerSqmRange.min,
-                                          )}{" "}
-                                          –{" "}
-                                          {formatMillionPerSqm(
-                                            item.pricePerSqmRange.max,
-                                          )}
-                                        </p>
-                                      )}
-                                  </div>
-                                ) : (
-                                  <span className="italic text-tlc-muted">
-                                    Chưa gán đơn giá theo căn
+                            return item.referencePricePerSqm ? (
+                              <div className="space-y-2">
+                                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                  <span className="font-bold tabular-nums text-tlc-ink">
+                                    {formatMillionPerSqm(
+                                      item.referencePricePerSqm,
+                                    )}
                                   </span>
-                                )}
-                              </td>
+                                  {deltaPct !== null && (
+                                    <span
+                                      className={cn(
+                                        "text-[11px] font-semibold tabular-nums",
+                                        deltaPct > 0
+                                          ? "text-tlc-warn"
+                                          : deltaPct < 0
+                                            ? "text-tlc-safe"
+                                            : "text-tlc-muted",
+                                      )}
+                                    >
+                                      {deltaPct > 0
+                                        ? `+${deltaPct}%`
+                                        : `${deltaPct}%`}{" "}
+                                      vs TB
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
+                                  <div
+                                    className="h-full rounded-full bg-tlc-pine"
+                                    style={{ width: `${barWidth}%` }}
+                                  />
+                                </div>
+                                {item.pricePerSqmRange &&
+                                  item.pricePerSqmRange.min !==
+                                    item.pricePerSqmRange.max && (
+                                    <p className="text-[11px] tabular-nums text-tlc-muted">
+                                      Biên độ:{" "}
+                                      {formatMillionPerSqm(
+                                        item.pricePerSqmRange.min,
+                                      )}{" "}
+                                      –{" "}
+                                      {formatMillionPerSqm(
+                                        item.pricePerSqmRange.max,
+                                      )}
+                                    </p>
+                                  )}
+                              </div>
+                            ) : (
+                              <span className="italic text-tlc-muted">
+                                Chưa gán đơn giá theo căn
+                              </span>
                             );
-                          })}
-                        </tr>
+                          }}
+                        />
                       )}
                       {showRow(items.map((i) => i.expectedYield)) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Lợi suất thuê dự kiến
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
+                        <ComparisonDataRow
+                          label="Lợi suất thuê dự kiến"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => (
+                            <>
                               <p className="font-semibold text-tlc-ink">
                                 {item.expectedYield || "Chưa đủ dữ liệu"}
                               </p>
@@ -645,30 +768,21 @@ export function ProjectComparisonMatrix({
                                   {item.yieldAssumptions}
                                 </p>
                               )}
-                            </td>
-                          ))}
-                        </tr>
+                            </>
+                          )}
+                        />
                       )}
                     </>
                   )}
 
                   {/* NHÓM 2: PHÁP LÝ & KIỂM CHỨNG */}
-                  <tr id="compare-legal" className="block bg-tlc-surface md:table-row">
-                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup("legal")}
-                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
-                      >
-                        <span>2. Pháp lý &amp; Kiểm chứng</span>
-                        {openGroups.legal ? (
-                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
+                  <ComparisonGroupHeaderRow
+                    id="compare-legal"
+                    title="2. Pháp lý & Kiểm chứng"
+                    colSpan={items.length + 1}
+                    isOpen={openGroups.legal}
+                    onToggle={() => toggleGroup("legal")}
+                  />
                   {openGroups.legal && (
                     <>
                       {showRow(
@@ -677,21 +791,13 @@ export function ProjectComparisonMatrix({
                             `${i.legalVerifiedCount ?? ""}-${i.legalStatus ?? ""}`,
                         ),
                       ) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Hồ sơ 6 cột mốc pháp lý
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
+                        <ComparisonDataRow
+                          label="Hồ sơ 6 cột mốc pháp lý"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => (
+                            <>
                               {item.legalVerifiedCount !== null &&
                               item.legalApplicableCount !== null ? (
                                 <div className="space-y-1.5">
@@ -717,141 +823,96 @@ export function ProjectComparisonMatrix({
                               <p className="mt-2 text-[11px] text-tlc-body">
                                 {item.legalStatus || "Chưa xác minh"}
                               </p>
-                            </td>
-                          ))}
-                        </tr>
+                            </>
+                          )}
+                        />
                       )}
                       {showRow(items.map((i) => formatDate(i.legalCheckedAt))) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Ngày kiểm tra pháp lý
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                "tabular-nums text-tlc-body",
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {formatDate(item.legalCheckedAt)}
-                            </td>
-                          ))}
-                        </tr>
+                        <ComparisonDataRow
+                          label="Ngày kiểm tra pháp lý"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          cellClassName="tabular-nums text-tlc-body"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => formatDate(item.legalCheckedAt)}
+                        />
                       )}
                     </>
                   )}
 
                   {/* NHÓM 3: QUY HOẠCH TÒA & MẬT ĐỘ */}
-                  <tr id="compare-density" className="block bg-tlc-surface md:table-row">
-                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup("density")}
-                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
-                      >
-                        <span>3. Quy hoạch &amp; Mật độ sống</span>
-                        {openGroups.density ? (
-                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
+                  <ComparisonGroupHeaderRow
+                    id="compare-density"
+                    title="3. Quy hoạch & Mật độ sống"
+                    colSpan={items.length + 1}
+                    isOpen={openGroups.density}
+                    onToggle={() => toggleGroup("density")}
+                  />
                   {openGroups.density && (
                     <>
                       {showRow(
                         items.map(
-                          (i) => `${i.zoneCount}-${i.towerCount}-${i.floorsSummary ?? ""}`,
+                          (i) =>
+                            `${i.zoneCount}-${i.towerCount}-${i.floorsSummary ?? ""}`,
                         ),
                       ) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Phân khu &amp; Quy mô
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {item.towerCount > 0 ? (
-                                <div>
-                                  <p className="font-semibold text-tlc-ink">
-                                    {item.zoneCount} phân khu ·{" "}
-                                    {item.towerCount} tòa/tiểu khu
+                        <ComparisonDataRow
+                          label="Phân khu & Quy mô"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) =>
+                            item.towerCount > 0 ? (
+                              <div>
+                                <p className="font-semibold text-tlc-ink">
+                                  {item.zoneCount} phân khu · {item.towerCount}{" "}
+                                  tòa/tiểu khu
+                                </p>
+                                {item.floorsSummary && (
+                                  <p className="mt-1 text-[11px] text-tlc-muted">
+                                    {item.floorsSummary}
                                   </p>
-                                  {item.floorsSummary && (
-                                    <p className="mt-1 text-[11px] text-tlc-muted">
-                                      {item.floorsSummary}
-                                    </p>
-                                  )}
-                                </div>
-                              ) : (
-                                <span className="italic text-tlc-muted">
-                                  Chưa có dữ liệu mặt bằng
-                                </span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="italic text-tlc-muted">
+                                Chưa có dữ liệu mặt bằng
+                              </span>
+                            )
+                          }
+                        />
                       )}
                       {showRow(
                         items.map(
-                          (i) => `${i.unitDensitySummary ?? ""}-${i.elevatorSummary ?? ""}`,
+                          (i) =>
+                            `${i.unitDensitySummary ?? ""}-${i.elevatorSummary ?? ""}`,
                         ),
                       ) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Mật độ &amp; Thang máy
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
+                        <ComparisonDataRow
+                          label="Mật độ & Thang máy"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => (
+                            <>
                               <p className="font-medium text-tlc-ink">
                                 {item.unitDensitySummary || "Chưa công bố mật độ"}
                               </p>
                               <p className="mt-1 text-[11px] text-tlc-muted">
                                 {item.elevatorSummary || "Chưa có thông số thang"}
                               </p>
-                            </td>
-                          ))}
-                        </tr>
+                            </>
+                          )}
+                        />
                       )}
                       {showRow(items.map((i) => i.areaRangeLabel)) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Dải diện tích &amp; Loại hình
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
+                        <ComparisonDataRow
+                          label="Dải diện tích & Loại hình"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) => (
+                            <>
                               <p className="font-semibold text-tlc-ink">
                                 {item.areaRangeLabel || "Chưa cập nhật"}
                               </p>
@@ -860,124 +921,82 @@ export function ProjectComparisonMatrix({
                                   {item.unitTypes.join(" · ")}
                                 </p>
                               )}
-                            </td>
-                          ))}
-                        </tr>
+                            </>
+                          )}
+                        />
                       )}
                     </>
                   )}
 
                   {/* NHÓM 4: NHẬN ĐỊNH CỐ VẤN */}
-                  <tr id="compare-advisor" className="block bg-tlc-surface md:table-row">
-                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup("advisor")}
-                        className="flex w-full cursor-pointer items-center justify-between text-left text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-ink"
-                      >
-                        <span>4. Ưu điểm, Rủi ro &amp; Đối tượng không phù hợp</span>
-                        {openGroups.advisor ? (
-                          <ChevronUp className="h-4 w-4 text-tlc-pine" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-tlc-pine" />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
+                  <ComparisonGroupHeaderRow
+                    id="compare-advisor"
+                    title="4. Ưu điểm, Rủi ro & Đối tượng không phù hợp"
+                    colSpan={items.length + 1}
+                    isOpen={openGroups.advisor}
+                    onToggle={() => toggleGroup("advisor")}
+                  />
                   {openGroups.advisor && (
                     <>
                       {showRow(items.map((i) => i.investmentTarget)) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                          >
-                            Mục tiêu phù hợp
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                "text-tlc-body",
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {item.investmentTarget || "Đang cập nhật"}
-                            </td>
-                          ))}
-                        </tr>
+                        <ComparisonDataRow
+                          label="Mục tiêu phù hợp"
+                          labelClassName="md:font-medium text-tlc-muted"
+                          cellClassName="text-tlc-body"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) =>
+                            item.investmentTarget || "Đang cập nhật"
+                          }
+                        />
                       )}
                       {showRow(items.map((i) => i.pros.join("|"))) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-safe")}
-                          >
-                            Ưu điểm nổi bật
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                "align-top",
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {item.pros.length > 0 ? (
-                                <ul className="space-y-1.5 text-tlc-body">
-                                  {item.pros.map((pro) => (
-                                    <li key={pro}>• {pro}</li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <span className="italic text-tlc-muted">
-                                  Chưa có dữ liệu
-                                </span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
+                        <ComparisonDataRow
+                          label="Ưu điểm nổi bật"
+                          labelClassName="font-semibold text-tlc-safe"
+                          cellClassName="align-top"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) =>
+                            item.pros.length > 0 ? (
+                              <ul className="space-y-1.5 text-tlc-body">
+                                {item.pros.map((pro) => (
+                                  <li key={pro}>• {pro}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="italic text-tlc-muted">
+                                Chưa có dữ liệu
+                              </span>
+                            )
+                          }
+                        />
                       )}
                       {showRow(items.map((i) => i.cons.join("|"))) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-warn")}
-                          >
-                            Lưu ý rủi ro
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                "align-top",
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {item.cons.length > 0 ? (
-                                <ul className="space-y-1.5 text-tlc-body">
-                                  {item.cons.map((con) => (
-                                    <li key={con}>• {con}</li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <span className="italic text-tlc-muted">
-                                  Chưa có dữ liệu
-                                </span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
+                        <ComparisonDataRow
+                          label="Lưu ý rủi ro"
+                          labelClassName="font-semibold text-tlc-warn"
+                          cellClassName="align-top"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) =>
+                            item.cons.length > 0 ? (
+                              <ul className="space-y-1.5 text-tlc-body">
+                                {item.cons.map((con) => (
+                                  <li key={con}>• {con}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="italic text-tlc-muted">
+                                Chưa có dữ liệu
+                              </span>
+                            )
+                          }
+                        />
                       )}
                       {showRow(items.map((i) => i.notSuitableFor.join("|"))) && (
-                        <tr className="grid grid-cols-2 md:table-row">
-                          <th
-                            scope="row"
-                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-risk")}
-                          >
+                        <ComparisonDataRow
+                          label={
                             <span className="inline-flex items-center gap-1.5">
                               <ShieldAlert
                                 className="h-3.5 w-3.5 shrink-0"
@@ -985,55 +1004,40 @@ export function ProjectComparisonMatrix({
                               />
                               Không phù hợp nếu
                             </span>
-                          </th>
-                          {items.map((item, idx) => (
-                            <td
-                              key={item.slug}
-                              className={cn(
-                                MOBILE_DATA_TD_BASE,
-                                "bg-tlc-risk-bg/60 align-top",
-                                isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                              )}
-                            >
-                              {item.notSuitableFor.length > 0 ? (
-                                <ul className="space-y-1.5 text-tlc-ink">
-                                  {item.notSuitableFor.map((note) => (
-                                    <li key={note}>• {note}</li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <span className="italic text-tlc-muted">
-                                  Chưa bổ sung tiêu chí loại trừ
-                                </span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
+                          }
+                          labelClassName="font-semibold text-tlc-risk"
+                          cellClassName="bg-tlc-risk-bg/60 align-top"
+                          items={items}
+                          isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                          renderCell={(item) =>
+                            item.notSuitableFor.length > 0 ? (
+                              <ul className="space-y-1.5 text-tlc-ink">
+                                {item.notSuitableFor.map((note) => (
+                                  <li key={note}>• {note}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="italic text-tlc-muted">
+                                Chưa bổ sung tiêu chí loại trừ
+                              </span>
+                            )
+                          }
+                        />
                       )}
-                      <tr className="grid grid-cols-2 md:table-row">
-                        <th
-                          scope="row"
-                          className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
-                        >
-                          Hồ sơ chi tiết
-                        </th>
-                        {items.map((item, idx) => (
-                          <td
-                            key={item.slug}
-                            className={cn(
-                              MOBILE_DATA_TD_BASE,
-                              isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
-                            )}
+                      <ComparisonDataRow
+                        label="Hồ sơ chi tiết"
+                        labelClassName="md:font-medium text-tlc-muted"
+                        items={items}
+                        isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                        renderCell={(item) => (
+                          <Link
+                            href={`/projects/${item.slug}`}
+                            className="font-semibold text-tlc-pine hover:underline"
                           >
-                            <Link
-                              href={`/projects/${item.slug}`}
-                              className="font-semibold text-tlc-pine hover:underline"
-                            >
-                              Xem phân tích &amp; dòng tiền →
-                            </Link>
-                          </td>
-                        ))}
-                      </tr>
+                            Xem phân tích &amp; dòng tiền →
+                          </Link>
+                        )}
+                      />
                     </>
                   )}
                 </tbody>

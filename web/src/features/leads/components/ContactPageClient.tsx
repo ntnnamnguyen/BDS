@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { Textarea } from '@/components/ui/textarea';
 import { submitContact } from '@/features/leads/actions';
 import { LeadMockControls } from '@/features/leads/components/LeadMockControls';
@@ -116,15 +117,28 @@ export function ContactPageClient({
   const [watchlistProjectId, setWatchlistProjectId] = useState<string>(
     watchlistProjects[0]?.id ?? '',
   );
+  const [activeTab, setActiveTab] = useState<'consultation' | 'watchlist'>(
+    'consultation',
+  );
 
   const turnstileEnabled = isTurnstileConfiguredClient();
   const formRef = useRef<HTMLFormElement>(null);
   const requestIdRef = useRef<string | null>(null);
+  const consultationTabRef = useRef<HTMLButtonElement>(null);
+  const watchlistTabRef = useRef<HTMLButtonElement>(null);
 
   const selectedWatchlistProject =
     watchlistProjects.find((p) => p.id === watchlistProjectId) ??
     watchlistProjects[0] ??
     null;
+
+  const handleSwitchTab = (tab: 'consultation' | 'watchlist') => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    if (tab !== 'consultation') {
+      setTurnstileToken('');
+    }
+  };
 
   const handleSelectTopic = (topicId: ConsultationTopicId) => {
     setSelectedTopicId(topicId);
@@ -192,24 +206,18 @@ export function ContactPageClient({
 
   return (
     <main className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
-      <div className="mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-          {/* Cột trái: Quyền kiểm soát kênh liên hệ & Cam kết 24h */}
-          <div className="space-y-8 lg:col-span-5">
-            <div className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                Trao đổi 1-1 · Không chào mời làm phiền
-              </p>
-              <h1 className="font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl">
-                Gửi bài toán tài chính của anh/chị
-              </h1>
-              <p className="text-sm leading-relaxed text-tlc-body sm:text-[15px]">
-                Tôi phản hồi trong 24 giờ làm việc bằng bảng tính Stress-Test
-                dòng tiền và ghi chú 6 mốc pháp lý cho đúng dự án Starlake,
-                Ciputra anh/chị đang cân nhắc.
-              </p>
-            </div>
+      <div className="mx-auto max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:px-8">
+        <SectionHeading
+          as="h1"
+          subtitle="Trao đổi 1-1 · Không chào mời làm phiền"
+          title="Gửi bài toán tài chính của anh/chị"
+          description="Tôi phản hồi trong 24 giờ làm việc bằng bảng tính Stress-Test dòng tiền và ghi chú 6 mốc pháp lý cho đúng dự án Starlake, Ciputra anh/chị đang cân nhắc."
+          className="mb-0 sm:mb-0"
+        />
 
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Cột trái trên desktop; xếp sau form chính trên mobile (< lg) */}
+          <aside className="order-2 space-y-6 lg:order-1 lg:col-span-5">
             <div className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6">
               <h2 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 Anh/chị sẽ nhận được gì trong 24h?
@@ -249,304 +257,359 @@ export function ContactPageClient({
                 </div>
               ))}
             </div>
-          </div>
+          </aside>
 
-          {/* Cột phải: Form chính */}
-          <div className="lg:col-span-7">
-            <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8">
-              <form
-                ref={formRef}
-                action={clientAction}
-                className="space-y-6"
-                onFocusCapture={() =>
-                  trackAnalyticsEventOnce('contact', 'start_lead', {
-                    source_page: '/contact',
-                  })
-                }
-              >
-                <input type="hidden" name="sourcePath" value="/contact" />
+          {/* Cột phải trên desktop; hiển thị ngay trên mobile (< lg) */}
+          <div className="order-1 lg:order-2 lg:col-span-7">
+            <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-8">
+              {selectedWatchlistProject && (
+                <div
+                  role="tablist"
+                  aria-label="Chọn nhu cầu liên hệ"
+                  className="mb-6 grid grid-cols-2 gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface p-1"
+                >
+                  <button
+                    ref={consultationTabRef}
+                    id="contact-tab-consultation"
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'consultation'}
+                    aria-controls="contact-panel-consultation"
+                    tabIndex={activeTab === 'consultation' ? 0 : -1}
+                    onClick={() => handleSwitchTab('consultation')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        handleSwitchTab('watchlist');
+                        watchlistTabRef.current?.focus();
+                      }
+                    }}
+                    className={cn(
+                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                      activeTab === 'consultation'
+                        ? 'bg-tlc-pine text-tlc-pine-on shadow-xs'
+                        : 'text-tlc-body hover:text-tlc-ink',
+                    )}
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Tư vấn 1-1</span>
+                  </button>
+                  <button
+                    ref={watchlistTabRef}
+                    id="contact-tab-watchlist"
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'watchlist'}
+                    aria-controls="contact-panel-watchlist"
+                    tabIndex={activeTab === 'watchlist' ? 0 : -1}
+                    onClick={() => handleSwitchTab('watchlist')}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        handleSwitchTab('consultation');
+                        consultationTabRef.current?.focus();
+                      }
+                    }}
+                    className={cn(
+                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                      activeTab === 'watchlist'
+                        ? 'bg-tlc-pine text-tlc-pine-on shadow-xs'
+                        : 'text-tlc-body hover:text-tlc-ink',
+                    )}
+                  >
+                    <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Theo dõi tiến độ dự án</span>
+                  </button>
+                </div>
+              )}
 
-                {/* Kênh phản hồi ưu tiên — chuẩn Penpot M05 & Page 04 */}
-                <fieldset className="space-y-2.5">
-                  <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    Hình thức phản hồi mong muốn *
-                  </legend>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => setContactChannel('ZALO_PDF_ONLY')}
-                      aria-pressed={contactChannel === 'ZALO_PDF_ONLY'}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
-                        contactChannel === 'ZALO_PDF_ONLY'
-                          ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
-                          : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
-                      )}
-                    >
-                      <MessageCircle
-                        className={cn(
-                          'mt-0.5 h-4 w-4 shrink-0',
-                          contactChannel === 'ZALO_PDF_ONLY'
-                            ? 'text-tlc-pine'
-                            : 'text-tlc-muted',
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <strong className="block text-xs font-semibold text-tlc-ink">
-                          Chỉ gửi VAT &amp; PDF qua Zalo
-                        </strong>
-                        <span className="mt-0.5 block text-[11px] text-tlc-muted">
-                          Cam kết không gọi điện thoại
-                        </span>
-                      </span>
-                    </button>
+              {activeTab === 'consultation' || !selectedWatchlistProject ? (
+                <div
+                  id="contact-panel-consultation"
+                  role={selectedWatchlistProject ? 'tabpanel' : undefined}
+                  aria-labelledby={
+                    selectedWatchlistProject
+                      ? 'contact-tab-consultation'
+                      : undefined
+                  }
+                >
+                  <form
+                    ref={formRef}
+                    action={clientAction}
+                    className="space-y-6"
+                    onFocusCapture={() =>
+                      trackAnalyticsEventOnce('contact', 'start_lead', {
+                        source_page: '/contact',
+                      })
+                    }
+                  >
+                    <input type="hidden" name="sourcePath" value="/contact" />
 
-                    <button
-                      type="button"
-                      onClick={() => setContactChannel('CALL_SCHEDULED')}
-                      aria-pressed={contactChannel === 'CALL_SCHEDULED'}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
-                        contactChannel === 'CALL_SCHEDULED'
-                          ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
-                          : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
-                      )}
-                    >
-                      <PhoneCall
-                        className={cn(
-                          'mt-0.5 h-4 w-4 shrink-0',
-                          contactChannel === 'CALL_SCHEDULED'
-                            ? 'text-tlc-pine'
-                            : 'text-tlc-muted',
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <strong className="block text-xs font-semibold text-tlc-ink">
-                          Hẹn gọi 15 phút theo khung giờ
-                        </strong>
-                        <span className="mt-0.5 block text-[11px] text-tlc-muted">
-                          Đúng giờ anh/chị rảnh
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-
-                  {contactChannel === 'CALL_SCHEDULED' && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-xs text-tlc-muted">Khung giờ:</span>
-                      {PREFERRED_CALL_WINDOWS.map((slot) => (
+                    {/* Kênh phản hồi ưu tiên — chuẩn Penpot M05 & Page 04 */}
+                    <fieldset className="space-y-2.5">
+                      <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                        Hình thức phản hồi mong muốn *
+                      </legend>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <button
-                          key={slot}
                           type="button"
-                          onClick={() => setCallWindow(slot)}
+                          onClick={() => setContactChannel('ZALO_PDF_ONLY')}
+                          aria-pressed={contactChannel === 'ZALO_PDF_ONLY'}
                           className={cn(
-                            'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                            callWindow === slot
-                              ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                            'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
+                            contactChannel === 'ZALO_PDF_ONLY'
+                              ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
                               : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
                           )}
                         >
-                          {slot}
+                          <MessageCircle
+                            className={cn(
+                              'mt-0.5 h-4 w-4 shrink-0',
+                              contactChannel === 'ZALO_PDF_ONLY'
+                                ? 'text-tlc-pine'
+                                : 'text-tlc-muted',
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong className="block text-xs font-semibold text-tlc-ink">
+                              Chỉ gửi VAT &amp; PDF qua Zalo
+                            </strong>
+                            <span className="mt-0.5 block text-[11px] text-tlc-muted">
+                              Cam kết không gọi điện thoại
+                            </span>
+                          </span>
                         </button>
-                      ))}
-                    </div>
-                  )}
-                </fieldset>
 
-                {/* Trọng tâm trao đổi */}
-                <div className="space-y-2.5">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    Chọn nhanh trọng tâm trao đổi (tùy chọn)
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {CONSULTATION_TOPICS.map((topic) => {
-                      const active = selectedTopicId === topic.id;
-                      return (
                         <button
-                          key={topic.id}
                           type="button"
-                          aria-pressed={active}
-                          onClick={() => handleSelectTopic(topic.id)}
+                          onClick={() => setContactChannel('CALL_SCHEDULED')}
+                          aria-pressed={contactChannel === 'CALL_SCHEDULED'}
                           className={cn(
-                            'inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors',
-                            active
-                              ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
-                              : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
+                            'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
+                            contactChannel === 'CALL_SCHEDULED'
+                              ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
+                              : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
                           )}
                         >
-                          {active && (
-                            <CheckCircle2
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>{topic.label}</span>
+                          <PhoneCall
+                            className={cn(
+                              'mt-0.5 h-4 w-4 shrink-0',
+                              contactChannel === 'CALL_SCHEDULED'
+                                ? 'text-tlc-pine'
+                                : 'text-tlc-muted',
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong className="block text-xs font-semibold text-tlc-ink">
+                              Hẹn gọi 15 phút theo khung giờ
+                            </strong>
+                            <span className="mt-0.5 block text-[11px] text-tlc-muted">
+                              Đúng giờ anh/chị rảnh
+                            </span>
+                          </span>
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                      </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contact-name"
-                      className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
-                    >
-                      Họ tên / Danh xưng *
-                    </label>
-                    <Input
-                      id="contact-name"
-                      name="fullName"
-                      required
-                      placeholder="Ví dụ: Nguyễn Minh Tuấn"
-                      className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-sm text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0"
+                      {contactChannel === 'CALL_SCHEDULED' && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <span className="text-xs text-tlc-muted">
+                            Khung giờ:
+                          </span>
+                          {PREFERRED_CALL_WINDOWS.map((slot) => (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => setCallWindow(slot)}
+                              aria-pressed={callWindow === slot}
+                              className={cn(
+                                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                callWindow === slot
+                                  ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                                  : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
+                              )}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </fieldset>
+
+                    {/* Trọng tâm trao đổi */}
+                    <div className="space-y-2.5">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                        Chọn nhanh trọng tâm trao đổi (tùy chọn)
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {CONSULTATION_TOPICS.map((topic) => {
+                          const active = selectedTopicId === topic.id;
+                          return (
+                            <button
+                              key={topic.id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => handleSelectTopic(topic.id)}
+                              className={cn(
+                                'inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors',
+                                active
+                                  ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                                  : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
+                              )}
+                            >
+                              {active && (
+                                <CheckCircle2
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{topic.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="contact-name"
+                          className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                        >
+                          Họ tên / Danh xưng *
+                        </label>
+                        <Input
+                          id="contact-name"
+                          name="fullName"
+                          required
+                          placeholder="Ví dụ: Nguyễn Minh Tuấn"
+                          className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="contact-phone"
+                          className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                        >
+                          Số điện thoại / Zalo *
+                        </label>
+                        <Input
+                          id="contact-phone"
+                          name="phone"
+                          type="tel"
+                          required
+                          placeholder="090 ··· ····"
+                          className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="contact-message"
+                        className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                      >
+                        Bối cảnh &amp; Câu hỏi cụ thể
+                      </label>
+                      <Textarea
+                        id="contact-message"
+                        name="message"
+                        value={messageValue}
+                        onChange={(event) => {
+                          setMessageValue(event.target.value);
+                          setMessageEditedByUser(true);
+                        }}
+                        placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Biệt thự Ciputra Khu K, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
+                        className="min-h-[115px] resize-none rounded-[6px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                      />
+                    </div>
+
+                    <LeadMockControls
+                      config={mockConfig}
+                      controlId="contact-lead-mock-outcome"
+                      theme={turnstileTheme}
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contact-phone"
-                      className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
-                    >
-                      Số điện thoại / Zalo *
-                    </label>
-                    <Input
-                      id="contact-phone"
-                      name="phone"
-                      type="tel"
-                      required
-                      placeholder="090 ··· ····"
-                      className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-sm tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0"
+
+                    <TurnstileWidget
+                      action="contact"
+                      theme={turnstileTheme}
+                      resetCounter={turnstileResetCounter}
+                      onTokenChange={setTurnstileToken}
                     />
-                  </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-message"
-                    className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
-                  >
-                    Bối cảnh &amp; Câu hỏi cụ thể
-                  </label>
-                  <Textarea
-                    id="contact-message"
-                    name="message"
-                    value={messageValue}
-                    onChange={(event) => {
-                      setMessageValue(event.target.value);
-                      setMessageEditedByUser(true);
-                    }}
-                    placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Biệt thự Ciputra Khu K, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
-                    className="min-h-[115px] resize-none rounded-[6px] border-tlc-border bg-tlc-canvas p-3 text-sm leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0"
-                  />
-                </div>
+                    <div className="flex gap-3 rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint p-3.5">
+                      <ShieldCheck
+                        className="mt-0.5 h-4 w-4 shrink-0 text-tlc-pine"
+                        aria-hidden="true"
+                      />
+                      <p className="text-xs leading-relaxed text-tlc-ink">
+                        Cam kết minh bạch: Chỉ gửi tài liệu qua kênh anh/chị chọn
+                        theo{' '}
+                        <Link
+                          href="/privacy"
+                          className="font-semibold text-tlc-pine underline underline-offset-4"
+                        >
+                          chính sách bảo mật
+                        </Link>
+                        . Tuyệt đối không bán data hay gọi điện làm phiền.
+                      </p>
+                    </div>
 
-                <LeadMockControls
-                  config={mockConfig}
-                  controlId="contact-lead-mock-outcome"
-                  theme={turnstileTheme}
-                />
-
-                <TurnstileWidget
-                  action="contact"
-                  theme={turnstileTheme}
-                  resetCounter={turnstileResetCounter}
-                  onTokenChange={setTurnstileToken}
-                />
-
-                <div className="flex gap-3 rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint p-3.5">
-                  <ShieldCheck
-                    className="mt-0.5 h-4 w-4 shrink-0 text-tlc-pine"
-                    aria-hidden="true"
-                  />
-                  <p className="text-xs leading-relaxed text-tlc-ink">
-                    Cam kết minh bạch: Chỉ gửi tài liệu qua kênh anh/chị chọn theo{' '}
-                    <Link
-                      href="/privacy"
-                      className="font-semibold text-tlc-pine underline underline-offset-4"
+                    <Button
+                      type="submit"
+                      disabled={isPending || (turnstileEnabled && !turnstileToken)}
+                      className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
-                      chính sách bảo mật
-                    </Link>
-                    . Tuyệt đối không bán data hay gọi điện làm phiền.
-                  </p>
+                      {isPending
+                        ? 'Đang gửi yêu cầu...'
+                        : 'Gửi yêu cầu thẩm định 1-1'}
+                      <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </form>
                 </div>
-
-                <Button
-                  type="submit"
-                  disabled={isPending || (turnstileEnabled && !turnstileToken)}
-                  className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+              ) : (
+                <div
+                  id="contact-panel-watchlist"
+                  role="tabpanel"
+                  aria-labelledby="contact-tab-watchlist"
+                  className="space-y-5"
                 >
-                  {isPending
-                    ? 'Đang gửi yêu cầu...'
-                    : 'Gửi yêu cầu thẩm định 1-1'}
-                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-                </Button>
-              </form>
+                  {watchlistProjects.length > 1 && (
+                    <div>
+                      <label
+                        htmlFor="contact-watchlist-project"
+                        className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                      >
+                        Chọn dự án muốn theo dõi
+                      </label>
+                      <select
+                        id="contact-watchlist-project"
+                        value={selectedWatchlistProject.id}
+                        onChange={(e) => setWatchlistProjectId(e.target.value)}
+                        className="min-h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-base font-medium leading-5 text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                      >
+                        {watchlistProjects.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <ProjectWatchlistWidget
+                    projectId={selectedWatchlistProject.id}
+                    projectName={selectedWatchlistProject.name}
+                    sourcePath="/contact"
+                    mockConfig={mockConfig}
+                    variant="card"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
-
-        {/* Khối Theo dõi thụ động (Watchlist) dưới trang Contact — khớp Penpot M05 */}
-        {selectedWatchlistProject && (
-          <section
-            aria-labelledby="contact-watchlist-heading"
-            className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8"
-          >
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-              <div className="space-y-3 lg:col-span-5">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                  <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                  Chế độ theo dõi thụ động (Watchlist)
-                </p>
-                <h2
-                  id="contact-watchlist-heading"
-                  className="font-heading text-2xl font-semibold text-tlc-ink"
-                >
-                  Chưa cần tư vấn ngay? Đăng ký theo dõi biến động dự án
-                </h2>
-                <p className="text-sm leading-relaxed text-tlc-body">
-                  Chỉ nhận thông báo khi dự án có bảng giá VAT mới, bổ sung văn
-                  bản pháp lý 6 mốc hoặc ảnh công trường hàng quý.
-                </p>
-
-                {watchlistProjects.length > 1 && (
-                  <div className="pt-2">
-                    <label
-                      htmlFor="contact-watchlist-project"
-                      className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
-                    >
-                      Chọn dự án muốn theo dõi
-                    </label>
-                    <select
-                      id="contact-watchlist-project"
-                      value={selectedWatchlistProject.id}
-                      onChange={(e) => setWatchlistProjectId(e.target.value)}
-                      className="min-h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none"
-                    >
-                      {watchlistProjects.map((project) => (
-                        <option key={project.id} value={project.id}>
-                          {project.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-7">
-                <ProjectWatchlistWidget
-                  projectId={selectedWatchlistProject.id}
-                  projectName={selectedWatchlistProject.name}
-                  sourcePath="/contact"
-                  mockConfig={mockConfig}
-                  variant="card"
-                />
-              </div>
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

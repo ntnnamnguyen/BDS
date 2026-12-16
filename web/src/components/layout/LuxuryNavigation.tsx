@@ -24,7 +24,6 @@ interface LuxuryNavigationProps {
   data: readonly NavItem[];
   className?: string;
   activeSlug?: string;
-  includeContact?: boolean;
   mobileOnly?: boolean;
 }
 
@@ -32,7 +31,6 @@ export function LuxuryNavigation({
   data,
   className,
   activeSlug,
-  includeContact = false,
   mobileOnly = false,
 }: LuxuryNavigationProps) {
   const pathname = usePathname();
@@ -90,7 +88,7 @@ export function LuxuryNavigation({
           aria-label="Điều hướng chính"
           className={cn('site-nav hidden lg:flex', className)}
         >
-          <NavigationMenuList className="gap-6 xl:gap-8">
+          <NavigationMenuList className="gap-5 xl:gap-7">
             {data.map((item) => {
               const isActive = isItemActive(item);
 
@@ -102,7 +100,7 @@ export function LuxuryNavigation({
                       scroll={item.link.startsWith('?') ? false : undefined}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-sm transition-colors',
+                        'relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-[13px] transition-colors xl:text-sm',
                         'focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent',
                         isActive
                           ? 'font-semibold text-tlc-pine'
@@ -153,7 +151,7 @@ export function LuxuryNavigation({
               ref={mobileMenuRef}
               id={mobileMenuId}
               aria-label="Điều hướng chính trên thiết bị di động"
-              className="site-nav absolute right-0 top-[calc(100%+0.5rem)] w-[min(20rem,calc(100vw-2rem))] rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
+              className="site-nav absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
             >
               <ul className="space-y-1">
                 {data.map((item) => {
@@ -178,28 +176,6 @@ export function LuxuryNavigation({
                     </li>
                   );
                 })}
-                <li>
-                  <Link
-                    href="/methodology"
-                    aria-current={pathname === '/methodology' ? 'page' : undefined}
-                    onClick={() => setMobileOpen(false)}
-                    className="flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm font-medium text-tlc-body transition-colors hover:bg-tlc-surface hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine"
-                  >
-                    Phương pháp thẩm định
-                  </Link>
-                </li>
-                {includeContact && (
-                  <li className="mt-1.5 border-t border-tlc-border pt-2">
-                    <Link
-                      href="/contact"
-                      aria-current={pathname === '/contact' ? 'page' : undefined}
-                      onClick={() => setMobileOpen(false)}
-                      className="flex h-11 items-center justify-center rounded-[6px] bg-tlc-pine px-4 font-sans text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
-                    >
-                      Trao đổi 1-1
-                    </Link>
-                  </li>
-                )}
               </ul>
             </nav>
           )}

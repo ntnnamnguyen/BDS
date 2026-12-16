@@ -245,7 +245,7 @@ function renderMarkdownBlock(
         return (
           <pre
             key={key}
-            className="my-6 overflow-x-auto rounded-lg bg-slate-900 p-4 text-xs text-slate-100"
+            className="my-6 overflow-x-auto rounded-lg border border-tlc-border bg-tlc-surface p-4 text-xs text-tlc-ink"
           >
             <code>{code.text}</code>
           </pre>

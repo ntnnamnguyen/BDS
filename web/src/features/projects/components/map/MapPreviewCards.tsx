@@ -143,7 +143,7 @@ export function MapSelectedProjectCard({
   const isCompared = tray ? tray.isSelected(item.project.slug) : false;
 
   return (
-    <div className="absolute right-3 bottom-3 left-3 z-30 rounded-[10px] border border-tlc-border bg-tlc-elevated/98 p-3.5 shadow-xl backdrop-blur-md sm:right-auto sm:w-[356px]">
+    <div className="absolute right-2 bottom-2 left-2 z-30 rounded-[10px] border border-tlc-border bg-tlc-elevated/98 p-2.5 shadow-xl backdrop-blur-md sm:right-auto sm:bottom-3 sm:left-3 sm:w-[356px] sm:p-3.5">
       <button
         type="button"
         onClick={onClose}
@@ -186,7 +186,7 @@ export function MapSelectedProjectCard({
         </div>
       </div>
 
-      <div className="mt-2.5 space-y-2 border-t border-tlc-border pt-2.5">
+      <div className="mt-2 space-y-2 border-t border-tlc-border pt-2 sm:mt-2.5 sm:pt-2.5">
         {item.project.legalDossier ? (
           <LegalProgressBar legalDossier={item.project.legalDossier} compact />
         ) : (

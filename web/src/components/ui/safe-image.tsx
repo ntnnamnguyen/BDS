@@ -112,7 +112,12 @@ export const SafeImage = ({
 
       {/* Modal */}
       {open && (
-        <div className="fixed inset-0 z-[999]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={alt}
+          className="fixed inset-0 z-[999]"
+        >
 
           {/* overlay */}
           <div
@@ -124,10 +129,12 @@ export const SafeImage = ({
 
             {/* close */}
             <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="absolute top-6 right-6 text-white/80 hover:text-white z-50"
+              aria-label="Đóng"
+              className="absolute top-6 right-6 z-50 cursor-pointer rounded-full p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
-              <X size={28} />
+              <X size={28} aria-hidden="true" />
             </button>
 
             <TransformWrapper
@@ -141,18 +148,35 @@ export const SafeImage = ({
               {({ zoomIn, zoomOut, resetTransform }) => (
                 <>
                   {/* toolbar */}
-                  <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex gap-4 p-2 bg-white/10 backdrop-blur-xl border border-white/20 rounded-full">
-                    <button onClick={() => zoomIn()} className="p-2 text-white hover:bg-white/10 rounded-full">
-                      <Plus size={18} />
-                    </button>
+                  <div className="absolute bottom-6 left-1/2 z-50 -translate-x-1/2 pb-[env(safe-area-inset-bottom)]">
+                    <div className="flex gap-4 rounded-full border border-white/20 bg-white/10 p-2 backdrop-blur-xl">
+                      <button
+                        type="button"
+                        onClick={() => zoomIn()}
+                        aria-label="Phóng to"
+                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                      >
+                        <Plus size={18} aria-hidden="true" />
+                      </button>
 
-                    <button onClick={() => zoomOut()} className="p-2 text-white hover:bg-white/10 rounded-full">
-                      <Minus size={18} />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => zoomOut()}
+                        aria-label="Thu nhỏ"
+                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                      >
+                        <Minus size={18} aria-hidden="true" />
+                      </button>
 
-                    <button onClick={() => resetTransform()} className="p-2 text-white hover:bg-white/10 rounded-full">
-                      <RotateCcw size={18} />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => resetTransform()}
+                        aria-label="Đặt lại"
+                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                      >
+                        <RotateCcw size={18} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* image container */}
@@ -202,7 +226,7 @@ export const SafeImage = ({
       )}
 
       {caption && (
-        <figcaption className="mt-4 text-center text-xs italic text-neutral-400">
+        <figcaption className="mt-4 text-center text-xs italic text-tlc-muted">
           — {caption}
         </figcaption>
       )}

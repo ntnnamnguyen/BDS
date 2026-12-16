@@ -32,6 +32,8 @@ interface MapToolbarProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   expandMapHref?: string;
+  hideExpandButton?: boolean;
+  hideMobileZoom?: boolean;
   showSearchInBounds: boolean;
   onSearchInBounds?: () => void;
   hasActiveBounds: boolean;
@@ -47,6 +49,8 @@ export function MapControlsAndLegend({
   onZoomIn,
   onZoomOut,
   expandMapHref,
+  hideExpandButton = false,
+  hideMobileZoom = false,
   showSearchInBounds,
   onSearchInBounds,
   hasActiveBounds,
@@ -56,9 +60,18 @@ export function MapControlsAndLegend({
     return null;
   }
 
+  const showExpandButton = Boolean(expandMapHref) && !hideExpandButton;
+
   return (
     <>
-      <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-8.5rem)] sm:max-w-[calc(100%-15rem)]">
+      <div
+        className={cn(
+          "pointer-events-none absolute top-3 left-3 z-10 sm:max-w-[calc(100%-15rem)]",
+          showExpandButton
+            ? "max-w-[calc(100%-8.5rem)]"
+            : "max-w-[calc(100%-6.5rem)]",
+        )}
+      >
         <div className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 rounded-full border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm sm:px-3">
           <MapPin
             className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
@@ -129,7 +142,7 @@ export function MapControlsAndLegend({
             <span className="hidden sm:inline">Toàn khu</span>
           </button>
 
-          {expandMapHref && (
+          {showExpandButton && expandMapHref && (
             <Link
               href={expandMapHref}
               title="Mở bản đồ toàn màn hình ở danh mục dự án"
@@ -141,40 +154,41 @@ export function MapControlsAndLegend({
           )}
         </div>
 
-        {mapStatus === "ready" && (
-          <div className="flex flex-col overflow-hidden rounded-[6px] border border-tlc-border bg-tlc-elevated/95 shadow-sm backdrop-blur-sm">
-            <button
-              type="button"
-              onClick={onZoomIn}
-              aria-label="Phóng to bản đồ"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center border-b border-tlc-border text-tlc-ink transition-colors hover:bg-tlc-surface hover:text-tlc-pine"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onZoomOut}
-              aria-label="Thu nhỏ bản đồ"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center text-tlc-ink transition-colors hover:bg-tlc-surface hover:text-tlc-pine"
-            >
-              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        <div
+          className={cn(
+            "flex-col overflow-hidden rounded-[6px] border border-tlc-border bg-tlc-elevated/95 shadow-sm backdrop-blur-sm",
+            hideMobileZoom ? "hidden sm:flex" : "flex",
+          )}
+        >
+          <button
+            type="button"
+            onClick={onZoomIn}
+            aria-label="Phóng to bản đồ"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center border-b border-tlc-border text-tlc-ink transition-colors hover:bg-tlc-surface hover:text-tlc-pine"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onZoomOut}
+            aria-label="Thu nhỏ bản đồ"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center text-tlc-ink transition-colors hover:bg-tlc-surface hover:text-tlc-pine"
+          >
+            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {mapStatus === "ready" && (
-        <div className="pointer-events-none absolute right-3 bottom-8 z-10 hidden items-center gap-3 rounded-full border border-tlc-border bg-tlc-elevated/90 px-3 py-1 text-[10px] font-semibold text-tlc-muted shadow-sm backdrop-blur-sm sm:inline-flex">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-tlc-pine" />
-            Căn hộ
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-tlc-bronze" />
-            Thấp tầng
-          </span>
-        </div>
-      )}
+      <div className="pointer-events-none absolute right-3 bottom-8 z-10 hidden items-center gap-3 rounded-full border border-tlc-border bg-tlc-elevated/90 px-3 py-1 text-[10px] font-semibold text-tlc-muted shadow-sm backdrop-blur-sm sm:inline-flex">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-tlc-pine" />
+          Căn hộ
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-tlc-bronze" />
+          Thấp tầng
+        </span>
+      </div>
     </>
   );
 }

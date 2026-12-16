@@ -3,31 +3,14 @@ import { ArrowRight } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
 
+import { FooterCtaBanner } from "./FooterCtaBanner";
+
 export default function Footer() {
   return (
     <footer className="site-footer border-t border-tlc-border bg-tlc-surface text-tlc-ink">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        {/* Callout chuyển đổi nhẹ nhàng trước footer links */}
-        <div className="mb-12 flex flex-col items-start justify-between gap-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-              Thẩm định độc lập 1-1
-            </p>
-            <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
-              Cần thẩm định riêng một quỹ căn Starlake hoặc Ciputra anh/chị đang cân nhắc?
-            </h2>
-            <p className="text-sm leading-relaxed text-tlc-body">
-              Gửi tầm tài chính và dự án quan tâm — tôi phản hồi bằng bảng tính dòng tiền và lưu ý pháp lý trong 24 giờ, cam kết không gọi điện làm phiền nếu chọn nhận PDF qua Zalo.
-            </p>
-          </div>
-          <Link
-            href="/contact"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
-          >
-            <span>Trao đổi 1-1 ngay</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+        {/* Callout chuyển đổi nhẹ nhàng trước footer links (tự ẩn ở /contact) */}
+        <FooterCtaBanner />
 
         {/* 4 cột thông tin cân đối theo Penpot Footer */}
         <div className="grid grid-cols-1 gap-10 border-b border-tlc-border pb-10 sm:grid-cols-2 lg:grid-cols-12">

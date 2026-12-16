@@ -62,11 +62,11 @@ export const DataTable = ({
           )}
           {description && (
             <div className="flex justify-center items-center gap-4">
-              <div className="h-px w-10 bg-luxury-bronze/30" />
+              <div className="h-px w-10 bg-tlc-bronze-border" />
               <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
                 {description}
               </span>
-              <div className="h-px w-10 bg-luxury-bronze/30" />
+              <div className="h-px w-10 bg-tlc-bronze-border" />
             </div>
           )}
         </div>

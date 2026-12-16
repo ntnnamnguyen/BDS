@@ -193,7 +193,7 @@ export function ProjectWatchlistWidget({
             name="email"
             type="email"
             placeholder="ten@example.com"
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
 
@@ -209,7 +209,7 @@ export function ProjectWatchlistWidget({
             name="phone"
             type="tel"
             placeholder="09xx xxx xxx"
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs tabular-nums text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
 
@@ -225,7 +225,7 @@ export function ProjectWatchlistWidget({
             name="fullName"
             type="text"
             placeholder="Anh / Chị..."
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
+            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
       </div>

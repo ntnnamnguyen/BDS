@@ -10,7 +10,7 @@ export default function ProjectsLoading() {
               key={item}
               className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4"
             >
-              <div className="aspect-[4/3] animate-pulse rounded-[6px] bg-tlc-surface" />
+              <div className="aspect-[16/9] animate-pulse rounded-[6px] bg-tlc-surface sm:aspect-[4/3]" />
               <div className="h-4 w-1/3 animate-pulse rounded bg-tlc-surface" />
               <div className="h-5 w-3/4 animate-pulse rounded bg-tlc-surface" />
               <div className="h-4 w-1/2 animate-pulse rounded bg-tlc-surface" />

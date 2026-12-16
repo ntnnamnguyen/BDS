@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
+import { SectionHeading } from "@/components/ui/section-heading";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
@@ -37,18 +38,15 @@ export default function PrivacyPage() {
   return (
     <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
       <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Cập nhật ngày 13/12/2026
-        </p>
-        <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
-          Chính sách bảo mật thông tin
-        </h1>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
-          Mô tả minh bạch phạm vi dữ liệu anh/chị chủ động gửi qua website và
-          quyền kiểm soát kênh liên lạc của anh/chị.
-        </p>
+        <SectionHeading
+          as="h1"
+          subtitle="Cập nhật ngày 13/12/2026"
+          title="Chính sách bảo mật thông tin"
+          description="Mô tả minh bạch phạm vi dữ liệu anh/chị chủ động gửi qua website và quyền kiểm soát kênh liên lạc của anh/chị."
+          className="mb-8 sm:mb-8"
+        />
 
-        <aside className="mt-8 flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-5">
+        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-5">
           <ShieldCheck
             className="mt-0.5 h-5 w-5 shrink-0 text-tlc-safe"
             aria-hidden="true"

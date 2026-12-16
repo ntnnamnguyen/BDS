@@ -91,7 +91,7 @@ export function ProjectsExplorer({
   const totalPages = Math.max(1, meta.totalPages);
 
   return (
-    <main className="min-h-screen bg-tlc-canvas py-6 pb-28 sm:py-14 lg:pb-14">
+    <main className="min-h-screen bg-tlc-canvas pt-6 pb-14 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           as="h1"

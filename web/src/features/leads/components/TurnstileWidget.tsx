@@ -1,7 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 type TurnstileWidgetId = string;
 
@@ -38,6 +39,25 @@ export function isTurnstileConfiguredClient(): boolean {
   return SITE_KEY.length > 0;
 }
 
+function subscribeToDocumentTheme(onChange: () => void) {
+  if (typeof document === "undefined") return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+function getDocumentThemeSnapshot(): "light" | "dark" {
+  if (typeof document === "undefined") return "light";
+  const root = document.documentElement;
+  return root.classList.contains("dark") ||
+    root.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
+}
+
 export function TurnstileWidget({
   action = "contact",
   theme = "auto",
@@ -47,12 +67,27 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<TurnstileWidgetId | null>(null);
   const callbackRef = useRef(onTokenChange);
+  const { resolvedTheme } = useTheme();
+  const domTheme = useSyncExternalStore(
+    subscribeToDocumentTheme,
+    getDocumentThemeSnapshot,
+    () => "light" as const,
+  );
+
+  const effectiveTheme: "light" | "dark" =
+    theme === "dark" || theme === "light"
+      ? theme
+      : resolvedTheme === "dark"
+        ? "dark"
+        : resolvedTheme === "light"
+          ? "light"
+          : domTheme;
 
   useEffect(() => {
     callbackRef.current = onTokenChange;
   }, [onTokenChange]);
 
-  const tryRender = () => {
+  const renderWidget = useCallback(() => {
     if (
       !SITE_KEY ||
       !containerRef.current ||
@@ -65,23 +100,25 @@ export function TurnstileWidget({
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: SITE_KEY,
       action,
-      theme,
+      theme: effectiveTheme,
       callback: (token: string) => callbackRef.current(token),
       "expired-callback": () => callbackRef.current(""),
       "error-callback": () => callbackRef.current(""),
     });
-  };
+  }, [action, effectiveTheme]);
 
   useEffect(() => {
-    tryRender();
+    const container = containerRef.current;
+    renderWidget();
     return () => {
-      if (widgetIdRef.current !== null && window.turnstile?.remove) {
-        window.turnstile.remove(widgetIdRef.current);
+      if (widgetIdRef.current !== null) {
+        window.turnstile?.remove?.(widgetIdRef.current);
         widgetIdRef.current = null;
+        container?.replaceChildren();
+        callbackRef.current("");
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [renderWidget]);
 
   useEffect(() => {
     if (resetCounter > 0 && widgetIdRef.current !== null && window.turnstile) {
@@ -97,7 +134,7 @@ export function TurnstileWidget({
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
-        onReady={tryRender}
+        onReady={renderWidget}
       />
       <div ref={containerRef} className="min-h-[65px]" />
     </>

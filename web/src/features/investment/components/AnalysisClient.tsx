@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown, Minus, Plus } from "lucide-react";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { Slider } from "@/components/ui/slider";
@@ -26,6 +26,99 @@ import { cn } from "@/lib/utils";
 
 const sliderValue = (values: number[], fallback: number) =>
   values[0] ?? fallback;
+
+const compactBillionFormatter = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 2,
+});
+
+const compactMillionFormatter = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 1,
+});
+
+function formatCompactVND(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    return `${sign}${compactBillionFormatter.format(abs / 1_000_000_000)} tỷ`;
+  }
+  if (abs >= 1_000_000) {
+    return `${sign}${compactMillionFormatter.format(abs / 1_000_000)} tr`;
+  }
+  return formatVND(Math.round(value));
+}
+
+function stepClampedValue(
+  current: number,
+  delta: number,
+  min: number,
+  max: number,
+  step: number,
+): number {
+  const next = Math.min(max, Math.max(min, current + delta));
+  const precisionFactor = step < 1 ? 10 : 1;
+  return Math.round(next * precisionFactor) / precisionFactor;
+}
+
+interface StepperSliderProps {
+  ariaLabel: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (nextValue: number) => void;
+  compact?: boolean;
+}
+
+function StepperSlider({
+  ariaLabel,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  compact = false,
+}: StepperSliderProps) {
+  const buttonSizeClass = compact ? "size-8" : "size-9";
+
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        aria-label={`Giảm ${ariaLabel}`}
+        disabled={value <= min}
+        onClick={() => onChange(stepClampedValue(value, -step, min, max, step))}
+        className={cn(
+          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
+          buttonSizeClass,
+        )}
+      >
+        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+      <div className="min-w-0 flex-1 px-0.5">
+        <Slider
+          aria-label={ariaLabel}
+          value={[value]}
+          min={min}
+          max={max}
+          step={step}
+          onValueChange={(values) => onChange(sliderValue(values, value))}
+        />
+      </div>
+      <button
+        type="button"
+        aria-label={`Tăng ${ariaLabel}`}
+        disabled={value >= max}
+        onClick={() => onChange(stepClampedValue(value, step, min, max, step))}
+        className={cn(
+          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
+          buttonSizeClass,
+        )}
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 
 const QUICK_PROPERTY_PRESETS = [
   { label: "10 tỷ (2PN)", price: 10_000_000_000, rent: 40_000_000 },
@@ -51,6 +144,33 @@ export function AnalysisClient({
   initialPrice = 18_000_000_000,
 }: AnalysisClientProps) {
   const hasTrackedInteraction = useRef(false);
+  const calculatorControlsRef = useRef<HTMLDivElement>(null);
+  const [isCalculatorVisible, setIsCalculatorVisible] = useState(false);
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+
+  useEffect(() => {
+    const controlsElement = calculatorControlsRef.current;
+    if (!controlsElement || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsCalculatorVisible(entry.isIntersecting);
+        }
+      },
+      {
+        rootMargin: "0px 0px -80px 0px",
+        threshold: 0,
+      },
+    );
+
+    observer.observe(controlsElement);
+
+    return () => observer.disconnect();
+  }, []);
 
   const trackCalculatorInteraction = () => {
     if (hasTrackedInteraction.current) return;
@@ -139,7 +259,7 @@ export function AnalysisClient({
 
   return (
     <section
-      className="bg-tlc-canvas pb-24 pt-8 lg:pb-16"
+      className="bg-tlc-canvas pt-5 pb-20 sm:pt-8 lg:pb-16"
       aria-labelledby="calculator-controls-heading"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -181,17 +301,20 @@ export function AnalysisClient({
           </div>
         )}
 
-        <div
-          id="calculator-controls-heading"
-          className="grid grid-cols-1 gap-8 lg:grid-cols-12"
-        >
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* CỘT TRÁI: THÔNG SỐ & QUICK PRESETS */}
-          <div className="space-y-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-7 lg:col-span-5">
+          <div
+            ref={calculatorControlsRef}
+            className="space-y-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-7 lg:col-span-5"
+          >
             <div className="border-b border-tlc-border pb-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 Thông số khoản vay &amp; tài sản
               </p>
-              <h2 className="mt-1 font-heading text-xl font-semibold text-tlc-ink">
+              <h2
+                id="calculator-controls-heading"
+                className="mt-1 font-heading text-xl font-semibold text-tlc-ink"
+              >
                 Chọn nhanh ngân sách Tây Hồ
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -226,15 +349,15 @@ export function AnalysisClient({
                     {formatVND(price)}
                   </span>
                 </div>
-                <Slider
-                  aria-label="Giá trị tài sản"
-                  value={[price]}
+                <StepperSlider
+                  ariaLabel="Giá trị tài sản"
+                  value={price}
                   min={2_000_000_000}
                   max={150_000_000_000}
                   step={500_000_000}
-                  onValueChange={(values) => {
+                  onChange={(nextPrice) => {
                     trackCalculatorInteraction();
-                    setPrice(sliderValue(values, price));
+                    setPrice(nextPrice);
                   }}
                 />
               </div>
@@ -248,15 +371,15 @@ export function AnalysisClient({
                     {formatVND(results.loanAmount)}
                   </span>
                 </div>
-                <Slider
-                  aria-label="Tỷ lệ vay"
-                  value={[loanPcnt]}
+                <StepperSlider
+                  ariaLabel="Tỷ lệ vay"
+                  value={loanPcnt}
                   min={0}
                   max={80}
                   step={5}
-                  onValueChange={(values) => {
+                  onChange={(nextLoanPcnt) => {
                     trackCalculatorInteraction();
-                    setLoanPcnt(sliderValue(values, loanPcnt));
+                    setLoanPcnt(nextLoanPcnt);
                   }}
                 />
               </div>
@@ -267,15 +390,16 @@ export function AnalysisClient({
                     <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
                       Lãi suất tính ROE ({interest.toFixed(1)}%/năm)
                     </Label>
-                    <Slider
-                      aria-label="Lãi suất năm"
-                      value={[interest]}
+                    <StepperSlider
+                      ariaLabel="Lãi suất năm"
+                      value={interest}
                       min={5}
                       max={15}
                       step={0.1}
-                      onValueChange={(values) => {
+                      compact
+                      onChange={(nextInterest) => {
                         trackCalculatorInteraction();
-                        setInterest(sliderValue(values, interest));
+                        setInterest(nextInterest);
                       }}
                     />
                   </div>
@@ -283,15 +407,16 @@ export function AnalysisClient({
                     <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
                       Thời hạn vay ({loanTerm} năm)
                     </Label>
-                    <Slider
-                      aria-label="Thời hạn vay"
-                      value={[loanTerm]}
+                    <StepperSlider
+                      ariaLabel="Thời hạn vay"
+                      value={loanTerm}
                       min={5}
                       max={35}
                       step={1}
-                      onValueChange={(values) => {
+                      compact
+                      onChange={(nextLoanTerm) => {
                         trackCalculatorInteraction();
-                        setLoanTerm(sliderValue(values, loanTerm));
+                        setLoanTerm(nextLoanTerm);
                       }}
                     />
                   </div>
@@ -307,15 +432,15 @@ export function AnalysisClient({
                     {formatVND(rent)}
                   </span>
                 </div>
-                <Slider
-                  aria-label="Giá thuê mỗi tháng"
-                  value={[rent]}
+                <StepperSlider
+                  ariaLabel="Giá thuê mỗi tháng"
+                  value={rent}
                   min={0}
                   max={250_000_000}
                   step={1_000_000}
-                  onValueChange={(values) => {
+                  onChange={(nextRent) => {
                     trackCalculatorInteraction();
-                    setRent(sliderValue(values, rent));
+                    setRent(nextRent);
                   }}
                 />
                 <p className="text-[11px] tabular-nums text-tlc-muted">
@@ -326,56 +451,96 @@ export function AnalysisClient({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div className="space-y-2.5">
-                  <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                    Tăng giá kỳ vọng ({appreciation}%/năm)
-                  </Label>
-                  <Slider
-                    aria-label="Tỷ lệ tăng giá mỗi năm"
-                    value={[appreciation]}
-                    min={0}
-                    max={15}
-                    step={0.5}
-                    onValueChange={(values) => {
-                      trackCalculatorInteraction();
-                      setAppreciation(sliderValue(values, appreciation));
-                    }}
+              <div className="border-t border-tlc-border pt-4">
+                <button
+                  type="button"
+                  aria-expanded={isAdvancedOpen}
+                  aria-controls="analysis-advanced-assumptions"
+                  onClick={() => setIsAdvancedOpen((open) => !open)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-3.5 py-2.5 text-left transition-colors hover:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:hidden"
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs font-semibold text-tlc-ink">
+                      Giả định nâng cao (3 thông số)
+                    </span>
+                    <span className="mt-0.5 block text-[11px] tabular-nums text-tlc-muted">
+                      Tăng giá {appreciation}% · Phí {opexPcnt}% ·{" "}
+                      {forecastYears} năm
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 shrink-0 text-tlc-pine transition-transform",
+                      isAdvancedOpen && "rotate-180",
+                    )}
+                    aria-hidden="true"
                   />
-                </div>
-                <div className="space-y-2.5">
-                  <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                    Thuế &amp; Phí quản lý ({opexPcnt}%)
-                  </Label>
-                  <Slider
-                    aria-label="Tỷ lệ thuế và chi phí vận hành"
-                    value={[opexPcnt]}
-                    min={0}
-                    max={25}
-                    step={0.5}
-                    onValueChange={(values) => {
-                      trackCalculatorInteraction();
-                      setOpexPcnt(sliderValue(values, opexPcnt));
-                    }}
-                  />
-                </div>
-              </div>
+                </button>
 
-              <div className="space-y-2.5">
-                <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                  Thời gian nắm giữ dự phóng ({forecastYears} năm)
-                </Label>
-                <Slider
-                  aria-label="Số năm dự báo"
-                  value={[forecastYears]}
-                  min={1}
-                  max={20}
-                  step={1}
-                  onValueChange={(values) => {
-                    trackCalculatorInteraction();
-                    setForecastYears(sliderValue(values, forecastYears));
-                  }}
-                />
+                <div
+                  id="analysis-advanced-assumptions"
+                  className={cn(
+                    "space-y-5 pt-4 lg:pt-0",
+                    isAdvancedOpen ? "block" : "hidden lg:block",
+                  )}
+                >
+                  <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted lg:block">
+                    Giả định nâng cao
+                  </p>
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div className="space-y-2.5">
+                      <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                        Tăng giá kỳ vọng ({appreciation}%/năm)
+                      </Label>
+                      <StepperSlider
+                        ariaLabel="Tỷ lệ tăng giá mỗi năm"
+                        value={appreciation}
+                        min={0}
+                        max={15}
+                        step={0.5}
+                        compact
+                        onChange={(nextAppreciation) => {
+                          trackCalculatorInteraction();
+                          setAppreciation(nextAppreciation);
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-2.5">
+                      <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                        Thuế &amp; Phí quản lý ({opexPcnt}%)
+                      </Label>
+                      <StepperSlider
+                        ariaLabel="Tỷ lệ thuế và chi phí vận hành"
+                        value={opexPcnt}
+                        min={0}
+                        max={25}
+                        step={0.5}
+                        compact
+                        onChange={(nextOpexPcnt) => {
+                          trackCalculatorInteraction();
+                          setOpexPcnt(nextOpexPcnt);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
+                      Thời gian nắm giữ dự phóng ({forecastYears} năm)
+                    </Label>
+                    <StepperSlider
+                      ariaLabel="Số năm dự báo"
+                      value={forecastYears}
+                      min={1}
+                      max={20}
+                      step={1}
+                      onChange={(nextForecastYears) => {
+                        trackCalculatorInteraction();
+                        setForecastYears(nextForecastYears);
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -518,35 +683,47 @@ export function AnalysisClient({
 
             {/* 4 KPI tóm tắt + ROE + Dòng tiền kịch bản đang chọn */}
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+              <div className="min-w-0 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Vốn tự có
                 </p>
-                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
-                  {formatVND(results.equity)}
+                <p
+                  title={formatVND(Math.round(results.equity))}
+                  className="mt-1 font-heading text-base font-bold tabular-nums break-words text-tlc-ink sm:text-lg"
+                >
+                  {formatCompactVND(results.equity)}
                 </p>
               </div>
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+              <div className="min-w-0 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Trả NH ({interest.toFixed(1)}%)
                 </p>
-                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
-                  {formatVND(results.totalMonthlyPayment)}
+                <p
+                  title={`${formatVND(Math.round(results.totalMonthlyPayment))}/tháng`}
+                  className="mt-1 font-heading text-base font-bold tabular-nums break-words text-tlc-ink sm:text-lg"
+                >
+                  {formatCompactVND(results.totalMonthlyPayment)}
+                  <span className="text-xs font-normal text-tlc-muted">
+                    /th
+                  </span>
                 </p>
               </div>
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+              <div className="min-w-0 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Thuế &amp; Phí/th
                 </p>
-                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-ink truncate">
-                  {formatVND(results.monthlyOpex)}
+                <p
+                  title={`${formatVND(Math.round(results.monthlyOpex))}/tháng`}
+                  className="mt-1 font-heading text-base font-bold tabular-nums break-words text-tlc-ink sm:text-lg"
+                >
+                  {formatCompactVND(results.monthlyOpex)}
                 </p>
               </div>
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
+              <div className="min-w-0 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                   Lợi suất thuê
                 </p>
-                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tlc-pine">
+                <p className="mt-1 font-heading text-base font-bold tabular-nums break-words text-tlc-pine sm:text-lg">
                   {results.annualYield.toFixed(2)}%/năm
                 </p>
               </div>
@@ -688,35 +865,37 @@ export function AnalysisClient({
       </div>
 
       {/* Thanh tóm tắt nhanh cố định đáy trên < lg khi kéo slider */}
-      <div
-        role="region"
-        aria-label="Tóm tắt nhanh dòng tiền và ROE"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-tlc-border bg-tlc-canvas/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
-      >
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 text-xs">
-          <div className="min-w-0">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
-              Dòng tiền ròng ({interest.toFixed(1)}%)
-            </span>
-            <span
-              className={cn(
-                "block truncate font-heading text-sm font-bold tabular-nums",
-                results.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk",
-              )}
-            >
-              {formatVND(results.netCashflow)}/th
-            </span>
-          </div>
-          <div className="shrink-0 text-right">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
-              ROE ({forecastYears} năm)
-            </span>
-            <span className="block font-heading text-sm font-bold tabular-nums text-tlc-pine">
-              {results.roe.toFixed(1)}%/năm
-            </span>
+      {isCalculatorVisible && (
+        <div
+          role="region"
+          aria-label="Tóm tắt nhanh dòng tiền và ROE"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-tlc-border bg-tlc-canvas/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+        >
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 text-xs">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                Dòng tiền ròng ({interest.toFixed(1)}%)
+              </span>
+              <span
+                className={cn(
+                  "block truncate font-heading text-sm font-bold tabular-nums",
+                  results.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk",
+                )}
+              >
+                {formatVND(results.netCashflow)}/th
+              </span>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                ROE ({forecastYears} năm)
+              </span>
+              <span className="block font-heading text-sm font-bold tabular-nums text-tlc-pine">
+                {results.roe.toFixed(1)}%/năm
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

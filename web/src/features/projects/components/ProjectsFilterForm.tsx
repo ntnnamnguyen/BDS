@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
@@ -40,7 +39,21 @@ interface ProjectsFilterFormProps {
 const selectClassName =
   "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
 
-export function ProjectsFilterForm({
+export function ProjectsFilterForm(props: ProjectsFilterFormProps) {
+  const filterKey = [
+    props.activeSearch ?? "",
+    props.activeProductType ?? "",
+    props.activeBudget ?? "",
+    props.activeMinLegal ?? "",
+    props.activeSalesStatus ?? "",
+    props.activeFeatured ? "1" : "",
+    props.activeView ?? "",
+  ].join("|");
+
+  return <ProjectsFilterFormInner key={filterKey} {...props} />;
+}
+
+function ProjectsFilterFormInner({
   activeSearch,
   activeProductType,
   activeBudget,
@@ -51,16 +64,27 @@ export function ProjectsFilterForm({
 }: ProjectsFilterFormProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [searchValue, setSearchValue] = useState(activeSearch ?? "");
+  const [productType, setProductType] = useState<string>(
+    activeProductType ?? "",
+  );
+  const [budget, setBudget] = useState<string>(activeBudget ?? "");
+  const [minLegalMilestones, setMinLegalMilestones] = useState<string>(
+    activeMinLegal ? String(activeMinLegal) : "",
+  );
+  const [salesStatus, setSalesStatus] = useState<string>(
+    activeSalesStatus ?? "",
+  );
+
   const resetHref =
     activeView && activeView !== "split"
       ? `/projects?view=${activeView}`
       : "/projects";
 
   const activeSheetFilterCount = [
-    activeProductType,
-    activeBudget,
-    activeMinLegal,
-    activeSalesStatus,
+    productType,
+    budget,
+    minLegalMilestones,
+    salesStatus,
   ].filter(Boolean).length;
 
   const salesStatusOptions = SALES_STATUSES.map((status) => ({
@@ -68,67 +92,84 @@ export function ProjectsFilterForm({
     label: getSalesStatusLabel(status),
   }));
 
-  return (
-    <form
-      action="/projects"
-      method="GET"
-      className="flex items-center gap-2 md:hidden"
-    >
-      {activeFeatured && <input type="hidden" name="featured" value="true" />}
-      {activeView && activeView !== "split" && (
-        <input type="hidden" name="view" value={activeView} />
-      )}
-      {activeProductType && (
-        <input type="hidden" name="productType" value={activeProductType} />
-      )}
-      {activeBudget && (
-        <input type="hidden" name="budget" value={activeBudget} />
-      )}
-      {activeMinLegal && (
-        <input
-          type="hidden"
-          name="minLegalMilestones"
-          value={String(activeMinLegal)}
-        />
-      )}
-      {activeSalesStatus && (
-        <input type="hidden" name="salesStatus" value={activeSalesStatus} />
-      )}
+  const handleResetFilters = () => {
+    setSearchValue("");
+    setProductType("");
+    setBudget("");
+    setMinLegalMilestones("");
+    setSalesStatus("");
+    setSheetOpen(false);
+  };
 
-      <div className="relative min-w-0 flex-1">
-        <Search
-          size={15}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tlc-muted"
-        />
-        <input
-          type="search"
-          name="search"
-          aria-label="Tìm dự án theo tên, tiểu khu hoặc tuyến đường"
-          value={searchValue}
-          onChange={(event) => setSearchValue(event.target.value)}
-          placeholder="Tìm Starlake K8, Ciputra..."
-          className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-8 pr-2.5 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
-        />
-      </div>
+  return (
+    <>
+      <form
+        action="/projects"
+        method="GET"
+        className="flex items-center gap-2 md:hidden"
+      >
+        {activeFeatured && <input type="hidden" name="featured" value="true" />}
+        {activeView && activeView !== "split" && (
+          <input type="hidden" name="view" value={activeView} />
+        )}
+        {productType && (
+          <input type="hidden" name="productType" value={productType} />
+        )}
+        {budget && <input type="hidden" name="budget" value={budget} />}
+        {minLegalMilestones && (
+          <input
+            type="hidden"
+            name="minLegalMilestones"
+            value={minLegalMilestones}
+          />
+        )}
+        {salesStatus && (
+          <input type="hidden" name="salesStatus" value={salesStatus} />
+        )}
+
+        <div className="relative min-w-0 flex-1">
+          <Search
+            size={15}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tlc-muted"
+          />
+          <input
+            type="search"
+            name="search"
+            aria-label="Tìm dự án theo tên, tiểu khu hoặc tuyến đường"
+            value={searchValue}
+            onChange={(event) => setSearchValue(event.target.value)}
+            placeholder="Tìm Starlake K8, Ciputra..."
+            className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-8 pr-2.5 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          aria-label="Mở bộ lọc chi tiết"
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+        >
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          <span>Lọc</span>
+          {activeSheetFilterCount > 0 && (
+            <span className="inline-flex size-4 items-center justify-center rounded-full bg-tlc-pine text-[10px] font-bold tabular-nums text-tlc-pine-on">
+              {activeSheetFilterCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="submit"
+          className="h-10 shrink-0 cursor-pointer rounded-[6px] bg-tlc-pine px-3.5 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+        >
+          Tìm
+        </button>
+      </form>
 
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogTrigger asChild>
-          <button
-            type="button"
-            aria-label="Mở bộ lọc chi tiết"
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-          >
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            <span>Lọc</span>
-            {activeSheetFilterCount > 0 && (
-              <span className="inline-flex size-4 items-center justify-center rounded-full bg-tlc-pine text-[10px] font-bold tabular-nums text-tlc-pine-on">
-                {activeSheetFilterCount}
-              </span>
-            )}
-          </button>
-        </DialogTrigger>
-
         <DialogContent className="inset-x-0 bottom-0 top-auto left-0 max-w-none translate-x-0 translate-y-0 rounded-t-[16px] rounded-b-none border-t border-tlc-border bg-tlc-canvas p-5 pb-6 ring-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px] sm:border">
           <DialogHeader>
             <DialogTitle className="font-heading text-base font-bold text-tlc-ink">
@@ -160,7 +201,8 @@ export function ProjectsFilterForm({
               <select
                 id="mobile-filter-product-type"
                 name="productType"
-                defaultValue={activeProductType ?? ""}
+                value={productType}
+                onChange={(event) => setProductType(event.target.value)}
                 className={selectClassName}
               >
                 {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
@@ -181,7 +223,8 @@ export function ProjectsFilterForm({
               <select
                 id="mobile-filter-budget"
                 name="budget"
-                defaultValue={activeBudget ?? ""}
+                value={budget}
+                onChange={(event) => setBudget(event.target.value)}
                 className={selectClassName}
               >
                 {BUDGET_FILTER_OPTIONS.map((option) => (
@@ -202,7 +245,8 @@ export function ProjectsFilterForm({
               <select
                 id="mobile-filter-legal"
                 name="minLegalMilestones"
-                defaultValue={activeMinLegal ? String(activeMinLegal) : ""}
+                value={minLegalMilestones}
+                onChange={(event) => setMinLegalMilestones(event.target.value)}
                 className={selectClassName}
               >
                 {LEGAL_MILESTONE_FILTER_OPTIONS.map((option) => (
@@ -213,7 +257,13 @@ export function ProjectsFilterForm({
               </select>
             </div>
 
-            <div>
+            <div
+              onChange={(event) => {
+                if (event.target instanceof HTMLSelectElement) {
+                  setSalesStatus(event.target.value);
+                }
+              }}
+            >
               <label
                 htmlFor="mobile-filter-status"
                 className="mb-1 block text-xs font-medium text-tlc-muted"
@@ -222,7 +272,7 @@ export function ProjectsFilterForm({
               </label>
               <SalesStatusSelect
                 id="mobile-filter-status"
-                defaultValue={activeSalesStatus ?? ""}
+                defaultValue={salesStatus}
                 options={salesStatusOptions}
               />
             </div>
@@ -230,7 +280,7 @@ export function ProjectsFilterForm({
             <div className="flex items-center gap-2.5 pt-2">
               <Link
                 href={resetHref}
-                onClick={() => setSheetOpen(false)}
+                onClick={handleResetFilters}
                 className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-3 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -246,13 +296,6 @@ export function ProjectsFilterForm({
           </form>
         </DialogContent>
       </Dialog>
-
-      <button
-        type="submit"
-        className="h-10 shrink-0 cursor-pointer rounded-[6px] bg-tlc-pine px-3.5 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-      >
-        Tìm
-      </button>
-    </form>
+    </>
   );
 }

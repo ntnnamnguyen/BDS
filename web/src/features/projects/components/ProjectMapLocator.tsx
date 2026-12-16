@@ -45,6 +45,7 @@ export interface ProjectMapLocatorProps {
   onApplyBoundsFilter?: (bounds: MapBounds) => void;
   onClearBoundsFilter?: () => void;
   expandMapHref?: string;
+  hideExpandButton?: boolean;
   className?: string;
 }
 
@@ -75,6 +76,7 @@ export function ProjectMapLocator({
   onApplyBoundsFilter,
   onClearBoundsFilter,
   expandMapHref,
+  hideExpandButton = false,
   className,
 }: ProjectMapLocatorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -496,6 +498,8 @@ export function ProjectMapLocator({
         onZoomIn={() => mapRef.current?.zoomIn({ duration: 250 })}
         onZoomOut={() => mapRef.current?.zoomOut({ duration: 250 })}
         expandMapHref={expandMapHref}
+        hideExpandButton={hideExpandButton}
+        hideMobileZoom={mode === "hero"}
         showSearchInBounds={Boolean(
           onApplyBoundsFilter && viewportDirty && pendingBounds,
         )}
@@ -513,12 +517,10 @@ export function ProjectMapLocator({
       )}
 
       {selectedItem && (
-        <div className="contents max-sm:[&>div]:right-2 max-sm:[&>div]:bottom-2 max-sm:[&>div]:left-2 max-sm:[&>div]:p-2.5 max-sm:[&>div>div:nth-child(3)]:mt-2 max-sm:[&>div>div:nth-child(3)]:pt-2">
-          <MapSelectedProjectCard
-            item={selectedItem}
-            onClose={() => handleSelect(null)}
-          />
-        </div>
+        <MapSelectedProjectCard
+          item={selectedItem}
+          onClose={() => handleSelect(null)}
+        />
       )}
 
       <MapStateOverlays

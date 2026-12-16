@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, FileCheck2 } from "lucide-react";
 
+import { SectionHeading } from "@/components/ui/section-heading";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
@@ -43,18 +44,14 @@ export default function MethodologyPage() {
   return (
     <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <header className="max-w-4xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-            Phương pháp làm việc &amp; Chuẩn thẩm định
-          </p>
-          <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
-            Một nhận định chỉ hữu ích khi người mua thấy đủ dữ kiện và điểm trừ
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-relaxed text-tlc-body">
-            Mức độ hoàn thiện hồ sơ của từng dự án được hiển thị minh bạch trên
-            trang chi tiết; phần thông tin chưa kiểm chứng tuyệt đối không được
-            thay bằng cam kết miệng.
-          </p>
+        <header>
+          <SectionHeading
+            as="h1"
+            subtitle="Phương pháp làm việc & Chuẩn thẩm định"
+            title="Một nhận định chỉ hữu ích khi người mua thấy đủ dữ kiện và điểm trừ"
+            description="Mức độ hoàn thiện hồ sơ của từng dự án được hiển thị minh bạch trên trang chi tiết; phần thông tin chưa kiểm chứng tuyệt đối không được thay bằng cam kết miệng."
+            className="mb-0 sm:mb-0"
+          />
         </header>
 
         {/* 5 bước thẩm định */}

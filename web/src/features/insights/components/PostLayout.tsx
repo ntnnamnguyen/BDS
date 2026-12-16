@@ -34,7 +34,7 @@ export const PostLayout = ({
   const indexabilityIssues = getPostIndexabilityIssues(metadata);
 
   return (
-    <div className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
+    <main className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
       <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <PrintHeader />
 
@@ -169,8 +169,8 @@ export const PostLayout = ({
             )}
 
             {headings.length > 0 && (
-              <details className="print:hidden mb-8 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 lg:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.06em] text-tlc-ink">
+              <details className="group print:hidden mb-8 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 lg:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.06em] text-tlc-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2">
                     <ListOrdered
                       className="h-3.5 w-3.5 text-tlc-pine"
@@ -179,7 +179,8 @@ export const PostLayout = ({
                     Mục lục báo cáo ({headings.length} mục)
                   </span>
                   <span className="text-[11px] font-semibold text-tlc-pine">
-                    Mở / Đóng
+                    <span className="group-open:hidden">Mở mục lục</span>
+                    <span className="hidden group-open:inline">Thu gọn</span>
                   </span>
                 </summary>
                 <ol className="mt-3 space-y-2 border-l border-tlc-border pl-3.5 text-xs">
@@ -197,14 +198,14 @@ export const PostLayout = ({
               </details>
             )}
 
-            <main
+            <div
               className={cn(
                 "prose max-w-none text-tlc-body",
                 "print:prose-sm print:text-black",
               )}
             >
               {children}
-            </main>
+            </div>
 
             <section
               className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
@@ -334,6 +335,6 @@ export const PostLayout = ({
 
         <PrintFooter />
       </article>
-    </div>
+    </main>
   );
 };

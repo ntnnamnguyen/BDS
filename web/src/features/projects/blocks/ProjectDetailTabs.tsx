@@ -24,6 +24,7 @@ interface ProjectDetailTabsProps {
   basePath?: string;
   initialTabSlug?: string;
   initialUnitId?: string;
+  isPreview?: boolean;
   leadContext?: ProjectBlockLeadContext;
 }
 
@@ -76,6 +77,7 @@ export default function ProjectDetailTabs({
   basePath,
   initialTabSlug,
   initialUnitId,
+  isPreview = false,
   leadContext,
 }: ProjectDetailTabsProps) {
   const pathname = usePathname();
@@ -183,9 +185,17 @@ export default function ProjectDetailTabs({
     <section
       id="project-detail-tabs"
       aria-label="Thông tin chi tiết dự án"
-      className="scroll-mt-24 bg-tlc-canvas"
+      className={cn(
+        'bg-tlc-canvas',
+        isPreview ? 'scroll-mt-28 sm:scroll-mt-16' : 'scroll-mt-24',
+      )}
     >
-      <div className="sticky top-[68px] z-40 border-y border-tlc-border bg-tlc-canvas/95 backdrop-blur-md">
+      <div
+        className={cn(
+          'sticky z-40 border-y border-tlc-border bg-tlc-canvas/95 backdrop-blur-md',
+          isPreview ? 'top-[88px] sm:top-[56px]' : 'top-[68px]',
+        )}
+      >
         <div className="relative mx-auto max-w-7xl">
           <div className="overflow-x-auto px-4 pr-10 sm:px-6 lg:px-8">
             <nav

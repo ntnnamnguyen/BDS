@@ -179,6 +179,7 @@ export function PrivateContactFormClient({
             <button
               type="button"
               onClick={() => setContactChannel("ZALO_PDF_ONLY")}
+              aria-pressed={contactChannel === "ZALO_PDF_ONLY"}
               className={cn(
                 "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
                 contactChannel === "ZALO_PDF_ONLY"
@@ -191,6 +192,7 @@ export function PrivateContactFormClient({
             <button
               type="button"
               onClick={() => setContactChannel("CALL_SCHEDULED")}
+              aria-pressed={contactChannel === "CALL_SCHEDULED"}
               className={cn(
                 "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
                 contactChannel === "CALL_SCHEDULED"
@@ -237,7 +239,7 @@ export function PrivateContactFormClient({
               name="fullName"
               id="private-contact-name"
               required
-              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none"
+              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               placeholder="Anh/Chị..."
             />
           </div>
@@ -254,7 +256,7 @@ export function PrivateContactFormClient({
               id="private-contact-phone"
               type="tel"
               required
-              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-sm tabular-nums text-tlc-ink focus:border-tlc-pine focus:outline-none"
+              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               placeholder="090..."
             />
           </div>
@@ -274,7 +276,7 @@ export function PrivateContactFormClient({
                 setMessageValue(event.target.value);
                 setMessageEdited(true);
               }}
-              className="min-h-[90px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none"
+              className="min-h-[90px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
           </div>
