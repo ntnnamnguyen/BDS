@@ -12,6 +12,12 @@ export function isApiMockFallbackEnabled(): boolean {
   return process.env.API_ENABLE_MOCK_FALLBACK?.trim() !== "false";
 }
 
+export function isPublicMockBadgeEnabled(): boolean {
+  if (!isApiMockFallbackEnabled()) return false;
+
+  return process.env.PUBLIC_SHOW_MOCK_BADGE?.trim() === "true";
+}
+
 export function getMockLeadResult(requestedResult?: string): MockLeadResult {
   const configuredResult =
     requestedResult?.trim() || process.env.API_MOCK_LEAD_RESULT?.trim();

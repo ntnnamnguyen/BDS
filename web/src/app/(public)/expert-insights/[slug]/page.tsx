@@ -10,6 +10,7 @@ import {
 import { PostLayout } from "@/features/insights/components/PostLayout";
 import { getPostBySlug } from "@/features/insights/content.server";
 import { isPostIndexable } from "@/features/insights/editorial";
+import { isPublicMockBadgeEnabled } from "@/lib/env.server";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import { getMockInsightArticle } from "@/lib/mocks/insights";
 import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
@@ -115,7 +116,7 @@ export default async function PostPage({ params }: PageProps) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleSchema) }}
         />
       )}
-      {isMock && (
+      {isMock && isPublicMockBadgeEnabled() && (
         <div className="fixed bottom-6 left-6 z-50 rounded-[8px] border border-tlc-border bg-tlc-elevated p-2 shadow-lg">
           <MockDataBadge />
         </div>

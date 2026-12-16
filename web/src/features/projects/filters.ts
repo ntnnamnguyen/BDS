@@ -1,4 +1,5 @@
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
+import { matchesProjectTag } from "@/features/projects/tags";
 import type {
   LegalDossier,
   ProjectBudgetBucket,
@@ -83,6 +84,7 @@ export interface ProjectFilterCandidate {
   slug?: string | null;
   location?: string | null;
   description?: string | null;
+  tags?: readonly string[] | null;
   productType?: ProjectProductType | null;
   minPriceBillion?: number | null;
   maxPriceBillion?: number | null;
@@ -96,7 +98,15 @@ export function matchesProjectSearch(
   const needle = query?.trim().toLocaleLowerCase("vi");
   if (!needle) return true;
 
-  return [project.name, project.slug, project.location, project.description]
+  const textFields = [
+    project.name,
+    project.slug,
+    project.location,
+    project.description,
+    ...(Array.isArray(project.tags) ? project.tags : []),
+  ];
+
+  return textFields
     .filter((value): value is string => typeof value === "string")
     .some((value) => value.toLocaleLowerCase("vi").includes(needle));
 }
@@ -105,10 +115,13 @@ export function matchesProjectQueryFilters(
   project: ProjectFilterCandidate,
   query: Pick<
     ProjectListQuery,
-    "search" | "productType" | "budget" | "minLegalMilestones"
+    "search" | "productType" | "budget" | "minLegalMilestones" | "tag"
   >,
 ): boolean {
   if (query.productType && project.productType !== query.productType) {
+    return false;
+  }
+  if (!matchesProjectTag(project.tags, query.tag)) {
     return false;
   }
   if (!matchesProjectSearch(project, query.search)) {

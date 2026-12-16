@@ -18,7 +18,7 @@ import {
   type ProjectSummary,
 } from "@/features/projects/schemas";
 import { absoluteUrl, siteConfig } from "@/config/site";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { isPublicMockBadgeEnabled } from "@/lib/env.server";
 import { serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { cn } from "@/lib/utils";
@@ -306,7 +306,7 @@ async function FeaturedProjects({ showMockData }: { showMockData: boolean }) {
         <MockDataBadge className="mb-6 border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
       )}
       {featuredProjects.length > 0 ? (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:gap-y-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
           {featuredProjects.map((project) => (
             <ProjectCard
               key={project.id}
@@ -345,7 +345,7 @@ async function FeaturedProjects({ showMockData }: { showMockData: boolean }) {
 }
 
 export default async function HomePage() {
-  const showMockData = isApiMockFallbackEnabled();
+  const showMockData = isPublicMockBadgeEnabled();
 
   let showcaseCount = 5;
   let spotlightDate = "T12/2026";

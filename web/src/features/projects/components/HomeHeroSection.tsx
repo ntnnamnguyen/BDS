@@ -119,7 +119,6 @@ export function HomeHeroSection({
                     {filteredProjects.length}/{projects.length} dự án khớp
                   </span>
                 </div>
-
                 {/* 1-row compact bar on < md; search bar + always-visible selects on md+ */}
                 <div className="flex items-center gap-2">
                   <div className="relative min-w-0 flex-1">
@@ -270,7 +269,65 @@ export function HomeHeroSection({
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </form>
+            </div>
+            {/* 3 Trust Metrics + Chuẩn 6 mốc pháp lý: gộp gọn liền mạch trên < sm, giữ 3 thẻ từ sm trở lên */}
+            <div className="space-y-1.5 sm:hidden">
+              <div className="flex items-center justify-between gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2 text-[11px]">
+                <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+                  {showcaseCount} hồ sơ
+                </span>
+                <span aria-hidden="true" className="text-tlc-border">
+                  •
+                </span>
+                <span className="truncate font-heading font-bold text-tlc-pine">
+                  100% giá thật
+                </span>
+                <span aria-hidden="true" className="text-tlc-border">
+                  •
+                </span>
+                <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+                  {spotlightDate}
+                </span>
+                <span aria-hidden="true" className="text-tlc-border">
+                  •
+                </span>
+                <Link
+                  href="/methodology"
+                  className="inline-flex shrink-0 items-center gap-1 font-semibold text-tlc-pine hover:underline"
+                >
+                  <span>6 mốc</span>
+                  <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
 
+            <div className="hidden sm:block sm:space-y-2.5">
+              <div className="sm:grid sm:grid-cols-3 sm:gap-2.5">
+                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
+                  <p className="font-heading text-base font-bold tabular-nums text-tlc-ink sm:text-lg">
+                    {showcaseCount} hồ sơ
+                  </p>
+                  <p className="text-[11px] leading-snug text-tlc-muted">
+                    Căn hộ &amp; Thấp tầng trọng điểm
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
+                  <p className="font-heading text-base font-bold text-tlc-pine sm:text-lg">
+                    100% giá thật
+                  </p>
+                  <p className="text-[11px] leading-snug text-tlc-muted">
+                    Không để trống &quot;Liên hệ&quot;
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
+                  <p className="font-heading text-base font-bold text-tlc-ink sm:text-lg">
+                    {spotlightDate}
+                  </p>
+                  <p className="text-[11px] leading-snug text-tlc-muted">
+                    Đối chiếu thực địa mới nhất
+                  </p>
+                </div>
+              </div>
               <div className="flex items-center px-0.5">
                 <Link
                   href="/methodology"
@@ -283,52 +340,6 @@ export function HomeHeroSection({
                   <span>Chuẩn 6 mốc pháp lý</span>
                   <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                 </Link>
-              </div>
-            </div>
-
-            {/* 3 Trust Metrics: dải 1 dòng gọn trên < sm, 3 thẻ đầy đủ từ sm trở lên */}
-            <div className="flex items-center justify-between gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2 text-[11px] sm:hidden">
-              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
-                {showcaseCount} hồ sơ
-              </span>
-              <span aria-hidden="true" className="text-tlc-border">
-                •
-              </span>
-              <span className="truncate font-heading font-bold text-tlc-pine">
-                100% giá thật
-              </span>
-              <span aria-hidden="true" className="text-tlc-border">
-                •
-              </span>
-              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
-                {spotlightDate}
-              </span>
-            </div>
-
-            <div className="hidden sm:grid sm:grid-cols-3 sm:gap-2.5">
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                <p className="font-heading text-base font-bold tabular-nums text-tlc-ink sm:text-lg">
-                  {showcaseCount} hồ sơ
-                </p>
-                <p className="text-[11px] leading-snug text-tlc-muted">
-                  Căn hộ &amp; Thấp tầng trọng điểm
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                <p className="font-heading text-base font-bold text-tlc-pine sm:text-lg">
-                  100% giá thật
-                </p>
-                <p className="text-[11px] leading-snug text-tlc-muted">
-                  Không để trống &quot;Liên hệ&quot;
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                <p className="font-heading text-base font-bold text-tlc-ink sm:text-lg">
-                  {spotlightDate}
-                </p>
-                <p className="text-[11px] leading-snug text-tlc-muted">
-                  Đối chiếu thực địa mới nhất
-                </p>
               </div>
             </div>
           </div>

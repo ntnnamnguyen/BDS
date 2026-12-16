@@ -46,6 +46,7 @@ import {
 } from "@/features/projects/actions";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { normalizeLegalDossier } from "@/features/projects/legal-dossier";
+import { normalizeProjectTags } from "@/features/projects/tags";
 import type {
   ProjectBlock,
   ProjectBlockType,
@@ -178,6 +179,7 @@ export function ProjectPageEditorClient({
     featured: project.featured,
     sortOrder: project.sortOrder,
     features: (project.features ?? []).join("\n"),
+    tags: normalizeProjectTags(project.tags),
   }));
   const [publicationStatus, setPublicationStatus] = useState(
     project.publicationStatus,
@@ -314,6 +316,7 @@ export function ProjectPageEditorClient({
           featured: quality.featured,
           sortOrder: quality.sortOrder,
           features: splitLines(quality.features),
+          tags: normalizeProjectTags(quality.tags),
         },
       });
 

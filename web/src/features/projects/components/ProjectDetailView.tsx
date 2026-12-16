@@ -33,6 +33,7 @@ import {
   getSalesStatusLabel,
   type ProjectDetail,
 } from "@/features/projects/schemas";
+import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -94,6 +95,7 @@ export function ProjectDetailView({
   const isLowRise = project.productType === "LOW_RISE";
   const productLabel = getProductTypeLabel(project.productType);
   const salesLabel = getSalesStatusLabel(project.salesStatus);
+  const projectTags = normalizeProjectTags(project.tags);
 
   const fitSummary =
     pros[0] ??
@@ -103,15 +105,22 @@ export function ProjectDetailView({
     notSuitableFor[0] ??
     cons[0] ??
     "Đang hoàn thiện ghi chú đối tượng cần cân nhắc kỹ.";
+  const vibeSummary =
+    project.description?.trim() ||
+    project.analysis?.investmentTarget?.trim() ||
+    pros[0] ||
+    null;
 
   const kpiCards = isLowRise
     ? [
         {
+          shortLabel: "Giá thực tế",
           label: "Giá thực tế (Đất + Xây)",
           value: project.priceRange || "Đang cập nhật",
           note: `Cập nhật ${formatDate(project.priceAsOf)}`,
         },
         {
+          shortLabel: "Pháp lý",
           label: "Pháp lý & Sổ đỏ",
           value: legalSummary
             ? `${legalSummary.verifiedCount}/${legalSummary.applicableCount} mốc gốc`
@@ -119,6 +128,7 @@ export function ProjectDetailView({
           note: project.legalStatus || "Kiểm tra văn bản gốc",
         },
         {
+          shortLabel: "Loại hình",
           label: "Chỉ số Thấp tầng",
           value: salesLabel,
           note: project.expectedYield || "Tài sản đất ở lâu dài",
@@ -126,11 +136,13 @@ export function ProjectDetailView({
       ]
     : [
         {
+          shortLabel: "Giá thực tế",
           label: "Giá thực tế (gồm VAT)",
           value: project.priceRange || "Đang cập nhật",
           note: `Cập nhật ${formatDate(project.priceAsOf)}`,
         },
         {
+          shortLabel: "Pháp lý",
           label: "Pháp lý & Bàn giao",
           value: legalSummary
             ? `${legalSummary.verifiedCount}/${legalSummary.applicableCount} mốc gốc`
@@ -138,6 +150,7 @@ export function ProjectDetailView({
           note: project.legalStatus || salesLabel,
         },
         {
+          shortLabel: "Khai thác",
           label: "Vận hành & Thuê Expat",
           value: project.expectedYield || "Chưa công bố",
           note:
@@ -145,7 +158,6 @@ export function ProjectDetailView({
             "Tùy thuộc thời điểm bàn giao & nội thất",
         },
       ];
-
   return (
     <main
       className={cn(
@@ -171,10 +183,13 @@ export function ProjectDetailView({
         </aside>
       )}
 
-      {/* 1. SPLIT HEADER SÁNG (TƯƠNG THÍCH LIGHT & DARK) */}
-      <section className="border-b border-tlc-border bg-tlc-canvas py-8 sm:py-12">
+      {/* 1. SPLIT HEADER — ẢNH & PHONG CÁCH SỐNG DẪN TRƯỚC, CHỈ SỐ CÔ ĐỌNG THEO SAU */}
+      <section className="border-b border-tlc-border bg-tlc-canvas py-5 sm:py-10 lg:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-6 text-xs text-tlc-muted">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-4 text-xs text-tlc-muted sm:mb-6"
+          >
             <ol className="flex flex-wrap items-center gap-2">
               <li>
                 <Link href="/" className="transition-colors hover:text-tlc-pine">
@@ -198,8 +213,8 @@ export function ProjectDetailView({
           </nav>
 
           {issues.length > 0 && (
-            <aside className="mb-8 rounded-[8px] border border-amber-600/30 bg-tlc-warn-bg p-5 text-tlc-ink">
-              <h2 className="font-heading text-lg font-semibold text-tlc-warn">
+            <aside className="mb-6 rounded-[8px] border border-amber-600/30 bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
+              <h2 className="font-heading text-base font-semibold text-tlc-warn sm:text-lg">
                 Hồ sơ chưa đủ điều kiện xuất bản công khai
               </h2>
               <p className="mt-1.5 text-sm text-tlc-body">
@@ -208,28 +223,48 @@ export function ProjectDetailView({
             </aside>
           )}
 
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            {/* Cột trái: Meta + Title + 3 KPI tách theo loại hình */}
-            <div className="space-y-5 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em]",
-                    isLowRise
-                      ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
-                      : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",
-                  )}
-                >
-                  {productLabel}
-                </span>
-                {legalSummary && (
-                  <span className="inline-flex items-center rounded-full border border-tlc-pine-border bg-tlc-safe-bg px-3 py-1 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-safe">
-                    {legalSummary.verifiedCount}/{legalSummary.applicableCount}{" "}
-                    mốc pháp lý
-                  </span>
-                )}
-                <span className="inline-flex items-center rounded-full border border-tlc-border bg-tlc-surface px-3 py-1 text-[11px] font-semibold text-tlc-body">
+          <div className="grid grid-cols-1 items-start gap-5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
+            {/* Ảnh thực địa nổi bật đầu tiên trên mobile, cột phải trên desktop */}
+            <div className="order-1 lg:order-2 lg:col-span-6">
+              <div className="overflow-hidden rounded-[12px] border border-tlc-border bg-tlc-elevated">
+                <div className="relative aspect-[16/10] w-full bg-tlc-media sm:aspect-[4/3]">
+                  <Image
+                    src={getProjectImageSource(project.thumbnailUrl)}
+                    alt={`Ảnh khảo sát thực địa ${project.name}`}
+                    fill
+                    sizes="(min-width: 1024px) 50vw, 100vw"
+                    className="object-cover"
+                    priority
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+                  />
+                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-tlc-scrim/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-on-scrim">
+                      {productLabel}
+                    </span>
+                    {project.photoTakenAt && (
+                      <span className="rounded-full bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on">
+                        Chụp: {project.photoTakenAt}
+                      </span>
+                    )}
+                  </div>
+                  <p className="absolute inset-x-3.5 bottom-3 text-xs font-medium text-white/90 drop-shadow-sm">
+                    Thực địa {project.name} · {project.location || "Hà Nội"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Nội dung định vị phong cách sống + Dải 3 chỉ số cô đọng + Quyết định 10 giây */}
+            <div className="order-2 min-w-0 space-y-3.5 lg:order-1 lg:col-span-6">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+                <span className="inline-flex items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
                   {salesLabel}
+                </span>
+                <span className="text-tlc-muted">
+                  {project.location || "Hà Nội"}
                 </span>
                 {showMockData && (
                   <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
@@ -237,35 +272,99 @@ export function ProjectDetailView({
               </div>
 
               <div>
-                <h1 className="font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl">
+                <h1 className="font-heading text-2xl font-bold leading-tight text-tlc-ink sm:text-4xl">
                   {project.name}
                 </h1>
-                <p className="mt-2 text-sm text-tlc-body">
-                  {project.location || "Hà Nội"}
-                  {project.analystName ? ` · Thẩm định: ${project.analystName}` : ""}
-                </p>
+                {projectTags.length > 0 && (
+                  <div
+                    aria-label="Tag phong cách sống và phân loại"
+                    className="mt-2.5 flex flex-wrap items-center gap-1.5"
+                  >
+                    {projectTags.map((tag) => (
+                      <Link
+                        key={tag}
+                        href={`/projects?tag=${encodeURIComponent(tag)}`}
+                        className="inline-flex items-center rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-0.5 text-[11px] font-medium text-tlc-bronze transition-colors hover:border-tlc-pine hover:bg-tlc-pine-tint hover:text-tlc-pine"
+                      >
+                        #{tag}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {vibeSummary && (
+                  <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-tlc-body sm:line-clamp-3">
+                    {vibeSummary}
+                  </p>
+                )}
               </div>
 
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {kpiCards.map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
-                  >
-                    <dt className="text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
-                      {kpi.label}
-                    </dt>
-                    <dd className="mt-1.5 font-heading text-lg font-bold tabular-nums text-tlc-ink">
-                      {kpi.value}
-                    </dd>
-                    <dd className="mt-1 text-xs leading-snug text-tlc-body">
-                      {kpi.note}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              {/* Dải 3 chỉ số cô đọng + diễn giải thu gọn cho khách cần xem sâu */}
+              <div className="overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-surface">
+                <dl className="divide-y divide-tlc-border sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  {kpiCards.map((kpi) => (
+                    <div
+                      key={kpi.label}
+                      className="flex items-baseline justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
+                    >
+                      <dt className="shrink-0 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                        {kpi.shortLabel}
+                      </dt>
+                      <dd className="min-w-0 text-right font-heading text-sm font-bold tabular-nums text-tlc-ink sm:mt-1 sm:text-left sm:text-[15px]">
+                        {kpi.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+                <details className="group border-t border-tlc-border bg-tlc-elevated/60">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-surface/70 [&::-webkit-details-marker]:hidden">
+                    <span>Xem diễn giải giá, pháp lý &amp; vận hành</span>
+                    <ChevronDown
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <dl className="space-y-2.5 border-t border-tlc-border px-3.5 py-3 text-xs">
+                    {kpiCards.map((kpi) => (
+                      <div key={kpi.label}>
+                        <dt className="font-semibold text-tlc-ink">
+                          {kpi.label}
+                        </dt>
+                        <dd className="mt-0.5 leading-relaxed text-tlc-body">
+                          {kpi.note}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              </div>
+
+              {/* Tóm tắt quyết định 10 giây — đặt sát ngay dưới chỉ số để thấy ngay */}
+              <div
+                aria-label="Tóm tắt quyết định 10 giây"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+              >
+                <div className="rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-safe">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    Phù hợp nếu…
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-tlc-ink sm:text-[13px]">
+                    {fitSummary}
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg px-3.5 py-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-risk">
+                    <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    Cân nhắc / Tránh nếu…
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-tlc-ink sm:text-[13px]">
+                    {cautionSummary}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5">
                 {!preview && (
                   <CompareProjectQuickButton
                     projectId={project.id}
@@ -282,65 +381,6 @@ export function ProjectDetailView({
                 >
                   Mở bảng so sánh →
                 </Link>
-              </div>
-            </div>
-
-            {/* Cột phải: Ảnh thực địa 4:3 + tem thời điểm */}
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated">
-                <div className="relative aspect-[4/3] w-full bg-tlc-media">
-                  <Image
-                    src={getProjectImageSource(project.thumbnailUrl)}
-                    alt={`Ảnh khảo sát thực địa ${project.name}`}
-                    fill
-                    sizes="(min-width: 1024px) 42vw, 100vw"
-                    className="object-cover"
-                    priority
-                  />
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-tlc-scrim/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-on-scrim">
-                      {productLabel}
-                    </span>
-                    {project.photoTakenAt && (
-                      <span className="rounded-full bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on">
-                        Chụp: {project.photoTakenAt}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <p className="border-t border-tlc-border bg-tlc-surface px-4 py-2.5 text-xs text-tlc-muted">
-                  Ảnh khảo sát thực địa — {project.name} ({project.location || "Hà Nội"})
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. HỘP TÓM TẮT QUYẾT ĐỊNH 10 GIÂY */}
-          <div
-            aria-label="Tóm tắt quyết định 10 giây"
-            className="mt-8 rounded-[10px] border border-tlc-border bg-tlc-surface p-5 sm:p-6"
-          >
-            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-              Tóm tắt quyết định 10 giây
-            </p>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.05em] text-tlc-safe">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Phù hợp nếu anh/chị…
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-tlc-ink">
-                  {fitSummary}
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.05em] text-tlc-risk">
-                  <XCircle className="h-4 w-4" aria-hidden="true" />
-                  Cân nhắc kỹ / Tránh nếu…
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-tlc-ink">
-                  {cautionSummary}
-                </p>
               </div>
             </div>
           </div>
@@ -615,28 +655,28 @@ export function ProjectDetailView({
             {hasAdvisorAssessment && (
               <section
                 id="advisor-assessment"
-                className="scroll-mt-24 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8"
+                className="scroll-mt-24 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 sm:p-8"
               >
-                <h2 className="font-heading text-2xl font-semibold text-tlc-ink">
+                <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
                   Thẩm định 2 chiều của Cố vấn
                 </h2>
                 {(pros.length > 0 || cons.length > 0) && (
-                  <div className="mt-6 grid gap-6 md:grid-cols-2">
-                    <div className="rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-5">
+                  <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2">
+                    <div className="rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 sm:p-5">
                       <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-tlc-safe">
                         Điểm cộng thực địa
                       </h3>
-                      <ul className="mt-3 space-y-2 text-sm text-tlc-ink">
+                      <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-tlc-ink sm:mt-3 sm:space-y-2 sm:text-sm">
                         {pros.map((item) => (
                           <li key={item}>• {item}</li>
                         ))}
                       </ul>
                     </div>
-                    <div className="rounded-[8px] border border-tlc-risk-border bg-tlc-risk-bg p-5">
+                    <div className="rounded-[8px] border border-tlc-risk-border bg-tlc-risk-bg p-4 sm:p-5">
                       <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-tlc-risk">
                         Điểm trừ &amp; Lưu ý rủi ro
                       </h3>
-                      <ul className="mt-3 space-y-2 text-sm text-tlc-ink">
+                      <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-tlc-ink sm:mt-3 sm:space-y-2 sm:text-sm">
                         {cons.map((item) => (
                           <li key={item}>• {item}</li>
                         ))}
@@ -648,15 +688,15 @@ export function ProjectDetailView({
                 {notSuitableFor.length > 0 && (
                   <aside
                     aria-label="Đối tượng không phù hợp với dự án"
-                    className="mt-6 rounded-[8px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg p-5"
+                    className="mt-4 rounded-[8px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg p-4 sm:mt-6 sm:p-5"
                   >
                     <div className="flex items-center gap-2 text-tlc-risk">
-                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                      <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <h3 className="text-xs font-bold uppercase tracking-[0.06em]">
-                        Dự án này KHÔNG phù hợp nếu anh/chị…
+                        Không phù hợp nếu anh/chị…
                       </h3>
                     </div>
-                    <ul className="mt-3 space-y-2 text-sm leading-relaxed text-tlc-ink">
+                    <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-tlc-ink sm:mt-3 sm:space-y-2 sm:text-sm">
                       {notSuitableFor.map((item) => (
                         <li key={item} className="flex items-start gap-2.5">
                           <span

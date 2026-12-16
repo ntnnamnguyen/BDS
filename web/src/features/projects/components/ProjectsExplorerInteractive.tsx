@@ -156,7 +156,9 @@ export function ProjectsExplorerInteractive({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 text-xs text-tlc-muted",
-            viewMode === "map" && !boundsFilter && "hidden lg:flex",
+            (viewMode === "map" || !hasFilters || boundsFilter === null) &&
+              !boundsFilter &&
+              "hidden lg:flex",
             viewMode === "map" && boundsFilter && "justify-between lg:justify-start",
           )}
         >
@@ -252,7 +254,7 @@ export function ProjectsExplorerInteractive({
         >
           <div
             ref={listSectionRef}
-            className={cn(viewMode === "split" && "lg:col-span-7")}
+            className={cn("min-w-0", viewMode === "split" && "lg:col-span-7")}
           >
             {visibleProjects.length > 0 ? (
               <div

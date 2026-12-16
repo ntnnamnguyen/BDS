@@ -701,6 +701,7 @@ export const projectSummarySchema = z.object({
   commercialDisclosure: nullableTextSchema.optional(),
   imageRightsConfirmed: z.boolean().optional().default(false),
   features: z.array(z.string()),
+  tags: z.array(z.string()).optional().default([]),
   analysis: projectAnalysisSchema.nullable(),
   featured: z.boolean(),
   sortOrder: z.number().int(),
@@ -746,6 +747,7 @@ export const projectListQuerySchema = z
     productType: projectProductTypeSchema.optional(),
     budget: projectBudgetBucketSchema.optional(),
     minLegalMilestones: z.number().int().min(1).max(6).optional(),
+    tag: z.string().trim().min(1).max(48).optional(),
   })
   .strict();
 
@@ -916,6 +918,7 @@ export const updateProjectMetadataInputSchema = z
     featured: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(100_000).optional(),
     features: z.array(z.string().trim().min(1).max(200)).max(30).optional(),
+    tags: z.array(z.string().trim().min(1).max(48)).max(6).optional(),
   })
   .strict();
 

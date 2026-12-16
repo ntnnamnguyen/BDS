@@ -8,6 +8,7 @@ import {
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import { resolveProjectCoordinates } from "@/features/projects/location";
+import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   parseAdminProjectListQuery,
   parseCreateProjectInput,
@@ -108,6 +109,9 @@ function normalizeMockMetadata(
       : {}),
     ...(input.seoDescription !== undefined
       ? { seoDescription: normalizeNullableText(input.seoDescription) }
+      : {}),
+    ...(input.tags !== undefined
+      ? { tags: normalizeProjectTags(input.tags) }
       : {}),
   };
 }

@@ -21,6 +21,7 @@ import {
 } from "@/features/investment/calculator";
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { matchesProjectTag, normalizeProjectTags } from "@/features/projects/tags";
 import {
   extractCoordinatesFromBlocks,
   formatCompactPricePill,
@@ -100,6 +101,7 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     commercialDisclosure: "Không nhận hoa hồng độc quyền từ chủ đầu tư.",
     imageRightsConfirmed: true,
     features: ["View Hồ Tây"],
+    tags: ["Siêu sang", "Ven hồ Tây"],
     analysis: {
       pros: ["Vị trí ven hồ"],
       cons: ["Tổng giá trị tài sản lớn"],
@@ -1228,4 +1230,51 @@ test("Shared format helpers handle Vietnamese slugs, safe dates, nullable text, 
     "/admin/projects?featured=false&page=2",
   );
   assert.equal(buildQueryHref("/projects", { page: 1 }), "/projects");
+});
+
+
+test("Project lifestyle tags: normalize deduplicates/caps tags and filters match exact tag & search", () => {
+  const normalized = normalizeProjectTags([
+    "  Hạng   sang ",
+    "hạng sang",
+    "Không gian sống xanh",
+    "",
+    "Mật độ thấp",
+    "Ven hồ Tây",
+    "Cộng đồng Expat",
+    "Gần tuyến Metro",
+    "Tag thứ 7 bị cắt",
+  ]);
+  assert.deepEqual(normalized, [
+    "Hạng sang",
+    "Không gian sống xanh",
+    "Mật độ thấp",
+    "Ven hồ Tây",
+    "Cộng đồng Expat",
+    "Gần tuyến Metro",
+  ]);
+  assert.equal(matchesProjectTag(normalized, "hạng sang"), true);
+  assert.equal(matchesProjectTag(normalized, "Siêu sang"), false);
+  assert.equal(
+    matchesProjectQueryFilters(
+      {
+        name: "Starlake K8CT1",
+        tags: normalized,
+        productType: "APARTMENT",
+      },
+      { tag: "Không gian sống xanh" },
+    ),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(
+      {
+        name: "Starlake K8CT1",
+        tags: normalized,
+        productType: "APARTMENT",
+      },
+      { search: "sống xanh" },
+    ),
+    true,
+  );
 });

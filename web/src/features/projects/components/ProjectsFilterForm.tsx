@@ -28,6 +28,7 @@ import {
 
 interface ProjectsFilterFormProps {
   activeSearch?: string;
+  activeTag?: string;
   activeProductType?: ProjectProductType;
   activeBudget?: ProjectBudgetBucket;
   activeMinLegal?: number;
@@ -42,6 +43,7 @@ const selectClassName =
 export function ProjectsFilterForm(props: ProjectsFilterFormProps) {
   const filterKey = [
     props.activeSearch ?? "",
+    props.activeTag ?? "",
     props.activeProductType ?? "",
     props.activeBudget ?? "",
     props.activeMinLegal ?? "",
@@ -55,6 +57,7 @@ export function ProjectsFilterForm(props: ProjectsFilterFormProps) {
 
 function ProjectsFilterFormInner({
   activeSearch,
+  activeTag,
   activeProductType,
   activeBudget,
   activeMinLegal,
@@ -108,6 +111,7 @@ function ProjectsFilterFormInner({
         method="GET"
         className="flex items-center gap-2 md:hidden"
       >
+        {activeTag && <input type="hidden" name="tag" value={activeTag} />}
         {activeFeatured && <input type="hidden" name="featured" value="true" />}
         {activeView && activeView !== "split" && (
           <input type="hidden" name="view" value={activeView} />
@@ -181,6 +185,7 @@ function ProjectsFilterFormInner({
           </DialogHeader>
 
           <form action="/projects" method="GET" className="space-y-3">
+            {activeTag && <input type="hidden" name="tag" value={activeTag} />}
             {activeFeatured && (
               <input type="hidden" name="featured" value="true" />
             )}

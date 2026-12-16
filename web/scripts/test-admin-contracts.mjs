@@ -482,3 +482,47 @@ test("Admin editors: project form layout is spacious and article editor supports
     "ArticleEditorClient must provide pie chart and image insertion at cursor position",
   );
 });
+
+
+test("Project lifestyle tags: migration 0006, admin selector, deduplicated detail header, and /projects tag filter", async () => {
+  const migration0006 = await readFile(
+    path.join(root, "prisma/migrations/0006_project_lifestyle_tags.sql"),
+    "utf8",
+  );
+  assert.ok(
+    migration0006.includes('ADD COLUMN "tags"'),
+    "Migration 0006 must add tags column to projects table",
+  );
+
+  const qualityEditor = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectQualityEditor.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    qualityEditor.includes("PROJECT_LIFESTYLE_TAG_GROUPS") &&
+      qualityEditor.includes("handleAddCustomTag"),
+    "ProjectQualityEditor must support preset & custom lifestyle tags",
+  );
+
+  const detailView = await readFile(
+    path.join(root, "src/features/projects/components/ProjectDetailView.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    detailView.includes("/projects?tag=") &&
+      !detailView.includes("· Thẩm định: ${project.analystName}"),
+    "ProjectDetailView must render clickable lifestyle tags and omit redundant analyst line in hero",
+  );
+
+  const explorer = await readFile(
+    path.join(root, "src/features/projects/components/ProjectsExplorer.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    explorer.includes("activeTag") && explorer.includes("Bỏ lọc tag"),
+    "ProjectsExplorer must display and clear active lifestyle tag filter",
+  );
+});

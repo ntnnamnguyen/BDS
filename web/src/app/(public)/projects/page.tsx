@@ -11,7 +11,10 @@ import {
   type ProjectProductType,
   type SalesStatus,
 } from "@/features/projects/schemas";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  isApiMockFallbackEnabled,
+  isPublicMockBadgeEnabled,
+} from "@/lib/env.server";
 import {
   createCollectionPageSchema,
   serializeJsonLd,
@@ -26,6 +29,7 @@ const PROJECTS_PAGE_DESCRIPTION =
 
 interface ProjectsSearchParams {
   search?: string;
+  tag?: string;
   productType?: string;
   budget?: string;
   minLegalMilestones?: string;
@@ -41,6 +45,7 @@ interface ProjectsPageProps {
 
 function parseProjectsQuery(resolved: ProjectsSearchParams) {
   const searchQuery = resolved.search?.trim() || undefined;
+  const activeTag = resolved.tag?.trim() || undefined;
   const parsedProductType = projectProductTypeSchema.safeParse(
     resolved.productType,
   );
@@ -78,6 +83,7 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
 
   const isFiltered = Boolean(
     searchQuery ||
+      activeTag ||
       activeProductType ||
       activeBudget ||
       activeMinLegal ||
@@ -87,6 +93,7 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
 
   return {
     searchQuery,
+    activeTag,
     activeProductType,
     activeBudget,
     activeMinLegal,
@@ -127,6 +134,7 @@ export default async function ProjectsPage({
   const resolved = (await searchParams) ?? {};
   const {
     searchQuery,
+    activeTag,
     activeProductType,
     activeBudget,
     activeMinLegal,
@@ -141,6 +149,7 @@ export default async function ProjectsPage({
     page: activeView === "map" ? 1 : currentPage,
     limit: activeView === "map" ? 50 : 12,
     search: searchQuery,
+    tag: activeTag,
     productType: activeProductType,
     budget: activeBudget,
     minLegalMilestones: activeMinLegal,
@@ -181,13 +190,14 @@ export default async function ProjectsPage({
         initialView={activeView}
         filters={{
           search: searchQuery,
+          tag: activeTag,
           productType: activeProductType,
           budget: activeBudget,
           minLegalMilestones: activeMinLegal,
           salesStatus: activeSalesStatus,
           featured: activeFeatured,
         }}
-        showMockData={isMock}
+        showMockData={isPublicMockBadgeEnabled()}
       />
     </>
   );

@@ -2,6 +2,7 @@ import { AnalysisClient } from "@/features/investment/components/AnalysisClient"
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
+  isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
@@ -30,6 +31,7 @@ export default async function AnalysisPage({ searchParams }: AnalysisPageProps) 
   return (
     <AnalysisClient
       mockModeEnabled={isUiMockModeEnabled()}
+      showMockBadge={isPublicMockBadgeEnabled()}
       leadMockConfig={leadMockConfig}
       initialPrice={initialPrice}
     />

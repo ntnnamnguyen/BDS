@@ -6,6 +6,7 @@ import {
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import { resolveProjectCoordinates } from "@/features/projects/location";
+import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   projectDetailSchema,
   projectSummarySchema,
@@ -63,6 +64,7 @@ const projectSummarySelect = {
   commercialDisclosure: true,
   imageRightsConfirmed: true,
   features: true,
+  tags: true,
   analysis: true,
   featured: true,
   sortOrder: true,
@@ -110,6 +112,7 @@ function serializeProjectSummary(row: Record<string, unknown>): ProjectSummary {
   return projectSummarySchema.parse({
     ...row,
     features: Array.isArray(row.features) ? row.features : [],
+    tags: normalizeProjectTags(Array.isArray(row.tags) ? row.tags : []),
     coordinates,
     legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
     priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
@@ -129,6 +132,7 @@ function serializeProjectDetail(row: Record<string, unknown>): ProjectDetail {
   return projectDetailSchema.parse({
     ...row,
     features: Array.isArray(row.features) ? row.features : [],
+    tags: normalizeProjectTags(Array.isArray(row.tags) ? row.tags : []),
     coordinates,
     legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
     priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
@@ -254,6 +258,9 @@ function normalizeEditorMetadata(
       .map((item) => item.trim())
       .filter(Boolean) as Prisma.InputJsonValue;
   }
+  if (metadata.tags !== undefined) {
+    data.tags = normalizeProjectTags(metadata.tags) as Prisma.InputJsonValue;
+  }
   if (Object.prototype.hasOwnProperty.call(metadata, "legalDossier")) {
     data.legalDossier =
       metadata.legalDossier === null
@@ -326,7 +333,7 @@ export async function findPublishedProjects(
       : {}),
   };
 
-  if (search || query.budget || query.minLegalMilestones) {
+  if (search || query.budget || query.minLegalMilestones || query.tag) {
     const candidates = await prisma.project.findMany({
       where,
       select: projectSummarySelect,
@@ -425,7 +432,13 @@ export async function findAdminProjects(
       : {}),
   };
 
-  if (query.completeness || search || query.budget || query.minLegalMilestones) {
+  if (
+    query.completeness ||
+    search ||
+    query.budget ||
+    query.minLegalMilestones ||
+    query.tag
+  ) {
     const candidates = await prisma.project.findMany({
       where,
       include: projectDetailInclude,

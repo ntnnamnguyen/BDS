@@ -9,7 +9,10 @@ import {
 import { ProjectDetailView } from "@/features/projects/components/ProjectDetailView";
 import type { ProjectDetail } from "@/features/projects/schemas";
 import { isApiError } from "@/lib/api/errors";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  isApiMockFallbackEnabled,
+  isPublicMockBadgeEnabled,
+} from "@/lib/env.server";
 import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
@@ -133,7 +136,7 @@ export default async function ProjectDetailPage({
       )}
       <ProjectDetailView
         project={project}
-        showMockData={isApiMockFallbackEnabled()}
+        showMockData={isPublicMockBadgeEnabled()}
         initialTabSlug={resolvedSearch.tab}
         initialUnitId={resolvedSearch.unitId}
       />

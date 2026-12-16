@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from "lucide-react";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -33,6 +33,7 @@ interface ProjectsExplorerProps {
   initialView?: ProjectsViewMode;
   filters?: {
     search?: string;
+    tag?: string;
     productType?: ProjectProductType;
     budget?: ProjectBudgetBucket;
     minLegalMilestones?: number;
@@ -44,6 +45,7 @@ interface ProjectsExplorerProps {
 
 export function buildProjectsHref(params: {
   search?: string;
+  tag?: string;
   productType?: ProjectProductType;
   budget?: ProjectBudgetBucket;
   minLegalMilestones?: number;
@@ -54,6 +56,7 @@ export function buildProjectsHref(params: {
 }): string {
   return buildQueryHref("/projects", {
     search: params.search,
+    tag: params.tag,
     productType: params.productType,
     budget: params.budget,
     minLegalMilestones: params.minLegalMilestones,
@@ -75,6 +78,7 @@ export function ProjectsExplorer({
   showMockData = false,
 }: ProjectsExplorerProps) {
   const activeSearch = filters?.search;
+  const activeTag = filters?.tag;
   const activeProductType = filters?.productType;
   const activeBudget = filters?.budget;
   const activeMinLegal = filters?.minLegalMilestones;
@@ -82,6 +86,7 @@ export function ProjectsExplorer({
   const activeFeatured = filters?.featured;
   const hasFilters = Boolean(
     activeSearch ||
+      activeTag ||
       activeProductType ||
       activeBudget ||
       activeMinLegal ||
@@ -103,12 +108,14 @@ export function ProjectsExplorer({
             ) : null
           }
           description="Tất cả dự án đều công khai khoảng giá thực tế, tiến độ 6 mốc pháp lý gốc, ảnh hiện trường có tem thời gian và cảnh báo điểm trừ trước khi liên hệ."
-          className="mb-5 sm:mb-8"
+          descriptionClassName="hidden sm:block"
+          className="mb-4 sm:mb-8"
         />
 
         <div className="mb-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-3 sm:mb-6 sm:p-5">
           <ProjectsFilterForm
             activeSearch={activeSearch}
+            activeTag={activeTag}
             activeProductType={activeProductType}
             activeBudget={activeBudget}
             activeMinLegal={activeMinLegal}
@@ -122,6 +129,7 @@ export function ProjectsExplorer({
             method="GET"
             className="hidden md:grid md:grid-cols-12 md:items-center md:gap-3"
           >
+            {activeTag && <input type="hidden" name="tag" value={activeTag} />}
             {activeFeatured && (
               <input type="hidden" name="featured" value="true" />
             )}
@@ -212,13 +220,33 @@ export function ProjectsExplorer({
 
           {hasFilters && (
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-tlc-border pt-2.5 text-xs text-tlc-muted sm:mt-3 sm:pt-3">
-              <p>
-                Tìm thấy{" "}
-                <strong className="tabular-nums text-tlc-ink">
-                  {meta.total}
-                </strong>{" "}
-                hồ sơ phù hợp tiêu chí đang chọn.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p>
+                  Tìm thấy{" "}
+                  <strong className="tabular-nums text-tlc-ink">
+                    {meta.total}
+                  </strong>{" "}
+                  hồ sơ phù hợp tiêu chí đang chọn.
+                </p>
+                {activeTag && (
+                  <Link
+                    href={buildProjectsHref({
+                      search: activeSearch,
+                      productType: activeProductType,
+                      budget: activeBudget,
+                      minLegalMilestones: activeMinLegal,
+                      salesStatus: activeSalesStatus,
+                      featured: activeFeatured,
+                      view: initialView,
+                    })}
+                    aria-label={`Bỏ lọc tag ${activeTag}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-0.5 text-[11px] font-semibold text-tlc-bronze transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  >
+                    <span>#{activeTag}</span>
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
               <Link
                 href={buildProjectsHref({ view: initialView })}
                 className="inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 py-1 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-3 sm:py-1.5"
@@ -240,6 +268,7 @@ export function ProjectsExplorer({
           </span>
           <Link
             href={buildProjectsHref({
+              tag: activeTag,
               productType: activeProductType,
               budget: activeBudget,
               minLegalMilestones: activeMinLegal,
@@ -265,6 +294,7 @@ export function ProjectsExplorer({
                 key={area}
                 href={buildProjectsHref({
                   search: area,
+                  tag: activeTag,
                   productType: activeProductType,
                   budget: activeBudget,
                   minLegalMilestones: activeMinLegal,
@@ -308,6 +338,7 @@ export function ProjectsExplorer({
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
+                    tag: activeTag,
                     productType: activeProductType,
                     budget: activeBudget,
                     minLegalMilestones: activeMinLegal,
@@ -334,6 +365,7 @@ export function ProjectsExplorer({
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
+                    tag: activeTag,
                     productType: activeProductType,
                     budget: activeBudget,
                     minLegalMilestones: activeMinLegal,

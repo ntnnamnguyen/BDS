@@ -134,12 +134,14 @@ function resolveInitialRent(price: number): number {
 
 interface AnalysisClientProps {
   mockModeEnabled: boolean;
+  showMockBadge?: boolean;
   leadMockConfig: LeadMockUiConfig;
   initialPrice?: number;
 }
 
 export function AnalysisClient({
   mockModeEnabled,
+  showMockBadge = false,
   leadMockConfig,
   initialPrice = 18_000_000_000,
 }: AnalysisClientProps) {
@@ -266,7 +268,9 @@ export function AnalysisClient({
         {mockModeEnabled && (
           <div className="mb-8 flex flex-col gap-4 rounded-[10px] border border-dashed border-tlc-pine-border bg-tlc-surface p-5 md:flex-row md:items-end md:justify-between">
             <div className="space-y-1.5">
-              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+              {showMockBadge && (
+                <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+              )}
               <p className="max-w-xl text-xs leading-relaxed text-tlc-body">
                 Chọn kịch bản kiểm thử nhanh để cập nhật toàn bộ thông số,
                 Stress-Test 3 mức lãi suất và file báo cáo PDF.

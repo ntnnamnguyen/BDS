@@ -93,6 +93,12 @@ const RAW_MOCK_PROJECTS = [
       "Liền kề 3 tổ hợp công viên, trường Dewey & trung tâm hành chính mới",
       "Áp lực bù dòng tiền cao nếu vay trên 50% sau khi hết ân hạn",
     ],
+    tags: [
+      "Hạng sang",
+      "Mật độ thấp",
+      "Cộng đồng Expat",
+      "Gần tuyến Metro",
+    ],
     analysis: {
       pros: [
         "Quy hoạch đồng bộ hiếm có tại nội đô, hạ tầng đường 40m đã thông tuyến.",
@@ -205,6 +211,12 @@ const RAW_MOCK_PROJECTS = [
       "An ninh compound 24/7, công viên nội khu rộng lớn, ít mật độ xe lớn",
       "Quỹ đất thấp tầng nội đô Tây Hồ có thanh khoản giữ tài sản bền vững",
       "Lưu ý chi phí hoàn thiện thêm 4–7 tỷ đồng nếu mua căn đang ở trạng thái thô",
+    ],
+    tags: [
+      "Biệt thự di sản",
+      "Compound khép kín",
+      "Không gian sống xanh",
+      "Gần trường quốc tế",
     ],
     analysis: {
       pros: [
@@ -323,6 +335,12 @@ const RAW_MOCK_PROJECTS = [
       "Liền kề Lotte Mall West Lake",
       "Số lượng căn giới hạn (173 căn)",
     ],
+    tags: [
+      "Siêu sang",
+      "Ven hồ Tây",
+      "Mật độ thấp",
+      "Cộng đồng Expat",
+    ],
     analysis: {
       pros: [
         "Vị trí ven Hồ Tây với số lượng căn ít, sảnh thang máy riêng hiếm gặp.",
@@ -434,6 +452,11 @@ const RAW_MOCK_PROJECTS = [
       "Giá mềm hơn Starlake K8 khoảng 30–35% dù đi chung công viên",
       "Tiện ích và cảnh quan sảnh đã vận hành ổn định",
     ],
+    tags: [
+      "Không gian sống xanh",
+      "View hồ / công viên",
+      "Phù hợp gia đình đa thế hệ",
+    ],
     analysis: {
       pros: [
         "Pháp lý 6/6 hoàn chỉnh, dọn vào ở hoặc cho thuê ngay.",
@@ -541,6 +564,11 @@ const RAW_MOCK_PROJECTS = [
       "Mặt trục đại lộ Võ Chí Công, kết nối nhanh Lotte Mall & Ciputra",
       "Phân khúc diện tích lớn 3PN–4PN ít căn nhỏ",
     ],
+    tags: [
+      "Hạng sang",
+      "View hồ / công viên",
+      "Phù hợp gia đình đa thế hệ",
+    ],
     analysis: {
       pros: [
         "Giao thông thuận tiện hướng cầu Nhật Tân và trung tâm hành chính Tây Hồ Tây.",
@@ -588,6 +616,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: null,
     features: [],
+    tags: ["Siêu sang"],
     analysis: null,
     featured: false,
     sortOrder: 6,
@@ -620,6 +649,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: "5,4%–6,1%/năm (giả lập)",
     features: ["Căn hộ đã bàn giao", "Tiện ích nội khu khép kín"],
+    tags: ["Compound khép kín", "Phù hợp gia đình đa thế hệ"],
     analysis: {
       pros: ["Có thể khảo sát sản phẩm thực tế", "Khu vực có nhu cầu ở thật"],
       cons: ["Mật độ xây dựng xung quanh cao"],
@@ -663,6 +693,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: null,
     features: ["Dữ liệu chỉ hiển thị trong quản trị"],
+    tags: [],
     analysis: null,
     featured: false,
     sortOrder: 8,
@@ -698,6 +729,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: null,
     features: [],
+    tags: [],
     analysis: null,
     featured: false,
     sortOrder: 9,

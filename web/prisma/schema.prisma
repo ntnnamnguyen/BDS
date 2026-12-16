@@ -47,6 +47,7 @@ model Project {
   commercialDisclosure String?           @map("commercial_disclosure")
   imageRightsConfirmed Boolean           @default(false) @map("image_rights_confirmed")
   features             Json              @default("[]")
+  tags                 Json              @default("[]")
   analysis             Json?
   featured             Boolean           @default(false)
   sortOrder            Int               @default(0) @map("sort_order")

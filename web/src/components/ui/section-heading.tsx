@@ -6,6 +6,7 @@ interface SectionHeadingProps {
   title: string;
   subtitle?: string;
   description?: string;
+  descriptionClassName?: string;
   as?: "h1" | "h2";
   badge?: ReactNode;
   actions?: ReactNode;
@@ -16,6 +17,7 @@ export function SectionHeading({
   title,
   subtitle,
   description,
+  descriptionClassName,
   as: Heading = "h2",
   badge,
   actions,
@@ -37,7 +39,12 @@ export function SectionHeading({
       <div className="h-0.5 w-10 rounded-full bg-tlc-bronze" />
       {badge ? <div className="pt-0.5">{badge}</div> : null}
       {description ? (
-        <p className="text-xs leading-relaxed text-tlc-body sm:text-[15px]">
+        <p
+          className={cn(
+            "text-xs leading-relaxed text-tlc-body sm:text-[15px]",
+            descriptionClassName,
+          )}
+        >
           {description}
         </p>
       ) : null}

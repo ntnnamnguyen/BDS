@@ -13,6 +13,7 @@ import { ProjectComparisonMatrix } from "@/features/projects/components/ProjectC
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
+  isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
@@ -63,7 +64,7 @@ export default async function ProjectComparePage({
       items={items}
       benchmark={benchmark}
       availableProjects={availableProjects}
-      showMockData={isApiMockFallbackEnabled()}
+      showMockData={isPublicMockBadgeEnabled()}
       leadMockConfig={{
         enabled: isApiMockFallbackEnabled(),
         defaultOutcome: getMockLeadResult(),
