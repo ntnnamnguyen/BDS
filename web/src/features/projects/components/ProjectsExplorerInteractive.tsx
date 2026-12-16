@@ -8,7 +8,7 @@ import {
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
@@ -26,7 +26,19 @@ export type ProjectsViewMode = "split" | "list" | "map";
 
 interface ProjectsExplorerInteractiveProps {
   projects: ProjectSummary[];
+  visibleProjects?: ProjectSummary[];
   initialView?: ProjectsViewMode;
+  viewMode?: ProjectsViewMode;
+  onViewModeChange?: (mode: ProjectsViewMode) => void;
+  hoveredProjectId?: string | null;
+  onHoverProject?: (projectId: string | null) => void;
+  selectedProjectId?: string | null;
+  onSelectProject?: (projectId: string | null) => void;
+  boundsFilter?: MapBounds | null;
+  onApplyBoundsFilter?: (bounds: MapBounds) => void;
+  onClearBoundsFilter?: () => void;
+  listSectionRef?: RefObject<HTMLDivElement | null>;
+  showInlineSplitMap?: boolean;
   activeSearch?: string;
   hasFilters?: boolean;
   enableCompare?: boolean;
@@ -51,7 +63,7 @@ function ViewModeButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors lg:min-h-8",
         active
           ? "bg-tlc-pine text-tlc-pine-on"
           : "text-tlc-body hover:text-tlc-ink",
@@ -66,21 +78,83 @@ function ViewModeButton({
 
 export function ProjectsExplorerInteractive({
   projects,
+  visibleProjects: controlledVisibleProjects,
   initialView = "split",
+  viewMode: controlledViewMode,
+  onViewModeChange,
+  hoveredProjectId: controlledHoveredProjectId,
+  onHoverProject,
+  selectedProjectId: controlledSelectedProjectId,
+  onSelectProject,
+  boundsFilter: controlledBoundsFilter,
+  onApplyBoundsFilter,
+  onClearBoundsFilter,
+  listSectionRef: controlledListSectionRef,
+  showInlineSplitMap = true,
   activeSearch,
   hasFilters = false,
   enableCompare = true,
 }: ProjectsExplorerInteractiveProps) {
-  const [viewMode, setViewMode] = useState<ProjectsViewMode>(initialView);
-  const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
-    null,
-  );
-  const [boundsFilter, setBoundsFilter] = useState<MapBounds | null>(null);
-  const listSectionRef = useRef<HTMLDivElement>(null);
+  const [prevInitialView, setPrevInitialView] =
+    useState<ProjectsViewMode>(initialView);
+  const [internalViewMode, setInternalViewMode] =
+    useState<ProjectsViewMode>(initialView);
+  const [internalHoveredProjectId, setInternalHoveredProjectId] = useState<
+    string | null
+  >(null);
+  const [internalSelectedProjectId, setInternalSelectedProjectId] = useState<
+    string | null
+  >(null);
+  const [internalBoundsFilter, setInternalBoundsFilter] =
+    useState<MapBounds | null>(null);
+  const internalListSectionRef = useRef<HTMLDivElement>(null);
+
+  if (initialView !== prevInitialView) {
+    setPrevInitialView(initialView);
+    setInternalViewMode(initialView);
+  }
+
+  const viewMode = controlledViewMode ?? internalViewMode;
+  const hoveredProjectId =
+    controlledHoveredProjectId !== undefined
+      ? controlledHoveredProjectId
+      : internalHoveredProjectId;
+  const selectedProjectId =
+    controlledSelectedProjectId !== undefined
+      ? controlledSelectedProjectId
+      : internalSelectedProjectId;
+  const boundsFilter =
+    controlledBoundsFilter !== undefined
+      ? controlledBoundsFilter
+      : internalBoundsFilter;
+  const listSectionRef = controlledListSectionRef ?? internalListSectionRef;
+
+  const setHoveredProjectId = (id: string | null) => {
+    if (controlledHoveredProjectId === undefined) {
+      setInternalHoveredProjectId(id);
+    }
+    onHoverProject?.(id);
+  };
+
+  const applyBoundsFilter = (bounds: MapBounds) => {
+    if (controlledBoundsFilter === undefined) {
+      setInternalBoundsFilter(bounds);
+    }
+    onApplyBoundsFilter?.(bounds);
+  };
+
+  const clearBoundsFilter = () => {
+    if (controlledBoundsFilter === undefined) {
+      setInternalBoundsFilter(null);
+    }
+    onClearBoundsFilter?.();
+  };
 
   const handleChangeViewMode = (nextMode: ProjectsViewMode) => {
-    setViewMode(nextMode);
+    if (controlledViewMode === undefined) {
+      setInternalViewMode(nextMode);
+    }
+    onViewModeChange?.(nextMode);
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     if (nextMode === "split") {
@@ -115,16 +189,23 @@ export function ProjectsExplorerInteractive({
   }, [projects]);
 
   const visibleProjects = useMemo(() => {
+    if (controlledVisibleProjects) return controlledVisibleProjects;
     if (!boundsFilter) return projects;
     return projects.filter((project) => {
       const displayCoord = displayCoordsById.get(project.id);
       if (!displayCoord) return false;
       return isCoordinateInBounds(displayCoord, boundsFilter);
     });
-  }, [projects, boundsFilter, displayCoordsById]);
+  }, [controlledVisibleProjects, projects, boundsFilter, displayCoordsById]);
 
   const handleSelectFromMap = (projectId: string | null) => {
-    setSelectedProjectId(projectId);
+    if (controlledSelectedProjectId === undefined) {
+      setInternalSelectedProjectId(projectId);
+    }
+    if (onSelectProject) {
+      onSelectProject(projectId);
+      return;
+    }
     if (!projectId || viewMode !== "split" || !listSectionRef.current) return;
 
     const cardEl = listSectionRef.current.querySelector<HTMLElement>(
@@ -144,7 +225,7 @@ export function ProjectsExplorerInteractive({
       className={cn(
         viewMode === "map"
           ? "space-y-2.5 lg:space-y-6"
-          : "space-y-4 sm:space-y-6",
+          : "space-y-3 sm:space-y-6",
       )}
     >
       <div
@@ -173,7 +254,7 @@ export function ProjectsExplorerInteractive({
           {boundsFilter && (
             <button
               type="button"
-              onClick={() => setBoundsFilter(null)}
+              onClick={clearBoundsFilter}
               className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-0.5 text-[11px] font-semibold text-tlc-bronze hover:border-tlc-bronze"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -242,27 +323,31 @@ export function ProjectsExplorerInteractive({
           onSelectProject={handleSelectFromMap}
           focusViewport={areaFocusViewport}
           activeBoundsFilter={boundsFilter}
-          onApplyBoundsFilter={setBoundsFilter}
-          onClearBoundsFilter={() => setBoundsFilter(null)}
+          onApplyBoundsFilter={applyBoundsFilter}
+          onClearBoundsFilter={clearBoundsFilter}
         />
       ) : (
         <div
           className={cn(
-            viewMode === "split" &&
+            showInlineSplitMap &&
+              viewMode === "split" &&
               "grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start",
           )}
         >
           <div
             ref={listSectionRef}
-            className={cn("min-w-0", viewMode === "split" && "lg:col-span-7")}
+            className={cn(
+              "min-w-0",
+              showInlineSplitMap && viewMode === "split" && "lg:col-span-7",
+            )}
           >
             {visibleProjects.length > 0 ? (
               <div
                 className={cn(
                   "grid grid-cols-1 gap-x-6 gap-y-4 sm:gap-y-7 md:grid-cols-2",
-                  viewMode === "list"
-                    ? "lg:grid-cols-3 lg:gap-x-7"
-                    : "lg:gap-x-5",
+                  showInlineSplitMap && viewMode === "split"
+                    ? "lg:gap-x-5"
+                    : "lg:grid-cols-3 lg:gap-x-7",
                 )}
               >
                 {visibleProjects.map((project) => (
@@ -314,7 +399,7 @@ export function ProjectsExplorerInteractive({
                   {boundsFilter && (
                     <button
                       type="button"
-                      onClick={() => setBoundsFilter(null)}
+                      onClick={clearBoundsFilter}
                       className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
                       Xóa giới hạn vùng bản đồ
@@ -322,7 +407,11 @@ export function ProjectsExplorerInteractive({
                   )}
                   {hasFilters && (
                     <Link
-                      href="/projects"
+                      href={
+                        viewMode !== "split"
+                          ? `/projects?view=${viewMode}`
+                          : "/projects"
+                      }
                       className="inline-flex h-10 items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                     >
                       Quay lại danh sách đầy đủ
@@ -333,7 +422,7 @@ export function ProjectsExplorerInteractive({
             )}
           </div>
 
-          {viewMode === "split" && (
+          {showInlineSplitMap && viewMode === "split" && (
             <div className="hidden lg:sticky lg:top-24 lg:col-span-5 lg:block">
               <ProjectMapLocator
                 projects={projects}
@@ -345,8 +434,8 @@ export function ProjectsExplorerInteractive({
                 onSelectProject={handleSelectFromMap}
                 focusViewport={areaFocusViewport}
                 activeBoundsFilter={boundsFilter}
-                onApplyBoundsFilter={setBoundsFilter}
-                onClearBoundsFilter={() => setBoundsFilter(null)}
+                onApplyBoundsFilter={applyBoundsFilter}
+                onClearBoundsFilter={clearBoundsFilter}
               />
             </div>
           )}

@@ -27,7 +27,28 @@ function resolveSiteUrl(): URL {
   return url;
 }
 
+function resolveOptionalExternalUrl(rawValue: string | undefined): string | null {
+  const trimmed = rawValue?.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 const siteUrl = resolveSiteUrl();
+
+export interface SocialLinkItem {
+  id: "facebook" | "zalo";
+  label: string;
+  href: string;
+  ariaLabel: string;
+}
 
 export const siteConfig = {
   name: "Thế Nam Advisory",
@@ -38,7 +59,36 @@ export const siteConfig = {
   description:
     "Phân tích pháp lý, dòng tiền và kịch bản rủi ro cho bất động sản Hà Nội trước khi đưa ra quyết định đầu tư.",
   areaServed: "Hà Nội",
+  social: {
+    facebookUrl: resolveOptionalExternalUrl(
+      process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK_URL,
+    ),
+    zaloUrl: resolveOptionalExternalUrl(
+      process.env.NEXT_PUBLIC_SOCIAL_ZALO_URL,
+    ),
+  },
 } as const;
+
+export function getConfiguredSocialLinks(): SocialLinkItem[] {
+  const links: SocialLinkItem[] = [];
+  if (siteConfig.social.zaloUrl) {
+    links.push({
+      id: "zalo",
+      label: "Zalo",
+      href: siteConfig.social.zaloUrl,
+      ariaLabel: "Nhắn Zalo Thế Nam Advisory (mở tab mới)",
+    });
+  }
+  if (siteConfig.social.facebookUrl) {
+    links.push({
+      id: "facebook",
+      label: "Facebook",
+      href: siteConfig.social.facebookUrl,
+      ariaLabel: "Facebook Thế Nam Advisory (mở tab mới)",
+    });
+  }
+  return links;
+}
 
 export function safeAbsoluteHttpUrl(path: string): string | null {
   try {

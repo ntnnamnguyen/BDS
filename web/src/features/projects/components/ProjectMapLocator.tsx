@@ -60,7 +60,7 @@ const CONTAINER_HEIGHT_BY_MODE: Record<ProjectMapLocatorProps["mode"], string> =
   {
     hero: "h-[360px] sm:h-[480px] lg:h-[540px]",
     full: "h-[calc(100dvh-13rem)] min-h-[420px] sm:h-[620px] lg:h-[680px]",
-    split: "h-[460px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[540px] lg:max-h-[760px]",
+    split: "h-[360px] lg:h-full lg:min-h-[360px] lg:max-h-[460px]",
   };
 
 export function ProjectMapLocator({

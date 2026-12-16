@@ -309,7 +309,7 @@ export function AnalysisClient({
           {/* CỘT TRÁI: THÔNG SỐ & QUICK PRESETS */}
           <div
             ref={calculatorControlsRef}
-            className="space-y-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-7 lg:col-span-5"
+            className="space-y-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 sm:space-y-6 sm:p-7 lg:col-span-5"
           >
             <div className="border-b border-tlc-border pb-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
@@ -778,31 +778,59 @@ export function AnalysisClient({
             </div>
 
             {/* Dự phóng tài sản & Hành động */}
-            <div className="space-y-5 rounded-[10px] border border-tlc-border bg-tlc-surface p-6">
-              <div className="grid gap-4 text-xs sm:grid-cols-3">
-                <div>
-                  <span className="text-tlc-muted">Lợi nhuận tăng giá nhà</span>
-                  <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
-                    {formatVND(results.totalCapitalGain)}
+            <div className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-5 sm:p-6">
+              <details className="group rounded-[8px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-tlc-ink [&::-webkit-details-marker]:hidden">
+                  <div className="min-w-0">
+                    <span className="block">
+                      Chi tiết lợi nhuận dự phóng ({forecastYears} năm) &amp; giả định
+                    </span>
+                    <span className="mt-0.5 block text-[11px] font-normal tabular-nums text-tlc-muted">
+                      Tổng lợi nhuận ròng:{" "}
+                      <strong className="font-semibold text-tlc-pine">
+                        {formatVND(results.totalProfit)}
+                      </strong>
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-tlc-pine transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+
+                <div className="mt-3.5 space-y-3.5 border-t border-tlc-border pt-3.5">
+                  <div className="grid gap-3.5 text-xs sm:grid-cols-3 sm:gap-4">
+                    <div>
+                      <span className="text-tlc-muted">Lợi nhuận tăng giá nhà</span>
+                      <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
+                        {formatVND(results.totalCapitalGain)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-tlc-muted">
+                        Dòng tiền thuê tích lũy
+                      </span>
+                      <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
+                        {formatVND(results.totalNetRentAccumulated)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-tlc-pine">
+                        Tổng lợi nhuận ròng ({forecastYears} năm)
+                      </span>
+                      <p className="mt-1 font-heading text-lg font-bold tabular-nums text-tlc-pine">
+                        {formatVND(results.totalProfit)}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="border-t border-tlc-border pt-3 text-[11px] leading-relaxed tabular-nums text-tlc-muted">
+                    Giả định tính toán: Vay {loanPcnt}% ({interest.toFixed(1)}%/năm,{" "}
+                    {loanTerm} năm) · Tăng giá {appreciation}%/năm · Thuế &amp;
+                    phí vận hành {opexPcnt}% doanh thu thuê. ROE tính trên vốn tự
+                    có {formatVND(Math.round(results.equity))}.
                   </p>
                 </div>
-                <div>
-                  <span className="text-tlc-muted">
-                    Dòng tiền thuê tích lũy
-                  </span>
-                  <p className="mt-1 font-heading text-base font-bold tabular-nums text-tlc-ink">
-                    {formatVND(results.totalNetRentAccumulated)}
-                  </p>
-                </div>
-                <div>
-                  <span className="font-semibold text-tlc-pine">
-                    Tổng lợi nhuận ròng ({forecastYears} năm)
-                  </span>
-                  <p className="mt-1 font-heading text-lg font-bold tabular-nums text-tlc-pine">
-                    {formatVND(results.totalProfit)}
-                  </p>
-                </div>
-              </div>
+              </details>
 
               <div className="flex items-start gap-2.5 rounded-[8px] border border-tlc-border bg-tlc-elevated p-4 text-xs leading-relaxed text-tlc-body">
                 <AlertTriangle

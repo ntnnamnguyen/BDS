@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
+import { cn } from "@/lib/utils";
 import {
   BUDGET_FILTER_OPTIONS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
@@ -49,7 +50,6 @@ export function ProjectsFilterForm(props: ProjectsFilterFormProps) {
     props.activeMinLegal ?? "",
     props.activeSalesStatus ?? "",
     props.activeFeatured ? "1" : "",
-    props.activeView ?? "",
   ].join("|");
 
   return <ProjectsFilterFormInner key={filterKey} {...props} />;
@@ -109,7 +109,7 @@ function ProjectsFilterFormInner({
       <form
         action="/projects"
         method="GET"
-        className="flex items-center gap-2 md:hidden"
+        className="flex min-w-0 items-center gap-2 md:hidden"
       >
         {activeTag && <input type="hidden" name="tag" value={activeTag} />}
         {activeFeatured && <input type="hidden" name="featured" value="true" />}
@@ -154,7 +154,12 @@ function ProjectsFilterFormInner({
           aria-label="Mở bộ lọc chi tiết"
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+          className={cn(
+            "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 font-sans text-xs font-semibold transition-colors",
+            sheetOpen || activeSheetFilterCount > 0
+              ? "border-tlc-pine bg-tlc-pine-tint text-tlc-pine"
+              : "border-tlc-border bg-tlc-canvas text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+          )}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>Lọc</span>
@@ -276,6 +281,7 @@ function ProjectsFilterFormInner({
                 Trạng thái mở bán
               </label>
               <SalesStatusSelect
+                key={salesStatus}
                 id="mobile-filter-status"
                 defaultValue={salesStatus}
                 options={salesStatusOptions}

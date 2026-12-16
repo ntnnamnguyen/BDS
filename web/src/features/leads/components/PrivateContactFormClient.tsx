@@ -137,8 +137,8 @@ export function PrivateContactFormClient({
         </LuxuryButton>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[480px] sm:p-8">
-        <DialogHeader className="space-y-2">
-          <DialogTitle className="font-heading text-2xl font-bold text-tlc-ink">
+        <DialogHeader className="space-y-1.5 sm:space-y-2">
+          <DialogTitle className="font-heading text-xl font-bold text-tlc-ink sm:text-2xl">
             Yêu cầu thẩm định 1-1
           </DialogTitle>
           <p className="text-xs leading-relaxed text-tlc-muted">
@@ -159,7 +159,7 @@ export function PrivateContactFormClient({
         <form
           ref={formRef}
           action={clientAction}
-          className="mt-3 space-y-3.5 sm:mt-4 sm:space-y-5"
+          className="mt-3 space-y-3 sm:mt-4 sm:space-y-5"
           onFocusCapture={() =>
             trackAnalyticsEventOnce(
               `private:${sourcePath || projectId || "project"}`,
@@ -276,7 +276,7 @@ export function PrivateContactFormClient({
                 setMessageValue(event.target.value);
                 setMessageEdited(true);
               }}
-              className="min-h-[90px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+              className="min-h-[72px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:min-h-[90px] sm:text-sm"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
           </div>

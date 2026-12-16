@@ -34,6 +34,75 @@ const DEFAULT_EDITORIAL_SOURCES = [
  */
 export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
   {
+    slug: "toan-canh-thi-truong-bat-dong-san-ha-noi-2026-gia-va-nguon-cung",
+    title:
+      "Toàn cảnh thị trường bất động sản Hà Nội 2026: Mặt bằng giá mới, cơ cấu nguồn cung và 3 vùng phân hóa",
+    date: "2026-12-15",
+    updated: "2026-12-16",
+    category: "Thị trường",
+    author: "Nguyễn Thế Nam",
+    authorUrl: "/about",
+    reviewer: "Ban Biên tập Thế Nam Advisory",
+    reviewerUrl: "/methodology",
+    readTime: "11 phút đọc",
+    excerpt:
+      "Phân tích dữ liệu giao dịch sơ cấp & thứ cấp toàn Hà Nội năm 2026: cơ cấu nguồn cung lệch mạnh về phân khúc cao cấp, chênh lệch giá 5 cực đô thị và chiến lược chọn tài sản giữ giá.",
+    summary:
+      "Thị trường căn hộ Hà Nội cuối năm 2026 đã thiết lập mặt bằng giá sơ cấp trung bình 82–95 triệu/m², trong đó phân khúc cao cấp và hạng sang chiếm hơn 74% rổ hàng mới. Thanh khoản đang phân hóa rõ giữa các khu vực có hạ tầng hoàn chỉnh, cộng đồng ở thực mạnh (Tây Hồ Tây, Cầu Giấy) và vùng tăng nóng theo kỳ vọng.",
+    methodology:
+      "Tổng hợp dữ liệu từ 38 dự án mở bán sơ cấp và 160+ giao dịch thứ cấp xác thực tại 5 khu vực trọng điểm Hà Nội giai đoạn Q1–Q4/2026; loại bỏ giao dịch nội bộ và suất ngoại giao không công khai.",
+    sources: DEFAULT_EDITORIAL_SOURCES,
+    indexable: true,
+    cover:
+      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2000",
+  },
+  {
+    slug: "bai-toan-dong-tien-va-stress-test-lai-suat-can-ho-ha-noi-2026",
+    title:
+      "Bài toán dòng tiền & Stress-Test lãi suất mua nhà Hà Nội 2026: Khi nào vay HTLS, khi nào thanh toán sớm?",
+    date: "2026-12-12",
+    updated: "2026-12-15",
+    category: "Đầu tư",
+    author: "Nguyễn Minh Anh",
+    authorUrl: "/about",
+    reviewer: "Nguyễn Thế Nam",
+    reviewerUrl: "/methodology",
+    readTime: "9 phút đọc",
+    excerpt:
+      "Đặt lên bàn cân 3 phương án thanh toán phổ biến nhất tại Hà Nội năm 2026 và mô phỏng áp lực trả nợ thực tế khi hết 24 tháng hỗ trợ lãi suất 0%.",
+    summary:
+      "Với đơn giá căn hộ nội đô Hà Nội vượt 100–180 triệu/m², chiết khấu thanh toán sớm 9%–11% đang tạo biên an toàn tốt hơn gói vay 70% HTLS nếu nhà đầu tư không có nguồn thu dự phòng bù 35–85 triệu/tháng sau thời điểm thả nổi lãi suất.",
+    methodology:
+      "Chạy mô phỏng trả góp dư nợ giảm dần kỳ hạn 20 năm cho tài sản chuẩn 15 tỷ đồng, đối chiếu 3 mức lãi suất thả nổi (8,5% – 11% – 12,5%/năm) với doanh thu cho thuê thực tế sau khi trừ 10% phí vận hành và trống phòng.",
+    sources: DEFAULT_EDITORIAL_SOURCES,
+    indexable: true,
+    cover:
+      "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2000",
+  },
+  {
+    slug: "ha-tang-vanh-dai-4-cau-tu-lien-va-phap-ly-mua-nha-ha-noi-2026",
+    title:
+      "Hạ tầng Vành đai 4, cầu Tứ Liên & Luật BĐS mới: Bản đồ cơ hội và 6 chốt chặn pháp lý tại Hà Nội 2026",
+    date: "2026-12-09",
+    updated: "2026-12-14",
+    category: "Quy hoạch",
+    author: "Ban Pháp lý Thế Nam Advisory",
+    authorUrl: "/about",
+    reviewer: "LS. Trần Quang Minh",
+    reviewerUrl: "/methodology",
+    readTime: "10 phút đọc",
+    excerpt:
+      "Đánh giá tác động thực tế của Vành đai 4, trục cầu vượt sông Hồng và khung pháp lý mới tới tốc độ ra hàng, nghĩa vụ tiền sử dụng đất và rủi ro đặt cọc mua nhà tại Hà Nội.",
+    summary:
+      "Hạ tầng kết nối trục Bắc – Tây Bắc sông Hồng đang tái định giá quỹ đất có pháp lý sạch, đồng thời Luật Kinh doanh BĐS 2023 và Luật Đất đai 2024 siết chặt trần đặt cọc 5% và bắt buộc hoàn thành nghĩa vụ tài chính đất đai trước khi ký HĐMB.",
+    methodology:
+      "Đối chiếu tiến độ giải phóng mặt bằng các dự án hạ tầng trọng điểm Hà Nội 2024–2026 cùng 60 hồ sơ pháp lý dự án thương mại được thẩm định nội bộ tại Thế Nam Advisory.",
+    sources: DEFAULT_EDITORIAL_SOURCES,
+    indexable: true,
+    cover:
+      "https://images.unsplash.com/photo-1518005020951-eccb494ad742?q=80&w=2000",
+  },
+  {
     slug: "starlake-tay-ho-tay-k8ct1-va-ngoai-giao-doan-q4-2026",
     title:
       "So sánh trục Starlake Tây Hồ Tây (K8CT1) và Ngoại Giao Đoàn Q4/2026: Chênh lệch 35% đơn giá có xứng đáng?",
@@ -257,11 +326,272 @@ const SLUG_SPECIFIC_DATA: Record<
   },
 };
 
+const FULL_MOCK_ARTICLES: Record<string, string> = {
+  "toan-canh-thi-truong-bat-dong-san-ha-noi-2026-gia-va-nguon-cung": `
+## Bức tranh tổng quan thị trường Hà Nội năm 2026
+
+Sau hai năm thiết lập lại mặt bằng giá kể từ 2024, thị trường bất động sản Hà Nội bước vào Q4/2026 với một trạng thái rất khác: **thanh khoản không còn tăng đồng đều theo sóng rộng**, mà tập trung mạnh vào các dự án có pháp lý minh bạch, mật độ sống thấp và khả năng khai thác cho thuê thực tế.
+
+<ProjectHighlight items='[{"label":"Đơn giá sơ cấp TB","value":"88 tr/m²"},{"label":"Tỷ trọng cao cấp & sang","value":"74% nguồn cung"},{"label":"Tỷ lệ hấp thụ Q4/2026","value":"68% giỏ hàng"},{"label":"Lợi suất thuê thực tế","value":"3,2% – 4,8%/năm"}]' />
+
+Dữ liệu theo dõi liên tục giai đoạn 2022–2026 cho thấy tốc độ tăng giá căn hộ sơ cấp tại Hà Nội đã bước vào pha đi ngang chọn lọc ở các khu vực xa trung tâm, trong khi lõi Tây Hồ Tây và khu vực hạ tầng đồng bộ vẫn duy trì mặt bằng giá cao nhờ quỹ đất khan hiếm.
+
+<ChartEngine
+  type="area"
+  title="Diễn biến đơn giá căn hộ sơ cấp trung bình tại Hà Nội (2022 – 2026)"
+  data='[{"year":"2022","price":46},{"year":"2023","price":53},{"year":"2024","price":69},{"year":"2025","price":81},{"year":"2026","price":88}]'
+  xKey="year"
+  yKey="price"
+  unit="tr/m²"
+/>
+
+## Cơ cấu nguồn cung 2026: Thiếu hụt căn hộ trung cấp dưới 60 triệu/m²
+
+Điểm nghẽn lớn nhất của thị trường Hà Nội năm 2026 nằm ở sự lệch pha nguồn cung. Chi phí tiền sử dụng đất theo bảng giá mới cùng tiêu chuẩn bàn giao nâng cao khiến gần 3/4 sản phẩm mở bán mới tập trung ở phân khúc cao cấp và hạng sang.
+
+<ChartEngine
+  type="pie"
+  title="Cơ cấu nguồn cung căn hộ mở bán mới tại Hà Nội năm 2026"
+  data='[{"segment":"Cao cấp (75–120 tr/m²)","share":46},{"segment":"Hạng sang (>120 tr/m²)","share":28},{"segment":"Trung cấp (50–75 tr/m²)","share":19},{"segment":"Bình dân & NOXH (<50 tr/m²)","share":7}]'
+  xKey="segment"
+  yKey="share"
+  unit="%"
+/>
+
+<ExpertInsight name="Nguyễn Thế Nam · Cố vấn Thẩm định Độc lập">
+  Khi 74% nguồn cung mới nằm ở ngưỡng trên 75 triệu/m², người mua ở thực không nên chạy theo giá rẻ tương đối ở các dự án thiếu kết nối giao thông. Yếu tố quyết định khả năng giữ tài sản trong 3–5 năm tới là **tỷ lệ lấp đầy cư dân thực** và **chất lượng vận hành sau bàn giao**.
+</ExpertInsight>
+
+## Phân hóa đơn giá giữa 5 cực phát triển đô thị
+
+So sánh trực tiếp mặt bằng giao dịch thực tế trong Q4/2026 cho thấy biên độ chênh lệch lên tới gần 3 lần giữa lõi Tây Hồ Tây – Hồ Tây và các đại đô thị phía Đông hoặc khu vực vành đai.
+
+<ChartEngine
+  type="bar"
+  title="Đơn giá tham chiếu căn hộ theo 5 cực đô thị Hà Nội Q4/2026"
+  data='[{"area":"Tây Hồ Tây","price":195},{"area":"Cầu Giấy","price":118},{"area":"Mỹ Đình","price":96},{"area":"Đông Anh","price":84},{"area":"Gia Lâm","price":72}]'
+  xKey="area"
+  yKey="price"
+  unit="tr/m²"
+/>
+
+<TwoColumn>
+### Khảo sát thực địa trục Tây Hồ Tây – Võ Chí Công
+
+- Quỹ đất cao tầng nội đô khu vực Starlake và trục Võ Chí Công gần như không còn nguồn cung mới giá thấp.
+- Cộng đồng chuyên gia Hàn Quốc, Nhật Bản và khối đại sứ quán giúp tỷ lệ lấp đầy cho thuê duy trì quanh 88%–92%.
+- Nhược điểm cần lưu ý: tổng vốn đầu tư ban đầu lớn (từ 14–28 tỷ cho căn 2PN–3PN cao cấp) và áp lực giao thông giờ cao điểm tại nút giao Hoàng Quốc Việt – Võ Chí Công.
+
+<SafeImage
+  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2000"
+  alt="Không gian đô thị và căn hộ cao cấp khu vực Tây Hồ Tây Hà Nội"
+  caption="Khảo sát thực địa mật độ cây xanh và trục kết nối khu vực Tây Hồ Tây — Q4/2026."
+/>
+</TwoColumn>
+
+## Bảng tổng hợp 3 vùng phân hóa & Thanh khoản thứ cấp
+
+<DataTable
+  title="Đối chiếu mặt bằng giá, cho thuê và thanh khoản Hà Nội Q4/2026"
+  description="Số liệu ghi nhận từ giao dịch thực tế tại 5 khu vực trọng điểm"
+  columns='[{"key":"zone","header":"Khu vực"},{"key":"price","header":"Đơn giá tham chiếu","align":"right"},{"key":"yield","header":"Lợi suất thuê ròng","align":"right"},{"key":"liquidity","header":"Thanh khoản thứ cấp"}]'
+  data='[{"zone":"Tây Hồ Tây & Quảng An","price":"150 – 245 tr/m²","yield":"3,4% – 4,8%","liquidity":"Ổn định, kén vốn lớn"},{"zone":"Cầu Giấy & Mỹ Đình","price":"90 – 135 tr/m²","yield":"3,8% – 4,6%","liquidity":"Cao nhất ở nhóm ở thực"},{"zone":"Đông Anh (Trục cầu Tứ Liên)","price":"78 – 105 tr/m²","yield":"2,8% – 3,5%","liquidity":"Phụ thuộc tiến độ cầu"},{"zone":"Gia Lâm & Long Biên","price":"65 – 92 tr/m²","yield":"3,0% – 3,9%","liquidity":"Tốt với căn 2PN sẵn sổ"}]'
+/>
+
+## Hình ảnh đối chiếu không gian đô thị
+
+<ImageGallery
+  columns="2"
+  images='[{"src":"https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2000","alt":"Khu thấp tầng và cảnh quan xanh tại Tây Hồ","caption":"Phân khu thấp tầng hoàn thiện hạ tầng cảnh quan — giữ giá ổn định qua chu kỳ."},{"src":"https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=2000","alt":"Cụm chung cư bàn giao đã hình thành cộng đồng cư dân","caption":"Các cụm căn hộ đã bàn giao 2–3 năm cho phép kiểm chứng trực tiếp chất lượng vận hành."}]'
+/>
+
+## Khuyến nghị chiến lược cho người mua cuối năm 2026
+
+1. **Người mua ở thực:** Ưu tiên so sánh tối đa 3 dự án cùng phân khu trên [bảng so sánh dự án](/projects/compare), kiểm tra trực tiếp ban quản trị, tỷ lệ lấp đầy và chỗ đỗ ô tô thay vì chỉ xem phối cảnh 3D.
+2. **Nhà đầu tư tích sản:** Chạy trước kịch bản lãi suất thả nổi trên [phòng phân tích dòng tiền](/analysis) để đảm bảo tỷ lệ vay không vượt quá 45%–50% giá trị tài sản.
+
+<ContactCta
+  title="Cần rà soát rổ hàng thực tế theo tầm ngân sách của anh/chị?"
+  description="Nhận bảng đối chiếu giá chuyển nhượng & hồ sơ 6 mốc pháp lý qua Zalo (không gọi làm phiền) hoặc đặt lịch trao đổi 15 phút."
+/>
+`,
+
+  "bai-toan-dong-tien-va-stress-test-lai-suat-can-ho-ha-noi-2026": `
+## Vì sao bài toán đòn bẩy tại Hà Nội năm 2026 thay đổi hoàn toàn?
+
+Trong giai đoạn 2020–2022, nhiều nhà đầu tư có thể vay 70% giá trị căn hộ với kỳ vọng giá tăng nhanh hơn chi phí lãi vay. Tuy nhiên đến Q4/2026, khi đơn giá căn hộ cao cấp tại nội đô Hà Nội đã ở vùng **120–220 triệu/m²**, **tiền thuê hàng tháng không còn đủ bù cho nghĩa vụ trả góp sau khi hết thời gian hỗ trợ lãi suất 0%**.
+
+<ProjectHighlight items='[{"label":"Tài sản giả định","value":"15 tỷ VNĐ"},{"label":"Đòn bẩy an toàn","value":"Tối đa 40–50%"},{"label":"Chiết khấu TT sớm","value":"9% – 11%"},{"label":"Lãi suất Stress-Test","value":"8,5% – 12,5%"}]' />
+
+## Cơ cấu nguồn vốn khuyến nghị cho căn hộ 15 tỷ đồng
+
+Với một căn hộ 3 phòng ngủ chuẩn tại khu vực Tây Hồ hoặc Cầu Giấy trị giá 15 tỷ đồng, cấu trúc vốn an toàn không nên dồn toàn bộ tiền mặt vào đặt cọc mà phải giữ lại phần dự phòng vận hành và bù dòng tiền tối thiểu 24 tháng sau ân hạn.
+
+<ChartEngine
+  type="pie"
+  title="Cơ cấu vốn & quỹ dự phòng khuyến nghị cho kịch bản 15 tỷ đồng"
+  data='[{"item":"Vốn tự có thanh toán (Equity)","value":50},{"item":"Vốn vay ngân hàng (LTV)","value":38},{"item":"Quỹ dự phòng bù lãi 24 tháng","value":8},{"item":"Chi phí hoàn thiện & thuế phí","value":4}]'
+  xKey="item"
+  yKey="value"
+  unit="%"
+/>
+
+## Stress-Test 3 ngưỡng lãi suất sau khi hết ân hạn 0%
+
+Giả sử nhà đầu tư chọn gói vay **70% giá trị căn hộ (10,5 tỷ đồng)** kỳ hạn 20 năm, miễn lãi 24 tháng đầu. Khi bước sang tháng thứ 25, áp lực trả nợ gốc + lãi hàng tháng theo phương pháp dư nợ giảm dần đều tăng đột biến so với mức tiền thuê ròng ước tính **42 triệu/tháng** (đã trừ 10% phí môi giới/bảo trì).
+
+<ChartEngine
+  type="bar"
+  title="Nghĩa vụ trả ngân hàng hàng tháng với khoản vay 10,5 tỷ / 20 năm"
+  data='[{"scenario":"Ưu đãi (8,5%)","payment":91},{"scenario":"Thả nổi cơ sở (11%)","payment":108},{"scenario":"Stress-Test (12,5%)","payment":119}]'
+  xKey="scenario"
+  yKey="payment"
+  unit="tr/tháng"
+/>
+
+<ExpertInsight name="Nguyễn Minh Anh · Chuyên gia Phân tích Tài chính">
+  Ở kịch bản lãi suất 11%/năm, người vay 70% trên căn hộ 15 tỷ phải trả khoảng **108 triệu/tháng**. Sau khi trừ tiền thuê ròng 42 triệu/tháng, gia đình vẫn phải móc túi bù đều đặn **66 triệu/tháng** (~790 triệu/năm). Nếu thu nhập chủ động không đủ gánh mức bù này liên tục 3 năm, tuyệt đối không dùng đòn bẩy 70%.
+</ExpertInsight>
+
+## Diễn biến dòng tiền ròng tích lũy qua 5 năm nắm giữ
+
+Biểu đồ dưới đây mô phỏng dòng tiền ròng tích lũy (tiền thuê ròng trừ đi nghĩa vụ trả gốc & lãi) trong 5 năm đầu cho kịch bản vay 50% (7,5 tỷ) — cho thấy điểm gãy dòng tiền xuất hiện rõ rệt ngay từ năm thứ 3 khi hết ân hạn lãi suất.
+
+<ChartEngine
+  type="area"
+  title="Dòng tiền ròng tích lũy 5 năm (Vay 50% · HTLS 24 tháng · Lãi thả nổi 11%)"
+  data='[{"year":"Năm 1 (HTLS)","cashflow":504},{"year":"Năm 2 (HTLS)","cashflow":1008},{"year":"Năm 3 (Thả nổi)","cashflow":588},{"year":"Năm 4 (Thả nổi)","cashflow":180},{"year":"Năm 5 (Thả nổi)","cashflow":-216}]'
+  xKey="year"
+  yKey="cashflow"
+  unit="tr VNĐ"
+/>
+
+## Đối chiếu 3 phương án thanh toán phổ biến năm 2026
+
+<DataTable
+  title="So sánh 3 phương án thanh toán cho căn hộ 15 tỷ đồng"
+  description="Ước tính trên chính sách bán hàng phổ biến tại Hà Nội Q4/2026"
+  columns='[{"key":"option","header":"Phương án"},{"key":"effectivePrice","header":"Giá thực trả","align":"right"},{"key":"cashNeeded","header":"Vốn tự có ban đầu","align":"right"},{"key":"suitability","header":"Phù hợp nhất với"}]'
+  data='[{"option":"Thanh toán sớm 95% (CK 10%)","effectivePrice":"13,5 tỷ","cashNeeded":"13,5 tỷ","suitability":"Khách sẵn tiền mặt, muốn biên an toàn giá tốt nhất"},{"option":"Thanh toán theo tiến độ (CK 3%)","effectivePrice":"14,55 tỷ","cashNeeded":"4,5 tỷ (đợt đầu)","suitability":"Khách có dòng tiền thu nhập đều theo quý"},{"option":"Vay HTLS 0% 24 tháng (LTV 70%)","effectivePrice":"15,0 tỷ","cashNeeded":"4,5 tỷ","suitability":"Chỉ hợp nếu dự định tất toán sớm hoặc thu nhập >150 tr/th"}]'
+/>
+
+<TwoColumn>
+### Nguyên tắc 3 bước tự kiểm tra trước khi ký vay
+
+- **Kiểm tra hệ số bù dòng tiền:** Tiền thuê thực tế cộng 30% thu nhập ròng hàng tháng phải lớn hơn nghĩa vụ trả nợ ở kịch bản lãi suất 12,5%/năm.
+- **Tính phí phạt trả nợ trước hạn:** Kiểm tra rõ biểu phí tất toán năm thứ 3–5 (thường 1%–2%) nếu có kế hoạch bán chuyển nhượng khi hết ân hạn.
+- **Không lấy giá thuê kỳ vọng để tính vay:** Luôn khấu trừ tối thiểu 10%–12% chi phí vận hành, nội thất và thời gian trống phòng giữa các kỳ khách thuê.
+
+<SafeImage
+  src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2000"
+  alt="Phân tích bảng tính dòng tiền và kịch bản lãi suất bất động sản"
+  caption="Thẩm định kịch bản lãi suất thả nổi giúp loại bỏ rủi ro bán cắt lỗ khi hết thời gian ân hạn 0%."
+/>
+</TwoColumn>
+
+## Tự chạy kịch bản theo đúng số vốn của bạn
+
+Mỗi gia đình có mức vốn tự có và nguồn thu nhập khác nhau. Anh/chị có thể nhập trực tiếp giá căn hộ dự kiến, tỷ lệ vay và tiền thuê tham khảo trên [Máy tính Dòng tiền & Stress-Test](/analysis) hoặc đối chiếu trực tiếp từng dự án tại [Danh mục dự án đã kiểm chứng](/projects).
+
+<ContactCta
+  title="Muốn cố vấn chạy riêng bảng dòng tiền 5 năm cho mã căn đang xem?"
+  description="Gửi thông số căn hộ và chính sách bán hàng, chúng tôi sẽ gửi lại bảng tính PDF chi tiết qua Zalo trong ngày."
+/>
+`,
+
+  "ha-tang-vanh-dai-4-cau-tu-lien-va-phap-ly-mua-nha-ha-noi-2026": `
+## Hạ tầng trục Bắc – Tây Bắc sông Hồng đang tái định giá quỹ đất như thế nào?
+
+Năm 2026 đánh dấu giai đoạn chuyển dịch rõ rệt của hạ tầng Hà Nội từ "quy hoạch trên giấy" sang "thi công thực địa": tuyến **Vành đai 4 Vùng Thủ đô**, tiến độ triển khai **cầu Tứ Liên** kết nối trực tiếp khu vực Tây Hồ – Quảng An sang Đông Anh, cùng trục mở rộng **Võ Chí Công – Nhật Tân** đang định hình lại khoảng cách di chuyển thực tế.
+
+<ProjectHighlight items='[{"label":"Trục hạ tầng lõi","value":"Vành đai 4 & Tứ Liên"},{"label":"Trần đặt cọc luật mới","value":"Tối đa 5% GTCH"},{"label":"Bộ tiêu chuẩn kiểm tra","value":"6 mốc pháp lý gốc"},{"label":"Hồ sơ rà soát 2026","value":"60+ dự án Hà Nội"}]' />
+
+## Biên độ tăng giá thực tế quanh các trục hạ tầng lớn (2024 – 2026)
+
+Dữ liệu giao dịch 24 tháng qua cho thấy mức tăng giá không diễn ra đồng đều: các khu vực nằm **trong đê, đã có quy hoạch 1/500 và hoàn thành nghĩa vụ tiền sử dụng đất** ghi nhận mức tăng bền vững kèm thanh khoản tốt, trong khi đất phân lô ăn theo thông tin cầu lại có biên độ dao động mạnh và khó thoát hàng khi thị trường chững lại.
+
+<ChartEngine
+  type="bar"
+  title="Biên độ tăng giá tích lũy 2024 – 2026 theo trục hạ tầng Hà Nội"
+  data='[{"corridor":"Đông Anh (Cầu Tứ Liên)","growth":34},{"corridor":"Tây Hồ Tây (Metro 2)","growth":28},{"corridor":"Hoài Đức (Vành đai 4)","growth":25},{"corridor":"Long Biên – Gia Lâm","growth":21},{"corridor":"Nội đô cũ (VĐ 2)","growth":16}]'
+  xKey="corridor"
+  yKey="growth"
+  unit="%"
+/>
+
+## Tỷ trọng các nhóm rủi ro pháp lý gặp nhiều nhất khi thẩm định năm 2026
+
+Qua hơn 60 hồ sơ dự án và sản phẩm chuyển nhượng được đội ngũ Thế Nam Advisory rà soát trong năm 2026, phần lớn tranh chấp hoặc chậm bàn giao không đến từ việc dự án "ma", mà tập trung vào 4 nhóm thiếu sót pháp lý cốt lõi dưới đây.
+
+<ChartEngine
+  type="pie"
+  title="Phân bổ các nhóm rủi ro pháp lý phát hiện trong hồ sơ dự án Hà Nội 2026"
+  data='[{"risk":"Chưa xong tiền sử dụng đất","ratio":36},{"risk":"Thiếu văn bản đủ ĐK bán nhà","ratio":28},{"risk":"Đang thế chấp dự án chưa giải chấp","ratio":22},{"risk":"Vướng ranh giới / quy hoạch 1/500","ratio":14}]'
+  xKey="risk"
+  yKey="ratio"
+  unit="%"
+/>
+
+<ExpertInsight name="LS. Trần Quang Minh · Cố vấn Pháp lý Dự án">
+  Theo Luật Kinh doanh BĐS 2023 (có hiệu lực đầy đủ), chủ đầu tư chỉ được thu tiền đặt cọc **không quá 5% giá bán** khi nhà ở đã có đủ điều kiện đưa vào kinh doanh. Mọi hình thức "thỏa thuận tư vấn" hay "phiếu giữ chỗ không hoàn lại" thu 15%–30% trước khi có văn bản chấp thuận của Sở Xây dựng đều đẩy toàn bộ rủi ro về phía người mua.
+</ExpertInsight>
+
+## Checklist 6 cột mốc pháp lý gốc bắt buộc đối chiếu
+
+Trước khi đặt bút ký bất kỳ văn bản đặt cọc hoặc Hợp đồng mua bán (HĐMB) nào tại Hà Nội, người mua nên yêu cầu kiểm tra đầy đủ 6 mốc văn bản dưới đây theo đúng thứ tự pháp lý:
+
+<DataTable
+  title="Thang chuẩn 6 cột mốc pháp lý dự án nhà ở thương mại Hà Nội"
+  description="Áp dụng theo Luật Kinh doanh BĐS 2023 & Luật Đất đai 2024"
+  columns='[{"key":"step","header":"Cột mốc"},{"key":"document","header":"Văn bản cần đối chiếu"},{"key":"risk","header":"Rủi ro nếu thiếu"}]'
+  data='[{"step":"01 · Chủ trương đầu tư","document":"Quyết định chấp thuận chủ trương & nhà đầu tư","risk":"Dự án chưa được công nhận tư cách pháp lý triển khai"},{"step":"02 · Quy hoạch 1/500","document":"Quyết định phê duyệt quy hoạch chi tiết 1/500","risk":"Dễ bị điều chỉnh tầng cao, mật độ hoặc mất tiện ích"},{"step":"03 · Giao đất & Thuế đất","document":"QĐ giao đất & chứng từ hoàn thành tiền sử dụng đất","risk":"Tắc khâu cấp Sổ hồng dù đã nhận nhà nhiều năm"},{"step":"04 · Giấy phép xây dựng","document":"GPXD phần ngầm & phần thân (hoặc miễn GPXD hợp lệ)","risk":"Nguy cơ đình chỉ thi công, chậm tiến độ bàn giao"},{"step":"05 · Đủ ĐK bán nhà HTL","document":"Văn bản Sở Xây dựng + Bảo lãnh ngân hàng + Giải chấp","risk":"Không đủ điều kiện ký HĐMB, rủi ro mất trắng tiền cọc"},{"step":"06 · Nghiệm thu & Sổ hồng","document":"Nghiệm thu PCCC, nghiệm thu hoàn thành & GCN QSH","risk":"Khó vay thế chấp lại và giảm thanh khoản khi bán lại"}]'
+/>
+
+<TwoColumn>
+### Lưu ý riêng cho khu vực ven sông Hồng (Phú Thượng – Quảng An – Đông Anh)
+
+- **Phân biệt rõ trong đê và ngoài đê:** Các khu đô thị nằm trong đê có quyết định giao đất và 1/500 hoàn chỉnh (như Ciputra, trục Võ Chí Công) sở hữu hồ sơ pháp lý sạch và cấp sổ ổn định.
+- **Thận trọng với đất ngoài đê / xen kẹt:** Bắt buộc trích lục bản đồ quy hoạch phân khu đô thị sông Hồng (R1–R5) để kiểm tra hành lang thoát lũ trước khi giao dịch.
+- **Kiểm tra văn bản giải chấp:** Với căn hộ đang hình thành trong tương lai, luôn yêu cầu bản sao văn bản giải chấp của ngân hàng cho đúng mã căn dự định mua trước khi ký HĐMB.
+
+<SafeImage
+  src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?q=80&w=2000"
+  alt="Kiểm tra hồ sơ pháp lý và văn bản quy hoạch dự án bất động sản"
+  caption="Đối chiếu văn bản gốc giúp loại trừ tới 80% rủi ro chậm sổ hồng hoặc tranh chấp hợp đồng."
+/>
+</TwoColumn>
+
+## Hình ảnh thực địa hạ tầng & quy hoạch
+
+<ImageGallery
+  columns="2"
+  images='[{"src":"https://images.unsplash.com/photo-1518005020951-eccb494ad742?q=80&w=2000","alt":"Trục hạ tầng kết nối đô thị mới tại Hà Nội","caption":"Hạ tầng giao thông kết nối xuyên tâm là động lực tăng giá thực chất trong trung hạn 3–5 năm."},{"src":"https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2000","alt":"Tổ hợp đô thị cao tầng chuẩn quy hoạch 1/500","caption":"Các dự án hoàn thiện đồng bộ quy hoạch 1/500 có tỷ lệ hấp thụ và giữ giá tốt nhất."}]'
+/>
+
+## Bước tiếp theo trước khi xuống tiền
+
+Anh/chị có thể tra cứu nhanh tiến độ **6 cột mốc pháp lý gốc** của từng dự án trọng điểm ngay trong [Danh mục dự án đã kiểm chứng](/projects) hoặc đối chiếu trực tiếp trên [Bảng so sánh dự án](/projects/compare).
+
+<ContactCta
+  title="Cần kiểm tra chéo hồ sơ pháp lý một dự án cụ thể tại Hà Nội?"
+  description="Gửi tên dự án hoặc hợp đồng dự thảo — Ban Pháp lý Thế Nam Advisory sẽ rà soát 6 cột mốc gốc và gửi nhận xét khách quan."
+/>
+`,
+};
+
 export function getMockInsightArticle(
   slug: string,
 ): MockInsightArticle | null {
   const post = mockInsightPosts.find((candidate) => candidate.slug === slug);
   if (!post) return null;
+
+  const fullContent = FULL_MOCK_ARTICLES[slug];
+  if (fullContent) {
+    return {
+      metadata: postMetadataSchema.parse(post),
+      content: fullContent,
+    };
+  }
 
   const custom = SLUG_SPECIFIC_DATA[slug] ?? {
     insight:

@@ -1278,3 +1278,323 @@ test("Project lifestyle tags: normalize deduplicates/caps tags and filters match
     true,
   );
 });
+
+import {
+  createArticleInputSchema,
+  updateArticleInputSchema,
+} from "@/features/insights/schemas";
+import {
+  mediaItemPayloadSchema,
+  mediaListQuerySchema,
+  mediaUsageSummarySchema,
+} from "@/features/media/schemas";
+import {
+  createProjectInputSchema,
+  parseAdminProjectListQuery,
+  parseUpdateProjectEditorInput,
+  parseUpdateProjectMetadataInput,
+  parseUpdateProjectPageInput,
+} from "@/features/projects/schemas";
+import {
+  addLeadNoteInputSchema,
+  parseAdminLeadListQuery,
+  parseUpdateLeadStatusInput,
+  reopenLeadInputSchema,
+  updateLeadFollowUpInputSchema,
+} from "@/features/leads/schemas";
+import {
+  createAdminUserInputSchema,
+  updateAdminUserInputSchema,
+} from "@/features/users/schemas";
+
+test("Admin project schemas & policies enforce transitions, completeness, and optimistic versions", () => {
+  assert.equal(createProjectInputSchema.safeParse({ name: "A" }).success, false);
+  const created = createProjectInputSchema.parse({ name: "  Starlake K8  " });
+  assert.equal(created.name, "Starlake K8");
+
+  const adminQuery = parseAdminProjectListQuery({
+    publicationStatus: "DRAFT",
+    completeness: "incomplete",
+    featured: true,
+    page: 1,
+    limit: 20,
+  });
+  assert.equal(adminQuery.completeness, "incomplete");
+
+  const meta = parseUpdateProjectMetadataInput({
+    name: "Starlake K8 Updated",
+    slug: "starlake-k8-updated",
+    minPriceBillion: "",
+    maxPriceBillion: "35.5",
+    legalSourceUrl: "",
+    tags: ["Hạng sang", "Ven hồ Tây"],
+  });
+  assert.equal(meta.minPriceBillion, null);
+  assert.equal(meta.maxPriceBillion, 35.5);
+  assert.equal(meta.legalSourceUrl, null);
+
+  const pageUpdate = parseUpdateProjectPageInput({
+    expectedVersion: 1,
+    blocks: [],
+  });
+  assert.equal(pageUpdate.expectedVersion, 1);
+
+  const editorPayload = parseUpdateProjectEditorInput({
+    expectedProjectVersion: 2,
+    expectedPageVersion: 2,
+    blocks: [],
+    requestedPublicationAction: "PUBLISH",
+  });
+  assert.equal(editorPayload.requestedPublicationAction, "PUBLISH");
+
+  assert.throws(
+    () => resolvePublicationTransition("DRAFT", null, "RESTORE_DRAFT"),
+    /Không thể chuyển trạng thái/,
+  );
+  assert.throws(
+    () => resolvePublicationTransition("ARCHIVED", null, "PUBLISH"),
+    /Không thể chuyển trạng thái/,
+  );
+
+  const draftProject = buildCompleteProject({
+    publicationStatus: "DRAFT",
+    publishedAt: null,
+    description: "Quá ngắn",
+  });
+  assert.ok(getProjectCompletenessIssues(draftProject).length >= 2);
+});
+
+test("Admin lead schemas & lifecycle enforce status transitions, conflicts, reopen, and follow-up", () => {
+  const query = parseAdminLeadListQuery({
+    status: "NEW",
+    intent: "WATCHLIST",
+    followUp: "today",
+    search: "Tây Hồ",
+  });
+  assert.equal(query.followUp, "today");
+
+  const statusInput = parseUpdateLeadStatusInput({
+    status: "CONTACTED",
+    expectedStatus: "NEW",
+    note: "Đã gọi xác nhận lịch xem nhà",
+  });
+  assert.equal(statusInput.status, "CONTACTED");
+
+  assert.equal(
+    resolveLeadStatusTransition({
+      currentStatus: "CONTACTED",
+      nextStatus: "FOLLOWING",
+      expectedStatus: "CONTACTED",
+    }),
+    "FOLLOWING",
+  );
+  assert.equal(
+    resolveLeadStatusTransition({
+      currentStatus: "FOLLOWING",
+      nextStatus: "CLOSED",
+      expectedStatus: "FOLLOWING",
+    }),
+    "CLOSED",
+  );
+  assert.equal(
+    resolveLeadStatusTransition({
+      currentStatus: "NEW",
+      nextStatus: "CANCELLED",
+    }),
+    "CANCELLED",
+  );
+  assert.throws(
+    () =>
+      resolveLeadStatusTransition({
+        currentStatus: "CLOSED",
+        nextStatus: "FOLLOWING",
+      }),
+    /Không thể chuyển trạng thái lead/,
+  );
+  assert.throws(
+    () =>
+      resolveLeadStatusTransition({
+        currentStatus: "NEW",
+        nextStatus: "CONTACTED",
+        expectedStatus: "FOLLOWING",
+      }),
+    /409|tải lại/,
+  );
+
+  assert.throws(
+    () =>
+      resolveLeadReopen({
+        currentStatus: "NEW",
+        targetStatus: "FOLLOWING",
+        reason: "Khách hỏi thêm",
+      }),
+    /Chỉ lead đã chốt hoặc đã hủy/,
+  );
+  assert.throws(
+    () =>
+      resolveLeadReopen({
+        currentStatus: "CANCELLED",
+        targetStatus: "FOLLOWING",
+        reason: "ngắn",
+      }),
+    /tối thiểu 5 ký tự/,
+  );
+
+  assert.equal(
+    addLeadNoteInputSchema.safeParse({ note: "a" }).success,
+    false,
+  );
+  assert.equal(
+    addLeadNoteInputSchema.safeParse({ note: "Khách chốt lịch gặp thứ 5" }).success,
+    true,
+  );
+
+  const followUp = updateLeadFollowUpInputSchema.parse({
+    assignedTo: "Nguyễn Thế Nam",
+    followUpAt: "2026-12-20T09:30:00.000Z",
+    priority: "HIGH",
+  });
+  assert.equal(followUp.priority, "HIGH");
+  assert.equal(reopenLeadInputSchema.safeParse({ targetStatus: "CLOSED", reason: "Lý do hợp lệ" }).success, false);
+});
+
+test("Admin media validation, usage tracking, and schemas guard uploads & deletions", () => {
+  const query = mediaListQuerySchema.parse({
+    page: 1,
+    limit: 24,
+    folder: "projects",
+    status: "ACTIVE",
+  });
+  assert.equal(query.folder, "projects");
+
+  // Reject oversized or mismatched mime/extension
+  assert.throws(
+    () =>
+      validateMediaUpload({
+        originalname: "doc.pdf",
+        mimetype: "application/pdf",
+        size: 16 * 1024 * 1024,
+        buffer: Buffer.from("%PDF-1.4"),
+      }),
+    /15MB|dung lượng/i,
+  );
+
+  const refs = findMediaReferencesInContent(
+    {
+      id: "m-shared",
+      url: "/api/media/hanoi-estate/projects/shared.webp",
+      publicId: "hanoi-estate/projects/shared.webp",
+    },
+    [
+      {
+        id: "11111111-1111-4111-8111-111111111112",
+        name: "Dự án A",
+        slug: "du-an-a",
+        publicationStatus: "PUBLISHED",
+        thumbnailUrl: "/api/media/hanoi-estate/projects/shared.webp",
+        page: null,
+      },
+    ],
+    [
+      {
+        id: "11111111-1111-4111-8111-111111111113",
+        title: "Bài viết B",
+        slug: "bai-viet-b",
+        status: "PUBLISHED",
+        coverUrl: "/api/media/hanoi-estate/general/other.webp",
+        content: "Nhúng ảnh ![alt](/api/media/hanoi-estate/projects/shared.webp)",
+      },
+    ],
+  );
+  assert.equal(refs.length, 2);
+
+  const summary = mediaUsageSummarySchema.parse({
+    mediaId: "11111111-1111-4111-8111-111111111111",
+    inUse: true,
+    referenceCount: refs.length,
+    references: refs,
+  });
+  assert.equal(summary.referenceCount, 2);
+
+  const unwrapped = mediaItemPayloadSchema.parse({
+    data: {
+      id: "11111111-1111-4111-8111-111111111111",
+      publicId: "hanoi-estate/projects/cover.png",
+      url: "/api/media/hanoi-estate/projects/cover.png",
+      status: "DELETE_FAILED",
+      deleteError: "R2 timeout",
+      createdAt: "2026-10-01T00:00:00.000Z",
+    },
+  });
+  assert.equal(unwrapped.status, "DELETE_FAILED");
+});
+
+test("Admin article & user schemas enforce editorial fields, password length, and RBAC", () => {
+  assert.equal(
+    createArticleInputSchema.safeParse({ title: "Ab", category: "Thị trường" }).success,
+    false,
+  );
+  const articleCreate = createArticleInputSchema.parse({
+    title: "Phân tích dòng tiền Tây Hồ 2026",
+    category: "Đầu tư",
+  });
+  assert.equal(articleCreate.category, "Đầu tư");
+
+  const validArticleUpdate = updateArticleInputSchema.safeParse({
+    title: "Phân tích dòng tiền Tây Hồ 2026",
+    slug: "phan-tich-dong-tien-tay-ho-2026",
+    category: "Pháp lý",
+    readTime: "7 phút đọc",
+    cover: "/api/media/hanoi-estate/general/cover.webp",
+    excerpt: "Tóm tắt phân tích pháp lý và dòng tiền khu vực Tây Hồ.",
+    summary:
+      "Kết luận thẩm định chi tiết về pháp lý, tiến độ bàn giao và biên an toàn tài chính cho nhà đầu tư.",
+    methodology: "Đối chiếu văn bản pháp lý công khai và mô hình dòng tiền chuẩn hóa.",
+    content: "## Tổng quan\n\nNội dung phân tích chi tiết.",
+    author: "Nguyễn Thế Nam",
+    reviewer: "Lê Minh Châu",
+    sources: [{ title: "Cổng thông tin quy hoạch", url: "https://hanoi.gov.vn" }],
+    indexable: true,
+    requestedAction: "PUBLISH",
+  });
+  assert.equal(validArticleUpdate.success, true);
+
+  const highRiskNoReviewerIssues = getPostIndexabilityIssues({
+    title: "Phân tích pháp lý dự án",
+    date: "2026-10-01",
+    category: "Pháp lý",
+    readTime: "6 phút đọc",
+    excerpt: "Tóm tắt",
+    summary: "Đây là tóm tắt kết luận tối thiểu 40 ký tự cho bài phân tích pháp lý.",
+    methodology: "Phương pháp đối chiếu hồ sơ pháp lý.",
+    sources: [{ title: "Văn bản pháp luật", url: "https://chinhphu.vn" }],
+    indexable: true,
+    cover: "/window.svg",
+  });
+  assert.ok(highRiskNoReviewerIssues.length > 0);
+
+  assert.equal(
+    createAdminUserInputSchema.safeParse({
+      email: "editor@hanoiestate.vn",
+      name: "Biên tập viên",
+      role: "EDITOR",
+      password: "short",
+    }).success,
+    false,
+  );
+  assert.equal(
+    createAdminUserInputSchema.safeParse({
+      email: "editor@hanoiestate.vn",
+      name: "Biên tập viên",
+      role: "EDITOR",
+      password: "SecurePassword#2026",
+    }).success,
+    true,
+  );
+  assert.equal(
+    updateAdminUserInputSchema.parse({ role: "ADMIN", isActive: false }).isActive,
+    false,
+  );
+  assert.equal(hasAdminPermission("ADMIN", "users:manage"), true);
+  assert.equal(hasAdminPermission("EDITOR", "users:manage"), false);
+});

@@ -9,10 +9,7 @@ import { CompareProjectQuickButton } from "@/features/projects/components/Compar
 import { HomeHeroSection } from "@/features/projects/components/HomeHeroSection";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
-import {
-  formatLegalDossierProgressLabel,
-  summarizeLegalDossier,
-} from "@/features/projects/legal-dossier";
+import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   getProductTypeLabel,
   type ProjectSummary,
@@ -89,26 +86,12 @@ function QuickComparisonSkeleton() {
   );
 }
 
-function getCompactLegalBadge(project: ProjectSummary): {
-  label: string;
-  badgeClass: string;
-} {
-  if (project.legalDossier && project.legalDossier.milestones.length > 0) {
-    const summary = summarizeLegalDossier(project.legalDossier);
-    const label = `${summary.verifiedCount}/${summary.applicableCount} mốc`;
-    const badgeClass =
-      summary.verifiedCount >= 5
-        ? "border-tlc-pine-border bg-tlc-safe-bg text-tlc-safe"
-        : summary.verifiedCount >= 3
-          ? "border-amber-600/30 bg-tlc-warn-bg text-tlc-warn"
-          : "border-tlc-border bg-tlc-surface text-tlc-muted";
-    return { label, badgeClass };
-  }
-
-  return {
-    label: project.legalStatus || "Chưa có dossier",
-    badgeClass: "border-tlc-border bg-tlc-surface text-tlc-muted",
-  };
+function getProjectRiskSummary(project: ProjectSummary): string {
+  return (
+    project.analysis?.notSuitableFor[0] ??
+    project.analysis?.cons[0] ??
+    "Đang cập nhật ghi chú rủi ro thực địa."
+  );
 }
 
 async function QuickComparisonTable() {
@@ -129,42 +112,52 @@ async function QuickComparisonTable() {
     <div className="space-y-4">
       <div className="divide-y divide-tlc-border overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated md:hidden">
         {rows.map((project) => {
-          const legalBadge = getCompactLegalBadge(project);
+          const isLowRise = project.productType === "LOW_RISE";
+          const warning = getProjectRiskSummary(project);
+          const hasDossier =
+            Boolean(project.legalDossier) &&
+            (project.legalDossier?.milestones.length ?? 0) > 0;
           return (
-            <div key={project.id} className="space-y-2 px-3.5 py-3">
+            <div key={project.id} className="min-w-0 space-y-2.5 p-3.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/projects/${project.slug}`}
-                    className="block truncate font-heading text-sm font-semibold text-tlc-ink hover:text-tlc-pine"
-                  >
-                    {project.name}
-                  </Link>
-                  <p className="truncate text-[11px] text-tlc-muted">
-                    {getProductTypeLabel(project.productType)} ·{" "}
-                    {project.location || "Hà Nội"}
-                  </p>
-                </div>
+                <Link
+                  href={`/projects/${project.slug}`}
+                  className="min-w-0 flex-1 font-heading text-sm font-semibold leading-snug text-tlc-ink hover:text-tlc-pine"
+                >
+                  {project.name}
+                </Link>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                    legalBadge.badgeClass,
+                    "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em]",
+                    isLowRise
+                      ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
+                      : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",
                   )}
                 >
-                  {legalBadge.label}
+                  {getProductTypeLabel(project.productType)}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                <span className="font-semibold tabular-nums text-tlc-ink">
-                  {project.priceRange || "Đang cập nhật"}
-                </span>
-                <span className="text-[11px] font-medium text-tlc-body">
-                  {project.expectedYield || "Lợi suất: Chưa công bố"}
-                </span>
+              <p className="text-xs font-semibold tabular-nums text-tlc-ink">
+                {project.priceRange || "Đang cập nhật"}
+              </p>
+
+              {hasDossier ? (
+                <LegalProgressBar legalDossier={project.legalDossier} compact />
+              ) : (
+                <p className="text-[11px] text-tlc-muted">
+                  {project.legalStatus || "Chưa có dossier"}
+                </p>
+              )}
+
+              <div className="min-w-0 rounded-[6px] border border-tlc-border bg-tlc-surface px-2.5 py-1.5">
+                <p className="line-clamp-2 text-[11px] leading-snug text-tlc-body">
+                  <span className="font-semibold text-tlc-warn">Lưu ý: </span>
+                  {warning}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-0.5">
+              <div className="flex min-w-0 items-center justify-between gap-2 pt-0.5">
                 <CompareProjectQuickButton
                   projectId={project.id}
                   slug={project.slug}
@@ -172,7 +165,7 @@ async function QuickComparisonTable() {
                   location={project.location}
                   priceRange={project.priceRange}
                   thumbnailUrl={project.thumbnailUrl}
-                  className="h-8 px-2.5 text-[11px]"
+                  className="h-8 min-w-0 px-2.5 text-[11px]"
                 />
                 <Link
                   href={`/projects/${project.slug}`}
@@ -202,10 +195,7 @@ async function QuickComparisonTable() {
           <tbody className="divide-y divide-tlc-border text-sm">
             {rows.map((project) => {
               const isLowRise = project.productType === "LOW_RISE";
-              const warning =
-                project.analysis?.notSuitableFor[0] ??
-                project.analysis?.cons[0] ??
-                "Đang cập nhật ghi chú rủi ro thực địa.";
+              const warning = getProjectRiskSummary(project);
               return (
                 <tr
                   key={project.id}
@@ -376,11 +366,11 @@ export default async function HomePage() {
 
       {/* 2. QUICK 5-PROJECT COMPARISON TABLE */}
       <section
-        className="border-b border-tlc-border bg-tlc-surface py-14 sm:py-16"
+        className="border-b border-tlc-border bg-tlc-surface py-10 sm:py-14 lg:py-16"
         aria-labelledby="quick-compare-heading"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="mb-6 flex flex-col justify-between gap-3 sm:mb-8 md:flex-row md:items-end md:gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 Bảng theo dõi nhanh · Dữ liệu tham khảo thị trường
@@ -409,7 +399,7 @@ export default async function HomePage() {
 
       {/* 3. FEATURED PROJECTS GRID */}
       <section
-        className="border-b border-tlc-border bg-tlc-canvas py-14 sm:py-16"
+        className="border-b border-tlc-border bg-tlc-canvas py-10 sm:py-14 lg:py-16"
         aria-label="Dự án tiêu điểm"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -435,12 +425,12 @@ export default async function HomePage() {
 
       {/* 4. STRESS-TEST TEASER + 3 DECISION PILLARS */}
       <section
-        className="bg-tlc-surface py-14 sm:py-16"
+        className="bg-tlc-surface py-10 sm:py-14 lg:py-16"
         aria-labelledby="stress-test-teaser-heading"
       >
-        <div className="mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8">
-            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div className="mx-auto max-w-7xl space-y-10 px-4 sm:space-y-12 sm:px-6 lg:px-8">
+          <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-8">
+            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
               <div className="space-y-3 lg:col-span-7">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                   <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
@@ -486,7 +476,7 @@ export default async function HomePage() {
               title="Rủi ro được trình bày trước lợi nhuận kỳ vọng"
               subtitle="Khung ra quyết định"
             />
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
               {[
                 [
                   "01",
@@ -506,7 +496,7 @@ export default async function HomePage() {
               ].map(([index, title, description]) => (
                 <article
                   key={index}
-                  className="grid grid-cols-1 grid-rows-subgrid row-span-3 gap-y-2.5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6"
+                  className="grid grid-cols-1 grid-rows-subgrid row-span-3 gap-y-2.5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6"
                 >
                   <p className="pb-1 font-sans text-xs font-bold tracking-[0.06em] text-tlc-pine">
                     {index}

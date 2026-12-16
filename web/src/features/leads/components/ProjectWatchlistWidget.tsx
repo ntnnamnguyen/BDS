@@ -142,7 +142,7 @@ export function ProjectWatchlistWidget({
     <form
       ref={formRef}
       action={handleSubmit}
-      className="space-y-3 sm:space-y-4"
+      className="space-y-2.5 sm:space-y-4"
       onFocusCapture={() =>
         trackAnalyticsEventOnce(
           `watchlist:${projectId}:${towerName ?? "project"}`,
@@ -180,7 +180,7 @@ export function ProjectWatchlistWidget({
         </div>
       </fieldset>
 
-      <div className="grid gap-3">
+      <div className="grid gap-2.5 sm:gap-3">
         <div>
           <label
             htmlFor={`${controlUid}-email`}

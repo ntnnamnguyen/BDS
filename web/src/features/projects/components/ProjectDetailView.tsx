@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -19,6 +18,10 @@ import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { CompareProjectQuickButton } from "@/features/projects/components/CompareProjectQuickButton";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
+import {
+  ProjectHeroGallery,
+  type HeroGalleryImage,
+} from "@/features/projects/components/ProjectHeroGallery";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
 import { getProjectImageSource } from "@/features/projects/image";
 import {
@@ -96,6 +99,36 @@ export function ProjectDetailView({
   const productLabel = getProductTypeLabel(project.productType);
   const salesLabel = getSalesStatusLabel(project.salesStatus);
   const projectTags = normalizeProjectTags(project.tags);
+
+  const heroGalleryImages: HeroGalleryImage[] = [];
+  const seenHeroUrls = new Set<string>();
+  const primaryImageUrl = getProjectImageSource(project.thumbnailUrl);
+  seenHeroUrls.add(primaryImageUrl);
+  heroGalleryImages.push({
+    id: "hero-primary",
+    url: primaryImageUrl,
+    alt: `Ảnh khảo sát thực địa ${project.name}`,
+    caption: `Thực địa ${project.name} · ${project.location || "Hà Nội"}`,
+  });
+
+  for (const block of project.page?.blocks ?? []) {
+    if (block.type !== "IMAGE_GALLERY") continue;
+    const galleryImages = Array.isArray(block.data?.images)
+      ? block.data.images
+      : [];
+    for (const item of galleryImages) {
+      if (!item || typeof item.url !== "string" || !item.url.trim()) continue;
+      const normalizedUrl = getProjectImageSource(item.url);
+      if (seenHeroUrls.has(normalizedUrl)) continue;
+      seenHeroUrls.add(normalizedUrl);
+      heroGalleryImages.push({
+        id: item.id || `hero-gal-${heroGalleryImages.length}`,
+        url: normalizedUrl,
+        alt: item.alt || `Ảnh thực tế ${project.name}`,
+        caption: item.caption || undefined,
+      });
+    }
+  }
 
   const fitSummary =
     pros[0] ??
@@ -226,35 +259,12 @@ export function ProjectDetailView({
           <div className="grid grid-cols-1 items-start gap-5 sm:gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
             {/* Ảnh thực địa nổi bật đầu tiên trên mobile, cột phải trên desktop */}
             <div className="order-1 lg:order-2 lg:col-span-6">
-              <div className="overflow-hidden rounded-[12px] border border-tlc-border bg-tlc-elevated">
-                <div className="relative aspect-[16/10] w-full bg-tlc-media sm:aspect-[4/3]">
-                  <Image
-                    src={getProjectImageSource(project.thumbnailUrl)}
-                    alt={`Ảnh khảo sát thực địa ${project.name}`}
-                    fill
-                    sizes="(min-width: 1024px) 50vw, 100vw"
-                    className="object-cover"
-                    priority
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
-                  />
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-tlc-scrim/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-on-scrim">
-                      {productLabel}
-                    </span>
-                    {project.photoTakenAt && (
-                      <span className="rounded-full bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on">
-                        Chụp: {project.photoTakenAt}
-                      </span>
-                    )}
-                  </div>
-                  <p className="absolute inset-x-3.5 bottom-3 text-xs font-medium text-white/90 drop-shadow-sm">
-                    Thực địa {project.name} · {project.location || "Hà Nội"}
-                  </p>
-                </div>
-              </div>
+              <ProjectHeroGallery
+                images={heroGalleryImages}
+                productLabel={productLabel}
+                photoTakenAt={project.photoTakenAt}
+                fallbackCaption={`Thực địa ${project.name} · ${project.location || "Hà Nội"}`}
+              />
             </div>
 
             {/* Nội dung định vị phong cách sống + Dải 3 chỉ số cô đọng + Quyết định 10 giây */}

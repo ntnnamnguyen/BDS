@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { SocialLinks } from "@/components/ui/social-links";
 
 import { FooterCtaBanner } from "./FooterCtaBanner";
 
@@ -37,6 +38,7 @@ export default function Footer() {
             <p className="max-w-sm text-sm leading-relaxed text-tlc-body">
               Nền tảng thẩm định dữ liệu BĐS hạng sang Tây Hồ &amp; Hà Nội. Minh bạch 6 mốc pháp lý gốc, giá bán thực tế gồm VAT và bài toán dòng tiền Stress-Test.
             </p>
+            <SocialLinks variant="compact" className="pt-1" />
           </div>
 
           <div className="space-y-3 lg:col-span-3">

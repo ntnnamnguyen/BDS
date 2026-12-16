@@ -16,7 +16,9 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { SocialLinks } from '@/components/ui/social-links';
 import { Textarea } from '@/components/ui/textarea';
+import { getConfiguredSocialLinks } from '@/config/site';
 import { submitContact } from '@/features/leads/actions';
 import { LeadMockControls } from '@/features/leads/components/LeadMockControls';
 import { ProjectWatchlistWidget } from '@/features/leads/components/ProjectWatchlistWidget';
@@ -257,6 +259,19 @@ export function ContactPageClient({
                 </div>
               ))}
             </div>
+
+            {getConfiguredSocialLinks().length > 0 && (
+              <div className="rounded-[10px] border border-tlc-border bg-tlc-surface p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                  Kênh kết nối trực tiếp
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
+                  Nhắn nhanh qua Zalo hoặc theo dõi các bài thẩm định thực địa trên
+                  Facebook.
+                </p>
+                <SocialLinks variant="buttons" className="mt-3" />
+              </div>
+            )}
           </aside>
 
           {/* Cột phải trên desktop; hiển thị ngay trên mobile (< lg) */}

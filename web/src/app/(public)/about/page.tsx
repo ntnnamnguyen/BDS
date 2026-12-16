@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { SectionHeading } from "@/components/ui/section-heading";
+import { SocialLinks } from "@/components/ui/social-links";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
@@ -58,7 +59,7 @@ export default function AboutPage() {
           </section>
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-4">
+        <div className="mt-10 flex flex-wrap items-center gap-3">
           <Link
             href="/methodology"
             className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
@@ -72,6 +73,7 @@ export default function AboutPage() {
           >
             Trao đổi 1-1
           </Link>
+          <SocialLinks variant="buttons" />
         </div>
       </article>
     </main>
