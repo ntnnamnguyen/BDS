@@ -137,7 +137,7 @@ export function ProjectCard({
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
 
-          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-28">
+          <div className="absolute top-3 left-3 pr-24">
             <span
               className={cn(
                 "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]",
@@ -146,12 +146,12 @@ export function ProjectCard({
             >
               {productTypeLabel}
             </span>
-            {photoTakenAt && (
-              <span className="inline-flex items-center rounded-full bg-tlc-scrim/85 px-2.5 py-0.5 text-[10px] font-medium text-tlc-on-scrim">
-                Chụp {photoTakenAt}
-              </span>
-            )}
           </div>
+          {photoTakenAt && (
+            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center rounded-full bg-tlc-scrim/85 px-2.5 py-0.5 text-[10px] font-medium text-tlc-on-scrim">
+              Chụp {photoTakenAt}
+            </span>
+          )}
         </Link>
       </div>
 

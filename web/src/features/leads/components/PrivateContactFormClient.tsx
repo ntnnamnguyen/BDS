@@ -136,7 +136,7 @@ export function PrivateContactFormClient({
           {triggerLabel}
         </LuxuryButton>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[480px] rounded-[12px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 text-tlc-ink">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[480px] sm:p-8">
         <DialogHeader className="space-y-2">
           <DialogTitle className="font-heading text-2xl font-bold text-tlc-ink">
             Yêu cầu thẩm định 1-1
@@ -159,7 +159,7 @@ export function PrivateContactFormClient({
         <form
           ref={formRef}
           action={clientAction}
-          className="mt-4 space-y-5"
+          className="mt-3 space-y-3.5 sm:mt-4 sm:space-y-5"
           onFocusCapture={() =>
             trackAnalyticsEventOnce(
               `private:${sourcePath || projectId || "project"}`,

@@ -52,6 +52,10 @@ export function MapControlsAndLegend({
   hasActiveBounds,
   onClearBounds,
 }: MapToolbarProps) {
+  if (mapStatus !== "ready") {
+    return null;
+  }
+
   return (
     <>
       <div className="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-8.5rem)] sm:max-w-[calc(100%-15rem)]">
@@ -69,12 +73,12 @@ export function MapControlsAndLegend({
 
       {((showSearchInBounds && onSearchInBounds) ||
         (hasActiveBounds && onClearBounds)) && (
-        <div className="pointer-events-none absolute top-13 left-3 right-14 z-10 flex flex-wrap items-center gap-1.5 sm:top-13 sm:right-16">
+        <div className="pointer-events-none absolute top-12 left-3 right-13 z-10 flex flex-nowrap items-center gap-1 overflow-x-auto sm:top-13 sm:right-16 sm:flex-wrap sm:gap-1.5 sm:overflow-visible">
           {showSearchInBounds && onSearchInBounds && (
             <button
               type="button"
               onClick={onSearchInBounds}
-              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-tlc-pine bg-tlc-pine px-3 py-1.5 text-[11px] font-semibold text-tlc-pine-on shadow-md transition-colors hover:bg-tlc-pine-hover"
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-tlc-pine bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on shadow-md transition-colors hover:bg-tlc-pine-hover sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-[11px]"
             >
               <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Tìm trong vùng này</span>
@@ -85,7 +89,7 @@ export function MapControlsAndLegend({
             <button
               type="button"
               onClick={onClearBounds}
-              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze"
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-1 text-[10px] font-semibold text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze sm:px-2.5 sm:py-1.5 sm:text-[11px]"
             >
               <X className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Xóa vùng lọc</span>

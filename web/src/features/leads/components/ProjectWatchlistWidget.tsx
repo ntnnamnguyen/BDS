@@ -142,7 +142,7 @@ export function ProjectWatchlistWidget({
     <form
       ref={formRef}
       action={handleSubmit}
-      className="space-y-4"
+      className="space-y-3 sm:space-y-4"
       onFocusCapture={() =>
         trackAnalyticsEventOnce(
           `watchlist:${projectId}:${towerName ?? "project"}`,
@@ -287,7 +287,7 @@ export function ProjectWatchlistWidget({
             </span>
           </button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-[460px] rounded-[12px] border border-tlc-border bg-tlc-elevated p-6 sm:p-7 text-tlc-ink">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[460px] sm:p-7">
           <DialogHeader className="space-y-2">
             <DialogTitle className="font-heading text-xl font-bold text-tlc-ink">
               Theo dõi {towerName ? `${towerName} · ` : ""}

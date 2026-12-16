@@ -139,7 +139,7 @@ export function AnalysisClient({
 
   return (
     <section
-      className="bg-tlc-canvas pb-16 pt-8"
+      className="bg-tlc-canvas pb-24 pt-8 lg:pb-16"
       aria-labelledby="calculator-controls-heading"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -463,12 +463,17 @@ export function AnalysisClient({
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
                   So sánh trả nợ vs Giá thuê ròng (/tháng)
                 </p>
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="w-28 shrink-0 text-tlc-body">
-                      Thuê Expat ròng
-                    </span>
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tlc-subtle">
+                <div className="space-y-2.5 text-xs sm:space-y-2">
+                  <div className="space-y-1 sm:flex sm:items-center sm:gap-3 sm:space-y-0">
+                    <div className="flex items-baseline justify-between gap-2 sm:contents">
+                      <span className="text-tlc-body sm:w-28 sm:shrink-0">
+                        Thuê Expat ròng
+                      </span>
+                      <span className="font-semibold tabular-nums text-tlc-ink sm:order-3 sm:w-24 sm:shrink-0 sm:text-right">
+                        {formatVND(Math.round(results.netRentMonthly))}
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-tlc-subtle sm:order-2 sm:flex-1">
                       <div
                         className="h-full rounded-full bg-tlc-pine"
                         style={{
@@ -476,16 +481,21 @@ export function AnalysisClient({
                         }}
                       />
                     </div>
-                    <span className="w-24 shrink-0 text-right font-semibold tabular-nums text-tlc-ink">
-                      {formatVND(Math.round(results.netRentMonthly))}
-                    </span>
                   </div>
                   {stressScenarios.map((scenario) => (
-                    <div key={scenario.key} className="flex items-center gap-3">
-                      <span className="w-28 shrink-0 text-tlc-muted">
-                        Mức {scenario.rate.toFixed(1)}%
-                      </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tlc-subtle">
+                    <div
+                      key={scenario.key}
+                      className="space-y-1 sm:flex sm:items-center sm:gap-3 sm:space-y-0"
+                    >
+                      <div className="flex items-baseline justify-between gap-2 sm:contents">
+                        <span className="text-tlc-muted sm:w-28 sm:shrink-0">
+                          Mức {scenario.rate.toFixed(1)}%
+                        </span>
+                        <span className="font-semibold tabular-nums text-tlc-ink sm:order-3 sm:w-24 sm:shrink-0 sm:text-right">
+                          {formatVND(Math.round(scenario.monthlyPayment))}
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-tlc-subtle sm:order-2 sm:flex-1">
                         <div
                           className={cn(
                             "h-full rounded-full",
@@ -500,9 +510,6 @@ export function AnalysisClient({
                           }}
                         />
                       </div>
-                      <span className="w-24 shrink-0 text-right font-semibold tabular-nums text-tlc-ink">
-                        {formatVND(Math.round(scenario.monthlyPayment))}
-                      </span>
                     </div>
                   ))}
                 </div>
@@ -678,6 +685,37 @@ export function AnalysisClient({
             </Link>
           </nav>
         </section>
+      </div>
+
+      {/* Thanh tóm tắt nhanh cố định đáy trên < lg khi kéo slider */}
+      <div
+        role="region"
+        aria-label="Tóm tắt nhanh dòng tiền và ROE"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-tlc-border bg-tlc-canvas/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 text-xs">
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              Dòng tiền ròng ({interest.toFixed(1)}%)
+            </span>
+            <span
+              className={cn(
+                "block truncate font-heading text-sm font-bold tabular-nums",
+                results.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk",
+              )}
+            >
+              {formatVND(results.netCashflow)}/th
+            </span>
+          </div>
+          <div className="shrink-0 text-right">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              ROE ({forecastYears} năm)
+            </span>
+            <span className="block font-heading text-sm font-bold tabular-nums text-tlc-pine">
+              {results.roe.toFixed(1)}%/năm
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   );

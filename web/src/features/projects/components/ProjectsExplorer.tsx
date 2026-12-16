@@ -91,7 +91,7 @@ export function ProjectsExplorer({
   const totalPages = Math.max(1, meta.totalPages);
 
   return (
-    <main className="min-h-screen bg-tlc-canvas py-6 pb-20 sm:py-14 lg:pb-14">
+    <main className="min-h-screen bg-tlc-canvas py-6 pb-28 sm:py-14 lg:pb-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           as="h1"
@@ -303,7 +303,7 @@ export function ProjectsExplorer({
               <strong className="text-tlc-ink">{totalPages}</strong> ·{" "}
               {meta.total} dự án
             </p>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               {meta.page > 1 ? (
                 <Link
                   href={buildProjectsHref({
@@ -316,7 +316,7 @@ export function ProjectsExplorer({
                     view: initialView,
                     page: meta.page - 1,
                   })}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -324,7 +324,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-4 text-xs text-tlc-muted/50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -342,7 +342,7 @@ export function ProjectsExplorer({
                     view: initialView,
                     page: meta.page + 1,
                   })}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />
@@ -350,7 +350,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-4 text-xs text-tlc-muted/50"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />

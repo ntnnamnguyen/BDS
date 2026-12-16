@@ -31,8 +31,10 @@ export function CompareTrayBar() {
     return (
       <div
         className={cn(
-          "fixed right-4 z-50 flex items-center gap-2.5 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-xl backdrop-blur-md",
-          isProjectDetailPage ? "bottom-20 md:bottom-4" : "bottom-4",
+          "fixed z-50 flex items-center gap-2 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3 py-2 text-tlc-on-scrim shadow-xl backdrop-blur-md md:right-4 md:gap-2.5 md:px-3.5 md:py-2.5",
+          isProjectDetailPage
+            ? "right-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4"
+            : "right-4 bottom-4",
         )}
       >
         <Scale className="h-4 w-4 text-tlc-bronze" aria-hidden="true" />

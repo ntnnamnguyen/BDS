@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Columns2,
   LayoutGrid,
@@ -37,11 +38,13 @@ function ViewModeButton({
   icon: Icon,
   label,
   onClick,
+  className,
 }: {
   active: boolean;
   icon: LucideIcon;
   label: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <button
@@ -49,10 +52,11 @@ function ViewModeButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors",
         active
           ? "bg-tlc-pine text-tlc-pine-on"
           : "text-tlc-body hover:text-tlc-ink",
+        className,
       )}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -68,6 +72,7 @@ export function ProjectsExplorerInteractive({
   hasFilters = false,
   enableCompare = true,
 }: ProjectsExplorerInteractiveProps) {
+  const router = useRouter();
   const [viewMode, setViewMode] = useState<ProjectsViewMode>(initialView);
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -85,7 +90,9 @@ export function ProjectsExplorerInteractive({
     } else {
       url.searchParams.set("view", nextMode);
     }
-    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    router.replace(`${url.pathname}${url.search}${url.hash}`, {
+      scroll: false,
+    });
   };
 
   const areaFocusViewport = useMemo(() => {
@@ -134,7 +141,7 @@ export function ProjectsExplorerInteractive({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-xs text-tlc-muted">
           <p>
             Hiển thị{" "}
@@ -160,19 +167,21 @@ export function ProjectsExplorerInteractive({
         <div
           role="group"
           aria-label="Chế độ xem danh mục trên thiết bị di động"
-          className="inline-flex rounded-[8px] border border-tlc-border bg-tlc-surface p-0.5 lg:hidden"
+          className="grid w-full grid-cols-2 rounded-[8px] border border-tlc-border bg-tlc-surface p-0.5 lg:hidden"
         >
           <ViewModeButton
             active={viewMode !== "map"}
             icon={LayoutGrid}
             label="Danh sách"
             onClick={() => handleChangeViewMode("list")}
+            className="w-full"
           />
           <ViewModeButton
             active={viewMode === "map"}
             icon={MapIcon}
             label={`Bản đồ (${visibleProjects.length})`}
             onClick={() => handleChangeViewMode("map")}
+            className="w-full"
           />
         </div>
 

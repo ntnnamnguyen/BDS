@@ -85,8 +85,14 @@ export const ChartEngine = ({
         return (
           <AreaChart data={safeData}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} />
+            <XAxis
+              dataKey={xKey}
+              tick={{ fontSize: 11 }}
+              interval="preserveStartEnd"
+            />
             <YAxis
+              width={42}
+              tick={{ fontSize: 11 }}
               domain={[
                 (min: number) => min - 10,
                 (max: number) => max + 10
@@ -107,8 +113,12 @@ export const ChartEngine = ({
         return (
           <BarChart data={safeData}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} />
-            <YAxis />
+            <XAxis
+              dataKey={xKey}
+              tick={{ fontSize: 11 }}
+              interval="preserveStartEnd"
+            />
+            <YAxis width={42} tick={{ fontSize: 11 }} />
             <Tooltip content={<CustomTooltip />} />
             <Bar dataKey={yKey} fill={mainColor} />
           </BarChart>
@@ -123,7 +133,7 @@ export const ChartEngine = ({
               nameKey={xKey}
               cx="50%"
               cy="50%"
-              outerRadius={100}
+              outerRadius="68%"
             >
               {safeData.map((_, i) => (
                 <Cell key={i} fill={colors[i % colors.length]} />
@@ -140,10 +150,10 @@ export const ChartEngine = ({
   };
 
   return (
-    <div className="w-full rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
+    <div className="w-full rounded-[10px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6">
       
       {/* Header */}
-      <div className="mb-6 text-center">
+      <div className="mb-4 text-center sm:mb-6">
         <h4 className="font-heading text-lg font-semibold text-tlc-ink">{title}</h4>
         <p className="text-xs text-tlc-muted">
           {unit ? `Đơn vị: ${unit}` : "Dữ liệu thực địa"}
@@ -151,9 +161,9 @@ export const ChartEngine = ({
       </div>
 
       {/* Chart container */}
-      <div className="w-full min-h-[360px]">
+      <div className="h-[260px] w-full sm:h-[360px]">
         {isClient && (
-          <ResponsiveContainer width="100%" height={360} minWidth={10}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={10}>
             {renderChart()}
           </ResponsiveContainer>
         )}

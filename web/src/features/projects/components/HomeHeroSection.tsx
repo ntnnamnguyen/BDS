@@ -219,17 +219,17 @@ export function HomeHeroSection({
                   })}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
                   <button
                     type="submit"
-                    className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover sm:h-11"
+                    className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover sm:h-11 sm:flex-1"
                   >
                     Tìm hồ sơ
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <Link
                     href="/methodology"
-                    className="inline-flex h-10 items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:h-11"
+                    className="inline-flex items-center justify-center py-1 text-xs font-semibold text-tlc-pine hover:underline sm:h-11 sm:rounded-[6px] sm:border sm:border-tlc-border sm:bg-tlc-canvas sm:px-3 sm:py-0 sm:text-tlc-ink sm:no-underline sm:transition-colors sm:hover:border-tlc-pine sm:hover:text-tlc-pine"
                   >
                     Chuẩn 6 mốc pháp lý
                   </Link>
@@ -237,8 +237,26 @@ export function HomeHeroSection({
               </form>
             </div>
 
-            {/* 3 Trust Metrics */}
-            <div className="grid grid-cols-3 gap-2.5">
+            {/* 3 Trust Metrics: dải 1 dòng gọn trên < sm, 3 thẻ đầy đủ từ sm trở lên */}
+            <div className="flex items-center justify-between gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2 text-[11px] sm:hidden">
+              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+                {showcaseCount} hồ sơ
+              </span>
+              <span aria-hidden="true" className="text-tlc-border">
+                •
+              </span>
+              <span className="truncate font-heading font-bold text-tlc-pine">
+                100% giá thật
+              </span>
+              <span aria-hidden="true" className="text-tlc-border">
+                •
+              </span>
+              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+                {spotlightDate}
+              </span>
+            </div>
+
+            <div className="hidden sm:grid sm:grid-cols-3 sm:gap-2.5">
               <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
                 <p className="font-heading text-base font-bold tabular-nums text-tlc-ink sm:text-lg">
                   {showcaseCount} hồ sơ
@@ -277,8 +295,8 @@ export function HomeHeroSection({
             />
             <p className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-tlc-muted">
               <span>
-                Trỏ chuột vào ghim giá để xem nhanh thông số · Nhấn ghim để mở
-                hồ sơ hoặc thêm so sánh.
+                Chạm vào ghim giá để xem nhanh thông số, mở hồ sơ hoặc thêm so
+                sánh.
               </span>
               <Link
                 href={expandMapHref}

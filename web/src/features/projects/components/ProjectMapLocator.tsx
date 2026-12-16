@@ -57,8 +57,8 @@ interface MarkerEntry {
 
 const CONTAINER_HEIGHT_BY_MODE: Record<ProjectMapLocatorProps["mode"], string> =
   {
-    hero: "h-[430px] sm:h-[480px] lg:h-[540px]",
-    full: "h-[540px] sm:h-[620px] lg:h-[680px]",
+    hero: "h-[360px] sm:h-[480px] lg:h-[540px]",
+    full: "h-[calc(100dvh-13rem)] min-h-[420px] sm:h-[620px] lg:h-[680px]",
     split: "h-[460px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[540px] lg:max-h-[760px]",
   };
 
@@ -427,6 +427,7 @@ export function ProjectMapLocator({
     map.easeTo({
       center: selectedItem.displayCoords,
       zoom: Math.max(map.getZoom(), 13.4),
+      offset: [0, -72],
       duration: getMotionDuration(400),
     });
   }, [selectedItem, mapStatus]);
@@ -512,10 +513,12 @@ export function ProjectMapLocator({
       )}
 
       {selectedItem && (
-        <MapSelectedProjectCard
-          item={selectedItem}
-          onClose={() => handleSelect(null)}
-        />
+        <div className="contents max-sm:[&>div]:right-2 max-sm:[&>div]:bottom-2 max-sm:[&>div]:left-2 max-sm:[&>div]:p-2.5 max-sm:[&>div>div:nth-child(3)]:mt-2 max-sm:[&>div>div:nth-child(3)]:pt-2">
+          <MapSelectedProjectCard
+            item={selectedItem}
+            onClose={() => handleSelect(null)}
+          />
+        </div>
       )}
 
       <MapStateOverlays

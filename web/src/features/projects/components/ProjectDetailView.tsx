@@ -150,7 +150,7 @@ export function ProjectDetailView({
     <main
       className={cn(
         "min-h-screen bg-tlc-canvas text-tlc-ink",
-        preview ? "" : "pb-24 md:pb-0",
+        preview ? "" : "pb-32 md:pb-0",
       )}
     >
       {!preview && isPublicAnalyticsEnabled() && (
@@ -349,24 +349,24 @@ export function ProjectDetailView({
       </section>
 
       {/* 3. QUICK-JUMP & NỘI DUNG THẨM ĐỊNH */}
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
         <nav
           aria-label="Điều hướng nhanh các phần thẩm định"
-          className="mb-10 flex flex-wrap items-center gap-2.5 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5 text-xs"
+          className="mb-10 flex flex-nowrap items-center gap-2 overflow-x-auto rounded-[8px] border border-tlc-border bg-tlc-surface p-3 text-xs sm:gap-2.5 sm:p-3.5"
         >
-          <span className="mr-1 font-bold uppercase tracking-[0.06em] text-tlc-muted">
+          <span className="mr-1 shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.06em] text-tlc-muted">
             Đi tới:
           </span>
           <a
             href="#legal-dossier-heading"
-            className="rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+            className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
           >
             1. Hồ sơ pháp lý 6 mốc
           </a>
           {hasAdvisorAssessment && (
             <a
               href="#advisor-assessment"
-              className="rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+              className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
             >
               2. Thẩm định 2 chiều
             </a>
@@ -374,7 +374,7 @@ export function ProjectDetailView({
           {hasDetailTabs && (
             <a
               href="#project-detail-tabs"
-              className="rounded-[6px] border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1.5 font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
+              className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1.5 font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
             >
               3. Mặt bằng · Giá · Dòng tiền · Mapbox
             </a>
@@ -382,7 +382,7 @@ export function ProjectDetailView({
           {!preview && (
             <a
               href="#project-private-consultation"
-              className="rounded-[6px] bg-tlc-pine px-3 py-1.5 font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+              className="shrink-0 whitespace-nowrap rounded-[6px] bg-tlc-pine px-3 py-1.5 font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
             >
               Trao đổi 1-1
             </a>
@@ -533,10 +533,12 @@ export function ProjectDetailView({
             </div>
           )}
         </section>
+      </div>
 
-        {/* NỘI DUNG THẨM ĐỊNH 2 CHIỀU + SIDEBAR TƯ VẤN */}
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="space-y-10 lg:col-span-8">
+      {/* NỘI DUNG THẨM ĐỊNH 2 CHIỀU + SIDEBAR TƯ VẤN (trên < lg đẩy sidebar xuống sau Tabs) */}
+      <div className="flex flex-col lg:block">
+        <div className="contents lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pb-10">
+          <div className="order-1 mx-auto w-full max-w-7xl space-y-10 px-4 pb-10 sm:px-6 lg:col-span-8 lg:mx-0 lg:max-w-none lg:px-0 lg:pb-0">
             {project.description && (
               <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8">
                 <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
@@ -655,9 +657,9 @@ export function ProjectDetailView({
 
           <aside
             id="project-private-consultation"
-            className="scroll-mt-24 lg:col-span-4"
+            className="order-3 mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:order-2 lg:col-span-4 lg:mx-0 lg:max-w-none lg:px-0 lg:py-0"
           >
-            <div className="sticky top-24 space-y-6">
+            <div className="space-y-6 lg:sticky lg:top-24">
               <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-6">
                 <p className="text-center text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                   Trao đổi độc lập 1-1
@@ -691,23 +693,25 @@ export function ProjectDetailView({
             </div>
           </aside>
         </div>
-      </div>
 
       {/* 4. HỆ BLOCK PHÂN TÍCH CHUYÊN SÂU 9 TAB (BẢO TOÀN SSR HIDDEN PANELS) */}
-      <ProjectDetailTabs
-        blocks={project.page?.blocks}
-        basePath={`/projects/${project.slug}`}
-        initialTabSlug={initialTabSlug}
-        initialUnitId={initialUnitId}
-        leadContext={{
-          projectId: project.id,
-          projectName: project.name,
-          sourcePath: `/projects/${project.slug}`,
-          preview,
-          leadMockConfig,
-          salesStatus: project.salesStatus,
-        }}
-      />
+      <div className="order-2">
+        <ProjectDetailTabs
+          blocks={project.page?.blocks}
+          basePath={`/projects/${project.slug}`}
+          initialTabSlug={initialTabSlug}
+          initialUnitId={initialUnitId}
+          leadContext={{
+            projectId: project.id,
+            projectName: project.name,
+            sourcePath: `/projects/${project.slug}`,
+            preview,
+            leadMockConfig,
+            salesStatus: project.salesStatus,
+          }}
+        />
+      </div>
+      </div>
 
       <section className="border-t border-tlc-border bg-tlc-surface px-4 py-10 sm:px-6 lg:px-8">
         <nav

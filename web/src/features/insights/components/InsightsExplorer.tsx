@@ -61,25 +61,31 @@ export function InsightsExplorer({ initialPosts }: Props) {
 
           {/* Thanh lọc chuyên mục (cuộn ngang 1 dòng trên mobile) & tìm kiếm */}
           <div className="flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-5">
-            <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
-              {categories.map((cat) => {
-                const isActive = activeCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setActiveCategory(cat)}
-                    className={cn(
-                      'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5',
-                      isActive
-                        ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
-                        : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
-                    )}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
+            <div className="relative md:static">
+              <div className="flex flex-nowrap gap-2 overflow-x-auto pr-8 pb-1 md:flex-wrap md:overflow-visible md:pr-0 md:pb-0">
+                {categories.map((cat) => {
+                  const isActive = activeCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveCategory(cat)}
+                      className={cn(
+                        'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5',
+                        isActive
+                          ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                          : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
+                      )}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-tlc-canvas to-transparent md:hidden"
+              />
             </div>
 
             <div className="relative w-full md:w-72">
@@ -210,14 +216,14 @@ export function InsightsExplorer({ initialPosts }: Props) {
                   </div>
 
                   <article className="flex min-w-0 flex-col justify-center gap-1 md:contents">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium tabular-nums text-tlc-muted md:gap-3 md:px-5 md:pt-2">
-                      <span className="font-bold uppercase tracking-[0.05em] text-tlc-pine md:hidden">
+                    <div className="flex flex-nowrap items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[11px] font-medium tabular-nums text-tlc-muted sm:flex-wrap sm:gap-x-2 md:gap-3 md:px-5 md:pt-2">
+                      <span className="truncate font-bold uppercase tracking-[0.05em] text-tlc-pine md:hidden">
                         {post.category}
                       </span>
-                      <span className="md:hidden">·</span>
-                      <span>{post.date}</span>
-                      <span>·</span>
-                      <span>{post.readTime}</span>
+                      <span className="shrink-0 md:hidden">·</span>
+                      <span className="shrink-0">{post.date}</span>
+                      <span className="hidden shrink-0 sm:inline">·</span>
+                      <span className="hidden shrink-0 sm:inline">{post.readTime}</span>
                     </div>
 
                     <h3 className="line-clamp-2 font-heading text-sm font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine md:line-clamp-none md:px-5 md:text-lg">

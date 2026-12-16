@@ -28,7 +28,6 @@ export default async function AdminProjectPreviewPage({
     if (isApiError(error) && error.status === 404) notFound();
     throw error;
   }
-
   return (
     <ProjectDetailView
       project={project}

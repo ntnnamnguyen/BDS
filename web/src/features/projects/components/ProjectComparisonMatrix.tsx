@@ -60,6 +60,23 @@ function hasRowDifference(values: readonly (string | null | undefined)[]): boole
   return new Set(normalized).size > 1;
 }
 
+function shortProjectName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length <= 14) return trimmed;
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 2) {
+    const twoWords = `${words[0]} ${words[1]}`;
+    if (twoWords.length <= 16) return twoWords;
+  }
+  return `${trimmed.slice(0, 13)}…`;
+}
+
+const MOBILE_ROW_TH_BASE =
+  "col-span-2 block w-full border-b border-r-0 border-tlc-border bg-tlc-surface/70 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.04em] md:sticky md:left-0 md:z-10 md:table-cell md:w-auto md:border-b-0 md:border-r md:bg-tlc-elevated md:p-3.5 md:text-xs md:normal-case md:tracking-normal";
+
+const MOBILE_DATA_TD_BASE =
+  "block border-r border-tlc-border p-3 last:border-r-0 md:table-cell md:p-3.5";
+
 export function ProjectComparisonMatrix({
   items,
   benchmark,
@@ -122,11 +139,20 @@ export function ProjectComparisonMatrix({
 
   // Mobile 390px: hiển thị 2 cột rõ nét khi đang so sánh 3 dự án
   const mobilePairOptions: Array<{ label: string; pair: [number, number] }> =
-    items.length === 3
+    items.length === 3 && items[0] && items[1] && items[2]
       ? [
-          { label: "#1 vs #2", pair: [0, 1] },
-          { label: "#1 vs #3", pair: [0, 2] },
-          { label: "#2 vs #3", pair: [1, 2] },
+          {
+            label: `${shortProjectName(items[0].name)} vs ${shortProjectName(items[1].name)}`,
+            pair: [0, 1],
+          },
+          {
+            label: `${shortProjectName(items[0].name)} vs ${shortProjectName(items[2].name)}`,
+            pair: [0, 2],
+          },
+          {
+            label: `${shortProjectName(items[1].name)} vs ${shortProjectName(items[2].name)}`,
+            pair: [1, 2],
+          },
         ]
       : [];
 
@@ -202,7 +228,7 @@ export function ProjectComparisonMatrix({
                     interestData={interestData}
                     scenarioSummary={scenarioSummary}
                     defaultMessage={`Tôi đang đặt ${items.map((i) => i.name).join(", ")} lên bàn cân và muốn nhận phân tích đối chiếu chuyên sâu.`}
-                    triggerLabel={`Nhờ cố vấn phân tích (${items.length} dự án)`}
+                    triggerLabel={`Tư vấn (${items.length} dự án)`}
                     triggerVariant="primary"
                   />
                 )}
@@ -320,9 +346,9 @@ export function ProjectComparisonMatrix({
                 </label>
 
                 {mobilePairOptions.length > 0 && (
-                  <div className="flex items-center gap-1.5 md:hidden">
+                  <div className="flex flex-wrap items-center gap-1.5 md:hidden">
                     <span className="text-[11px] font-semibold text-tlc-muted">
-                      Cặp Mobile:
+                      Cặp so sánh:
                     </span>
                     {mobilePairOptions.map((opt) => {
                       const active =
@@ -361,11 +387,11 @@ export function ProjectComparisonMatrix({
             </div>
 
             {/* Ma trận so sánh */}
-            <div className="overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated lg:overflow-x-visible">
-              <table className="w-full border-collapse text-left md:table-fixed">
-                <thead className="border-b border-tlc-border bg-tlc-surface lg:sticky lg:top-[68px] lg:z-30 lg:bg-tlc-surface/95 lg:backdrop-blur-md">
-                  <tr>
-                    <th className="w-36 border-r border-tlc-border bg-tlc-surface p-3.5 align-bottom sm:w-44 md:sticky md:left-0 md:z-20 lg:w-52">
+            <div className="overflow-x-visible rounded-[10px] border border-tlc-border bg-tlc-elevated md:overflow-x-auto lg:overflow-x-visible">
+              <table className="block w-full border-collapse text-left md:table md:table-fixed">
+                <thead className="block border-b border-tlc-border bg-tlc-surface md:table-header-group lg:sticky lg:top-[68px] lg:z-30 lg:bg-tlc-surface/95 lg:backdrop-blur-md">
+                  <tr className="grid grid-cols-2 md:table-row">
+                    <th className="hidden w-36 border-r border-tlc-border bg-tlc-surface p-3.5 align-bottom sm:w-44 md:sticky md:left-0 md:z-20 md:table-cell lg:w-52">
                       <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                         Tiêu chí thẩm định
                       </span>
@@ -381,7 +407,7 @@ export function ProjectComparisonMatrix({
                         <th
                           key={item.slug}
                           className={cn(
-                            "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                            "block border-r border-tlc-border p-3 align-top last:border-r-0 md:table-cell md:p-3.5",
                             isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                           )}
                         >
@@ -447,10 +473,10 @@ export function ProjectComparisonMatrix({
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-tlc-border text-xs text-tlc-ink">
+                <tbody className="block divide-y divide-tlc-border text-xs text-tlc-ink md:table-row-group">
                   {/* NHÓM 1: ĐỊNH GIÁ & LỢI SUẤT */}
-                  <tr id="compare-pricing" className="bg-tlc-surface">
-                    <td colSpan={items.length + 1} className="px-4 py-3">
+                  <tr id="compare-pricing" className="block bg-tlc-surface md:table-row">
+                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
                       <button
                         type="button"
                         onClick={() => toggleGroup("pricing")}
@@ -468,10 +494,10 @@ export function ProjectComparisonMatrix({
                   {openGroups.pricing && (
                     <>
                       {showRow(items.map((i) => i.priceRange)) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Khoảng giá công bố
                           </th>
@@ -479,7 +505,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -500,10 +526,10 @@ export function ProjectComparisonMatrix({
                             : "",
                         ),
                       ) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Đơn giá tham chiếu (Mặt bằng)
                           </th>
@@ -533,7 +559,7 @@ export function ProjectComparisonMatrix({
                               <td
                                 key={item.slug}
                                 className={cn(
-                                  "border-r border-tlc-border p-3.5 last:border-r-0",
+                                  MOBILE_DATA_TD_BASE,
                                   isColumnHiddenOnMobile(idx) &&
                                     "hidden md:table-cell",
                                 )}
@@ -596,10 +622,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => i.expectedYield)) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Lợi suất thuê dự kiến
                           </th>
@@ -607,7 +633,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -627,8 +653,8 @@ export function ProjectComparisonMatrix({
                   )}
 
                   {/* NHÓM 2: PHÁP LÝ & KIỂM CHỨNG */}
-                  <tr id="compare-legal" className="bg-tlc-surface">
-                    <td colSpan={items.length + 1} className="px-4 py-3">
+                  <tr id="compare-legal" className="block bg-tlc-surface md:table-row">
+                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
                       <button
                         type="button"
                         onClick={() => toggleGroup("legal")}
@@ -651,10 +677,10 @@ export function ProjectComparisonMatrix({
                             `${i.legalVerifiedCount ?? ""}-${i.legalStatus ?? ""}`,
                         ),
                       ) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Hồ sơ 6 cột mốc pháp lý
                           </th>
@@ -662,7 +688,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -696,10 +722,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => formatDate(i.legalCheckedAt))) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Ngày kiểm tra pháp lý
                           </th>
@@ -707,7 +733,8 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 tabular-nums text-tlc-body last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
+                                "tabular-nums text-tlc-body",
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -720,8 +747,8 @@ export function ProjectComparisonMatrix({
                   )}
 
                   {/* NHÓM 3: QUY HOẠCH TÒA & MẬT ĐỘ */}
-                  <tr id="compare-density" className="bg-tlc-surface">
-                    <td colSpan={items.length + 1} className="px-4 py-3">
+                  <tr id="compare-density" className="block bg-tlc-surface md:table-row">
+                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
                       <button
                         type="button"
                         onClick={() => toggleGroup("density")}
@@ -743,10 +770,10 @@ export function ProjectComparisonMatrix({
                           (i) => `${i.zoneCount}-${i.towerCount}-${i.floorsSummary ?? ""}`,
                         ),
                       ) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Phân khu &amp; Quy mô
                           </th>
@@ -754,7 +781,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -784,10 +811,10 @@ export function ProjectComparisonMatrix({
                           (i) => `${i.unitDensitySummary ?? ""}-${i.elevatorSummary ?? ""}`,
                         ),
                       ) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Mật độ &amp; Thang máy
                           </th>
@@ -795,7 +822,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -810,10 +837,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => i.areaRangeLabel)) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Dải diện tích &amp; Loại hình
                           </th>
@@ -821,7 +848,7 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -841,8 +868,8 @@ export function ProjectComparisonMatrix({
                   )}
 
                   {/* NHÓM 4: NHẬN ĐỊNH CỐ VẤN */}
-                  <tr id="compare-advisor" className="bg-tlc-surface">
-                    <td colSpan={items.length + 1} className="px-4 py-3">
+                  <tr id="compare-advisor" className="block bg-tlc-surface md:table-row">
+                    <td colSpan={items.length + 1} className="block w-full px-4 py-3 md:table-cell">
                       <button
                         type="button"
                         onClick={() => toggleGroup("advisor")}
@@ -860,10 +887,10 @@ export function ProjectComparisonMatrix({
                   {openGroups.advisor && (
                     <>
                       {showRow(items.map((i) => i.investmentTarget)) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                           >
                             Mục tiêu phù hợp
                           </th>
@@ -871,7 +898,8 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 text-tlc-body last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
+                                "text-tlc-body",
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -881,10 +909,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => i.pros.join("|"))) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-safe md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-safe")}
                           >
                             Ưu điểm nổi bật
                           </th>
@@ -892,7 +920,8 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
+                                "align-top",
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -912,10 +941,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => i.cons.join("|"))) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-warn md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-warn")}
                           >
                             Lưu ý rủi ro
                           </th>
@@ -923,7 +952,8 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border p-3.5 align-top last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
+                                "align-top",
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -943,10 +973,10 @@ export function ProjectComparisonMatrix({
                         </tr>
                       )}
                       {showRow(items.map((i) => i.notSuitableFor.join("|"))) && (
-                        <tr>
+                        <tr className="grid grid-cols-2 md:table-row">
                           <th
                             scope="row"
-                            className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-semibold text-tlc-risk md:sticky md:left-0 md:z-10"
+                            className={cn(MOBILE_ROW_TH_BASE, "font-semibold text-tlc-risk")}
                           >
                             <span className="inline-flex items-center gap-1.5">
                               <ShieldAlert
@@ -960,7 +990,8 @@ export function ProjectComparisonMatrix({
                             <td
                               key={item.slug}
                               className={cn(
-                                "border-r border-tlc-border bg-tlc-risk-bg/60 p-3.5 align-top last:border-r-0",
+                                MOBILE_DATA_TD_BASE,
+                                "bg-tlc-risk-bg/60 align-top",
                                 isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                               )}
                             >
@@ -979,10 +1010,10 @@ export function ProjectComparisonMatrix({
                           ))}
                         </tr>
                       )}
-                      <tr>
+                      <tr className="grid grid-cols-2 md:table-row">
                         <th
                           scope="row"
-                          className="border-r border-tlc-border bg-tlc-elevated p-3.5 font-medium text-tlc-muted md:sticky md:left-0 md:z-10"
+                          className={cn(MOBILE_ROW_TH_BASE, "md:font-medium text-tlc-muted")}
                         >
                           Hồ sơ chi tiết
                         </th>
@@ -990,7 +1021,7 @@ export function ProjectComparisonMatrix({
                           <td
                             key={item.slug}
                             className={cn(
-                              "border-r border-tlc-border p-3.5 last:border-r-0",
+                              MOBILE_DATA_TD_BASE,
                               isColumnHiddenOnMobile(idx) && "hidden md:table-cell",
                             )}
                           >

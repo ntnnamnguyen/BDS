@@ -101,7 +101,93 @@ async function QuickComparisonTable() {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated">
+      <div className="space-y-3 md:hidden">
+        {rows.map((project) => {
+          const isLowRise = project.productType === "LOW_RISE";
+          const warning =
+            project.analysis?.notSuitableFor[0] ??
+            project.analysis?.cons[0] ??
+            "Đang cập nhật ghi chú rủi ro thực địa.";
+          return (
+            <article
+              key={project.id}
+              className="space-y-3 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    href={`/projects/${project.slug}`}
+                    className="font-heading text-base font-semibold text-tlc-ink hover:text-tlc-pine"
+                  >
+                    {project.name}
+                  </Link>
+                  <p className="mt-0.5 text-xs text-tlc-muted">
+                    {project.location || "Hà Nội"}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em]",
+                    isLowRise
+                      ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
+                      : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",
+                  )}
+                >
+                  {getProductTypeLabel(project.productType)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 border-y border-tlc-border py-2.5 text-xs">
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                    Giá thực tế
+                  </span>
+                  <span className="mt-0.5 block font-semibold tabular-nums text-tlc-ink">
+                    {project.priceRange || "Đang cập nhật"}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                    Lợi suất / Khai thác
+                  </span>
+                  <span className="mt-0.5 block font-medium text-tlc-body">
+                    {project.expectedYield || "Chưa công bố"}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                {project.legalDossier ? (
+                  <LegalProgressBar
+                    legalDossier={project.legalDossier}
+                    compact
+                  />
+                ) : (
+                  <span className="text-xs text-tlc-muted">
+                    {project.legalStatus || "Chưa có dossier"}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-end justify-between gap-3 pt-0.5">
+                <p className="min-w-0 flex-1 text-xs text-tlc-body line-clamp-2">
+                  <span className="font-semibold text-tlc-risk">Lưu ý: </span>
+                  {warning}
+                </p>
+                <Link
+                  href={`/projects/${project.slug}`}
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-[6px] border border-tlc-pine-border bg-tlc-pine-tint px-3 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
+                >
+                  Xem
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated md:block">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
             <tr className="border-b border-tlc-border bg-tlc-surface text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">

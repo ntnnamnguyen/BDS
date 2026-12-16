@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   collectFloorPlanUnits,
@@ -80,6 +80,7 @@ export default function ProjectDetailTabs({
 }: ProjectDetailTabsProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const tabNavRef = useRef<HTMLElement>(null);
   const safeBlocks = useMemo(() => (blocks ?? []).filter(isProjectBlock), [blocks]);
   const groups = useMemo(() => groupBlocks(safeBlocks), [safeBlocks]);
   const floorPlanUnits = useMemo(() => {
@@ -128,6 +129,19 @@ export default function ProjectDetailTabs({
     };
   }, [propSelectionKey, selectedUnitId]);
 
+  useEffect(() => {
+    const navEl = tabNavRef.current;
+    if (!navEl || !activeSlug) return;
+    const activeTabEl = navEl.querySelector<HTMLElement>(
+      `#project-tab-${CSS.escape(activeSlug)}`,
+    );
+    activeTabEl?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [activeSlug]);
+
   if (groups.length === 0) return null;
 
   const activeGroup =
@@ -172,11 +186,13 @@ export default function ProjectDetailTabs({
       className="scroll-mt-24 bg-tlc-canvas"
     >
       <div className="sticky top-[68px] z-40 border-y border-tlc-border bg-tlc-canvas/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6 lg:px-8">
-          <nav
-            aria-label="Danh mục thông tin dự án"
-            className="flex min-w-max justify-start gap-6 py-3.5 md:justify-center"
-          >
+        <div className="relative mx-auto max-w-7xl">
+          <div className="overflow-x-auto px-4 pr-10 sm:px-6 lg:px-8">
+            <nav
+              ref={tabNavRef}
+              aria-label="Danh mục thông tin dự án"
+              className="flex min-w-max justify-start gap-6 py-3.5 md:justify-center"
+            >
             {groups.map((group) => {
               const selected = group.slug === activeGroup.slug;
 
@@ -206,7 +222,12 @@ export default function ProjectDetailTabs({
                 </Link>
               );
             })}
-          </nav>
+            </nav>
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-tlc-canvas to-transparent md:hidden"
+          />
         </div>
       </div>
 
