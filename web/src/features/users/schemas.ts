@@ -15,8 +15,6 @@ export const adminUserSchema = z.object({
 
 export type AdminUserItem = z.output<typeof adminUserSchema>;
 
-export const adminUserListSchema = z.array(adminUserSchema);
-
 export const createAdminUserInputSchema = z.object({
   email: z.string().trim().email().max(254),
   name: z.string().trim().min(2).max(120),

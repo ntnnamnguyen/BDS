@@ -4,6 +4,8 @@ import { Plus, Trash2 } from "lucide-react";
 
 import type { TimelineBlockData } from "@/features/projects/schemas";
 
+import { removeItemAt, updateItemAt } from "./array-helpers";
+import { createDraftId } from "./floor-plan/id-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -24,7 +26,9 @@ export function TimelineFields({
           <input
             type="text"
             value={data.heading}
-            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, heading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -33,7 +37,9 @@ export function TimelineFields({
           <input
             type="text"
             value={data.subHeading}
-            onChange={(e) => onChange({ ...data, subHeading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, subHeading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -42,8 +48,8 @@ export function TimelineFields({
           <input
             type="text"
             value={data.currentStatus}
-            onChange={(e) =>
-              onChange({ ...data, currentStatus: e.target.value })
+            onChange={(event) =>
+              onChange({ ...data, currentStatus: event.target.value })
             }
             className={inputClass}
           />
@@ -63,7 +69,7 @@ export function TimelineFields({
                 steps: [
                   ...data.steps,
                   {
-                    id: `step-${Date.now().toString(36)}`,
+                    id: createDraftId("step"),
                     date: "Quý I/2027",
                     title: "Cột mốc mới",
                     description: "Chi tiết hạng mục thi công...",
@@ -74,13 +80,13 @@ export function TimelineFields({
             }
             className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
-            <Plus size={14} /> Thêm cột mốc
+            <Plus size={14} aria-hidden="true" /> Thêm cột mốc
           </button>
         </div>
 
-        {data.steps.map((step, idx) => (
+        {data.steps.map((step, index) => (
           <div
-            key={step.id || idx}
+            key={step.id || index}
             className="grid grid-cols-1 sm:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-start"
           >
             <div className="sm:col-span-2">
@@ -88,11 +94,15 @@ export function TimelineFields({
               <input
                 type="text"
                 value={step.date}
-                onChange={(e) => {
-                  const next = [...data.steps];
-                  next[idx] = { ...step, date: e.target.value };
-                  onChange({ ...data, steps: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    steps: updateItemAt(data.steps, index, (item) => ({
+                      ...item,
+                      date: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -101,11 +111,15 @@ export function TimelineFields({
               <input
                 type="text"
                 value={step.title}
-                onChange={(e) => {
-                  const next = [...data.steps];
-                  next[idx] = { ...step, title: e.target.value };
-                  onChange({ ...data, steps: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    steps: updateItemAt(data.steps, index, (item) => ({
+                      ...item,
+                      title: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -114,11 +128,15 @@ export function TimelineFields({
               <input
                 type="text"
                 value={step.description ?? ""}
-                onChange={(e) => {
-                  const next = [...data.steps];
-                  next[idx] = { ...step, description: e.target.value };
-                  onChange({ ...data, steps: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    steps: updateItemAt(data.steps, index, (item) => ({
+                      ...item,
+                      description: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -126,14 +144,18 @@ export function TimelineFields({
               <label className={labelClass}>Trạng thái</label>
               <select
                 value={step.status}
-                onChange={(e) => {
-                  const next = [...data.steps];
-                  next[idx] = {
-                    ...step,
-                    status: e.target.value as "completed" | "ongoing" | "upcoming",
-                  };
-                  onChange({ ...data, steps: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    steps: updateItemAt(data.steps, index, (item) => ({
+                      ...item,
+                      status: event.target.value as
+                        | "completed"
+                        | "ongoing"
+                        | "upcoming",
+                    })),
+                  })
+                }
                 className={inputClass}
               >
                 <option value="completed">Đã hoàn thành</option>
@@ -147,12 +169,12 @@ export function TimelineFields({
                 onClick={() =>
                   onChange({
                     ...data,
-                    steps: data.steps.filter((_, i) => i !== idx),
+                    steps: removeItemAt(data.steps, index),
                   })
                 }
                 className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

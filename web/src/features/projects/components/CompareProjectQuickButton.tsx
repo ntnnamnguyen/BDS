@@ -2,7 +2,10 @@
 
 import { Check, Scale } from "lucide-react";
 
-import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
+import {
+  toCompareProjectRef,
+  useOptionalCompareTray,
+} from "@/features/projects/components/CompareTrayContext";
 import { cn } from "@/lib/utils";
 
 interface CompareProjectQuickButtonProps {
@@ -33,14 +36,16 @@ export function CompareProjectQuickButton({
     <button
       type="button"
       onClick={() =>
-        tray.toggleItem({
-          id: projectId,
-          slug,
-          name,
-          location: location ?? "",
-          priceRange: priceRange ?? "Đang cập nhật",
-          thumbnailUrl: thumbnailUrl ?? "",
-        })
+        tray.toggleItem(
+          toCompareProjectRef({
+            id: projectId,
+            slug,
+            name,
+            location,
+            priceRange,
+            thumbnailUrl,
+          }),
+        )
       }
       aria-pressed={isSelected}
       className={cn(

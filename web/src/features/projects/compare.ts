@@ -95,6 +95,16 @@ export function normalizeCompareSlugs(
   return result;
 }
 
+/** Builds a `/projects/compare` href from up to `MAX_COMPARE_PROJECTS` normalized slugs. */
+export function buildCompareProjectsHref(slugs: readonly string[]): string {
+  const clean = slugs
+    .map((slug) => slug.trim())
+    .filter(Boolean)
+    .slice(0, MAX_COMPARE_PROJECTS);
+  if (clean.length === 0) return "/projects/compare";
+  return `/projects/compare?slugs=${clean.map((slug) => encodeURIComponent(slug)).join(",")}`;
+}
+
 function uniqueNonEmpty(values: Array<string | undefined>): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

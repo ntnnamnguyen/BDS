@@ -21,6 +21,7 @@ import {
   PublicationStatus,
 } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
+import { buildPaginationMeta, paginateItems } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
@@ -48,23 +49,11 @@ const adminLeadDetailInclude = {
   },
 } satisfies Prisma.LeadInclude;
 
-function serializeAdminLead(row: {
-  id: string;
-  fullName: string;
-  phone: string;
-  email: string | null;
-  message: string | null;
-  projectId: string | null;
-  project?: { id: string; name: string; slug: string } | null;
-  intent: LeadIntent;
-  watchlistTopics: unknown;
-  interestData: unknown;
-  sourcePath: string | null;
-  status: LeadStatus;
-  priority: LeadPriority;
-  assignedTo: string | null;
-  followUpAt: Date | null;
-  anonymizedAt: Date | null;
+type AdminLeadListRow = Prisma.LeadGetPayload<{
+  include: typeof adminLeadInclude;
+}>;
+
+type AdminLeadRow = AdminLeadListRow & {
   activities?: Array<{
     id: string;
     leadId: string;
@@ -76,9 +65,20 @@ function serializeAdminLead(row: {
     note: string | null;
     createdAt: Date;
   }>;
+};
+
+function serializeLeadCreated(row: {
+  id: string;
+  status: LeadStatus;
   createdAt: Date;
-  updatedAt: Date;
-}): AdminLead {
+}): LeadCreated {
+  return leadCreatedSchema.parse({
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+  });
+}
+
+function serializeAdminLead(row: AdminLeadRow): AdminLead {
   return adminLeadSchema.parse({
     id: row.id,
     fullName: row.fullName,
@@ -107,6 +107,71 @@ function serializeAdminLead(row: {
   });
 }
 
+function buildFollowUpDateFilter(
+  followUp?: AdminLeadListQuery["followUp"],
+): Prisma.LeadWhereInput {
+  if (!followUp) return {};
+
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    0,
+    0,
+    0,
+  );
+  const endOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+    999,
+  );
+
+  const filterMap: Record<
+    NonNullable<AdminLeadListQuery["followUp"]>,
+    Prisma.LeadWhereInput
+  > = {
+    overdue: { followUpAt: { lt: startOfToday } },
+    today: { followUpAt: { gte: startOfToday, lte: endOfToday } },
+    upcoming: { followUpAt: { gt: endOfToday } },
+  };
+
+  return filterMap[followUp] ?? {};
+}
+
+function matchesLeadSearchFilter(
+  lead: AdminLeadListRow,
+  assignedToFilter?: string,
+  searchFilter?: string,
+): boolean {
+  if (
+    assignedToFilter &&
+    !lead.assignedTo?.toLocaleLowerCase("vi").includes(assignedToFilter)
+  ) {
+    return false;
+  }
+
+  if (searchFilter) {
+    const matched = [
+      lead.fullName,
+      lead.phone,
+      lead.email,
+      lead.message,
+      lead.project?.name,
+    ]
+      .filter((v): v is string => typeof v === "string")
+      .some((v) => v.toLocaleLowerCase("vi").includes(searchFilter));
+    if (!matched) return false;
+  }
+
+  return true;
+}
+
 export async function hasPersistedLeads(): Promise<boolean> {
   const prisma = getPrisma();
   return (await prisma.lead.count()) > 0;
@@ -122,12 +187,7 @@ export async function createPublicLead(
       where: { clientRequestId: input.clientRequestId },
       select: publicLeadSelect,
     });
-    if (existing) {
-      return leadCreatedSchema.parse({
-        ...existing,
-        createdAt: existing.createdAt.toISOString(),
-      });
-    }
+    if (existing) return serializeLeadCreated(existing);
   }
 
   if (input.projectId) {
@@ -164,20 +224,14 @@ export async function createPublicLead(
       select: publicLeadSelect,
     });
 
-    return leadCreatedSchema.parse({
-      ...created,
-      createdAt: created.createdAt.toISOString(),
-    });
+    return serializeLeadCreated(created);
   } catch (error: unknown) {
     if (input.clientRequestId && hasPrismaCode(error, "P2002")) {
       const existing = await prisma.lead.findUniqueOrThrow({
         where: { clientRequestId: input.clientRequestId },
         select: publicLeadSelect,
       });
-      return leadCreatedSchema.parse({
-        ...existing,
-        createdAt: existing.createdAt.toISOString(),
-      });
+      return serializeLeadCreated(existing);
     }
     throw error;
   }
@@ -190,41 +244,12 @@ export async function listAdminLeads(
   const page = query.page ?? 1;
   const limit = query.limit ?? 20;
 
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    0,
-    0,
-    0,
-    0,
-  );
-  const endOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    23,
-    59,
-    59,
-    999,
-  );
-
-  const followUpFilter: Prisma.LeadWhereInput =
-    query.followUp === "overdue"
-      ? { followUpAt: { lt: startOfToday } }
-      : query.followUp === "today"
-        ? { followUpAt: { gte: startOfToday, lte: endOfToday } }
-        : query.followUp === "upcoming"
-          ? { followUpAt: { gt: endOfToday } }
-          : {};
-
   const where: Prisma.LeadWhereInput = {
     ...(query.status ? { status: query.status } : {}),
     ...(query.intent ? { intent: query.intent as LeadIntent } : {}),
     ...(query.priority ? { priority: query.priority } : {}),
     ...(query.projectId ? { projectId: query.projectId } : {}),
-    ...followUpFilter,
+    ...buildFollowUpDateFilter(query.followUp),
   };
 
   const assignedToFilter = query.assignedTo?.trim().toLocaleLowerCase("vi");
@@ -237,37 +262,13 @@ export async function listAdminLeads(
       orderBy: [{ createdAt: "desc" }],
     });
 
-    const filtered = candidates.filter((lead) => {
-      if (
-        assignedToFilter &&
-        !lead.assignedTo?.toLocaleLowerCase("vi").includes(assignedToFilter)
-      ) {
-        return false;
-      }
-      if (searchFilter) {
-        const matched = [
-          lead.fullName,
-          lead.phone,
-          lead.email,
-          lead.message,
-          lead.project?.name,
-        ]
-          .filter((v): v is string => typeof v === "string")
-          .some((v) => v.toLocaleLowerCase("vi").includes(searchFilter));
-        if (!matched) return false;
-      }
-      return true;
-    });
-
-    const start = (page - 1) * limit;
+    const filtered = candidates.filter((lead) =>
+      matchesLeadSearchFilter(lead, assignedToFilter, searchFilter),
+    );
+    const paged = paginateItems(filtered, page, limit);
     return {
-      data: filtered.slice(start, start + limit).map(serializeAdminLead),
-      meta: {
-        page,
-        limit,
-        total: filtered.length,
-        totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
-      },
+      data: paged.data.map(serializeAdminLead),
+      meta: paged.meta,
     };
   }
 
@@ -285,12 +286,7 @@ export async function listAdminLeads(
 
   return {
     data: rows.map(serializeAdminLead),
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
+    meta: buildPaginationMeta(page, limit, total),
   };
 }
 
@@ -323,48 +319,37 @@ async function requireLeadById(id: string) {
   return lead;
 }
 
-async function recordLeadActivity({
-  leadId,
-  actor,
-  action,
-  fromStatus,
-  toStatus,
-  note,
-}: {
+async function recordLeadActivity(input: {
   leadId: string;
   actor?: AdminActorProfile;
   action: Prisma.LeadActivityCreateInput["action"];
-  fromStatus: Prisma.LeadActivityCreateInput["fromStatus"];
-  toStatus: Prisma.LeadActivityCreateInput["toStatus"];
+  fromStatus: LeadStatus;
+  toStatus: LeadStatus;
   note: string | null;
 }): Promise<void> {
   const prisma = getPrisma();
   await prisma.leadActivity.create({
     data: {
-      leadId,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? "Admin",
-      action,
-      fromStatus,
-      toStatus,
-      note,
+      leadId: input.leadId,
+      actorId: input.actor?.id ?? null,
+      actorName: input.actor?.name ?? "Admin",
+      action: input.action,
+      fromStatus: input.fromStatus,
+      toStatus: input.toStatus,
+      note: input.note,
     },
   });
 }
 
-async function updateLeadStatusWithOptimisticLock({
-  id,
-  currentStatus,
-  nextStatus,
-}: {
+async function updateLeadStatusWithOptimisticLock(input: {
   id: string;
-  currentStatus: Prisma.LeadWhereInput["status"];
-  nextStatus: Prisma.LeadUpdateManyMutationInput["status"];
+  currentStatus: LeadStatus;
+  nextStatus: LeadStatus;
 }): Promise<void> {
   const prisma = getPrisma();
   const updateRes = await prisma.lead.updateMany({
-    where: { id, status: currentStatus },
-    data: { status: nextStatus },
+    where: { id: input.id, status: input.currentStatus },
+    data: { status: input.nextStatus },
   });
   if (updateRes.count !== 1) {
     throw new ApiError(
@@ -372,6 +357,45 @@ async function updateLeadStatusWithOptimisticLock({
       { status: 409, code: "LEAD_STATUS_CONFLICT" },
     );
   }
+}
+
+async function finalizeLeadMutation(input: {
+  leadId: string;
+  actor?: AdminActorProfile;
+  activity: {
+    action: Prisma.LeadActivityCreateInput["action"];
+    fromStatus: LeadStatus;
+    toStatus: LeadStatus;
+    note: string | null;
+  };
+  audit?: {
+    action: string;
+    reason?: string;
+    beforeState?: unknown;
+    afterState?: (lead: AdminLead) => unknown;
+  };
+}): Promise<AdminLead> {
+  await recordLeadActivity({
+    leadId: input.leadId,
+    actor: input.actor,
+    ...input.activity,
+  });
+
+  const lead = await findAdminLeadById(input.leadId);
+
+  if (input.audit) {
+    await recordAudit({
+      actor: input.actor,
+      action: input.audit.action,
+      entityType: "lead",
+      entityId: input.leadId,
+      reason: input.audit.reason,
+      beforeState: input.audit.beforeState,
+      afterState: input.audit.afterState?.(lead),
+    });
+  }
+
+  return lead;
 }
 
 function buildFollowUpUpdate(input: UpdateLeadFollowUpInput): {
@@ -392,7 +416,7 @@ function buildFollowUpUpdate(input: UpdateLeadFollowUpInput): {
     );
   }
   if (input.priority !== undefined) {
-    data.priority = input.priority;
+    data.priority = input.priority as LeadPriority;
     summaryParts.push(`Mức ưu tiên: ${input.priority}`);
   }
   if (input.note?.trim()) {
@@ -422,26 +446,22 @@ export async function updateLeadStatus(
     currentStatus: current.status,
     nextStatus,
   });
-  await recordLeadActivity({
+
+  return finalizeLeadMutation({
     leadId: id,
     actor,
-    action: "STATUS_CHANGED",
-    fromStatus: current.status,
-    toStatus: nextStatus,
-    note: input.note?.trim() || null,
+    activity: {
+      action: "STATUS_CHANGED",
+      fromStatus: current.status,
+      toStatus: nextStatus,
+      note: input.note?.trim() || null,
+    },
+    audit: {
+      action: "LEAD_STATUS_CHANGED",
+      beforeState: { status: current.status },
+      afterState: (lead) => ({ status: lead.status }),
+    },
   });
-
-  const lead = await findAdminLeadById(id);
-  await recordAudit({
-    actor,
-    action: "LEAD_STATUS_CHANGED",
-    entityType: "lead",
-    entityId: id,
-    beforeState: { status: current.status },
-    afterState: { status: lead.status },
-  });
-
-  return lead;
 }
 
 export async function reopenLead(
@@ -462,27 +482,23 @@ export async function reopenLead(
     currentStatus: current.status,
     nextStatus,
   });
-  await recordLeadActivity({
+
+  return finalizeLeadMutation({
     leadId: id,
     actor,
-    action: "REOPENED",
-    fromStatus: current.status,
-    toStatus: nextStatus,
-    note: reason,
+    activity: {
+      action: "REOPENED",
+      fromStatus: current.status,
+      toStatus: nextStatus,
+      note: reason,
+    },
+    audit: {
+      action: "LEAD_REOPENED",
+      reason,
+      beforeState: { status: current.status },
+      afterState: (lead) => ({ status: lead.status }),
+    },
   });
-
-  const lead = await findAdminLeadById(id);
-  await recordAudit({
-    actor,
-    action: "LEAD_REOPENED",
-    entityType: "lead",
-    entityId: id,
-    reason,
-    beforeState: { status: current.status },
-    afterState: { status: lead.status },
-  });
-
-  return lead;
 }
 
 export async function addLeadNote(
@@ -491,15 +507,16 @@ export async function addLeadNote(
   actor?: AdminActorProfile,
 ): Promise<AdminLead> {
   const current = await requireLeadById(id);
-  await recordLeadActivity({
+  return finalizeLeadMutation({
     leadId: id,
     actor,
-    action: "NOTE_ADDED",
-    fromStatus: current.status,
-    toStatus: current.status,
-    note: input.note.trim(),
+    activity: {
+      action: "NOTE_ADDED",
+      fromStatus: current.status,
+      toStatus: current.status,
+      note: input.note.trim(),
+    },
   });
-  return findAdminLeadById(id);
 }
 
 export async function updateLeadFollowUp(
@@ -512,29 +529,25 @@ export async function updateLeadFollowUp(
   const { data, activityNote } = buildFollowUpUpdate(input);
 
   await prisma.lead.update({ where: { id }, data });
-  await recordLeadActivity({
+
+  return finalizeLeadMutation({
     leadId: id,
     actor,
-    action: "FOLLOW_UP_UPDATED",
-    fromStatus: current.status,
-    toStatus: current.status,
-    note: activityNote,
-  });
-
-  const lead = await findAdminLeadById(id);
-  await recordAudit({
-    actor,
-    action: "LEAD_FOLLOW_UP_UPDATED",
-    entityType: "lead",
-    entityId: id,
-    afterState: {
-      priority: lead.priority,
-      assignedTo: lead.assignedTo,
-      followUpAt: lead.followUpAt,
+    activity: {
+      action: "FOLLOW_UP_UPDATED",
+      fromStatus: current.status,
+      toStatus: current.status,
+      note: activityNote,
+    },
+    audit: {
+      action: "LEAD_FOLLOW_UP_UPDATED",
+      afterState: (lead) => ({
+        priority: lead.priority,
+        assignedTo: lead.assignedTo,
+        followUpAt: lead.followUpAt,
+      }),
     },
   });
-
-  return lead;
 }
 
 export async function anonymizeLead(
@@ -555,23 +568,19 @@ export async function anonymizeLead(
       anonymizedAt: new Date(),
     },
   });
-  await recordLeadActivity({
+
+  return finalizeLeadMutation({
     leadId: id,
     actor,
-    action: "ANONYMIZED",
-    fromStatus: current.status,
-    toStatus: current.status,
-    note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
+    activity: {
+      action: "ANONYMIZED",
+      fromStatus: current.status,
+      toStatus: current.status,
+      note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
+    },
+    audit: {
+      action: "LEAD_ANONYMIZED",
+      afterState: (lead) => ({ anonymizedAt: lead.anonymizedAt }),
+    },
   });
-
-  const lead = await findAdminLeadById(id);
-  await recordAudit({
-    actor,
-    action: "LEAD_ANONYMIZED",
-    entityType: "lead",
-    entityId: id,
-    afterState: { anonymizedAt: lead.anonymizedAt },
-  });
-
-  return lead;
 }

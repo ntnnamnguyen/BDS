@@ -15,6 +15,7 @@ import {
   type AdminLeadListQuery,
   type AdminLeadListResponse,
   type LeadActivity,
+  type LeadFollowUpFilter,
   type ReopenLeadInput,
   type UpdateLeadFollowUpInput,
   type UpdateLeadStatusInput,
@@ -22,6 +23,10 @@ import {
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  paginateMockItems,
+  withMockFallback,
+} from "@/lib/mock-fallback.server";
 import { MOCK_ADMIN_LEADS } from "@/lib/mocks/leads";
 import {
   addLeadNote,
@@ -75,6 +80,46 @@ function appendMockActivity(
   };
 }
 
+function updateMockLead(
+  id: string,
+  updater: (existing: AdminLead) => AdminLead,
+): AdminLead {
+  const updated = updater(getMockLead(id));
+  mockLeadOverrides.set(id, updated);
+  return updated;
+}
+
+function matchesFollowUpFilter(
+  followUpAt: string | null | undefined,
+  filter: LeadFollowUpFilter,
+  now = new Date(),
+): boolean {
+  if (!followUpAt) return false;
+  const ts = new Date(followUpAt).getTime();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    0,
+    0,
+    0,
+  ).getTime();
+  const endOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+    999,
+  ).getTime();
+
+  if (filter === "overdue") return ts < startOfToday;
+  if (filter === "today") return ts >= startOfToday && ts <= endOfToday;
+  return ts > endOfToday;
+}
+
 function getMockAdminLeads(
   source: readonly AdminLead[],
   query: AdminLeadListQuery,
@@ -103,34 +148,11 @@ function getMockAdminLeads(
   }
   if (query.followUp) {
     const now = new Date();
-    const startOfToday = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      0,
-      0,
-      0,
-      0,
-    ).getTime();
-    const endOfToday = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      23,
-      59,
-      59,
-      999,
-    ).getTime();
-
-    leads = leads.filter((lead) => {
-      if (!lead.followUpAt) return false;
-      const ts = new Date(lead.followUpAt).getTime();
-      if (query.followUp === "overdue") return ts < startOfToday;
-      if (query.followUp === "today") return ts >= startOfToday && ts <= endOfToday;
-      return ts > endOfToday;
-    });
+    const followUpFilter = query.followUp;
+    leads = leads.filter((lead) =>
+      matchesFollowUpFilter(lead.followUpAt, followUpFilter, now),
+    );
   }
-
   if (query.search) {
     const search = query.search.toLocaleLowerCase("vi");
     leads = leads.filter((lead) =>
@@ -140,20 +162,7 @@ function getMockAdminLeads(
     );
   }
 
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 20;
-  const start = (page - 1) * limit;
-  const data = leads.slice(start, start + limit);
-
-  return {
-    data,
-    meta: {
-      page,
-      limit,
-      total: leads.length,
-      totalPages: Math.max(1, Math.ceil(leads.length / limit)),
-    },
-  };
+  return paginateMockItems(leads, query.page ?? 1, query.limit ?? 20);
 }
 
 export async function getAdminLeads(
@@ -162,21 +171,29 @@ export async function getAdminLeads(
   await requireAdminPermission("leads:read");
   const parsedQuery = parseAdminLeadListQuery(query);
 
-  if (await shouldServeMockLeads()) {
-    return getMockAdminLeads(MOCK_ADMIN_LEADS, parsedQuery);
-  }
-
-  return listAdminLeads(parsedQuery);
+  return withMockFallback(
+    async () => {
+      if (await shouldServeMockLeads()) {
+        return getMockAdminLeads(MOCK_ADMIN_LEADS, parsedQuery);
+      }
+      return listAdminLeads(parsedQuery);
+    },
+    () => getMockAdminLeads(MOCK_ADMIN_LEADS, parsedQuery),
+  );
 }
 
 export async function getAdminLead(id: string): Promise<AdminLead> {
   await requireAdminPermission("leads:read");
 
-  if (await shouldServeMockLeads()) {
-    return getMockLead(id);
-  }
-
-  return findAdminLeadById(id);
+  return withMockFallback(
+    async () => {
+      if (await shouldServeMockLeads()) {
+        return getMockLead(id);
+      }
+      return findAdminLeadById(id);
+    },
+    () => getMockLead(id),
+  );
 }
 
 export async function updateAdminLeadStatus(
@@ -186,47 +203,41 @@ export async function updateAdminLeadStatus(
   const actor = await requireAdminPermission("leads:write");
   const validatedInput = parseUpdateLeadStatusInput(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await updateLeadStatus(id, validatedInput, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const existing = getMockLead(id);
-      if (
-        validatedInput.expectedStatus &&
-        validatedInput.expectedStatus !== existing.status
-      ) {
-        throw new ApiError("Trạng thái lead đã thay đổi, vui lòng tải lại.", {
-          status: 409,
-          code: "LEAD_STATUS_CONFLICT",
-        });
-      }
-      if (existing.status !== validatedInput.status) {
-        const allowed = ALLOWED_LEAD_TRANSITIONS[existing.status] ?? [];
-        if (!allowed.includes(validatedInput.status)) {
-          throw new ApiError(
-            `Không thể chuyển trạng thái từ ${existing.status} sang ${validatedInput.status}.`,
-            { status: 400, code: "LEAD_TRANSITION_INVALID" },
-          );
+  return withMockFallback(
+    () => updateLeadStatus(id, validatedInput, actor),
+    () =>
+      updateMockLead(id, (existing) => {
+        if (
+          validatedInput.expectedStatus &&
+          validatedInput.expectedStatus !== existing.status
+        ) {
+          throw new ApiError("Trạng thái lead đã thay đổi, vui lòng tải lại.", {
+            status: 409,
+            code: "LEAD_STATUS_CONFLICT",
+          });
         }
-      }
+        if (existing.status !== validatedInput.status) {
+          const allowed = ALLOWED_LEAD_TRANSITIONS[existing.status] ?? [];
+          if (!allowed.includes(validatedInput.status)) {
+            throw new ApiError(
+              `Không thể chuyển trạng thái từ ${existing.status} sang ${validatedInput.status}.`,
+              { status: 400, code: "LEAD_TRANSITION_INVALID" },
+            );
+          }
+        }
 
-      const updated = appendMockActivity(
-        { ...existing, status: validatedInput.status },
-        {
-          actorName: actor.name,
-          action: "STATUS_CHANGED",
-          fromStatus: existing.status,
-          toStatus: validatedInput.status,
-          note: validatedInput.note ?? null,
-        },
-      );
-      mockLeadOverrides.set(id, updated);
-      return updated;
-    }
-  }
-
-  return updateLeadStatus(id, validatedInput, actor);
+        return appendMockActivity(
+          { ...existing, status: validatedInput.status },
+          {
+            actorName: actor.name,
+            action: "STATUS_CHANGED",
+            fromStatus: existing.status,
+            toStatus: validatedInput.status,
+            note: validatedInput.note ?? null,
+          },
+        );
+      }),
+  );
 }
 
 export async function reopenAdminLead(
@@ -236,41 +247,35 @@ export async function reopenAdminLead(
   const actor = await requireAdminPermission("leads:write");
   const validated = reopenLeadInputSchema.parse(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await reopenLead(id, validated, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const existing = getMockLead(id);
-      if (existing.status !== "CLOSED" && existing.status !== "CANCELLED") {
-        throw new ApiError("Chỉ lead đã chốt hoặc đã hủy mới có thể mở lại.", {
-          status: 400,
-          code: "LEAD_TRANSITION_INVALID",
-        });
-      }
-      if (!REOPEN_TARGET_STATUSES.includes(validated.targetStatus)) {
-        throw new ApiError("Trạng thái mở lại không hợp lệ.", {
-          status: 400,
-          code: "LEAD_TRANSITION_INVALID",
-        });
-      }
+  return withMockFallback(
+    () => reopenLead(id, validated, actor),
+    () =>
+      updateMockLead(id, (existing) => {
+        if (existing.status !== "CLOSED" && existing.status !== "CANCELLED") {
+          throw new ApiError("Chỉ lead đã chốt hoặc đã hủy mới có thể mở lại.", {
+            status: 400,
+            code: "LEAD_TRANSITION_INVALID",
+          });
+        }
+        if (!REOPEN_TARGET_STATUSES.includes(validated.targetStatus)) {
+          throw new ApiError("Trạng thái mở lại không hợp lệ.", {
+            status: 400,
+            code: "LEAD_TRANSITION_INVALID",
+          });
+        }
 
-      const updated = appendMockActivity(
-        { ...existing, status: validated.targetStatus },
-        {
-          actorName: actor.name,
-          action: "REOPENED",
-          fromStatus: existing.status,
-          toStatus: validated.targetStatus,
-          note: validated.reason,
-        },
-      );
-      mockLeadOverrides.set(id, updated);
-      return updated;
-    }
-  }
-
-  return reopenLead(id, validated, actor);
+        return appendMockActivity(
+          { ...existing, status: validated.targetStatus },
+          {
+            actorName: actor.name,
+            action: "REOPENED",
+            fromStatus: existing.status,
+            toStatus: validated.targetStatus,
+            note: validated.reason,
+          },
+        );
+      }),
+  );
 }
 
 export async function addAdminLeadNote(
@@ -280,25 +285,19 @@ export async function addAdminLeadNote(
   const actor = await requireAdminPermission("leads:write");
   const validated = addLeadNoteInputSchema.parse(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await addLeadNote(id, validated, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const existing = getMockLead(id);
-      const updated = appendMockActivity(existing, {
-        actorName: actor.name,
-        action: "NOTE_ADDED",
-        fromStatus: existing.status,
-        toStatus: existing.status,
-        note: validated.note,
-      });
-      mockLeadOverrides.set(id, updated);
-      return updated;
-    }
-  }
-
-  return addLeadNote(id, validated, actor);
+  return withMockFallback(
+    () => addLeadNote(id, validated, actor),
+    () =>
+      updateMockLead(id, (existing) =>
+        appendMockActivity(existing, {
+          actorName: actor.name,
+          action: "NOTE_ADDED",
+          fromStatus: existing.status,
+          toStatus: existing.status,
+          note: validated.note,
+        }),
+      ),
+  );
 }
 
 export async function updateAdminLeadFollowUp(
@@ -308,69 +307,57 @@ export async function updateAdminLeadFollowUp(
   const actor = await requireAdminPermission("leads:write");
   const validated = updateLeadFollowUpInputSchema.parse(input);
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await updateLeadFollowUp(id, validated, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const existing = getMockLead(id);
-      const nextLead: AdminLead = {
-        ...existing,
-        ...(validated.assignedTo !== undefined
-          ? { assignedTo: validated.assignedTo }
-          : {}),
-        ...(validated.followUpAt !== undefined
-          ? { followUpAt: validated.followUpAt }
-          : {}),
-        ...(validated.priority !== undefined
-          ? { priority: validated.priority }
-          : {}),
-      };
-      const updated = appendMockActivity(nextLead, {
-        actorName: actor.name,
-        action: "FOLLOW_UP_UPDATED",
-        fromStatus: existing.status,
-        toStatus: existing.status,
-        note: validated.note ?? "Cập nhật lịch chăm sóc",
-      });
-      mockLeadOverrides.set(id, updated);
-      return updated;
-    }
-  }
-
-  return updateLeadFollowUp(id, validated, actor);
+  return withMockFallback(
+    () => updateLeadFollowUp(id, validated, actor),
+    () =>
+      updateMockLead(id, (existing) => {
+        const nextLead: AdminLead = {
+          ...existing,
+          ...(validated.assignedTo !== undefined
+            ? { assignedTo: validated.assignedTo }
+            : {}),
+          ...(validated.followUpAt !== undefined
+            ? { followUpAt: validated.followUpAt }
+            : {}),
+          ...(validated.priority !== undefined
+            ? { priority: validated.priority }
+            : {}),
+        };
+        return appendMockActivity(nextLead, {
+          actorName: actor.name,
+          action: "FOLLOW_UP_UPDATED",
+          fromStatus: existing.status,
+          toStatus: existing.status,
+          note: validated.note ?? "Cập nhật lịch chăm sóc",
+        });
+      }),
+  );
 }
 
 export async function anonymizeAdminLead(id: string): Promise<AdminLead> {
   const actor = await requireAdminPermission("leads:anonymize");
 
-  if (isApiMockFallbackEnabled()) {
-    try {
-      return await anonymizeLead(id, actor);
-    } catch (error) {
-      if (error instanceof ApiError && error.status < 500) throw error;
-      const existing = getMockLead(id);
-      const updated = appendMockActivity(
-        {
-          ...existing,
-          fullName: "Khách hàng đã ẩn danh",
-          phone: "REDACTED",
-          email: null,
-          message: null,
-          anonymizedAt: new Date().toISOString(),
-        },
-        {
-          actorName: actor.name,
-          action: "ANONYMIZED",
-          fromStatus: existing.status,
-          toStatus: existing.status,
-          note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
-        },
-      );
-      mockLeadOverrides.set(id, updated);
-      return updated;
-    }
-  }
-
-  return anonymizeLead(id, actor);
+  return withMockFallback(
+    () => anonymizeLead(id, actor),
+    () =>
+      updateMockLead(id, (existing) =>
+        appendMockActivity(
+          {
+            ...existing,
+            fullName: "Khách hàng đã ẩn danh",
+            phone: "REDACTED",
+            email: null,
+            message: null,
+            anonymizedAt: new Date().toISOString(),
+          },
+          {
+            actorName: actor.name,
+            action: "ANONYMIZED",
+            fromStatus: existing.status,
+            toStatus: existing.status,
+            note: "Đã ẩn danh dữ liệu cá nhân theo chính sách lưu trữ.",
+          },
+        ),
+      ),
+  );
 }

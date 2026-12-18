@@ -584,6 +584,16 @@ export const LEGAL_MILESTONE_STATUSES = [
 export const legalMilestoneStatusSchema = z.enum(LEGAL_MILESTONE_STATUSES);
 export type LegalMilestoneStatus = z.output<typeof legalMilestoneStatusSchema>;
 
+export function isHttpUrl(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function isValidLegalDocumentUrl(
   value: string | null | undefined,
 ): boolean {
@@ -591,12 +601,18 @@ export function isValidLegalDocumentUrl(
   const trimmed = value.trim();
   if (!trimmed) return false;
   if (trimmed.startsWith("/api/media/")) return trimmed.length > "/api/media/".length;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isHttpUrl(trimmed);
+}
+
+/** Allows only HTTP(S) URLs or root-relative paths (rejecting `//` protocol-relative URLs). */
+export function resolveSafeDocumentHref(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  return isHttpUrl(trimmed) ? trimmed : null;
 }
 
 export const legalMilestoneSchema = z.object({

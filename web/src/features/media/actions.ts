@@ -9,12 +9,21 @@ import {
   reconcileAdminMedia,
   uploadAdminMedia,
 } from "@/features/media/api.server";
-import type {
-  MediaItem,
-  MediaUsageReference,
-  MediaUsageSummary,
+import {
+  mediaUsageReferenceSchema,
+  type MediaItem,
+  type MediaUsageReference,
+  type MediaUsageSummary,
 } from "@/features/media/schemas";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  isSvgFile,
+  MAX_MEDIA_FILE_SIZE_BYTES,
+} from "@/features/media/utils";
+import {
+  getApiErrorMessage,
+  isApiError,
+  runActionResult,
+} from "@/lib/api/errors";
 import type { ActionResult, PaginationMeta } from "@/lib/api/schemas";
 
 export type ListMediaActionResult =
@@ -34,7 +43,7 @@ export async function listMediaAction(
     | { folder?: string; search?: string; page?: number; limit?: number },
 ): Promise<ListMediaActionResult> {
   const params = typeof input === "string" ? { folder: input } : (input ?? {});
-  try {
+  return runActionResult(async (): Promise<ListMediaActionResult> => {
     const result = await getAdminMedia({
       page: params.page ?? 1,
       limit: params.limit ?? 24,
@@ -46,12 +55,7 @@ export async function listMediaAction(
       items: result.response.data,
       meta: result.response.meta,
     };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể tải danh sách thư viện Media."),
-    };
-  }
+  }, "Không thể tải danh sách thư viện Media.");
 }
 
 export type UploadMediaActionResult =
@@ -83,7 +87,7 @@ export async function uploadMediaAction(
     };
   }
 
-  if (fileEntry.size > 15 * 1024 * 1024) {
+  if (fileEntry.size > MAX_MEDIA_FILE_SIZE_BYTES) {
     return {
       success: false,
       code: "MEDIA_FILE_TOO_LARGE",
@@ -91,11 +95,12 @@ export async function uploadMediaAction(
     };
   }
 
-  if (fileEntry.type === "image/svg+xml") {
+  if (isSvgFile(fileEntry)) {
     return {
       success: false,
       code: "MEDIA_UNSUPPORTED_TYPE",
-      error: "Định dạng SVG đã bị tắt vì lý do bảo mật. Vui lòng dùng JPG, PNG, WEBP, AVIF, GIF hoặc PDF.",
+      error:
+        "Định dạng SVG đã bị tắt vì lý do bảo mật. Vui lòng dùng JPG, PNG, WEBP, AVIF, GIF hoặc PDF.",
     };
   }
 
@@ -129,15 +134,10 @@ export async function getMediaUsageAction(
   if (!cleanId) {
     return { success: false, error: "Thiếu mã tệp media." };
   }
-  try {
+  return runActionResult(async (): Promise<MediaUsageActionResult> => {
     const usage = await getAdminMediaUsage(cleanId);
     return { success: true, usage };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể kiểm tra mức độ sử dụng media."),
-    };
-  }
+  }, "Không thể kiểm tra mức độ sử dụng media.");
 }
 
 export type DeleteMediaActionResult =
@@ -148,6 +148,23 @@ export type DeleteMediaActionResult =
       code?: string;
       references?: MediaUsageReference[];
     };
+
+function extractConflictReferences(
+  error: unknown,
+): MediaUsageReference[] | undefined {
+  if (
+    !isApiError(error) ||
+    !error.details ||
+    typeof error.details !== "object" ||
+    !("references" in error.details)
+  ) {
+    return undefined;
+  }
+  const parsed = mediaUsageReferenceSchema
+    .array()
+    .safeParse((error.details as { references?: unknown }).references);
+  return parsed.success ? parsed.data : undefined;
+}
 
 export async function deleteMediaAction(
   id: string,
@@ -166,19 +183,10 @@ export async function deleteMediaAction(
     revalidatePath("/admin/media");
     return { success: true };
   } catch (error: unknown) {
-    const details =
-      isApiError(error) &&
-      error.details &&
-      typeof error.details === "object" &&
-      "references" in error.details &&
-      Array.isArray((error.details as { references?: unknown }).references)
-        ? ((error.details as { references: MediaUsageReference[] }).references)
-        : undefined;
-
     return {
       success: false,
       code: isApiError(error) ? error.code : undefined,
-      references: details,
+      references: extractConflictReferences(error),
       error: getApiErrorMessage(error, "Không thể xóa tệp media lúc này."),
     };
   }
@@ -189,14 +197,9 @@ export async function reconcileMediaAction(id: string): Promise<ActionResult> {
   if (!cleanId) {
     return { success: false, error: "Thiếu mã tệp media." };
   }
-  try {
+  return runActionResult(async () => {
     await reconcileAdminMedia(cleanId);
     revalidatePath("/admin/media");
     return { success: true };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể đồng bộ xóa tệp media lúc này."),
-    };
-  }
+  }, "Không thể đồng bộ xóa tệp media lúc này.");
 }

@@ -1,3 +1,4 @@
+import React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -7,6 +8,36 @@ interface PaginationBarProps {
   total: number;
   itemLabel: string;
   hrefForPage: (page: number) => string;
+}
+
+function PaginationControl({
+  enabled,
+  href,
+  children,
+}: {
+  enabled: boolean;
+  href: string;
+  children: React.ReactNode;
+}) {
+  if (!enabled) {
+    return (
+      <span
+        aria-disabled="true"
+        className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-300"
+      >
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+    >
+      {children}
+    </Link>
+  );
 }
 
 export function PaginationBar({
@@ -19,8 +50,6 @@ export function PaginationBar({
   if (total === 0) return null;
 
   const safeTotalPages = Math.max(1, totalPages);
-  const canPrev = page > 1;
-  const canNext = page < safeTotalPages;
 
   return (
     <nav
@@ -33,40 +62,17 @@ export function PaginationBar({
         <strong className="text-slate-800">{total}</strong> {itemLabel}
       </p>
       <div className="flex items-center gap-2">
-        {canPrev ? (
-          <Link
-            href={hrefForPage(page - 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <ChevronLeft size={14} aria-hidden="true" />
-            Trang trước
-          </Link>
-        ) : (
-          <span
-            aria-disabled="true"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-300"
-          >
-            <ChevronLeft size={14} aria-hidden="true" />
-            Trang trước
-          </span>
-        )}
-        {canNext ? (
-          <Link
-            href={hrefForPage(page + 1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Trang sau
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
-        ) : (
-          <span
-            aria-disabled="true"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-300"
-          >
-            Trang sau
-            <ChevronRight size={14} aria-hidden="true" />
-          </span>
-        )}
+        <PaginationControl enabled={page > 1} href={hrefForPage(page - 1)}>
+          <ChevronLeft size={14} aria-hidden="true" />
+          Trang trước
+        </PaginationControl>
+        <PaginationControl
+          enabled={page < safeTotalPages}
+          href={hrefForPage(page + 1)}
+        >
+          Trang sau
+          <ChevronRight size={14} aria-hidden="true" />
+        </PaginationControl>
       </div>
     </nav>
   );

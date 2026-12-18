@@ -4,7 +4,9 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
 import type { ProjectOverviewBlockData } from "@/features/projects/schemas";
+import { splitNonEmptyLines } from "@/lib/format";
 
+import { removeItemAt, setOptionalProp, updateItemAt } from "./array-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -25,7 +27,9 @@ export function ProjectOverviewFields({
           <input
             type="text"
             value={data.tagline ?? ""}
-            onChange={(e) => onChange({ ...data, tagline: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, tagline: event.target.value })
+            }
             placeholder="Tổng quan dự án"
             className={inputClass}
           />
@@ -36,7 +40,9 @@ export function ProjectOverviewFields({
             type="text"
             required
             value={data.heading}
-            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, heading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -47,17 +53,21 @@ export function ProjectOverviewFields({
         <textarea
           rows={2}
           value={data.leadParagraph}
-          onChange={(e) => onChange({ ...data, leadParagraph: e.target.value })}
+          onChange={(event) =>
+            onChange({ ...data, leadParagraph: event.target.value })
+          }
           className={inputClass}
         />
       </div>
 
       <div>
-        <label className={labelClass}>Nội dung tổng quan chi tiết (phân tách đoạn bằng xuống dòng)</label>
+        <label className={labelClass}>
+          Nội dung tổng quan chi tiết (phân tách đoạn bằng xuống dòng)
+        </label>
         <textarea
           rows={5}
           value={data.content}
-          onChange={(e) => onChange({ ...data, content: e.target.value })}
+          onChange={(event) => onChange({ ...data, content: event.target.value })}
           className={inputClass}
         />
       </div>
@@ -76,7 +86,9 @@ export function ProjectOverviewFields({
           <input
             type="text"
             value={data.imageAlt ?? ""}
-            onChange={(e) => onChange({ ...data, imageAlt: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, imageAlt: event.target.value })
+            }
             placeholder="Phối cảnh tổng thể dự án"
             className={inputClass}
           />
@@ -101,13 +113,13 @@ export function ProjectOverviewFields({
             }
             className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
-            <Plus size={13} /> Thêm thông số
+            <Plus size={13} aria-hidden="true" /> Thêm thông số
           </button>
         </div>
 
-        {data.keyFacts.map((fact, idx) => (
+        {data.keyFacts.map((fact, index) => (
           <div
-            key={idx}
+            key={index}
             className="grid grid-cols-12 gap-2 items-end rounded-lg border border-slate-200 bg-slate-50/50 p-2.5"
           >
             <div className="col-span-4">
@@ -115,11 +127,15 @@ export function ProjectOverviewFields({
               <input
                 type="text"
                 value={fact.label}
-                onChange={(e) => {
-                  const next = [...data.keyFacts];
-                  next[idx] = { ...fact, label: e.target.value };
-                  onChange({ ...data, keyFacts: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    keyFacts: updateItemAt(data.keyFacts, index, (item) => ({
+                      ...item,
+                      label: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -128,11 +144,15 @@ export function ProjectOverviewFields({
               <input
                 type="text"
                 value={fact.value}
-                onChange={(e) => {
-                  const next = [...data.keyFacts];
-                  next[idx] = { ...fact, value: e.target.value };
-                  onChange({ ...data, keyFacts: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    keyFacts: updateItemAt(data.keyFacts, index, (item) => ({
+                      ...item,
+                      value: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -141,18 +161,18 @@ export function ProjectOverviewFields({
               <input
                 type="text"
                 value={fact.note ?? ""}
-                onChange={(e) => {
-                  const next = [...data.keyFacts];
-                  const val = e.target.value;
-                  if (val) {
-                    next[idx] = { ...fact, note: val };
-                  } else {
-                    const updated = { ...fact };
-                    delete updated.note;
-                    next[idx] = updated;
-                  }
-                  onChange({ ...data, keyFacts: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    keyFacts: updateItemAt(data.keyFacts, index, (item) =>
+                      setOptionalProp(
+                        item,
+                        "note",
+                        event.target.value || undefined,
+                      ),
+                    ),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -162,12 +182,12 @@ export function ProjectOverviewFields({
                 onClick={() =>
                   onChange({
                     ...data,
-                    keyFacts: data.keyFacts.filter((_, i) => i !== idx),
+                    keyFacts: removeItemAt(data.keyFacts, index),
                   })
                 }
                 className="rounded-lg p-2 text-slate-400 hover:text-red-600"
               >
-                <Trash2 size={14} />
+                <Trash2 size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -181,13 +201,10 @@ export function ProjectOverviewFields({
         <textarea
           rows={3}
           value={data.highlights.join("\n")}
-          onChange={(e) =>
+          onChange={(event) =>
             onChange({
               ...data,
-              highlights: e.target.value
-                .split("\n")
-                .map((line) => line.trim())
-                .filter(Boolean),
+              highlights: splitNonEmptyLines(event.target.value),
             })
           }
           className={inputClass}

@@ -4,8 +4,10 @@ import {
   calculateInterestStressScenarios,
   calculateInvestment,
   calculateReverseSafeBudget,
-  formatVND,
+  DEFAULT_FORWARD_ASSUMPTIONS,
+  formatBudgetRangeLabel,
   parseAnalysisSearchParams,
+  type AnalysisShareState,
 } from "@/features/investment/calculator";
 import { AnalysisClient } from "@/features/investment/components/AnalysisClient";
 import {
@@ -13,6 +15,7 @@ import {
   isApiMockFallbackEnabled,
   isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
+import { formatCompactVnd } from "@/lib/format";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -34,32 +37,101 @@ const PERSONALIZED_ANALYSIS_KEYS = [
   "ref",
 ] as const;
 
-const compactBillionFormatter = new Intl.NumberFormat("vi-VN", {
-  maximumFractionDigits: 2,
-});
-
-const compactMillionFormatter = new Intl.NumberFormat("vi-VN", {
-  maximumFractionDigits: 1,
-});
-
-function formatCompactVndLabel(value: number): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  if (abs >= 1_000_000_000) {
-    return `${sign}${compactBillionFormatter.format(abs / 1_000_000_000)} tỷ`;
-  }
-  if (abs >= 1_000_000) {
-    return `${sign}${compactMillionFormatter.format(abs / 1_000_000)} tr`;
-  }
-  return formatVND(Math.round(value));
-}
-
 function hasPersonalizedAnalysisParams(
   params: Record<string, string | string[] | undefined>,
 ): boolean {
   return PERSONALIZED_ANALYSIS_KEYS.some((key) => {
     const raw = params[key];
     return Array.isArray(raw) ? Boolean(raw[0]?.trim()) : Boolean(raw?.trim());
+  });
+}
+
+function buildReverseMetadata(state: AnalysisShareState): Metadata {
+  const reverse = calculateReverseSafeBudget({
+    equity: state.equity,
+    maxMonthlyPayment: state.cap,
+    stressInterestRate: state.rate,
+    loanTermYears: state.term,
+    estimatedRent: state.rent,
+  });
+  const equityLabel = formatCompactVnd(state.equity);
+  const capLabel = formatCompactVnd(state.cap);
+  const recLoanLabel = formatCompactVnd(reverse.recommendedLoan);
+  const budgetRange = formatBudgetRangeLabel(
+    reverse.safeBudgetMin,
+    reverse.safeBudgetMax,
+  );
+
+  const title = state.ref
+    ? `Tầm giá an toàn cho ${state.ref} · Vốn ${equityLabel}`
+    : `Tầm giá BĐS an toàn với vốn ${equityLabel}`;
+  const description = `Vốn tự có ${equityLabel} · Trả góp tối đa ${capLabel}/tháng (Stress-Test ${state.rate.toFixed(1)}%/${state.term} năm) → Khung giá mua an toàn ${budgetRange}, vay khuyến nghị ${recLoanLabel}.`;
+
+  return createPageMetadata({
+    title,
+    description,
+    path: "/analysis",
+    image: buildOgImagePath({
+      title,
+      subtitle: `Vốn tự có ${equityLabel} · Trả góp ${capLabel}/th · Lãi suất kiểm tra ${state.rate.toFixed(1)}%/năm`,
+      badge: "Tính ngược tầm giá an toàn",
+      metrics: [
+        { label: "Khung giá an toàn", value: budgetRange },
+        { label: "Vay khuyến nghị (LTV ≤ 50%)", value: recLoanLabel },
+      ],
+    }),
+    imageAlt: title,
+  });
+}
+
+function buildForwardMetadata(state: AnalysisShareState): Metadata {
+  const calc = calculateInvestment({
+    price: state.price,
+    loanPcnt: state.loan,
+    interest: state.rate,
+    loanTerm: state.term,
+    rent: state.rent,
+    ...DEFAULT_FORWARD_ASSUMPTIONS,
+  });
+  const stressScenarios = calculateInterestStressScenarios({
+    loanAmount: calc.loanAmount,
+    loanTermYears: state.term,
+    netMonthlyRent: calc.netRentMonthly,
+  });
+  const stress11 = stressScenarios[1];
+  const priceLabel = formatCompactVnd(state.price);
+  const equityLabel = formatCompactVnd(calc.equity);
+  const rentLabel = formatCompactVnd(state.rent);
+  const stress11PaymentLabel = formatCompactVnd(
+    stress11?.monthlyPayment ?? calc.totalMonthlyPayment,
+  );
+  const stress11Summary =
+    stress11 && stress11.monthlyGap > 0
+      ? `bù ~${formatCompactVnd(stress11.monthlyGap)}/th`
+      : "tự cân bằng";
+
+  const title = state.ref
+    ? `Stress-Test ${state.ref} (${priceLabel} · Vay ${state.loan}%)`
+    : `Stress-Test căn ${priceLabel} (Vay ${state.loan}%) · 3 mốc lãi suất`;
+  const description = `Tài sản ${priceLabel}, vốn tự có ${equityLabel}, vay ${state.loan}% (${state.term} năm), thuê ${rentLabel}/tháng. Tại lãi suất thả nổi 11%: ${stress11Summary} · ROE dự phóng ${calc.roe.toFixed(1)}%/năm.`;
+
+  return createPageMetadata({
+    title,
+    description,
+    path: "/analysis",
+    image: buildOgImagePath({
+      title,
+      subtitle: `Vốn tự có ${equityLabel} · Vay ${state.loan}% trong ${state.term} năm · Thuê ${rentLabel}/th`,
+      badge: "Stress-Test 3 mốc lãi suất",
+      metrics: [
+        { label: "Trả NH tại 11%/năm", value: `${stress11PaymentLabel}/th` },
+        {
+          label: `ROE dự phóng (${DEFAULT_FORWARD_ASSUMPTIONS.forecastYears} năm)`,
+          value: `${calc.roe.toFixed(1)}%/năm`,
+        },
+      ],
+    }),
+    imageAlt: title,
   });
 }
 
@@ -92,92 +164,9 @@ export async function generateMetadata({
   }
 
   const state = parseAnalysisSearchParams(resolved);
-
-  if (state.mode === "reverse") {
-    const reverse = calculateReverseSafeBudget({
-      equity: state.equity,
-      maxMonthlyPayment: state.cap,
-      stressInterestRate: state.rate,
-      loanTermYears: state.term,
-      estimatedRent: state.rent,
-    });
-    const equityLabel = formatCompactVndLabel(state.equity);
-    const capLabel = formatCompactVndLabel(state.cap);
-    const recLoanLabel = formatCompactVndLabel(reverse.recommendedLoan);
-    const budgetRange =
-      reverse.safeBudgetMax - reverse.safeBudgetMin >= 50_000_000
-        ? `${formatCompactVndLabel(reverse.safeBudgetMin)} – ${formatCompactVndLabel(reverse.safeBudgetMax)}`
-        : formatCompactVndLabel(reverse.safeBudgetMax);
-
-    const title = state.ref
-      ? `Tầm giá an toàn cho ${state.ref} · Vốn ${equityLabel}`
-      : `Tầm giá BĐS an toàn với vốn ${equityLabel}`;
-    const description = `Vốn tự có ${equityLabel} · Trả góp tối đa ${capLabel}/tháng (Stress-Test ${state.rate.toFixed(1)}%/${state.term} năm) → Khung giá mua an toàn ${budgetRange}, vay khuyến nghị ${recLoanLabel}.`;
-
-    return createPageMetadata({
-      title,
-      description,
-      path: "/analysis",
-      image: buildOgImagePath({
-        title,
-        subtitle: `Vốn tự có ${equityLabel} · Trả góp ${capLabel}/th · Lãi suất kiểm tra ${state.rate.toFixed(1)}%/năm`,
-        badge: "Tính ngược tầm giá an toàn",
-        metrics: [
-          { label: "Khung giá an toàn", value: budgetRange },
-          { label: "Vay khuyến nghị (LTV ≤ 50%)", value: recLoanLabel },
-        ],
-      }),
-      imageAlt: title,
-    });
-  }
-
-  const calc = calculateInvestment({
-    price: state.price,
-    loanPcnt: state.loan,
-    interest: state.rate,
-    loanTerm: state.term,
-    rent: state.rent,
-    appreciation: 6,
-    opexPcnt: 10,
-    forecastYears: 5,
-  });
-  const stressScenarios = calculateInterestStressScenarios({
-    loanAmount: calc.loanAmount,
-    loanTermYears: state.term,
-    netMonthlyRent: calc.netRentMonthly,
-  });
-  const stress11 = stressScenarios[1];
-  const priceLabel = formatCompactVndLabel(state.price);
-  const equityLabel = formatCompactVndLabel(calc.equity);
-  const rentLabel = formatCompactVndLabel(state.rent);
-  const stress11PaymentLabel = formatCompactVndLabel(
-    stress11?.monthlyPayment ?? calc.totalMonthlyPayment,
-  );
-  const stress11Summary =
-    stress11 && stress11.monthlyGap > 0
-      ? `bù ~${formatCompactVndLabel(stress11.monthlyGap)}/th`
-      : "tự cân bằng";
-
-  const title = state.ref
-    ? `Stress-Test ${state.ref} (${priceLabel} · Vay ${state.loan}%)`
-    : `Stress-Test căn ${priceLabel} (Vay ${state.loan}%) · 3 mốc lãi suất`;
-  const description = `Tài sản ${priceLabel}, vốn tự có ${equityLabel}, vay ${state.loan}% (${state.term} năm), thuê ${rentLabel}/tháng. Tại lãi suất thả nổi 11%: ${stress11Summary} · ROE dự phóng ${calc.roe.toFixed(1)}%/năm.`;
-
-  return createPageMetadata({
-    title,
-    description,
-    path: "/analysis",
-    image: buildOgImagePath({
-      title,
-      subtitle: `Vốn tự có ${equityLabel} · Vay ${state.loan}% trong ${state.term} năm · Thuê ${rentLabel}/th`,
-      badge: "Stress-Test 3 mốc lãi suất",
-      metrics: [
-        { label: "Trả NH tại 11%/năm", value: `${stress11PaymentLabel}/th` },
-        { label: "ROE dự phóng (5 năm)", value: `${calc.roe.toFixed(1)}%/năm` },
-      ],
-    }),
-    imageAlt: title,
-  });
+  return state.mode === "reverse"
+    ? buildReverseMetadata(state)
+    : buildForwardMetadata(state);
 }
 
 export default async function AnalysisPage({ searchParams }: AnalysisPageProps) {

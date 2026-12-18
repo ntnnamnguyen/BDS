@@ -84,6 +84,163 @@ export function buildOgImagePath(options: {
   return query ? `/api/og?${query}` : "/api/og";
 }
 
+function resolveTitleFontSize(title: string): number {
+  if (title.length > 58) return 46;
+  if (title.length > 40) return 54;
+  return 62;
+}
+
+function renderHeader(eyebrow: string, badge?: string) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 24,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 16,
+        }}
+      >
+        <div
+          style={{
+            width: 36,
+            height: 4,
+            display: "flex",
+            background: OG_COLORS.bronze,
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: OG_COLORS.pine,
+          }}
+        >
+          {eyebrow}
+        </div>
+      </div>
+
+      {badge ? (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            padding: "8px 20px",
+            borderRadius: 999,
+            background: OG_COLORS.badgeBg,
+            border: `1px solid ${OG_COLORS.border}`,
+            fontSize: 18,
+            fontWeight: 600,
+            color: OG_COLORS.pine,
+          }}
+        >
+          {badge}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function renderMetricsGrid(metrics: readonly SocialImageMetric[]) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        gap: 20,
+        width: "100%",
+      }}
+    >
+      {metrics.map((metric) => (
+        <div
+          key={`${metric.label}-${metric.value}`}
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+            background: OG_COLORS.card,
+            border: `1px solid ${OG_COLORS.border}`,
+            borderLeft: `4px solid ${OG_COLORS.pine}`,
+            borderRadius: 10,
+            padding: "18px 22px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              fontSize: 15,
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: OG_COLORS.bronze,
+            }}
+          >
+            {metric.label}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              fontSize: metrics.length === 3 ? 24 : 28,
+              fontWeight: 700,
+              color: OG_COLORS.ink,
+            }}
+          >
+            {metric.value}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function renderFooter() {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderTop: `1px solid ${OG_COLORS.border}`,
+        paddingTop: 22,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          fontSize: 20,
+          fontWeight: 600,
+          color: OG_COLORS.pine,
+        }}
+      >
+        {siteConfig.name} · {siteConfig.areaServed}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          fontSize: 18,
+          fontWeight: 600,
+          color: OG_COLORS.bronze,
+        }}
+      >
+        Theo dõi dự án không làm phiền · Tư vấn chuyên sâu
+      </div>
+    </div>
+  );
+}
+
 export function createSocialImage(options?: SocialImageOptions): ImageResponse {
   const eyebrow =
     sanitizeOgText(options?.eyebrow, 48) ?? siteConfig.name.toUpperCase();
@@ -98,7 +255,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
     .filter((metric) => metric.label.length > 0 && metric.value.length > 0)
     .slice(0, 3);
 
-  const titleFontSize = title.length > 58 ? 46 : title.length > 40 ? 54 : 62;
+  const titleFontSize = resolveTitleFontSize(title);
 
   return new ImageResponse(
     (
@@ -113,7 +270,6 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
           border: `1px solid ${OG_COLORS.border}`,
         }}
       >
-        {/* Top brand bar: Deep Pine + Bronze accent */}
         <div
           style={{
             width: "100%",
@@ -132,7 +288,6 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
           />
         </div>
 
-        {/* Main canvas */}
         <div
           style={{
             flex: 1,
@@ -142,66 +297,8 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
             padding: "48px 68px 52px",
           }}
         >
-          {/* Header: Brand + optional pill badge */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 24,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 16,
-              }}
-            >
-              <div
-                style={{
-                  width: 36,
-                  height: 4,
-                  display: "flex",
-                  background: OG_COLORS.bronze,
-                }}
-              />
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 22,
-                  fontWeight: 700,
-                  letterSpacing: "0.18em",
-                  textTransform: "uppercase",
-                  color: OG_COLORS.pine,
-                }}
-              >
-                {eyebrow}
-              </div>
-            </div>
+          {renderHeader(eyebrow, badge)}
 
-            {badge ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "8px 20px",
-                  borderRadius: 999,
-                  background: OG_COLORS.badgeBg,
-                  border: `1px solid ${OG_COLORS.border}`,
-                  fontSize: 18,
-                  fontWeight: 600,
-                  color: OG_COLORS.pine,
-                }}
-              >
-                {badge}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Center: Title + Subtitle */}
           <div
             style={{
               display: "flex",
@@ -236,89 +333,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
             </div>
           </div>
 
-          {/* Bottom: Metrics grid or brand footer */}
-          {metrics.length > 0 ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                gap: 20,
-                width: "100%",
-              }}
-            >
-              {metrics.map((metric) => (
-                <div
-                  key={`${metric.label}-${metric.value}`}
-                  style={{
-                    flex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                    background: OG_COLORS.card,
-                    border: `1px solid ${OG_COLORS.border}`,
-                    borderLeft: `4px solid ${OG_COLORS.pine}`,
-                    borderRadius: 10,
-                    padding: "18px 22px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: 15,
-                      fontWeight: 700,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      color: OG_COLORS.bronze,
-                    }}
-                  >
-                    {metric.label}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: metrics.length === 3 ? 24 : 28,
-                      fontWeight: 700,
-                      color: OG_COLORS.ink,
-                    }}
-                  >
-                    {metric.value}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                borderTop: `1px solid ${OG_COLORS.border}`,
-                paddingTop: 22,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 20,
-                  fontWeight: 600,
-                  color: OG_COLORS.pine,
-                }}
-              >
-                {siteConfig.name} · {siteConfig.areaServed}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 18,
-                  fontWeight: 600,
-                  color: OG_COLORS.bronze,
-                }}
-              >
-                Theo dõi dự án không làm phiền · Tư vấn chuyên sâu
-              </div>
-            </div>
-          )}
+          {metrics.length > 0 ? renderMetricsGrid(metrics) : renderFooter()}
         </div>
       </div>
     ),

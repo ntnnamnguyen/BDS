@@ -1,6 +1,5 @@
+import React from "react";
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
-import { vi } from "date-fns/locale";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,9 +11,11 @@ import {
   Users,
 } from "lucide-react";
 
-import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { AdminErrorAlert } from "@/components/admin/AdminErrorAlert";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { getAdminDashboardSummary } from "@/features/dashboard/api.server";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { formatRelativeTimeVi } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,38 @@ function formatStorageSize(bytes: number): string {
   return `${(mb / 1024).toFixed(2)} GB`;
 }
 
-function formatRelativeTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Không xác định";
-  return formatDistanceToNow(date, { addSuffix: true, locale: vi });
+function DashboardKpiCard({
+  href,
+  icon,
+  iconBgClass,
+  metaText,
+  metaClassName = "text-slate-500",
+  value,
+  subtitle,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  iconBgClass: string;
+  metaText: string;
+  metaClassName?: string;
+  value: string | number;
+  subtitle: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div className={`p-3 rounded-xl text-white ${iconBgClass}`}>{icon}</div>
+        <span className={`text-xs font-semibold ${metaClassName}`}>
+          {metaText}
+        </span>
+      </div>
+      <div className="text-2xl font-bold text-slate-800">{value}</div>
+      <div className="text-slate-500 text-sm mt-1">{subtitle}</div>
+    </Link>
+  );
 }
 
 export default async function AdminDashboard() {
@@ -47,130 +76,68 @@ export default async function AdminDashboard() {
   if (backendError || !summary) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-slate-800">Tổng quan</h1>
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
-        >
-          <p className="font-semibold">
-            Không tải được số liệu vận hành từ backend.
-          </p>
-          <p className="mt-1 text-xs text-red-600">{backendError}</p>
-        </div>
+        <AdminPageHeader title="Tổng quan" />
+        <AdminErrorAlert
+          title="Không tải được số liệu vận hành từ backend."
+          message={backendError ?? "Dữ liệu tổng quan hiện không khả dụng."}
+        />
       </div>
     );
   }
 
+  const pendingMediaTasks =
+    summary.media.deleteFailedCount + summary.media.pendingReconciliations;
+
   return (
     <div className="space-y-8">
-      <div>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-slate-800">
-            Tổng quan hệ thống
-          </h1>
-          {usingMock && (
-            <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
-          )}
-        </div>
-        <p className="text-slate-500 text-sm mt-1">
-          Số liệu thực tế về dự án, khách hàng tiềm năng và thư viện tài nguyên.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Tổng quan hệ thống"
+        description="Số liệu thực tế về dự án, khách hàng tiềm năng và thư viện tài nguyên."
+        usingMock={usingMock}
+      />
 
-      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <Link
+        <DashboardKpiCard
           href="/admin/projects"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-xl text-white bg-blue-600">
-              <Building2 size={20} aria-hidden="true" />
-            </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {summary.projects.published} đã xuất bản
-            </span>
-          </div>
-          <div className="text-2xl font-bold text-slate-800">
-            {summary.projects.total}
-          </div>
-          <div className="text-slate-500 text-sm mt-1">
-            Tổng Dự án ({summary.projects.draft} nháp · {summary.projects.archived} lưu trữ)
-          </div>
-        </Link>
-
-        <Link
+          icon={<Building2 size={20} aria-hidden="true" />}
+          iconBgClass="bg-blue-600"
+          metaText={`${summary.projects.published} đã xuất bản`}
+          value={summary.projects.total}
+          subtitle={`Tổng Dự án (${summary.projects.draft} nháp · ${summary.projects.archived} lưu trữ)`}
+        />
+        <DashboardKpiCard
           href="/admin/leads?status=NEW"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-xl text-white bg-emerald-600">
-              <Users size={20} aria-hidden="true" />
-            </div>
-            <span className="text-xs font-semibold text-emerald-700">
-              +{summary.leads.recent7Days} trong 7 ngày
-            </span>
-          </div>
-          <div className="text-2xl font-bold text-slate-800">
-            {summary.leads.total}
-          </div>
-          <div className="text-slate-500 text-sm mt-1">
-            Khách hàng ({summary.leads.newCount} mới · {summary.leads.watchlistCount} theo dõi Watchlist)
-          </div>
-        </Link>
-
-        <Link
+          icon={<Users size={20} aria-hidden="true" />}
+          iconBgClass="bg-emerald-600"
+          metaText={`+${summary.leads.recent7Days} trong 7 ngày`}
+          metaClassName="text-emerald-700"
+          value={summary.leads.total}
+          subtitle={`Khách hàng (${summary.leads.newCount} mới · ${summary.leads.watchlistCount} theo dõi Watchlist)`}
+        />
+        <DashboardKpiCard
           href="/admin/media"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 rounded-xl text-white bg-[#1F3A32]">
-              <ImageIcon size={20} aria-hidden="true" />
-            </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {summary.media.totalItems} tệp
-            </span>
-          </div>
-          <div className="text-2xl font-bold text-slate-800">
-            {formatStorageSize(summary.media.totalBytes)}
-          </div>
-          <div className="text-slate-500 text-sm mt-1">
-            Dung lượng Media đã lưu
-          </div>
-        </Link>
-
-        <Link
+          icon={<ImageIcon size={20} aria-hidden="true" />}
+          iconBgClass="bg-[#1F3A32]"
+          metaText={`${summary.media.totalItems} tệp`}
+          value={formatStorageSize(summary.media.totalBytes)}
+          subtitle="Dung lượng Media đã lưu"
+        />
+        <DashboardKpiCard
           href="/admin/media"
-          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#8DB3A4] hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div
-              className={`p-3 rounded-xl text-white ${
-                summary.media.deleteFailedCount + summary.media.pendingReconciliations > 0
-                  ? "bg-amber-600"
-                  : "bg-slate-700"
-              }`}
-            >
-              {summary.media.deleteFailedCount + summary.media.pendingReconciliations > 0 ? (
-                <AlertTriangle size={20} aria-hidden="true" />
-              ) : (
-                <HardDrive size={20} aria-hidden="true" />
-              )}
-            </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Đồng bộ storage
-            </span>
-          </div>
-          <div className="text-2xl font-bold text-slate-800">
-            {summary.media.deleteFailedCount + summary.media.pendingReconciliations}
-          </div>
-          <div className="text-slate-500 text-sm mt-1">
-            Tác vụ media cần xử lý lại
-          </div>
-        </Link>
+          icon={
+            pendingMediaTasks > 0 ? (
+              <AlertTriangle size={20} aria-hidden="true" />
+            ) : (
+              <HardDrive size={20} aria-hidden="true" />
+            )
+          }
+          iconBgClass={pendingMediaTasks > 0 ? "bg-amber-600" : "bg-slate-700"}
+          metaText="Đồng bộ storage"
+          value={pendingMediaTasks}
+          subtitle="Tác vụ media cần xử lý lại"
+        />
       </div>
 
-      {/* Top dự án được theo dõi (Watchlist demand) */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -222,7 +189,6 @@ export default async function AdminDashboard() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Dự án cập nhật gần đây */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="font-bold text-slate-800">Dự án cập nhật gần đây</h2>
@@ -255,7 +221,7 @@ export default async function AdminDashboard() {
                   </div>
                   <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
                     <Clock size={12} aria-hidden="true" />
-                    {formatRelativeTime(project.updatedAt)}
+                    {formatRelativeTimeVi(project.updatedAt)}
                   </div>
                 </Link>
               ))
@@ -263,7 +229,6 @@ export default async function AdminDashboard() {
           </div>
         </section>
 
-        {/* Khách hàng mới nhất */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="font-bold text-slate-800">Khách hàng tiềm năng mới</h2>
@@ -283,7 +248,7 @@ export default async function AdminDashboard() {
               summary.recentLeads.map((lead) => (
                 <Link
                   key={lead.id}
-                  href="/admin/leads"
+                  href={`/admin/leads/${lead.id}`}
                   className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
                 >
                   <div className="min-w-0">
@@ -297,7 +262,7 @@ export default async function AdminDashboard() {
                   </div>
                   <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
                     <Clock size={12} aria-hidden="true" />
-                    {formatRelativeTime(lead.createdAt)}
+                    {formatRelativeTimeVi(lead.createdAt)}
                   </div>
                 </Link>
               ))

@@ -2,6 +2,15 @@ import { z } from "zod";
 
 import { isoDateTimeSchema } from "@/lib/api/schemas";
 
+export const ARTICLE_CATEGORIES = [
+  "Thị trường",
+  "Đầu tư",
+  "Quy hoạch",
+  "Pháp lý",
+  "Phong thủy",
+  "Phong cách sống",
+] as const;
+
 export const ARTICLE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
 export const articleStatusSchema = z.enum(ARTICLE_STATUSES);
 export type ArticleStatus = z.output<typeof articleStatusSchema>;

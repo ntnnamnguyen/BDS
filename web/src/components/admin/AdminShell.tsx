@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 
 import { logoutAction } from "@/features/auth/actions";
@@ -26,38 +27,44 @@ import {
 interface NavItem {
   href: string;
   label: string;
-  icon: "dashboard" | "projects" | "leads" | "media" | "content" | "audit" | "users";
+  icon: LucideIcon;
   permission: AdminPermission;
   exact?: boolean;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/admin", label: "Tổng quan", icon: "dashboard", permission: "dashboard:read", exact: true },
-  { href: "/admin/projects", label: "Dự án", icon: "projects", permission: "projects:read" },
-  { href: "/admin/leads", label: "Khách hàng (Leads)", icon: "leads", permission: "leads:read" },
-  { href: "/admin/media", label: "Thư viện Media", icon: "media", permission: "media:read" },
-  { href: "/admin/content", label: "Nội dung (SEO)", icon: "content", permission: "projects:read" },
-  { href: "/admin/audit", label: "Nhật ký Audit", icon: "audit", permission: "audit:read" },
-  { href: "/admin/users", label: "Người dùng & Quyền", icon: "users", permission: "users:manage" },
+  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, permission: "dashboard:read", exact: true },
+  { href: "/admin/projects", label: "Dự án", icon: Building2, permission: "projects:read" },
+  { href: "/admin/leads", label: "Khách hàng (Leads)", icon: Users, permission: "leads:read" },
+  { href: "/admin/media", label: "Thư viện Media", icon: ImageIcon, permission: "media:read" },
+  { href: "/admin/content", label: "Nội dung (SEO)", icon: FileText, permission: "content:read" },
+  { href: "/admin/audit", label: "Nhật ký Audit", icon: History, permission: "audit:read" },
+  { href: "/admin/users", label: "Người dùng & Quyền", icon: ShieldCheck, permission: "users:manage" },
 ];
 
-function NavIcon({ kind }: { kind: NavItem["icon"] }) {
-  switch (kind) {
-    case "dashboard":
-      return <LayoutDashboard size={20} aria-hidden="true" />;
-    case "projects":
-      return <Building2 size={20} aria-hidden="true" />;
-    case "leads":
-      return <Users size={20} aria-hidden="true" />;
-    case "media":
-      return <ImageIcon size={20} aria-hidden="true" />;
-    case "content":
-      return <FileText size={20} aria-hidden="true" />;
-    case "audit":
-      return <History size={20} aria-hidden="true" />;
-    case "users":
-      return <ShieldCheck size={20} aria-hidden="true" />;
-  }
+function LogoutButtonForm({ compact = false }: { compact?: boolean }) {
+  return (
+    <form action={logoutAction}>
+      <button
+        type="submit"
+        className={`flex items-center gap-3 px-3 ${compact ? "py-2" : "py-2.5"} text-sm font-medium text-red-400 hover:bg-red-950/30 w-full rounded-lg transition-colors cursor-pointer`}
+      >
+        <LogOut size={18} aria-hidden="true" />
+        <span>Đăng xuất</span>
+      </button>
+    </form>
+  );
+}
+
+function getActorInitials(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .map((part) => part[0] ?? "")
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "AD"
+  );
 }
 
 export function AdminShell({
@@ -83,6 +90,7 @@ export function AdminShell({
     <nav aria-label="Điều hướng quản trị" className="flex-1 p-4 space-y-1.5">
       {visibleItems.map((item) => {
         const active = isActive(item);
+        const Icon = item.icon;
         return (
           <Link
             key={item.href}
@@ -95,7 +103,7 @@ export function AdminShell({
                 : "text-slate-300 hover:bg-[#1B2421] hover:text-white"
             }`}
           >
-            <NavIcon kind={item.icon} />
+            <Icon size={20} aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );
@@ -103,16 +111,10 @@ export function AdminShell({
     </nav>
   );
 
-  const initials = actor.name
-    .split(/\s+/)
-    .map((part) => part[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "AD";
+  const initials = getActorInitials(actor.name);
 
   return (
     <div className="min-h-screen flex bg-[#F7F6F3] text-slate-900 font-sans">
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 bg-[#111917] text-white flex-col">
         <div className="p-6 border-b border-white/10">
           <Link
@@ -133,19 +135,10 @@ export function AdminShell({
           >
             Xem trang công khai
           </Link>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-400 hover:bg-red-950/30 w-full rounded-lg transition-colors cursor-pointer"
-            >
-              <LogOut size={18} aria-hidden="true" />
-              <span>Đăng xuất</span>
-            </button>
-          </form>
+          <LogoutButtonForm />
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button
@@ -173,21 +166,12 @@ export function AdminShell({
             </div>
             {renderLinks(() => setMobileOpen(false))}
             <div className="p-4 border-t border-slate-800">
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-400 hover:bg-red-950/30 w-full rounded-lg"
-                >
-                  <LogOut size={18} aria-hidden="true" />
-                  <span>Đăng xuất</span>
-                </button>
-              </form>
+              <LogoutButtonForm compact />
             </div>
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-20">
           <div className="flex items-center gap-3">

@@ -65,7 +65,7 @@ export default function BlockRenderer({
           case 'FINANCIAL_LAB':
             return (
               <FinancialLabBlock
-                key={`${key}-${selectedUnitId || 'default'}`}
+                key={key}
                 data={block.data}
                 units={floorPlanUnits}
                 initialUnitId={selectedUnitId}

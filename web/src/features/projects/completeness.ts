@@ -1,5 +1,9 @@
 import { getVerifiedMilestonesWithoutEvidence } from "@/features/projects/legal-dossier";
-import type { ProjectSummary } from "@/features/projects/schemas";
+import {
+  isHttpUrl,
+  isValidLegalDocumentUrl,
+  type ProjectSummary,
+} from "@/features/projects/schemas";
 
 export interface ProjectCompletenessIssue {
   field: string;
@@ -12,21 +16,6 @@ function hasText(value: string | null | undefined, minimum = 1): boolean {
 
 function hasDate(value: string | null | undefined): boolean {
   return Boolean(value && !Number.isNaN(new Date(value).getTime()));
-}
-
-function isHttpUrl(value: string | null | undefined): boolean {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-function isMediaUrl(value: string | null | undefined): boolean {
-  if (!value) return false;
-  return isHttpUrl(value) || value.trim().startsWith("/api/media/");
 }
 
 export function getProjectCompletenessIssues(
@@ -73,7 +62,11 @@ export function getProjectCompletenessIssues(
     "yieldAssumptions",
     "Giả định/giới hạn lợi suất",
   );
-  ensureField(isMediaUrl(project.thumbnailUrl), "thumbnailUrl", "Ảnh đại diện hợp lệ");
+  ensureField(
+    isValidLegalDocumentUrl(project.thumbnailUrl),
+    "thumbnailUrl",
+    "Ảnh đại diện hợp lệ",
+  );
   ensureField(
     project.imageRightsConfirmed === true,
     "imageRightsConfirmed",

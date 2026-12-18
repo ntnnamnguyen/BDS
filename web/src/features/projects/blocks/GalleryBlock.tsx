@@ -6,28 +6,30 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Zoom from 'react-medium-image-zoom';
 import 'react-medium-image-zoom/dist/styles.css';
 
+import { getProjectImageSource } from '@/features/projects/image';
 import type { GalleryBlockData } from '@/features/projects/schemas';
+
+const ASPECT_RATIO_CLASSES: Record<GalleryBlockData['aspectRatio'], string> = {
+  square: 'aspect-square',
+  video: 'aspect-video',
+  portrait: 'aspect-[3/4]',
+};
 
 export function GalleryBlock({ data }: { data: GalleryBlockData }) {
   const { heading, subHeading, layout, aspectRatio, images } = data;
   const [filter, setFilter] = useState('all');
 
-  // Lấy danh sách category duy nhất để làm bộ lọc
   const categories = [
     'all',
-    ...new Set(images.flatMap((image) => image.category ? [image.category] : [])),
+    ...new Set(images.flatMap((image) => (image.category ? [image.category] : []))),
   ];
 
-  const filteredImages = filter === 'all' 
-    ? images 
-    : images.filter((image) => image.category === filter);
+  const filteredImages =
+    filter === 'all'
+      ? images
+      : images.filter((image) => image.category === filter);
 
-  // Định nghĩa tỷ lệ khung hình
-  const ratioClass = {
-    square: 'aspect-square',
-    video: 'aspect-video',
-    portrait: 'aspect-[3/4]'
-  }[aspectRatio as 'square' | 'video' | 'portrait'] || 'aspect-video';
+  const ratioClass = ASPECT_RATIO_CLASSES[aspectRatio] ?? 'aspect-video';
 
   return (
     <section className="py-24 bg-tlc-canvas px-6">
@@ -40,20 +42,25 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
             {subHeading && <p className="text-tlc-body font-light">{subHeading}</p>}
           </div>
 
-          {/* Bộ lọc Category */}
           {categories.length > 1 && (
             <div className="flex flex-wrap gap-4 border-b border-tlc-border pb-2">
-              {categories.map((cat) => (
+              {categories.map((category) => (
                 <button
-                  key={cat}
-                  onClick={() => setFilter(cat)}
-                  className={`text-[10px] uppercase tracking-[0.2em] font-bold pb-2 transition-all relative ${
-                    filter === cat ? 'text-luxury-bronze' : 'text-slate-400 hover:text-slate-600'
+                  key={category}
+                  type="button"
+                  onClick={() => setFilter(category)}
+                  className={`relative cursor-pointer pb-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-all ${
+                    filter === category
+                      ? 'text-tlc-bronze'
+                      : 'text-tlc-muted hover:text-tlc-ink'
                   }`}
                 >
-                  {cat === 'all' ? 'Tất cả' : cat}
-                  {filter === cat && (
-                    <motion.div layoutId="underline" className="absolute bottom-0 left-0 right-0 h-[2px] bg-luxury-bronze" />
+                  {category === 'all' ? 'Tất cả' : category}
+                  {filter === category && (
+                    <motion.div
+                      layoutId="underline"
+                      className="absolute right-0 bottom-0 left-0 h-[2px] bg-tlc-bronze"
+                    />
                   )}
                 </button>
               ))}
@@ -85,7 +92,7 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                   <Zoom>
                     <div className={`relative w-full ${layout === 'masonry' ? 'h-auto' : ratioClass}`}>
                       <Image
-                        src={img.url}
+                        src={getProjectImageSource(img.url)}
                         alt={img.alt}
                         width={layout === 'masonry' ? 800 : undefined}
                         height={layout === 'masonry' ? 600 : undefined}
@@ -96,15 +103,14 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                     </div>
                   </Zoom>
 
-                  {/* Caption & Category Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none flex flex-col justify-end p-6">
+                  <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-tlc-scrim/85 via-transparent to-transparent p-6 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
                     {img.category && (
-                      <span className="text-[9px] text-luxury-bronze uppercase tracking-[0.3em] font-bold mb-2">
+                      <span className="mb-2 text-[9px] font-bold uppercase tracking-[0.3em] text-tlc-bronze">
                         {img.category}
                       </span>
                     )}
                     {img.caption && (
-                      <p className="text-white text-sm font-light italic tracking-wide">
+                      <p className="text-sm font-light tracking-wide text-tlc-on-scrim italic">
                         {img.caption}
                       </p>
                     )}

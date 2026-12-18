@@ -90,7 +90,7 @@ export function ProjectOverviewBlock({
           {/* Cột ảnh + bảng thông số quy mô (5/12) */}
           <div className="space-y-6 lg:col-span-5">
             {image?.trim() && (
-              <div className="overflow-hidden border border-tlc-border bg-luxury-taupe/30">
+              <div className="overflow-hidden border border-tlc-border bg-tlc-media/40">
                 <SafeImage
                   src={getProjectImageSource(image)}
                   alt={imageAlt?.trim() || heading}

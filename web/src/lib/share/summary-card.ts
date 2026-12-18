@@ -55,6 +55,7 @@ export function isInAppBrowser(userAgent?: string): boolean {
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1350;
 const PAD_X = 64;
+const CONTENT_WIDTH = CARD_WIDTH - PAD_X * 2;
 
 const PALETTE = {
   bg: "#F8F7F4",
@@ -80,12 +81,47 @@ const PALETTE = {
   riskBar: "#B83232",
 } as const;
 
-const FONT_HEADING =
-  '"Newsreader", Georgia, "Times New Roman", serif';
+const FONT_HEADING = '"Newsreader", Georgia, "Times New Roman", serif';
 const FONT_SANS =
   '"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 const FONT_MONO =
   '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+
+type Tone = NonNullable<SummaryCardRow["tone"]>;
+
+interface ToneStyle {
+  bg: string;
+  valueColor: string;
+  bar: string;
+  border: string;
+}
+
+const TONE_STYLES: Record<Tone, ToneStyle> = {
+  safe: {
+    bg: PALETTE.safeBg,
+    valueColor: PALETTE.safeText,
+    bar: PALETTE.safeBar,
+    border: "#C3DEC9",
+  },
+  warn: {
+    bg: PALETTE.warnBg,
+    valueColor: PALETTE.warnText,
+    bar: PALETTE.warnBar,
+    border: "#E9D2A6",
+  },
+  risk: {
+    bg: PALETTE.riskBg,
+    valueColor: PALETTE.riskText,
+    bar: PALETTE.riskBar,
+    border: "#E9C0BB",
+  },
+  neutral: {
+    bg: PALETTE.surface,
+    valueColor: PALETTE.ink,
+    bar: PALETTE.pine,
+    border: PALETTE.border,
+  },
+};
 
 function formatVietnameseDate(date = new Date()): string {
   const day = String(date.getDate()).padStart(2, "0");
@@ -146,7 +182,9 @@ function wrapTextLines(
     }
 
     if (lines.length === maxLines - 1) {
-      const remaining = current ? `${current} ${words.slice(i).join(" ")}` : words.slice(i).join(" ");
+      const remaining = current
+        ? `${current} ${words.slice(i).join(" ")}`
+        : words.slice(i).join(" ");
       lines.push(truncateTextToWidth(ctx, remaining, maxWidth));
       return lines;
     }
@@ -170,56 +208,17 @@ function wrapTextLines(
   return lines.slice(0, maxLines);
 }
 
-function getToneStyle(tone: SummaryCardRow["tone"] = "neutral") {
-  if (tone === "safe") {
-    return {
-      bg: PALETTE.safeBg,
-      valueColor: PALETTE.safeText,
-      bar: PALETTE.safeBar,
-      border: "#C3DEC9",
-    };
-  }
-  if (tone === "warn") {
-    return {
-      bg: PALETTE.warnBg,
-      valueColor: PALETTE.warnText,
-      bar: PALETTE.warnBar,
-      border: "#E9D2A6",
-    };
-  }
-  if (tone === "risk") {
-    return {
-      bg: PALETTE.riskBg,
-      valueColor: PALETTE.riskText,
-      bar: PALETTE.riskBar,
-      border: "#E9C0BB",
-    };
-  }
-  return {
-    bg: PALETTE.surface,
-    valueColor: PALETTE.ink,
-    bar: PALETTE.pine,
-    border: PALETTE.border,
-  };
+function resolveContentBottomLimit(warning?: string): number {
+  return warning ? CARD_HEIGHT - 248 : CARD_HEIGHT - 122;
 }
 
-function drawHeaderAndTitle(
-  ctx: CanvasRenderingContext2D,
-  title: string,
-  subtitle: string | undefined,
-  badge: string | undefined,
-): number {
-  const contentWidth = CARD_WIDTH - PAD_X * 2;
-
-  // Deep Pine header banner
+function drawHeaderBanner(ctx: CanvasRenderingContext2D, badge?: string) {
   ctx.fillStyle = PALETTE.pine;
   ctx.fillRect(0, 0, CARD_WIDTH, 168);
 
-  // Bronze accent divider beneath header
   ctx.fillStyle = PALETTE.bronze;
   ctx.fillRect(0, 168, CARD_WIDTH, 6);
 
-  // Brand title
   ctx.fillStyle = PALETTE.onPine;
   ctx.font = `700 28px ${FONT_SANS}`;
   ctx.textBaseline = "top";
@@ -229,41 +228,46 @@ function drawHeaderAndTitle(
   ctx.font = `500 18px ${FONT_SANS}`;
   ctx.fillText("THẨM ĐỊNH PHÁP LÝ · DÒNG TIỀN BẤT ĐỘNG SẢN HÀ NỘI", PAD_X, 86);
 
-  // Optional badge pill on top right
-  if (badge) {
-    ctx.font = `700 17px ${FONT_SANS}`;
-    const label = badge.toUpperCase();
-    const textWidth = ctx.measureText(label).width;
-    const pillW = Math.min(340, textWidth + 36);
-    const pillH = 42;
-    const pillX = CARD_WIDTH - PAD_X - pillW;
-    const pillY = 48;
+  if (!badge) return;
 
-    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999);
-    ctx.fillStyle = PALETTE.pineMuted;
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.bronze;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  ctx.font = `700 17px ${FONT_SANS}`;
+  const label = badge.toUpperCase();
+  const pillW = Math.min(340, ctx.measureText(label).width + 36);
+  const pillH = 42;
+  const pillX = CARD_WIDTH - PAD_X - pillW;
+  const pillY = 48;
 
-    ctx.fillStyle = PALETTE.onPine;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      truncateTextToWidth(ctx, label, pillW - 24),
-      pillX + pillW / 2,
-      pillY + pillH / 2 + 1,
-    );
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-  }
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999);
+  ctx.fillStyle = PALETTE.pineMuted;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.bronze;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
-  // Main title block
+  ctx.fillStyle = PALETTE.onPine;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    truncateTextToWidth(ctx, label, pillW - 24),
+    pillX + pillW / 2,
+    pillY + pillH / 2 + 1,
+  );
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+}
+
+function drawHeaderAndTitle(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  subtitle: string | undefined,
+  badge: string | undefined,
+): number {
+  drawHeaderBanner(ctx, badge);
+
   let cursorY = 208;
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `700 42px ${FONT_HEADING}`;
-  const titleLines = wrapTextLines(ctx, title, contentWidth, 2);
-  for (const line of titleLines) {
+  for (const line of wrapTextLines(ctx, title, CONTENT_WIDTH, 2)) {
     ctx.fillText(line, PAD_X, cursorY);
     cursorY += 52;
   }
@@ -272,18 +276,48 @@ function drawHeaderAndTitle(
     cursorY += 6;
     ctx.fillStyle = PALETTE.body;
     ctx.font = `400 22px ${FONT_SANS}`;
-    const subLines = wrapTextLines(ctx, subtitle, contentWidth, 2);
-    for (const line of subLines) {
+    for (const line of wrapTextLines(ctx, subtitle, CONTENT_WIDTH, 2)) {
       ctx.fillText(line, PAD_X, cursorY);
       cursorY += 32;
     }
   }
 
-  // Short bronze accent line under title block
   cursorY += 14;
   ctx.fillStyle = PALETTE.bronze;
   ctx.fillRect(PAD_X, cursorY, 72, 4);
   return cursorY + 26;
+}
+
+function drawWarningBox(
+  ctx: CanvasRenderingContext2D,
+  warning: string,
+  footerTop: number,
+) {
+  const boxHeight = 114;
+  const boxY = footerTop - boxHeight - 24;
+
+  drawRoundedRect(ctx, PAD_X, boxY, CONTENT_WIDTH, boxHeight, 12);
+  ctx.fillStyle = PALETTE.warnBg;
+  ctx.fill();
+  ctx.strokeStyle = "#E7D0A4";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  drawRoundedRect(ctx, PAD_X, boxY, 7, boxHeight, 4);
+  ctx.fillStyle = PALETTE.bronze;
+  ctx.fill();
+
+  ctx.fillStyle = PALETTE.warnText;
+  ctx.font = `700 16px ${FONT_SANS}`;
+  ctx.fillText("LƯU Ý RỦI RO & KHUYẾN NGHỊ", PAD_X + 26, boxY + 18);
+
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `500 19px ${FONT_SANS}`;
+  let wy = boxY + 46;
+  for (const line of wrapTextLines(ctx, warning, CONTENT_WIDTH - 48, 2)) {
+    ctx.fillText(line, PAD_X + 26, wy);
+    wy += 28;
+  }
 }
 
 function drawWarningAndFooter(
@@ -292,42 +326,14 @@ function drawWarningAndFooter(
   footerNote: string | undefined,
   generatedAt: string | undefined,
 ) {
-  const contentWidth = CARD_WIDTH - PAD_X * 2;
   const footerTop = CARD_HEIGHT - 96;
 
   if (warning) {
-    const boxHeight = 114;
-    const boxY = footerTop - boxHeight - 24;
-
-    drawRoundedRect(ctx, PAD_X, boxY, contentWidth, boxHeight, 12);
-    ctx.fillStyle = PALETTE.warnBg;
-    ctx.fill();
-    ctx.strokeStyle = "#E7D0A4";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Left bronze indicator bar
-    drawRoundedRect(ctx, PAD_X, boxY, 7, boxHeight, 4);
-    ctx.fillStyle = PALETTE.bronze;
-    ctx.fill();
-
-    ctx.fillStyle = PALETTE.warnText;
-    ctx.font = `700 16px ${FONT_SANS}`;
-    ctx.fillText("LƯU Ý RỦI RO & KHUYẾN NGHỊ", PAD_X + 26, boxY + 18);
-
-    ctx.fillStyle = PALETTE.ink;
-    ctx.font = `500 19px ${FONT_SANS}`;
-    const warningLines = wrapTextLines(ctx, warning, contentWidth - 48, 2);
-    let wy = boxY + 46;
-    for (const line of warningLines) {
-      ctx.fillText(line, PAD_X + 26, wy);
-      wy += 28;
-    }
+    drawWarningBox(ctx, warning, footerTop);
   }
 
-  // Footer rule
   ctx.fillStyle = PALETTE.border;
-  ctx.fillRect(PAD_X, footerTop, contentWidth, 1.5);
+  ctx.fillRect(PAD_X, footerTop, CONTENT_WIDTH, 1.5);
   ctx.fillStyle = PALETTE.bronze;
   ctx.fillRect(PAD_X, footerTop, 96, 3);
 
@@ -355,52 +361,114 @@ function drawWarningAndFooter(
   ctx.textAlign = "left";
 }
 
+function drawAnalysisHighlight(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  value: string,
+  subtext: string | undefined,
+  y: number,
+): number {
+  const heroHeight = subtext ? 154 : 124;
+  drawRoundedRect(ctx, PAD_X, y, CONTENT_WIDTH, heroHeight, 14);
+  ctx.fillStyle = PALETTE.pine;
+  ctx.fill();
+
+  ctx.fillStyle = PALETTE.onPineSoft;
+  ctx.font = `700 17px ${FONT_SANS}`;
+  ctx.fillText(label.toUpperCase(), PAD_X + 28, y + 22);
+
+  ctx.fillStyle = PALETTE.onPine;
+  ctx.font = `700 40px ${FONT_MONO}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, value, CONTENT_WIDTH - 56),
+    PAD_X + 28,
+    y + 52,
+  );
+
+  if (subtext) {
+    ctx.fillStyle = PALETTE.onPineSoft;
+    ctx.font = `500 19px ${FONT_SANS}`;
+    ctx.fillText(
+      truncateTextToWidth(ctx, subtext, CONTENT_WIDTH - 56),
+      PAD_X + 28,
+      y + 108,
+    );
+  }
+
+  return y + heroHeight + 20;
+}
+
+function drawAnalysisRow(
+  ctx: CanvasRenderingContext2D,
+  row: SummaryCardRow,
+  y: number,
+  rowHeight: number,
+) {
+  const style = TONE_STYLES[row.tone ?? "neutral"];
+  drawRoundedRect(ctx, PAD_X, y, CONTENT_WIDTH, rowHeight, 12);
+  ctx.fillStyle = style.bg;
+  ctx.fill();
+  ctx.strokeStyle = style.border;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  drawRoundedRect(ctx, PAD_X, y, 7, rowHeight, 4);
+  ctx.fillStyle = style.bar;
+  ctx.fill();
+
+  const hasNote = Boolean(row.note && rowHeight >= 76);
+  const labelY = hasNote ? y + 18 : y + Math.round((rowHeight - 24) / 2);
+
+  ctx.fillStyle = PALETTE.body;
+  ctx.font = `600 22px ${FONT_SANS}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, row.label, CONTENT_WIDTH * 0.54),
+    PAD_X + 26,
+    labelY,
+  );
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = style.valueColor;
+  ctx.font = `700 26px ${FONT_MONO}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, row.value, CONTENT_WIDTH * 0.42),
+    CARD_WIDTH - PAD_X - 24,
+    labelY - 2,
+  );
+  ctx.textAlign = "left";
+
+  if (hasNote && row.note) {
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `500 18px ${FONT_SANS}`;
+    ctx.fillText(
+      truncateTextToWidth(ctx, row.note, CONTENT_WIDTH - 52),
+      PAD_X + 26,
+      y + rowHeight - 32,
+    );
+  }
+}
+
 function drawAnalysisBody(
   ctx: CanvasRenderingContext2D,
   payload: AnalysisSummaryCardPayload,
   startY: number,
 ) {
-  const contentWidth = CARD_WIDTH - PAD_X * 2;
   let y = startY;
-
   if (payload.highlightLabel && payload.highlightValue) {
-    const heroHeight = payload.highlightSubtext ? 154 : 124;
-    drawRoundedRect(ctx, PAD_X, y, contentWidth, heroHeight, 14);
-    ctx.fillStyle = PALETTE.pine;
-    ctx.fill();
-
-    ctx.fillStyle = PALETTE.onPineSoft;
-    ctx.font = `700 17px ${FONT_SANS}`;
-    ctx.fillText(
-      payload.highlightLabel.toUpperCase(),
-      PAD_X + 28,
-      y + 22,
+    y = drawAnalysisHighlight(
+      ctx,
+      payload.highlightLabel,
+      payload.highlightValue,
+      payload.highlightSubtext,
+      y,
     );
-
-    ctx.fillStyle = PALETTE.onPine;
-    ctx.font = `700 40px ${FONT_MONO}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, payload.highlightValue, contentWidth - 56),
-      PAD_X + 28,
-      y + 52,
-    );
-
-    if (payload.highlightSubtext) {
-      ctx.fillStyle = PALETTE.onPineSoft;
-      ctx.font = `500 19px ${FONT_SANS}`;
-      ctx.fillText(
-        truncateTextToWidth(ctx, payload.highlightSubtext, contentWidth - 56),
-        PAD_X + 28,
-        y + 108,
-      );
-    }
-
-    y += heroHeight + 20;
   }
 
   const rows = payload.rows.slice(0, 6);
-  const bottomLimit = payload.warning ? CARD_HEIGHT - 248 : CARD_HEIGHT - 122;
-  const availableHeight = Math.max(200, bottomLimit - y);
+  const availableHeight = Math.max(
+    200,
+    resolveContentBottomLimit(payload.warning) - y,
+  );
   const rowGap = 14;
   const computedRowHeight =
     rows.length > 0
@@ -411,51 +479,95 @@ function drawAnalysisBody(
       : 84;
 
   for (const row of rows) {
-    const style = getToneStyle(row.tone);
-    drawRoundedRect(ctx, PAD_X, y, contentWidth, computedRowHeight, 12);
-    ctx.fillStyle = style.bg;
-    ctx.fill();
-    ctx.strokeStyle = style.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Tone accent bar on left
-    drawRoundedRect(ctx, PAD_X, y, 7, computedRowHeight, 4);
-    ctx.fillStyle = style.bar;
-    ctx.fill();
-
-    const hasNote = Boolean(row.note && computedRowHeight >= 76);
-    const labelY = hasNote ? y + 18 : y + Math.round((computedRowHeight - 24) / 2);
-
-    ctx.fillStyle = PALETTE.body;
-    ctx.font = `600 22px ${FONT_SANS}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, row.label, contentWidth * 0.54),
-      PAD_X + 26,
-      labelY,
-    );
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = style.valueColor;
-    ctx.font = `700 26px ${FONT_MONO}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, row.value, contentWidth * 0.42),
-      CARD_WIDTH - PAD_X - 24,
-      labelY - 2,
-    );
-    ctx.textAlign = "left";
-
-    if (hasNote && row.note) {
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = `500 18px ${FONT_SANS}`;
-      ctx.fillText(
-        truncateTextToWidth(ctx, row.note, contentWidth - 52),
-        PAD_X + 26,
-        y + computedRowHeight - 32,
-      );
-    }
-
+    drawAnalysisRow(ctx, row, y, computedRowHeight);
     y += computedRowHeight + rowGap;
+  }
+}
+
+function drawCompareProjectCard(
+  ctx: CanvasRenderingContext2D,
+  project: CompareSummaryCardProject,
+  index: number,
+  y: number,
+  cardHeight: number,
+) {
+  drawRoundedRect(ctx, PAD_X, y, CONTENT_WIDTH, cardHeight, 14);
+  ctx.fillStyle = PALETTE.surface;
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.border;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const headerH = 58;
+  drawRoundedRect(ctx, PAD_X, y, CONTENT_WIDTH, headerH, 14);
+  ctx.fillStyle = PALETTE.subtle;
+  ctx.fill();
+  ctx.fillRect(PAD_X, y + headerH - 14, CONTENT_WIDTH, 14);
+
+  drawRoundedRect(ctx, PAD_X + 20, y + 13, 36, 32, 8);
+  ctx.fillStyle = PALETTE.pine;
+  ctx.fill();
+  ctx.fillStyle = PALETTE.onPine;
+  ctx.font = `700 18px ${FONT_MONO}`;
+  ctx.textAlign = "center";
+  ctx.fillText(String(index + 1), PAD_X + 38, y + 19);
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `700 25px ${FONT_HEADING}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, project.name, CONTENT_WIDTH - 92),
+    PAD_X + 70,
+    y + 15,
+  );
+
+  const bodyY = y + headerH + 18;
+  const halfW = (CONTENT_WIDTH - 56) / 2;
+
+  ctx.fillStyle = PALETTE.bronze;
+  ctx.font = `700 15px ${FONT_SANS}`;
+  ctx.fillText("GIÁ THỰC TẾ", PAD_X + 24, bodyY);
+
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `700 22px ${FONT_MONO}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, project.priceLabel, halfW - 12),
+    PAD_X + 24,
+    bodyY + 24,
+  );
+
+  ctx.fillStyle = PALETTE.bronze;
+  ctx.font = `700 15px ${FONT_SANS}`;
+  ctx.fillText("HỒ SƠ PHÁP LÝ", PAD_X + 24 + halfW + 12, bodyY);
+
+  ctx.fillStyle = PALETTE.pine;
+  ctx.font = `700 22px ${FONT_SANS}`;
+  ctx.fillText(
+    truncateTextToWidth(ctx, project.legalLabel, halfW - 12),
+    PAD_X + 24 + halfW + 12,
+    bodyY + 24,
+  );
+
+  const cautionY = bodyY + 68;
+  ctx.fillStyle = PALETTE.border;
+  ctx.fillRect(PAD_X + 24, cautionY - 10, CONTENT_WIDTH - 48, 1);
+
+  ctx.fillStyle = PALETTE.riskText;
+  ctx.font = `700 15px ${FONT_SANS}`;
+  ctx.fillText("ĐIỂM CẦN LƯU Ý", PAD_X + 24, cautionY + 2);
+
+  ctx.fillStyle = PALETTE.body;
+  ctx.font = `500 19px ${FONT_SANS}`;
+  const maxCautionLines = cardHeight >= 235 ? 2 : 1;
+  let cy = cautionY + 26;
+  for (const line of wrapTextLines(
+    ctx,
+    project.cautionLabel,
+    CONTENT_WIDTH - 48,
+    maxCautionLines,
+  )) {
+    ctx.fillText(line, PAD_X + 24, cy);
+    cy += 26;
   }
 }
 
@@ -464,10 +576,11 @@ function drawCompareBody(
   payload: CompareSummaryCardPayload,
   startY: number,
 ) {
-  const contentWidth = CARD_WIDTH - PAD_X * 2;
   const projects = payload.projects.slice(0, 3);
-  const bottomLimit = payload.warning ? CARD_HEIGHT - 248 : CARD_HEIGHT - 122;
-  const availableHeight = Math.max(300, bottomLimit - startY);
+  const availableHeight = Math.max(
+    300,
+    resolveContentBottomLimit(payload.warning) - startY,
+  );
   const cardGap = 18;
   const cardHeight =
     projects.length > 0
@@ -482,92 +595,7 @@ function drawCompareBody(
 
   let y = startY;
   projects.forEach((project, idx) => {
-    drawRoundedRect(ctx, PAD_X, y, contentWidth, cardHeight, 14);
-    ctx.fillStyle = PALETTE.surface;
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Top mini header inside card
-    const headerH = 58;
-    drawRoundedRect(ctx, PAD_X, y, contentWidth, headerH, 14);
-    ctx.fillStyle = PALETTE.subtle;
-    ctx.fill();
-    ctx.fillStyle = PALETTE.subtle;
-    ctx.fillRect(PAD_X, y + headerH - 14, contentWidth, 14);
-
-    // Number pill
-    drawRoundedRect(ctx, PAD_X + 20, y + 13, 36, 32, 8);
-    ctx.fillStyle = PALETTE.pine;
-    ctx.fill();
-    ctx.fillStyle = PALETTE.onPine;
-    ctx.font = `700 18px ${FONT_MONO}`;
-    ctx.textAlign = "center";
-    ctx.fillText(String(idx + 1), PAD_X + 38, y + 19);
-    ctx.textAlign = "left";
-
-    // Project name
-    ctx.fillStyle = PALETTE.ink;
-    ctx.font = `700 25px ${FONT_HEADING}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, project.name, contentWidth - 92),
-      PAD_X + 70,
-      y + 15,
-    );
-
-    // Metrics rows inside card: Giá thực tế & Pháp lý side by side, Lưu ý below
-    const bodyY = y + headerH + 18;
-    const halfW = (contentWidth - 56) / 2;
-
-    ctx.fillStyle = PALETTE.bronze;
-    ctx.font = `700 15px ${FONT_SANS}`;
-    ctx.fillText("GIÁ THỰC TẾ", PAD_X + 24, bodyY);
-
-    ctx.fillStyle = PALETTE.ink;
-    ctx.font = `700 22px ${FONT_MONO}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, project.priceLabel, halfW - 12),
-      PAD_X + 24,
-      bodyY + 24,
-    );
-
-    ctx.fillStyle = PALETTE.bronze;
-    ctx.font = `700 15px ${FONT_SANS}`;
-    ctx.fillText("HỒ SƠ PHÁP LÝ", PAD_X + 24 + halfW + 12, bodyY);
-
-    ctx.fillStyle = PALETTE.pine;
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText(
-      truncateTextToWidth(ctx, project.legalLabel, halfW - 12),
-      PAD_X + 24 + halfW + 12,
-      bodyY + 24,
-    );
-
-    // Caution row
-    const cautionY = bodyY + 68;
-    ctx.fillStyle = PALETTE.border;
-    ctx.fillRect(PAD_X + 24, cautionY - 10, contentWidth - 48, 1);
-
-    ctx.fillStyle = PALETTE.riskText;
-    ctx.font = `700 15px ${FONT_SANS}`;
-    ctx.fillText("ĐIỂM CẦN LƯU Ý", PAD_X + 24, cautionY + 2);
-
-    ctx.fillStyle = PALETTE.body;
-    ctx.font = `500 19px ${FONT_SANS}`;
-    const maxCautionLines = cardHeight >= 235 ? 2 : 1;
-    const cautionLines = wrapTextLines(
-      ctx,
-      project.cautionLabel,
-      contentWidth - 48,
-      maxCautionLines,
-    );
-    let cy = cautionY + 26;
-    for (const line of cautionLines) {
-      ctx.fillText(line, PAD_X + 24, cy);
-      cy += 26;
-    }
-
+    drawCompareProjectCard(ctx, project, idx, y, cardHeight);
     y += cardHeight + cardGap;
   });
 }
@@ -598,7 +626,6 @@ export async function renderSummaryCardPng(
     throw new Error("Không thể khởi tạo ngữ cảnh vẽ ảnh Canvas 2D.");
   }
 
-  // Cream editorial canvas background
   ctx.fillStyle = PALETTE.bg;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 

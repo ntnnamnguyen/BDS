@@ -18,7 +18,6 @@ const outcomeOptions = [
 interface LeadMockControlsProps {
   config: LeadMockUiConfig;
   controlId: string;
-  theme?: "dark" | "light" | "auto";
 }
 
 export function LeadMockControls({

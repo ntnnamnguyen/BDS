@@ -1,24 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useState } from "react";
 import { ArrowRight, BellRing, CheckCircle2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { subscribeProjectWatchlist } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
-import {
-  isTurnstileConfiguredClient,
-  TurnstileWidget,
-} from "@/features/leads/components/TurnstileWidget";
+import { TurnstileWidget } from "@/features/leads/components/TurnstileWidget";
+import { useLeadFormSubmission } from "@/features/leads/components/use-lead-form-submission";
 import type { ProjectBudgetBucket } from "@/features/projects/schemas";
-import {
-  trackAnalyticsEvent,
-  trackAnalyticsEventOnce,
-} from "@/lib/analytics/events";
+import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
-import { useHasMounted } from "@/lib/use-has-mounted";
 import { cn } from "@/lib/utils";
 
 export const BUDGET_ALERT_TIERS = [
@@ -81,76 +74,59 @@ export function BudgetAlertCard({
   className,
 }: BudgetAlertCardProps) {
   const controlUid = useId();
-  const { resolvedTheme } = useTheme();
-  const hasMounted = useHasMounted();
   const [manualTier, setManualTier] = useState<BudgetAlertTierLabel | null>(
     null,
   );
   const [showOptionalEmail, setShowOptionalEmail] = useState(false);
   const [subscribedTier, setSubscribedTier] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
-  const turnstileEnabled = isTurnstileConfiguredClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const requestIdRef = useRef<string | null>(null);
 
   const activeTier: BudgetAlertTierLabel =
     manualTier ?? suggestedBudgetTier ?? "5 – 10 tỷ";
   const targetBucket = resolveBucketForTier(activeTier, suggestedBudgetBucket);
   const projectsHref = `/projects?budget=${encodeURIComponent(targetBucket)}`;
-  const turnstileTheme =
-    hasMounted && resolvedTheme === "dark" ? "dark" : "light";
 
-  const handleSubmit = (formData: FormData) => {
-    const rawPhone = String(formData.get("phone") ?? "").trim();
-    const rawEmail = String(formData.get("email") ?? "").trim();
-    if (!rawPhone && !rawEmail) {
-      toast.error("Vui lòng nhập Số Zalo (hoặc Email) để nhận quỹ căn phù hợp.");
-      return;
-    }
-
-    requestIdRef.current ??= crypto.randomUUID();
-    formData.set("clientRequestId", requestIdRef.current);
-    formData.set("budgetTier", activeTier);
-    formData.set("sourcePath", sourcePath);
-    formData.delete("projectId");
-    formData.delete("watchlistTopics");
-    formData.append("watchlistTopics", "PRICE_UPDATE");
-    if (equityBillion !== undefined && Number.isFinite(equityBillion)) {
-      formData.set("equityBillion", String(Math.max(0, Number(equityBillion.toFixed(2)))));
-    } else {
-      formData.delete("equityBillion");
-    }
-    if (turnstileToken) {
-      formData.set("cf-turnstile-response", turnstileToken);
-    }
-
-    startTransition(async () => {
-      try {
-        const result = await subscribeProjectWatchlist(formData);
-        if (result.success) {
-          trackAnalyticsEvent("submit_lead", {
-            source_page: sourcePath,
-          });
-          toast.success(
-            `Đã đăng ký nhận quỹ căn tầm tiền ${activeTier} qua Zalo.`,
-          );
-          requestIdRef.current = null;
-          formRef.current?.reset();
-          setSubscribedTier(activeTier);
-          return;
-        }
-        toast.error(result.error);
-      } catch {
+  const {
+    formRef,
+    isPending,
+    turnstileEnabled,
+    setTurnstileToken,
+    turnstileResetCounter,
+    isSubmitDisabled,
+    handleSubmit,
+  } = useLeadFormSubmission({
+    sourcePage: sourcePath,
+    action: subscribeProjectWatchlist,
+    getSuccessMessage: () =>
+      `Đã đăng ký nhận quỹ căn tầm tiền ${activeTier} qua Zalo.`,
+    networkErrorMessage:
+      "Không thể lưu đăng ký nhận báo cáo lúc này. Vui lòng thử lại sau.",
+    prepareFormData: (formData) => {
+      const rawPhone = String(formData.get("phone") ?? "").trim();
+      const rawEmail = String(formData.get("email") ?? "").trim();
+      if (!rawPhone && !rawEmail) {
         toast.error(
-          "Không thể lưu đăng ký nhận báo cáo lúc này. Vui lòng thử lại sau.",
+          "Vui lòng nhập Số Zalo (hoặc Email) để nhận quỹ căn phù hợp.",
         );
-      } finally {
-        setTurnstileResetCounter((c) => c + 1);
+        return false;
       }
-    });
-  };
+
+      formData.set("budgetTier", activeTier);
+      formData.set("sourcePath", sourcePath);
+      formData.delete("projectId");
+      formData.delete("watchlistTopics");
+      formData.append("watchlistTopics", "PRICE_UPDATE");
+      if (equityBillion !== undefined && Number.isFinite(equityBillion)) {
+        formData.set(
+          "equityBillion",
+          String(Math.max(0, Number(equityBillion.toFixed(2)))),
+        );
+      } else {
+        formData.delete("equityBillion");
+      }
+      return true;
+    },
+    onSuccess: () => setSubscribedTier(activeTier),
+  });
 
   return (
     <div
@@ -313,13 +289,11 @@ export function BudgetAlertCard({
           <LeadMockControls
             config={mockConfig}
             controlId={`${controlUid}-mock`}
-            theme={turnstileTheme}
           />
 
           {turnstileEnabled && (
             <TurnstileWidget
               action="watchlist"
-              theme={turnstileTheme}
               resetCounter={turnstileResetCounter}
               onTokenChange={setTurnstileToken}
             />
@@ -328,7 +302,7 @@ export function BudgetAlertCard({
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <button
               type="submit"
-              disabled={isPending || (turnstileEnabled && !turnstileToken)}
+              disabled={isSubmitDisabled}
               className="h-11 flex-1 cursor-pointer rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:opacity-50"
             >
               {isPending

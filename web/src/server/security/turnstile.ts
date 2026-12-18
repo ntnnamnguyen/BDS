@@ -1,25 +1,73 @@
 import "server-only";
 
-import { env as workerEnv } from "cloudflare:workers";
+import { getWorkerEnvString } from "@/server/cloudflare-env";
 
-function getSecret(key: string): string {
-  const fromWorker = (workerEnv as unknown as Record<string, unknown>)[key];
-  if (typeof fromWorker === "string" && fromWorker.trim()) {
-    return fromWorker.trim();
-  }
-  return process.env[key]?.trim() ?? "";
+interface TurnstileSiteverifyResponse {
+  success?: boolean;
+  action?: string;
+  hostname?: string;
 }
 
+const TURNSTILE_VERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+async function postTurnstileSiteverify(
+  secret: string,
+  token: string,
+  remoteIp?: string,
+): Promise<{ ok: true; result: TurnstileSiteverifyResponse } | { ok: false; error: string }> {
+  const response = await fetch(TURNSTILE_VERIFY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      secret,
+      response: token,
+      ...(remoteIp ? { remoteip: remoteIp } : {}),
+    }),
+  });
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      error: "Không thể xác minh Turnstile lúc này. Vui lòng thử lại.",
+    };
+  }
+
+  const result = (await response.json()) as TurnstileSiteverifyResponse;
+  return { ok: true, result };
+}
+
+function isAllowedTurnstileHostname(hostname: string | undefined): boolean {
+  const allowedHostnames = getWorkerEnvString("TURNSTILE_HOSTNAMES")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (allowedHostnames.length === 0) return true;
+
+  const normalized = (hostname ?? "").trim().toLowerCase();
+  return allowedHostnames.includes(normalized);
+}
+
+/**
+ * Verifies a Cloudflare Turnstile token against Cloudflare's siteverify endpoint.
+ * Fails closed in production when Turnstile credentials are missing.
+ */
 export async function verifyTurnstileToken(input: {
   token: string;
   remoteIp?: string;
   expectedAction?: string;
 }): Promise<{ ok: true; skipped?: boolean } | { ok: false; error: string }> {
-  const secret = getSecret("TURNSTILE_SECRET_KEY");
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
+  const secret = getWorkerEnvString("TURNSTILE_SECRET_KEY");
+  const siteKey = getWorkerEnvString("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
 
-  // If Turnstile is not yet configured in local dev or staging without sitekey, allow graceful bypass only when secret is unset
   if (!secret || !siteKey) {
+    if (process.env.NODE_ENV === "production") {
+      return {
+        ok: false,
+        error: "Hệ thống xác minh chống bot chưa được cấu hình.",
+      };
+    }
     return { ok: true, skipped: true };
   }
 
@@ -32,32 +80,14 @@ export async function verifyTurnstileToken(input: {
   }
 
   try {
-    const response = await fetch(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          secret,
-          response: token,
-          ...(input.remoteIp ? { remoteip: input.remoteIp } : {}),
-        }),
-      },
+    const verification = await postTurnstileSiteverify(
+      secret,
+      token,
+      input.remoteIp,
     );
+    if (!verification.ok) return verification;
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: "Không thể xác minh Turnstile lúc này. Vui lòng thử lại.",
-      };
-    }
-
-    const result = (await response.json()) as {
-      success?: boolean;
-      action?: string;
-      hostname?: string;
-    };
-
+    const { result } = verification;
     if (result.success !== true) {
       return {
         ok: false,
@@ -65,30 +95,18 @@ export async function verifyTurnstileToken(input: {
       };
     }
 
-    if (
-      input.expectedAction &&
-      result.action &&
-      result.action !== input.expectedAction
-    ) {
+    if (input.expectedAction && result.action !== input.expectedAction) {
       return {
         ok: false,
         error: "Phiên xác minh không khớp hành động biểu mẫu.",
       };
     }
 
-    const allowedHostnames = getSecret("TURNSTILE_HOSTNAMES")
-      .split(",")
-      .map((h) => h.trim().toLowerCase())
-      .filter(Boolean);
-
-    if (allowedHostnames.length > 0) {
-      const hostname = (result.hostname ?? "").trim().toLowerCase();
-      if (!allowedHostnames.includes(hostname)) {
-        return {
-          ok: false,
-          error: "Tên miền xác minh Turnstile không được phép.",
-        };
-      }
+    if (!isAllowedTurnstileHostname(result.hostname)) {
+      return {
+        ok: false,
+        error: "Tên miền xác minh Turnstile không được phép.",
+      };
     }
 
     return { ok: true };

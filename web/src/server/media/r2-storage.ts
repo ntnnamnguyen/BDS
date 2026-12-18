@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { env as workerEnv } from "cloudflare:workers";
 
 import { ApiError } from "@/lib/api/errors";
+import { getWorkerEnvString } from "@/server/cloudflare-env";
 
 function normalizeFolder(folder?: string): string {
   const clean = folder
@@ -25,12 +26,9 @@ function getR2Bucket(): R2Bucket {
 }
 
 function buildPublicMediaUrl(objectKey: string): string {
-  const configuredBase = (
-    (workerEnv as unknown as Record<string, unknown>).R2_PUBLIC_BASE_URL ??
-    process.env.R2_PUBLIC_BASE_URL
-  );
-  if (typeof configuredBase === "string" && configuredBase.trim()) {
-    return `${configuredBase.trim().replace(/\/+$/, "")}/${objectKey}`;
+  const configuredBase = getWorkerEnvString("R2_PUBLIC_BASE_URL");
+  if (configuredBase) {
+    return `${configuredBase.replace(/\/+$/, "")}/${objectKey}`;
   }
   return `/api/media/${objectKey}`;
 }

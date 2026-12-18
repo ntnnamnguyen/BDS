@@ -2,13 +2,15 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Calculator, ListOrdered, Scale } from "lucide-react";
+import { ArrowRight, Calculator, Scale } from "lucide-react";
 
+import { ArticleSourcesSection } from "@/features/insights/components/ArticleSourcesSection";
+import { ArticleToc } from "@/features/insights/components/ArticleToc";
+import { getPostIndexabilityIssues } from "@/features/insights/editorial";
 import { DownloadPdfButton } from "@/features/insights/mdx/components/DownloadPdfButton";
 import { PrintFooter } from "@/features/insights/mdx/components/PrintFooter";
 import { PrintHeader } from "@/features/insights/mdx/components/PrintHeader";
 import type { PostMetadata } from "@/features/insights/schemas";
-import { getPostIndexabilityIssues } from "@/features/insights/editorial";
 import { cn } from "@/lib/utils";
 
 export interface ArticleHeadingItem {
@@ -38,8 +40,7 @@ export const PostLayout = ({
       <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <PrintHeader />
 
-        {/* Breadcrumb & Actions */}
-        <div className="print:hidden mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 print:hidden">
           <nav aria-label="Breadcrumb" className="text-xs text-tlc-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
@@ -67,7 +68,6 @@ export const PostLayout = ({
           />
         </div>
 
-        {/* Header bài viết */}
         <header className="mb-10 max-w-4xl print:mb-8">
           <span className="inline-flex items-center rounded-full border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
             {metadata.category}
@@ -145,7 +145,6 @@ export const PostLayout = ({
           </aside>
         )}
 
-        {/* Layout 2 cột: Nội dung + Mục lục TOC / CTA */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
             {metadata.summary && (
@@ -168,35 +167,7 @@ export const PostLayout = ({
               </section>
             )}
 
-            {headings.length > 0 && (
-              <details className="group print:hidden mb-8 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 lg:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.06em] text-tlc-ink [&::-webkit-details-marker]:hidden">
-                  <span className="inline-flex items-center gap-2">
-                    <ListOrdered
-                      className="h-3.5 w-3.5 text-tlc-pine"
-                      aria-hidden="true"
-                    />
-                    Mục lục báo cáo ({headings.length} mục)
-                  </span>
-                  <span className="text-[11px] font-semibold text-tlc-pine">
-                    <span className="group-open:hidden">Mở mục lục</span>
-                    <span className="hidden group-open:inline">Thu gọn</span>
-                  </span>
-                </summary>
-                <ol className="mt-3 space-y-2 border-l border-tlc-border pl-3.5 text-xs">
-                  {headings.map((heading, idx) => (
-                    <li key={heading.id}>
-                      <a
-                        href={`#${heading.id}`}
-                        className="block leading-snug text-tlc-body transition-colors hover:text-tlc-pine"
-                      >
-                        {idx + 1}. {heading.text}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )}
+            <ArticleToc headings={headings} variant="mobile" />
 
             <div
               className={cn(
@@ -207,73 +178,15 @@ export const PostLayout = ({
               {children}
             </div>
 
-            <section
-              className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
-              aria-labelledby="methodology-sources-heading"
-            >
-              <h2
-                id="methodology-sources-heading"
-                className="font-heading text-xl font-semibold text-tlc-ink"
-              >
-                Phương pháp và nguồn kiểm chứng
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-tlc-body">
-                {metadata.methodology ||
-                  "Phương pháp chưa được người biên tập xác minh."}
-              </p>
-              {metadata.sources.length > 0 ? (
-                <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-tlc-body">
-                  {metadata.sources.map((source) => (
-                    <li key={source.url}>
-                      <a
-                        href={source.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium text-tlc-pine underline underline-offset-4"
-                      >
-                        {source.title}
-                      </a>
-                      {source.publisher ? ` — ${source.publisher}` : ""}
-                      {source.accessedAt
-                        ? ` (truy cập ${source.accessedAt})`
-                        : ""}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="mt-3 text-sm font-medium text-tlc-warn">
-                  Chưa có nguồn được kiểm duyệt để công bố.
-                </p>
-              )}
-            </section>
+            <ArticleSourcesSection
+              methodology={metadata.methodology}
+              sources={metadata.sources}
+            />
           </div>
 
-          {/* Cột phải sticky: TOC + Công cụ so sánh / tính dòng tiền */}
-          <aside className="print:hidden lg:col-span-4">
+          <aside className="lg:col-span-4 print:hidden">
             <div className="space-y-5 lg:sticky lg:top-24">
-              {headings.length > 0 && (
-                <nav
-                  aria-label="Mục lục bài viết"
-                  className="hidden rounded-[10px] border border-tlc-border bg-tlc-surface p-5 lg:block"
-                >
-                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    <ListOrdered className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
-                    Mục lục báo cáo
-                  </p>
-                  <ol className="mt-3 space-y-2 border-l border-tlc-border pl-3.5 text-xs">
-                    {headings.map((heading, idx) => (
-                      <li key={heading.id}>
-                        <a
-                          href={`#${heading.id}`}
-                          className="block leading-snug text-tlc-body transition-colors hover:text-tlc-pine"
-                        >
-                          {idx + 1}. {heading.text}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </nav>
-              )}
+              <ArticleToc headings={headings} variant="desktop" />
 
               <div className="space-y-3 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
@@ -316,7 +229,7 @@ export const PostLayout = ({
         </div>
 
         <nav
-          className="print:hidden mt-12 grid gap-3 border-t border-tlc-border pt-6 text-xs font-semibold text-tlc-pine sm:grid-cols-2 md:grid-cols-4"
+          className="mt-12 grid gap-3 border-t border-tlc-border pt-6 text-xs font-semibold text-tlc-pine sm:grid-cols-2 md:grid-cols-4 print:hidden"
           aria-label="Nội dung liên quan"
         >
           <Link href="/projects" className="hover:underline">

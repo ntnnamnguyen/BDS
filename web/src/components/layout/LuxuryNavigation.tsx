@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useEffect, useId, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import {
   NavigationMenu,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-} from '@/components/ui/navigation-menu';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/navigation-menu";
+import { cn } from "@/lib/utils";
 
 export interface NavItem {
   id: string | number;
@@ -23,14 +23,61 @@ export interface NavItem {
 interface LuxuryNavigationProps {
   data: readonly NavItem[];
   className?: string;
-  activeSlug?: string;
   mobileOnly?: boolean;
+}
+
+function isNavItemActive(pathname: string, item: NavItem): boolean {
+  if (item.link === "/projects") {
+    return (
+      pathname === "/projects" ||
+      (pathname.startsWith("/projects/") &&
+        !pathname.startsWith("/projects/compare"))
+    );
+  }
+  return pathname === item.link || pathname.startsWith(`${item.link}/`);
+}
+
+function renderNavLink(
+  item: NavItem,
+  isActive: boolean,
+  variant: "desktop" | "mobile",
+  onNavigate?: () => void,
+) {
+  const isDesktop = variant === "desktop";
+
+  return (
+    <Link
+      href={item.link}
+      scroll={item.link.startsWith("?") ? false : undefined}
+      aria-current={isActive ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        isDesktop
+          ? "relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-[13px] transition-colors focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent xl:text-sm"
+          : "flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine",
+        isActive
+          ? isDesktop
+            ? "font-semibold text-tlc-pine"
+            : "bg-tlc-pine-tint font-semibold text-tlc-pine"
+          : isDesktop
+            ? "font-medium text-tlc-body hover:text-tlc-pine"
+            : "font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine",
+      )}
+    >
+      {item.name}
+      {isDesktop && isActive && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-pine"
+        />
+      )}
+    </Link>
+  );
 }
 
 export function LuxuryNavigation({
   data,
   className,
-  activeSlug,
   mobileOnly = false,
 }: LuxuryNavigationProps) {
   const pathname = usePathname();
@@ -40,25 +87,13 @@ export function LuxuryNavigation({
   const mobileMenuRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const isItemActive = (item: NavItem) => {
-    if (activeSlug) return activeSlug === item.slug;
-    if (item.link === '/projects') {
-      return (
-        pathname === '/projects' ||
-        (pathname.startsWith('/projects/') &&
-          !pathname.startsWith('/projects/compare'))
-      );
-    }
-    return pathname === item.link || pathname.startsWith(`${item.link}/`);
-  };
-
   useEffect(() => {
     if (!mobileOpen) return;
 
-    mobileMenuRef.current?.querySelector<HTMLAnchorElement>('a')?.focus();
+    mobileMenuRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== "Escape") return;
       setMobileOpen(false);
       mobileTriggerRef.current?.focus();
     };
@@ -72,115 +107,78 @@ export function LuxuryNavigation({
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [mobileOpen]);
 
+  if (!mobileOnly) {
+    return (
+      <NavigationMenu
+        aria-label="Điều hướng chính"
+        className={cn("site-nav hidden lg:flex", className)}
+      >
+        <NavigationMenuList className="gap-5 xl:gap-7">
+          {data.map((item) => (
+            <NavigationMenuItem key={item.id}>
+              <NavigationMenuLink asChild>
+                {renderNavLink(item, isNavItemActive(pathname, item), "desktop")}
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          ))}
+        </NavigationMenuList>
+      </NavigationMenu>
+    );
+  }
+
   return (
-    <>
-      {!mobileOnly && (
-        <NavigationMenu
-          aria-label="Điều hướng chính"
-          className={cn('site-nav hidden lg:flex', className)}
+    <div
+      ref={mobileContainerRef}
+      className={cn("relative lg:hidden", className)}
+    >
+      <button
+        ref={mobileTriggerRef}
+        type="button"
+        aria-expanded={mobileOpen}
+        aria-controls={mobileMenuId}
+        aria-label={
+          mobileOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"
+        }
+        onClick={() => setMobileOpen((open) => !open)}
+        className="flex size-10 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+      >
+        {mobileOpen ? (
+          <X className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        )}
+      </button>
+
+      {mobileOpen && (
+        <nav
+          ref={mobileMenuRef}
+          id={mobileMenuId}
+          aria-label="Điều hướng chính trên thiết bị di động"
+          className="site-nav absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
         >
-          <NavigationMenuList className="gap-5 xl:gap-7">
-            {data.map((item) => {
-              const isActive = isItemActive(item);
-
-              return (
-                <NavigationMenuItem key={item.id}>
-                  <NavigationMenuLink asChild>
-                    <Link
-                      href={item.link}
-                      scroll={item.link.startsWith('?') ? false : undefined}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-[13px] transition-colors xl:text-sm',
-                        'focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent',
-                        isActive
-                          ? 'font-semibold text-tlc-pine'
-                          : 'font-medium text-tlc-body hover:text-tlc-pine',
-                      )}
-                    >
-                      {item.name}
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-pine"
-                        />
-                      )}
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
-              );
-            })}
-          </NavigationMenuList>
-        </NavigationMenu>
+          <ul className="space-y-1">
+            {data.map((item) => (
+              <li key={item.id}>
+                {renderNavLink(
+                  item,
+                  isNavItemActive(pathname, item),
+                  "mobile",
+                  () => setMobileOpen(false),
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
-
-      {mobileOnly && (
-        <div
-          ref={mobileContainerRef}
-          className={cn('relative lg:hidden', className)}
-        >
-          <button
-            ref={mobileTriggerRef}
-            type="button"
-            aria-expanded={mobileOpen}
-            aria-controls={mobileMenuId}
-            aria-label={
-              mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'
-            }
-            onClick={() => setMobileOpen((open) => !open)}
-            className="flex size-10 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
-          >
-            {mobileOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
-
-          {mobileOpen && (
-            <nav
-              ref={mobileMenuRef}
-              id={mobileMenuId}
-              aria-label="Điều hướng chính trên thiết bị di động"
-              className="site-nav absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
-            >
-              <ul className="space-y-1">
-                {data.map((item) => {
-                  const isActive = isItemActive(item);
-
-                  return (
-                    <li key={item.id}>
-                      <Link
-                        href={item.link}
-                        scroll={item.link.startsWith('?') ? false : undefined}
-                        aria-current={isActive ? 'page' : undefined}
-                        onClick={() => setMobileOpen(false)}
-                        className={cn(
-                          'flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine',
-                          isActive
-                            ? 'bg-tlc-pine-tint font-semibold text-tlc-pine'
-                            : 'font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine',
-                        )}
-                      >
-                        {item.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          )}
-        </div>
-      )}
-    </>
+    </div>
   );
 }

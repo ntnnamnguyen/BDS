@@ -1,3 +1,4 @@
+import type { ProjectSummary } from "@/features/projects/schemas";
 import { isPlainRecord } from "@/lib/format";
 
 export interface ProjectMapCoordinates {
@@ -19,6 +20,14 @@ export interface MapBounds {
   east: number;
   west: number;
 }
+
+export const MAPBOX_STYLE_URLS = {
+  "luxury-dark": "mapbox://styles/mapbox/dark-v11",
+  "minimal-light": "mapbox://styles/mapbox/light-v11",
+  satellite: "mapbox://styles/mapbox/satellite-streets-v12",
+} as const;
+
+export type MapboxStyleKey = keyof typeof MAPBOX_STYLE_URLS;
 
 export const TAY_HO_DEFAULT_VIEWPORT: MapViewport = {
   lat: 21.064,
@@ -61,13 +70,22 @@ function normalizeText(value: string): string {
     .trim();
 }
 
-function validCoord(value: unknown, min: number, max: number): number | null {
+export function boundedCoord(
+  value: unknown,
+  min: number,
+  max: number,
+): number | null {
   return typeof value === "number" &&
     Number.isFinite(value) &&
     value >= min &&
     value <= max
     ? value
     : null;
+}
+
+export function unwrapBlockData(input: unknown): Record<string, unknown> | null {
+  if (!isPlainRecord(input)) return null;
+  return isPlainRecord(input.data) ? input.data : input;
 }
 
 export function extractCoordinatesFromBlocks(
@@ -79,14 +97,13 @@ export function extractCoordinatesFromBlocks(
     if (!isPlainRecord(block)) continue;
     if (block.type !== "LOCATION" && block.type !== "LOCATION_MAP") continue;
 
-    const rawData = isPlainRecord(block.data) ? block.data : null;
-    if (!rawData) continue;
-    const unwrapped = isPlainRecord(rawData.data) ? rawData.data : rawData;
+    const unwrapped = unwrapBlockData(block.data);
+    if (!unwrapped) continue;
     const mapConfig = isPlainRecord(unwrapped.mapConfig) ? unwrapped.mapConfig : null;
     if (!mapConfig) continue;
 
-    const lat = validCoord(mapConfig.lat, -90, 90);
-    const lng = validCoord(mapConfig.lng, -180, 180);
+    const lat = boundedCoord(mapConfig.lat, -90, 90);
+    const lng = boundedCoord(mapConfig.lng, -180, 180);
     if (lat === null || lng === null) continue;
 
     const address =
@@ -134,8 +151,8 @@ export function resolveProjectCoordinates(input: {
 }): ProjectMapCoordinates | null {
   if (
     input.coordinates &&
-    validCoord(input.coordinates.lat, -90, 90) !== null &&
-    validCoord(input.coordinates.lng, -180, 180) !== null
+    boundedCoord(input.coordinates.lat, -90, 90) !== null &&
+    boundedCoord(input.coordinates.lng, -180, 180) !== null
   ) {
     return {
       lat: input.coordinates.lat,
@@ -206,4 +223,30 @@ export function isCoordinateInBounds(
     coord.lng >= bounds.west &&
     coord.lng <= bounds.east
   );
+}
+
+/** Resolves a known Tay Ho sub-area viewport when `search` matches an area chip. */
+export function resolveAreaFocusViewport(
+  search: string | undefined,
+): MapViewport | null {
+  const trimmed = search?.trim();
+  if (!trimmed) return null;
+  const needle = trimmed.toLocaleLowerCase("vi");
+  const match = Object.entries(TAY_HO_AREA_VIEWPORTS).find(
+    ([area]) => area.toLocaleLowerCase("vi") === needle,
+  );
+  return match ? match[1] : null;
+}
+
+/** Filters projects whose display coordinates fall inside the active map bounds. */
+export function filterProjectsInBounds(
+  projects: readonly ProjectSummary[],
+  displayCoordsById: ReadonlyMap<string, { lat: number; lng: number }>,
+  bounds: MapBounds | null,
+): ProjectSummary[] {
+  if (!bounds) return [...projects];
+  return projects.filter((project) => {
+    const displayCoord = displayCoordsById.get(project.id);
+    return Boolean(displayCoord && isCoordinateInBounds(displayCoord, bounds));
+  });
 }

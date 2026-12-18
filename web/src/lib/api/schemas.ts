@@ -81,11 +81,3 @@ export const actionResultSchema = z.union([
 ]);
 
 export type ActionResult = z.output<typeof actionResultSchema>;
-
-export function parseActionResult(input: unknown): ActionResult {
-  return actionResultSchema.parse(input);
-}
-
-export function safeParseActionResult(input: unknown) {
-  return actionResultSchema.safeParse(input);
-}

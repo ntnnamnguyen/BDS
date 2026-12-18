@@ -27,15 +27,20 @@ import {
   SalesStatus,
 } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
+import { buildPaginationMeta, paginateItems } from "@/lib/api/pagination";
 import { normalizeNullableText, slugifyVietnamese } from "@/lib/format";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
+import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
 import { hasPrismaCode } from "@/server/db/prisma-errors";
 import {
   resolvePublicationTransition,
   type ProjectPublicationAction,
 } from "@/server/projects/publication-policy";
+import { resolvePublicationAuditAction } from "@/server/publication-transition";
+
+type PrismaClientInstance = ReturnType<typeof getPrisma>;
 
 const projectSummarySelect = {
   id: true,
@@ -98,53 +103,97 @@ const projectDetailInclude = {
   },
 } satisfies Prisma.ProjectInclude;
 
+type ProjectSummaryRow = Prisma.ProjectGetPayload<{
+  select: typeof projectSummarySelect;
+}>;
+
+type ProjectDetailRow =
+  | Prisma.ProjectGetPayload<{ include: typeof projectDetailInclude }>
+  | Prisma.ProjectGetPayload<{ select: typeof publicProjectDetailSelect }>;
+
+type EditorMetadataInput = NonNullable<UpdateProjectEditorInput["metadata"]>;
+
+const TRIMMED_METADATA_KEYS = ["name", "slug"] as const;
+
+const NULLABLE_TEXT_METADATA_KEYS = [
+  "description",
+  "thumbnailUrl",
+  "location",
+  "priceRange",
+  "photoTakenAt",
+  "legalStatus",
+  "legalSourceUrl",
+  "expectedYield",
+  "yieldAssumptions",
+  "analystName",
+  "reviewerName",
+  "commercialDisclosure",
+  "seoTitle",
+  "seoDescription",
+] as const;
+
+const PASSTHROUGH_METADATA_KEYS = [
+  "minPriceBillion",
+  "maxPriceBillion",
+  "imageRightsConfirmed",
+  "featured",
+  "sortOrder",
+] as const;
+
+const DATE_METADATA_KEYS = ["legalCheckedAt", "priceAsOf"] as const;
+const JSON_NULLABLE_METADATA_KEYS = ["legalDossier", "analysis"] as const;
+
 function toIso(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null;
 }
 
-function serializeProjectSummary(row: Record<string, unknown>): ProjectSummary {
-  const page = row.page as { blocks?: unknown } | null | undefined;
+function toStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+function serializeProjectSummary(
+  row: Omit<ProjectSummaryRow, "updatedAt"> & { updatedAt?: Date },
+): ProjectSummary {
   const coordinates = resolveProjectCoordinates({
-    blocks: page?.blocks,
-    location: typeof row.location === "string" ? row.location : null,
+    blocks: row.page?.blocks,
+    location: row.location,
   });
 
   return projectSummarySchema.parse({
     ...row,
-    features: Array.isArray(row.features) ? row.features : [],
-    tags: normalizeProjectTags(Array.isArray(row.tags) ? row.tags : []),
+    features: toStringArray(row.features),
+    tags: normalizeProjectTags(toStringArray(row.tags)),
     coordinates,
-    legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
-    priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
-    publishedAt: toIso(row.publishedAt as Date | null | undefined),
-    updatedAt:
-      row.updatedAt instanceof Date ? row.updatedAt.toISOString() : undefined,
+    legalCheckedAt: toIso(row.legalCheckedAt),
+    priceAsOf: toIso(row.priceAsOf),
+    publishedAt: toIso(row.publishedAt),
+    updatedAt: row.updatedAt ? row.updatedAt.toISOString() : undefined,
   });
 }
 
-function serializeProjectDetail(row: Record<string, unknown>): ProjectDetail {
-  const page = row.page as { blocks?: unknown; version?: number } | null;
+function serializeProjectDetail(
+  row: ProjectDetailRow & { createdAt?: Date },
+): ProjectDetail {
   const coordinates = resolveProjectCoordinates({
-    blocks: page?.blocks,
-    location: typeof row.location === "string" ? row.location : null,
+    blocks: row.page?.blocks,
+    location: row.location,
   });
 
   return projectDetailSchema.parse({
     ...row,
-    features: Array.isArray(row.features) ? row.features : [],
-    tags: normalizeProjectTags(Array.isArray(row.tags) ? row.tags : []),
+    features: toStringArray(row.features),
+    tags: normalizeProjectTags(toStringArray(row.tags)),
     coordinates,
-    legalCheckedAt: toIso(row.legalCheckedAt as Date | null | undefined),
-    priceAsOf: toIso(row.priceAsOf as Date | null | undefined),
-    publishedAt: toIso(row.publishedAt as Date | null | undefined),
-    updatedAt:
-      row.updatedAt instanceof Date ? row.updatedAt.toISOString() : undefined,
-    createdAt:
-      row.createdAt instanceof Date ? row.createdAt.toISOString() : undefined,
-    page: page
+    legalCheckedAt: toIso(row.legalCheckedAt),
+    priceAsOf: toIso(row.priceAsOf),
+    publishedAt: toIso(row.publishedAt),
+    updatedAt: row.updatedAt.toISOString(),
+    createdAt: row.createdAt ? row.createdAt.toISOString() : undefined,
+    page: row.page
       ? {
-          blocks: Array.isArray(page.blocks) ? page.blocks : [],
-          version: typeof page.version === "number" ? page.version : 1,
+          blocks: Array.isArray(row.page.blocks) ? row.page.blocks : [],
+          version: typeof row.page.version === "number" ? row.page.version : 1,
         }
       : null,
   });
@@ -183,75 +232,45 @@ function normalizeEditorMetadata(
   if (!metadata) return {};
 
   const data: Prisma.ProjectUpdateManyMutationInput = {};
+  const target = data as Record<string, unknown>;
+  const source = metadata as Record<string, unknown>;
 
-  if (metadata.name !== undefined) data.name = metadata.name.trim();
-  if (metadata.slug !== undefined) data.slug = metadata.slug.trim();
-  if (metadata.description !== undefined) {
-    data.description = normalizeNullableText(metadata.description);
+  for (const key of TRIMMED_METADATA_KEYS) {
+    const value = metadata[key];
+    if (value !== undefined) target[key] = value.trim();
   }
-  if (metadata.thumbnailUrl !== undefined) {
-    data.thumbnailUrl = normalizeNullableText(metadata.thumbnailUrl);
+
+  for (const key of NULLABLE_TEXT_METADATA_KEYS) {
+    const value = metadata[key];
+    if (value !== undefined) {
+      target[key] = normalizeNullableText(value);
+    }
   }
-  if (metadata.location !== undefined) {
-    data.location = normalizeNullableText(metadata.location);
+
+  for (const key of PASSTHROUGH_METADATA_KEYS) {
+    if (metadata[key] !== undefined) target[key] = metadata[key];
   }
+
+  for (const key of DATE_METADATA_KEYS) {
+    const value = metadata[key];
+    if (value !== undefined) {
+      target[key] = value ? new Date(value) : null;
+    }
+  }
+
+  for (const key of JSON_NULLABLE_METADATA_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      const value = metadata[key];
+      target[key] =
+        value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+    }
+  }
+
   if (metadata.productType !== undefined) {
     data.productType = metadata.productType as ProjectProductType;
   }
-  if (metadata.priceRange !== undefined) {
-    data.priceRange = normalizeNullableText(metadata.priceRange);
-  }
-  if (metadata.minPriceBillion !== undefined) {
-    data.minPriceBillion = metadata.minPriceBillion;
-  }
-  if (metadata.maxPriceBillion !== undefined) {
-    data.maxPriceBillion = metadata.maxPriceBillion;
-  }
-  if (metadata.photoTakenAt !== undefined) {
-    data.photoTakenAt = normalizeNullableText(metadata.photoTakenAt);
-  }
   if (metadata.salesStatus !== undefined) {
     data.salesStatus = metadata.salesStatus as SalesStatus;
-  }
-  if (metadata.legalStatus !== undefined) {
-    data.legalStatus = normalizeNullableText(metadata.legalStatus);
-  }
-  if (metadata.legalSourceUrl !== undefined) {
-    data.legalSourceUrl = normalizeNullableText(metadata.legalSourceUrl);
-  }
-  if (metadata.legalCheckedAt !== undefined) {
-    data.legalCheckedAt = metadata.legalCheckedAt
-      ? new Date(metadata.legalCheckedAt)
-      : null;
-  }
-  if (metadata.priceAsOf !== undefined) {
-    data.priceAsOf = metadata.priceAsOf ? new Date(metadata.priceAsOf) : null;
-  }
-  if (metadata.expectedYield !== undefined) {
-    data.expectedYield = normalizeNullableText(metadata.expectedYield);
-  }
-  if (metadata.yieldAssumptions !== undefined) {
-    data.yieldAssumptions = normalizeNullableText(metadata.yieldAssumptions);
-  }
-  if (metadata.analystName !== undefined) {
-    data.analystName = normalizeNullableText(metadata.analystName);
-  }
-  if (metadata.reviewerName !== undefined) {
-    data.reviewerName = normalizeNullableText(metadata.reviewerName);
-  }
-  if (metadata.commercialDisclosure !== undefined) {
-    data.commercialDisclosure = normalizeNullableText(
-      metadata.commercialDisclosure,
-    );
-  }
-  if (metadata.imageRightsConfirmed !== undefined) {
-    data.imageRightsConfirmed = metadata.imageRightsConfirmed;
-  }
-  if (metadata.featured !== undefined) {
-    data.featured = metadata.featured;
-  }
-  if (metadata.sortOrder !== undefined) {
-    data.sortOrder = metadata.sortOrder;
   }
   if (metadata.features !== undefined) {
     data.features = metadata.features
@@ -260,24 +279,6 @@ function normalizeEditorMetadata(
   }
   if (metadata.tags !== undefined) {
     data.tags = normalizeProjectTags(metadata.tags) as Prisma.InputJsonValue;
-  }
-  if (Object.prototype.hasOwnProperty.call(metadata, "legalDossier")) {
-    data.legalDossier =
-      metadata.legalDossier === null
-        ? Prisma.DbNull
-        : (metadata.legalDossier as unknown as Prisma.InputJsonValue);
-  }
-  if (Object.prototype.hasOwnProperty.call(metadata, "analysis")) {
-    data.analysis =
-      metadata.analysis === null
-        ? Prisma.DbNull
-        : (metadata.analysis as unknown as Prisma.InputJsonValue);
-  }
-  if (metadata.seoTitle !== undefined) {
-    data.seoTitle = normalizeNullableText(metadata.seoTitle);
-  }
-  if (metadata.seoDescription !== undefined) {
-    data.seoDescription = normalizeNullableText(metadata.seoDescription);
   }
 
   return data;
@@ -294,21 +295,216 @@ function projectVersionConflict(projectVersion: number, pageVersion: number) {
   );
 }
 
-function paginate<T>(
-  data: T[],
-  total: number,
-  page: number,
-  limit: number,
+function assertProjectCompletenessForPublish(summary: ProjectSummary): void {
+  const issues = getProjectCompletenessIssues(summary);
+  if (issues.length > 0) {
+    throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
+      status: 400,
+      code: "PROJECT_INCOMPLETE",
+      details: { issues },
+    });
+  }
+}
+
+async function requireProjectDetailRow(
+  prisma: PrismaClientInstance,
+  id: string,
 ) {
+  const row = await prisma.project.findUnique({
+    where: { id },
+    include: projectDetailInclude,
+  });
+
+  if (!row) {
+    throw new ApiError("Không tìm thấy dự án.", {
+      status: 404,
+      code: "PROJECT_NOT_FOUND",
+    });
+  }
+
+  return row;
+}
+
+async function queryProjectsWithFallbackFilter(input: {
+  where: Prisma.ProjectWhereInput;
+  orderBy: Prisma.ProjectOrderByWithRelationInput[];
+  page: number;
+  limit: number;
+  needsInMemoryFilter: boolean;
+  filterItem?: (item: ProjectSummary) => boolean;
+}): Promise<ProjectListResponse> {
+  const prisma = getPrisma();
+
+  if (input.needsInMemoryFilter) {
+    const candidates = await prisma.project.findMany({
+      where: input.where,
+      select: projectSummarySelect,
+      orderBy: input.orderBy,
+    });
+    const serialized = candidates
+      .map((row) => serializeProjectSummary(row))
+      .filter((item) => (input.filterItem ? input.filterItem(item) : true));
+    return paginateItems(serialized, input.page, input.limit);
+  }
+
+  const skip = (input.page - 1) * input.limit;
+  const [rows, total] = await Promise.all([
+    prisma.project.findMany({
+      where: input.where,
+      select: projectSummarySelect,
+      orderBy: input.orderBy,
+      skip,
+      take: input.limit,
+    }),
+    prisma.project.count({ where: input.where }),
+  ]);
+
   return {
-    data,
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
+    data: rows.map((row) => serializeProjectSummary(row)),
+    meta: buildPaginationMeta(input.page, input.limit, total),
   };
+}
+
+function buildCandidateSummaryForCompleteness(
+  current: Prisma.ProjectGetPayload<{ include: typeof projectDetailInclude }>,
+  rawMetadata: EditorMetadataInput | undefined,
+  normalizedMetadata: Prisma.ProjectUpdateManyMutationInput,
+  transition: { publicationStatus: PublicationStatus; publishedAt: Date | null },
+): ProjectSummary {
+  const merged = {
+    ...current,
+    ...(normalizedMetadata as Partial<ProjectSummaryRow>),
+    legalDossier:
+      rawMetadata && Object.prototype.hasOwnProperty.call(rawMetadata, "legalDossier")
+        ? (rawMetadata.legalDossier ?? null)
+        : current.legalDossier,
+    analysis:
+      rawMetadata && Object.prototype.hasOwnProperty.call(rawMetadata, "analysis")
+        ? (rawMetadata.analysis ?? null)
+        : current.analysis,
+    publicationStatus: transition.publicationStatus,
+    publishedAt: transition.publishedAt,
+    updatedAt: new Date(),
+  };
+  return serializeProjectSummary(merged as ProjectSummaryRow);
+}
+
+/**
+ * Persists page blocks first and project metadata second inside `$transaction`,
+ * with compensating page rollback so partial state cannot persist on D1 when transactions are emulated.
+ */
+async function persistProjectEditorAtomically(input: {
+  prisma: PrismaClientInstance;
+  id: string;
+  currentPage: { blocks: Prisma.JsonValue; version: number } | null;
+  expectedProjectVersion: number;
+  expectedPageVersion: number;
+  blocks: UpdateProjectEditorInput["blocks"];
+  metadata: Prisma.ProjectUpdateManyMutationInput;
+  transition: { publicationStatus: PublicationStatus; publishedAt: Date | null };
+}): Promise<void> {
+  const {
+    prisma,
+    id,
+    currentPage,
+    expectedProjectVersion,
+    expectedPageVersion,
+    blocks,
+    metadata,
+    transition,
+  } = input;
+
+  let pageMutated = false;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (currentPage) {
+        const pageUpdate = await tx.projectPage.updateMany({
+          where: { projectId: id, version: expectedPageVersion },
+          data: {
+            blocks: blocks as unknown as Prisma.InputJsonValue,
+            version: { increment: 1 },
+          },
+        });
+        if (pageUpdate.count !== 1) {
+          const latest = await tx.project.findUnique({
+            where: { id },
+            select: {
+              contentVersion: true,
+              page: { select: { version: true } },
+            },
+          });
+          throw projectVersionConflict(
+            latest?.contentVersion ?? expectedProjectVersion,
+            latest?.page?.version ?? expectedPageVersion,
+          );
+        }
+      } else {
+        await tx.projectPage.create({
+          data: {
+            projectId: id,
+            blocks: blocks as unknown as Prisma.InputJsonValue,
+            version: expectedPageVersion + 1,
+          },
+        });
+      }
+      pageMutated = true;
+
+      const projectUpdate = await tx.project.updateMany({
+        where: { id, contentVersion: expectedProjectVersion },
+        data: {
+          ...metadata,
+          ...transition,
+          contentVersion: { increment: 1 },
+        },
+      });
+
+      if (projectUpdate.count !== 1) {
+        const latest = await tx.project.findUnique({
+          where: { id },
+          select: {
+            contentVersion: true,
+            page: { select: { version: true } },
+          },
+        });
+        throw projectVersionConflict(
+          latest?.contentVersion ?? expectedProjectVersion,
+          latest?.page?.version ?? expectedPageVersion,
+        );
+      }
+    });
+  } catch (error) {
+    if (pageMutated) {
+      if (currentPage) {
+        await prisma.projectPage
+          .updateMany({
+            where: { projectId: id, version: expectedPageVersion + 1 },
+            data: {
+              blocks: currentPage.blocks as Prisma.InputJsonValue,
+              version: currentPage.version,
+            },
+          })
+          .catch((rollbackError: unknown) => {
+            console.error(
+              `Failed to rollback projectPage for project ${id}:`,
+              rollbackError,
+            );
+          });
+      } else {
+        await prisma.projectPage
+          .deleteMany({
+            where: { projectId: id, version: expectedPageVersion + 1 },
+          })
+          .catch((rollbackError: unknown) => {
+            console.error(
+              `Failed to rollback created projectPage for project ${id}:`,
+              rollbackError,
+            );
+          });
+      }
+    }
+    throw error;
+  }
 }
 
 export async function hasPersistedProjects(): Promise<boolean> {
@@ -319,11 +515,7 @@ export async function hasPersistedProjects(): Promise<boolean> {
 export async function findPublishedProjects(
   query: ProjectListQuery = {},
 ): Promise<ProjectListResponse> {
-  const prisma = getPrisma();
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 12;
   const search = query.search?.trim();
-
   const where: Prisma.ProjectWhereInput = {
     publicationStatus: PublicationStatus.PUBLISHED,
     ...(query.featured !== undefined ? { featured: query.featured } : {}),
@@ -333,37 +525,16 @@ export async function findPublishedProjects(
       : {}),
   };
 
-  if (search || query.budget || query.minLegalMilestones || query.tag) {
-    const candidates = await prisma.project.findMany({
-      where,
-      select: projectSummarySelect,
-      orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
-    });
-    const serialized = candidates
-      .map(serializeProjectSummary)
-      .filter((item) => matchesProjectQueryFilters(item, query));
-    const start = (page - 1) * limit;
-    return paginate(
-      serialized.slice(start, start + limit),
-      serialized.length,
-      page,
-      limit,
-    );
-  }
-
-  const skip = (page - 1) * limit;
-  const [rows, total] = await Promise.all([
-    prisma.project.findMany({
-      where,
-      select: projectSummarySelect,
-      orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
-      skip,
-      take: limit,
-    }),
-    prisma.project.count({ where }),
-  ]);
-
-  return paginate(rows.map(serializeProjectSummary), total, page, limit);
+  return queryProjectsWithFallbackFilter({
+    where,
+    orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
+    page: query.page ?? 1,
+    limit: query.limit ?? 12,
+    needsInMemoryFilter: Boolean(
+      search || query.budget || query.minLegalMilestones || query.tag,
+    ),
+    filterItem: (item) => matchesProjectQueryFilters(item, query),
+  });
 }
 
 export async function findPublishedProjectBySlug(
@@ -410,17 +581,13 @@ export async function findPublishedProjectsBySlugs(
   return cleanSlugs
     .map((slug) => bySlug.get(slug))
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
-    .map(serializeProjectDetail);
+    .map((row) => serializeProjectDetail(row));
 }
 
 export async function findAdminProjects(
   query: AdminProjectListQuery = {},
 ): Promise<ProjectListResponse> {
-  const prisma = getPrisma();
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 20;
   const search = query.search?.trim();
-
   const where: Prisma.ProjectWhereInput = {
     ...(query.publicationStatus
       ? { publicationStatus: query.publicationStatus }
@@ -432,65 +599,28 @@ export async function findAdminProjects(
       : {}),
   };
 
-  if (
-    query.completeness ||
-    search ||
-    query.budget ||
-    query.minLegalMilestones ||
-    query.tag
-  ) {
-    const candidates = await prisma.project.findMany({
-      where,
-      include: projectDetailInclude,
-      orderBy: [{ updatedAt: "desc" }],
-    });
-
-    const wantComplete = query.completeness === "complete";
-    const serialized = candidates
-      .map(serializeProjectDetail)
-      .filter((item) => matchesProjectQueryFilters(item, query))
-      .filter((item) =>
-        query.completeness ? isProjectComplete(item) === wantComplete : true,
-      );
-
-    const start = (page - 1) * limit;
-    return paginate(
-      serialized.slice(start, start + limit),
-      serialized.length,
-      page,
-      limit,
-    );
-  }
-
-  const skip = (page - 1) * limit;
-  const [rows, total] = await Promise.all([
-    prisma.project.findMany({
-      where,
-      include: projectDetailInclude,
-      orderBy: [{ updatedAt: "desc" }],
-      skip,
-      take: limit,
-    }),
-    prisma.project.count({ where }),
-  ]);
-
-  return paginate(rows.map(serializeProjectSummary), total, page, limit);
+  const wantComplete = query.completeness === "complete";
+  return queryProjectsWithFallbackFilter({
+    where,
+    orderBy: [{ updatedAt: "desc" }],
+    page: query.page ?? 1,
+    limit: query.limit ?? 20,
+    needsInMemoryFilter: Boolean(
+      query.completeness ||
+        search ||
+        query.budget ||
+        query.minLegalMilestones ||
+        query.tag,
+    ),
+    filterItem: (item) =>
+      matchesProjectQueryFilters(item, query) &&
+      (query.completeness ? isProjectComplete(item) === wantComplete : true),
+  });
 }
 
 export async function findAdminProjectById(id: string): Promise<ProjectDetail> {
   const prisma = getPrisma();
-  const row = await prisma.project.findUnique({
-    where: { id },
-    include: projectDetailInclude,
-  });
-
-  if (!row) {
-    throw new ApiError("Không tìm thấy dự án.", {
-      status: 404,
-      code: "PROJECT_NOT_FOUND",
-    });
-  }
-
+  const row = await requireProjectDetailRow(prisma, id);
   return serializeProjectDetail(row);
 }
 
@@ -536,6 +666,7 @@ export async function createProject(
   }
 }
 
+/** @deprecated Prefer `updateProjectEditor` for atomic metadata + block updates. */
 export async function updateProjectMetadata(
   id: string,
   input: UpdateProjectMetadataInput,
@@ -570,6 +701,7 @@ export async function updateProjectMetadata(
   }
 }
 
+/** @deprecated Prefer `updateProjectEditor` for atomic metadata + block updates. */
 export async function updateProjectPage(
   id: string,
   input: UpdateProjectPageInput,
@@ -620,18 +752,7 @@ export async function updateProjectEditor(
 ): Promise<ProjectDetail> {
   const prisma = getPrisma();
   try {
-    const current = await prisma.project.findUnique({
-      where: { id },
-      include: projectDetailInclude,
-    });
-
-    if (!current) {
-      throw new ApiError("Không tìm thấy dự án.", {
-        status: 404,
-        code: "PROJECT_NOT_FOUND",
-      });
-    }
-
+    const current = await requireProjectDetailRow(prisma, id);
     const currentPageVersion = current.page?.version ?? 1;
     if (
       current.contentVersion !== input.expectedProjectVersion ||
@@ -647,88 +768,36 @@ export async function updateProjectEditor(
       input.requestedPublicationAction,
     );
 
-    const candidateSummary = serializeProjectSummary({
-      ...current,
-      ...metadata,
-      ...transition,
-      updatedAt: new Date(),
-    });
-
     if (input.requestedPublicationAction === "PUBLISH") {
-      const issues = getProjectCompletenessIssues(candidateSummary);
-      if (issues.length > 0) {
-        throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
-          status: 400,
-          code: "PROJECT_INCOMPLETE",
-          details: { issues },
-        });
-      }
-    }
-
-    const projectUpdate = await prisma.project.updateMany({
-      where: { id, contentVersion: input.expectedProjectVersion },
-      data: {
-        ...metadata,
-        ...transition,
-        contentVersion: { increment: 1 },
-      },
-    });
-
-    if (projectUpdate.count !== 1) {
-      const latest = await prisma.project.findUnique({
-        where: { id },
-        select: {
-          contentVersion: true,
-          page: { select: { version: true } },
-        },
-      });
-      throw projectVersionConflict(
-        latest?.contentVersion ?? input.expectedProjectVersion,
-        latest?.page?.version ?? input.expectedPageVersion,
+      const candidateSummary = buildCandidateSummaryForCompleteness(
+        current,
+        input.metadata,
+        metadata,
+        transition,
       );
+      assertProjectCompletenessForPublish(candidateSummary);
     }
 
-    if (current.page) {
-      const pageUpdate = await prisma.projectPage.updateMany({
-        where: { projectId: id, version: input.expectedPageVersion },
-        data: {
-          blocks: input.blocks as unknown as Prisma.InputJsonValue,
-          version: { increment: 1 },
-        },
-      });
-      if (pageUpdate.count !== 1) {
-        throw projectVersionConflict(
-          input.expectedProjectVersion,
-          input.expectedPageVersion,
-        );
-      }
-    } else {
-      await prisma.projectPage.create({
-        data: {
-          projectId: id,
-          blocks: input.blocks as unknown as Prisma.InputJsonValue,
-          version: input.expectedPageVersion + 1,
-        },
-      });
-    }
-
-    const updated = await prisma.project.findUniqueOrThrow({
-      where: { id },
-      include: projectDetailInclude,
+    await persistProjectEditorAtomically({
+      prisma,
+      id,
+      currentPage: current.page,
+      expectedProjectVersion: input.expectedProjectVersion,
+      expectedPageVersion: input.expectedPageVersion,
+      blocks: input.blocks,
+      metadata,
+      transition,
     });
 
-    const auditAction =
-      input.requestedPublicationAction === "PUBLISH"
-        ? "PROJECT_PUBLISHED"
-        : input.requestedPublicationAction === "ARCHIVE"
-          ? "PROJECT_ARCHIVED"
-          : input.requestedPublicationAction === "RESTORE_DRAFT"
-            ? "PROJECT_RESTORED_DRAFT"
-            : "PROJECT_EDITOR_SAVED";
+    const updated = await requireProjectDetailRow(prisma, id);
 
     await recordAudit({
       actor,
-      action: auditAction,
+      action: resolvePublicationAuditAction(
+        "PROJECT",
+        input.requestedPublicationAction,
+        "PROJECT_EDITOR_SAVED",
+      ),
       entityType: "project",
       entityId: id,
       beforeState: {
@@ -753,28 +822,10 @@ async function transitionProjectPublication(
   actor?: AdminActorProfile,
 ): Promise<ProjectDetail> {
   const prisma = getPrisma();
-  const current = await prisma.project.findUnique({
-    where: { id },
-    include: projectDetailInclude,
-  });
-
-  if (!current) {
-    throw new ApiError("Không tìm thấy dự án.", {
-      status: 404,
-      code: "PROJECT_NOT_FOUND",
-    });
-  }
+  const current = await requireProjectDetailRow(prisma, id);
 
   if (action === "PUBLISH") {
-    const summary = serializeProjectSummary(current);
-    const issues = getProjectCompletenessIssues(summary);
-    if (issues.length > 0) {
-      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
-        status: 400,
-        code: "PROJECT_INCOMPLETE",
-        details: { issues },
-      });
-    }
+    assertProjectCompletenessForPublish(serializeProjectSummary(current));
   }
 
   const transition = resolvePublicationTransition(
@@ -792,16 +843,9 @@ async function transitionProjectPublication(
     include: projectDetailInclude,
   });
 
-  const auditAction =
-    action === "PUBLISH"
-      ? "PROJECT_PUBLISHED"
-      : action === "ARCHIVE"
-        ? "PROJECT_ARCHIVED"
-        : "PROJECT_RESTORED_DRAFT";
-
   await recordAudit({
     actor,
-    action: auditAction,
+    action: resolvePublicationAuditAction("PROJECT", action, "PROJECT_UPDATED"),
     entityType: "project",
     entityId: id,
     beforeState: { publicationStatus: current.publicationStatus },
@@ -811,6 +855,7 @@ async function transitionProjectPublication(
   return serializeProjectDetail(updated);
 }
 
+/** @deprecated Prefer `updateProjectEditor` with `requestedPublicationAction: "PUBLISH"`. */
 export async function publishProject(
   id: string,
   actor?: AdminActorProfile,
@@ -818,6 +863,7 @@ export async function publishProject(
   return transitionProjectPublication(id, "PUBLISH", actor);
 }
 
+/** @deprecated Prefer `updateProjectEditor` with `requestedPublicationAction: "ARCHIVE"`. */
 export async function archiveProject(
   id: string,
   actor?: AdminActorProfile,
@@ -830,34 +876,25 @@ export async function removeDraftProject(
   actor?: AdminActorProfile,
 ): Promise<void> {
   const prisma = getPrisma();
-  const result = await prisma.project.deleteMany({
-    where: { id, publicationStatus: PublicationStatus.DRAFT },
-  });
-
-  if (result.count === 1) {
-    await recordAudit({
-      actor,
-      action: "PROJECT_DRAFT_DELETED",
-      entityType: "project",
-      entityId: id,
-    });
-    return;
-  }
-
-  const project = await prisma.project.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-
-  if (!project) {
-    throw new ApiError("Không tìm thấy dự án.", {
-      status: 404,
+  await deleteDraftEntity({
+    id,
+    actor,
+    entityType: "project",
+    auditAction: "PROJECT_DRAFT_DELETED",
+    notFoundError: {
+      message: "Không tìm thấy dự án.",
       code: "PROJECT_NOT_FOUND",
-    });
-  }
-
-  throw new ApiError(
-    "Chỉ có thể xóa vĩnh viễn dự án ở trạng thái bản nháp; hãy lưu trữ dự án đã xuất bản.",
-    { status: 409, code: "PROJECT_DELETE_REQUIRES_DRAFT" },
-  );
+    },
+    requiresDraftError: {
+      message:
+        "Chỉ có thể xóa vĩnh viễn dự án ở trạng thái bản nháp; hãy lưu trữ dự án đã xuất bản.",
+      code: "PROJECT_DELETE_REQUIRES_DRAFT",
+    },
+    deleteDraft: () =>
+      prisma.project.deleteMany({
+        where: { id, publicationStatus: PublicationStatus.DRAFT },
+      }),
+    findExists: () =>
+      prisma.project.findUnique({ where: { id }, select: { id: true } }),
+  });
 }

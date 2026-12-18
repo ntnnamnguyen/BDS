@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
 import type { SalesPolicyBlockData } from "@/features/projects/schemas";
 
+import { removeItemAt, setOptionalProp, updateItemAt } from "./array-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -25,7 +26,9 @@ export function SalesPolicyFields({
           <input
             type="text"
             value={data.heading}
-            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, heading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -34,7 +37,9 @@ export function SalesPolicyFields({
           <input
             type="text"
             value={data.subHeading}
-            onChange={(e) => onChange({ ...data, subHeading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, subHeading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -45,11 +50,9 @@ export function SalesPolicyFields({
             folder="documents"
             accept="all"
             placeholder="/documents/sales-policy.pdf"
-            onChange={(val) => {
-              const { policyFileUrl: _removed, ...restData } = data;
-              void _removed;
-              onChange(val ? { ...restData, policyFileUrl: val } : restData);
-            }}
+            onChange={(val) =>
+              onChange(setOptionalProp(data, "policyFileUrl", val || undefined))
+            }
           />
         </div>
       </div>
@@ -76,25 +79,29 @@ export function SalesPolicyFields({
             }
             className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
-            <Plus size={14} /> Thêm chính sách
+            <Plus size={14} aria-hidden="true" /> Thêm chính sách
           </button>
         </div>
 
-        {data.policies.map((pol, idx) => (
+        {data.policies.map((policy, index) => (
           <div
-            key={idx}
+            key={index}
             className="grid grid-cols-1 sm:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-start"
           >
             <div className="sm:col-span-4">
               <label className={labelClass}>Tên chính sách</label>
               <input
                 type="text"
-                value={pol.title}
-                onChange={(e) => {
-                  const next = [...data.policies];
-                  next[idx] = { ...pol, title: e.target.value };
-                  onChange({ ...data, policies: next });
-                }}
+                value={policy.title}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    policies: updateItemAt(data.policies, index, (item) => ({
+                      ...item,
+                      title: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -102,24 +109,32 @@ export function SalesPolicyFields({
               <label className={labelClass}>Nội dung ưu đãi</label>
               <input
                 type="text"
-                value={pol.description}
-                onChange={(e) => {
-                  const next = [...data.policies];
-                  next[idx] = { ...pol, description: e.target.value };
-                  onChange({ ...data, policies: next });
-                }}
+                value={policy.description}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    policies: updateItemAt(data.policies, index, (item) => ({
+                      ...item,
+                      description: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass}>Biểu tượng (Icon)</label>
               <select
-                value={pol.iconName}
-                onChange={(e) => {
-                  const next = [...data.policies];
-                  next[idx] = { ...pol, iconName: e.target.value };
-                  onChange({ ...data, policies: next });
-                }}
+                value={policy.iconName}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    policies: updateItemAt(data.policies, index, (item) => ({
+                      ...item,
+                      iconName: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               >
                 <option value="BadgePercent">BadgePercent</option>
@@ -134,12 +149,12 @@ export function SalesPolicyFields({
                 onClick={() =>
                   onChange({
                     ...data,
-                    policies: data.policies.filter((_, i) => i !== idx),
+                    policies: removeItemAt(data.policies, index),
                   })
                 }
                 className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState } from "react";
 import { Loader2, Lock, ShieldCheck } from "lucide-react";
 
+import { AdminErrorAlert } from "@/components/admin/AdminErrorAlert";
+import {
+  adminInputClass,
+  adminLabelClass,
+} from "@/components/admin/form-styles";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   bootstrapAdminAction,
   loginAction,
@@ -21,17 +26,15 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
-  const router = useRouter();
+  const { isPending, runAction, router } = useAdminAction();
   const [mode, setMode] = useState<"login" | "bootstrap">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (isPending) return;
     setError(null);
 
     const formData = new FormData();
@@ -40,33 +43,33 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
     formData.append("next", nextPath);
     if (mode === "bootstrap") formData.append("name", name);
 
-    startTransition(async () => {
-      const result =
+    runAction(
+      () =>
         mode === "bootstrap"
-          ? await bootstrapAdminAction(formData)
-          : await loginAction(formData);
-
-      if (result.success) {
-        router.push(result.redirectTo);
-        router.refresh();
-        return;
-      }
-
-      setError(result.error);
-    });
+          ? bootstrapAdminAction(formData)
+          : loginAction(formData),
+      {
+        showErrorToast: false,
+        refresh: false,
+        onSuccess: (result) => {
+          router.push(result.redirectTo);
+          router.refresh();
+        },
+        onError: (result) => setError(result.error),
+      },
+    );
   };
 
   const handleMockLogin = (role: AdminRole) => {
-    if (isPending) return;
     setError(null);
-    startTransition(async () => {
-      const result = await loginMockRoleAction(role, nextPath);
-      if (result.success) {
+    runAction(() => loginMockRoleAction(role, nextPath), {
+      showErrorToast: false,
+      refresh: false,
+      onSuccess: (result) => {
         router.push(result.redirectTo);
         router.refresh();
-        return;
-      }
-      setError(result.error);
+      },
+      onError: (result) => setError(result.error),
     });
   };
 
@@ -86,22 +89,12 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
         </p>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AdminErrorAlert message={error} />}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === "bootstrap" && (
           <div>
-            <label
-              htmlFor="login-name"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1"
-            >
+            <label htmlFor="login-name" className={adminLabelClass}>
               Họ và tên
             </label>
             <input
@@ -111,18 +104,15 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
               minLength={2}
               value={name}
               disabled={isPending}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               placeholder="Quản trị viên Thế Nam Advisory"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
+              className={adminInputClass}
             />
           </div>
         )}
 
         <div>
-          <label
-            htmlFor="login-email"
-            className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1"
-          >
+          <label htmlFor="login-email" className={adminLabelClass}>
             Email
           </label>
           <input
@@ -132,17 +122,14 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             autoComplete="email"
             value={email}
             disabled={isPending}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="admin@hanoiestate.vn"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
+            className={adminInputClass}
           />
         </div>
 
         <div>
-          <label
-            htmlFor="login-password"
-            className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1"
-          >
+          <label htmlFor="login-password" className={adminLabelClass}>
             Mật khẩu
           </label>
           <input
@@ -153,8 +140,8 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             autoComplete={mode === "bootstrap" ? "new-password" : "current-password"}
             value={password}
             disabled={isPending}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
+            onChange={(event) => setPassword(event.target.value)}
+            className={adminInputClass}
           />
         </div>
 
@@ -192,15 +179,15 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             Dev Mock Mode — Đăng nhập nhanh theo vai trò
           </div>
           <div className="grid grid-cols-1 gap-1.5">
-            {ADMIN_ROLES.map((role) => (
+            {ADMIN_ROLES.map((roleOption) => (
               <button
-                key={role}
+                key={roleOption}
                 type="button"
                 disabled={isPending}
-                onClick={() => handleMockLogin(role)}
+                onClick={() => handleMockLogin(roleOption)}
                 className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-left text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
               >
-                {ADMIN_ROLE_LABELS[role]}
+                {ADMIN_ROLE_LABELS[roleOption]}
               </button>
             ))}
           </div>

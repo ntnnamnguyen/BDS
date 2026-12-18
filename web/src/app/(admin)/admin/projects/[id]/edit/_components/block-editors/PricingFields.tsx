@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 
 import type { PricingBlockData } from "@/features/projects/schemas";
 
+import { removeItemAt, setOptionalProp, updateItemAt } from "./array-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -24,7 +25,9 @@ export function PricingFields({
           <input
             type="text"
             value={data.heading}
-            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, heading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -33,7 +36,9 @@ export function PricingFields({
           <input
             type="text"
             value={data.subHeading}
-            onChange={(e) => onChange({ ...data, subHeading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, subHeading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -63,13 +68,13 @@ export function PricingFields({
             }
             className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
-            <Plus size={14} /> Thêm dòng giá
+            <Plus size={14} aria-hidden="true" /> Thêm dòng giá
           </button>
         </div>
 
-        {data.priceList.map((row, idx) => (
+        {data.priceList.map((row, index) => (
           <div
-            key={idx}
+            key={index}
             className="grid grid-cols-1 sm:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-end"
           >
             <div className="sm:col-span-3">
@@ -77,11 +82,15 @@ export function PricingFields({
               <input
                 type="text"
                 value={row.unitType}
-                onChange={(e) => {
-                  const next = [...data.priceList];
-                  next[idx] = { ...row, unitType: e.target.value };
-                  onChange({ ...data, priceList: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    priceList: updateItemAt(data.priceList, index, (item) => ({
+                      ...item,
+                      unitType: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -90,11 +99,15 @@ export function PricingFields({
               <input
                 type="text"
                 value={row.areaRange ?? ""}
-                onChange={(e) => {
-                  const next = [...data.priceList];
-                  next[idx] = { ...row, areaRange: e.target.value };
-                  onChange({ ...data, priceList: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    priceList: updateItemAt(data.priceList, index, (item) => ({
+                      ...item,
+                      areaRange: event.target.value,
+                    })),
+                  })
+                }
                 placeholder="68–82 m²"
                 className={inputClass}
               />
@@ -104,16 +117,17 @@ export function PricingFields({
               <input
                 type="number"
                 min={0}
-                step={100000000}
+                step={100_000_000}
                 value={row.minPrice}
-                onChange={(e) => {
-                  const next = [...data.priceList];
-                  next[idx] = {
-                    ...row,
-                    minPrice: Math.max(0, Number(e.target.value) || 0),
-                  };
-                  onChange({ ...data, priceList: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    priceList: updateItemAt(data.priceList, index, (item) => ({
+                      ...item,
+                      minPrice: Math.max(0, Number(event.target.value) || 0),
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -122,17 +136,20 @@ export function PricingFields({
               <input
                 type="number"
                 min={0}
-                step={100000000}
+                step={100_000_000}
                 value={row.maxPrice ?? ""}
-                onChange={(e) => {
-                  const next = [...data.priceList];
-                  const val = e.target.value.trim();
-                  const { maxPrice: _removed, ...restRow } = row;
-                  void _removed;
-                  next[idx] = val
-                    ? { ...restRow, maxPrice: Math.max(0, Number(val)) }
-                    : restRow;
-                  onChange({ ...data, priceList: next });
+                onChange={(event) => {
+                  const val = event.target.value.trim();
+                  onChange({
+                    ...data,
+                    priceList: updateItemAt(data.priceList, index, (item) =>
+                      setOptionalProp(
+                        item,
+                        "maxPrice",
+                        val ? Math.max(0, Number(val)) : undefined,
+                      ),
+                    ),
+                  });
                 }}
                 className={inputClass}
               />
@@ -141,14 +158,18 @@ export function PricingFields({
               <label className={labelClass}>Trạng thái giỏ hàng</label>
               <select
                 value={row.status}
-                onChange={(e) => {
-                  const next = [...data.priceList];
-                  next[idx] = {
-                    ...row,
-                    status: e.target.value as "available" | "booking" | "sold-out",
-                  };
-                  onChange({ ...data, priceList: next });
-                }}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    priceList: updateItemAt(data.priceList, index, (item) => ({
+                      ...item,
+                      status: event.target.value as
+                        | "available"
+                        | "booking"
+                        | "sold-out",
+                    })),
+                  })
+                }
                 className={inputClass}
               >
                 <option value="available">Còn hàng (Available)</option>
@@ -162,13 +183,13 @@ export function PricingFields({
                 onClick={() =>
                   onChange({
                     ...data,
-                    priceList: data.priceList.filter((_, i) => i !== idx),
+                    priceList: removeItemAt(data.priceList, index),
                   })
                 }
                 className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
                 title="Xóa dòng giá"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

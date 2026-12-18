@@ -5,7 +5,7 @@ interface AdminCredentials {
   username: string;
 }
 
-export function isPlaceholderSecret(value: string): boolean {
+function isPlaceholderSecret(value: string): boolean {
   return /^(?:replace|change)(?:[-_\s]|$)/i.test(value);
 }
 

@@ -1,3 +1,6 @@
+import { formatDistanceToNow } from "date-fns";
+import { vi } from "date-fns/locale";
+
 export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -22,8 +25,60 @@ export function normalizeNullableText(
   return value.trim() || null;
 }
 
+/** Splits multi-line input into trimmed, non-empty lines. */
+export function splitNonEmptyLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+const compactBillionFormatter = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 2,
+});
+
+const compactMillionFormatter = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 1,
+});
+
+const vndFormatter = new Intl.NumberFormat("vi-VN", {
+  style: "currency",
+  currency: "VND",
+  maximumFractionDigits: 0,
+});
+
+/** Formats a VND amount compactly into "tỷ", "tr", or full VND currency. */
+export function formatCompactVnd(value: number): string {
+  if (!Number.isFinite(value)) return vndFormatter.format(0);
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    return `${sign}${compactBillionFormatter.format(abs / 1_000_000_000)} tỷ`;
+  }
+  if (abs >= 1_000_000) {
+    return `${sign}${compactMillionFormatter.format(abs / 1_000_000)} tr`;
+  }
+  return vndFormatter.format(Math.round(value));
+}
+
+function parseValidDate(value: Date | string | null | undefined): Date | null {
+  if (!value) return null;
+  const parsed = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 const viMediumDateFormatter = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "medium",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+const viDateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
   timeZone: "Asia/Ho_Chi_Minh",
 });
 
@@ -31,10 +86,26 @@ export function formatViDate(
   value: string | Date | null | undefined,
   fallback = "Chưa cập nhật",
 ): string {
-  if (!value) return fallback;
-  const parsed = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(parsed.getTime())) return fallback;
-  return viMediumDateFormatter.format(parsed);
+  const parsed = parseValidDate(value);
+  return parsed ? viMediumDateFormatter.format(parsed) : fallback;
+}
+
+/** Formats a timestamp as a Vietnamese relative duration (e.g. "2 ngày trước"). */
+export function formatRelativeTimeVi(
+  value: Date | string | null | undefined,
+  fallback = "Không xác định",
+): string {
+  const parsed = parseValidDate(value);
+  return parsed ? formatDistanceToNow(parsed, { addSuffix: true, locale: vi }) : fallback;
+}
+
+/** Formats a timestamp in Asia/Ho_Chi_Minh timezone as date + 24h time. */
+export function formatDateTimeVi(
+  value: Date | string | null | undefined,
+  fallback = "Chưa cập nhật",
+): string {
+  const parsed = parseValidDate(value);
+  return parsed ? viDateTimeFormatter.format(parsed) : fallback;
 }
 
 export function buildQueryHref(

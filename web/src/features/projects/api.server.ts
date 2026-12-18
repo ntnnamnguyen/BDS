@@ -14,17 +14,12 @@ import {
   parseCreateProjectInput,
   parseProjectListQuery,
   parseUpdateProjectEditorInput,
-  parseUpdateProjectMetadataInput,
-  parseUpdateProjectPageInput,
   type AdminProjectListQuery,
   type CreateProjectInput,
   type ProjectDetail,
   type ProjectListQuery,
   type ProjectListResponse,
-  type ProjectPageContent,
   type UpdateProjectEditorInput,
-  type UpdateProjectMetadataInput,
-  type UpdateProjectPageInput,
 } from "@/features/projects/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
@@ -35,7 +30,6 @@ import {
   MOCK_PUBLIC_PROJECTS,
 } from "@/lib/mocks/projects";
 import {
-  archiveProject,
   createProject,
   findAdminProjectById,
   findAdminProjects,
@@ -43,11 +37,8 @@ import {
   findPublishedProjects,
   findPublishedProjectsBySlugs,
   hasPersistedProjects,
-  publishProject,
   removeDraftProject,
   updateProjectEditor,
-  updateProjectMetadata,
-  updateProjectPage,
 } from "@/server/projects/projects.service";
 
 async function shouldServeMockProjects(): Promise<boolean> {
@@ -62,9 +53,11 @@ async function shouldServeMockProjects(): Promise<boolean> {
 const mockProjectOverrides = new Map<string, ProjectDetail>();
 const mockDeletedProjectIds = new Set<string>();
 
+type EditorMetadataInput = NonNullable<UpdateProjectEditorInput["metadata"]>;
+
 function normalizeMockMetadata(
-  input: UpdateProjectMetadataInput,
-): UpdateProjectMetadataInput {
+  input: EditorMetadataInput,
+): EditorMetadataInput {
   return {
     ...input,
     ...(input.description !== undefined
@@ -309,65 +302,6 @@ export async function createAdminProject(
   return createProject(parsedInput, actor);
 }
 
-export async function updateAdminProject(
-  id: string,
-  input: UpdateProjectMetadataInput,
-): Promise<ProjectDetail> {
-  const actor = await requireAdminPermission("projects:write");
-  const validatedInput = parseUpdateProjectMetadataInput(input);
-
-  if (await shouldServeMockProjects()) {
-    const current = await getAdminProject(id);
-    const normalizedInput = normalizeMockMetadata(validatedInput);
-    const updated: ProjectDetail = {
-      ...current,
-      ...normalizedInput,
-      contentVersion: current.contentVersion + 1,
-      updatedAt: new Date().toISOString(),
-    };
-    mockProjectOverrides.set(id, updated);
-    return updated;
-  }
-
-  return updateProjectMetadata(id, validatedInput, actor);
-}
-
-export async function updateAdminProjectPage(
-  id: string,
-  input: UpdateProjectPageInput,
-): Promise<ProjectPageContent> {
-  await requireAdminPermission("projects:write");
-  const validatedInput = parseUpdateProjectPageInput(input);
-
-  if (await shouldServeMockProjects()) {
-    const current = await getAdminProject(id);
-    const currentVersion = current.page?.version ?? 1;
-
-    if (validatedInput.expectedVersion !== currentVersion) {
-      throw new ApiError(
-        "Nội dung trang đã được thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu.",
-        {
-          status: 409,
-          code: "MOCK_PAGE_VERSION_CONFLICT",
-        },
-      );
-    }
-
-    const nextPage: ProjectPageContent = {
-      blocks: validatedInput.blocks,
-      version: currentVersion + 1,
-    };
-    mockProjectOverrides.set(id, {
-      ...current,
-      page: nextPage,
-      updatedAt: new Date().toISOString(),
-    });
-    return nextPage;
-  }
-
-  return (await updateProjectPage(id, validatedInput)) as ProjectPageContent;
-}
-
 export async function updateAdminProjectEditor(
   id: string,
   input: UpdateProjectEditorInput,
@@ -455,49 +389,4 @@ export async function deleteAdminDraftProject(id: string): Promise<void> {
   }
 
   await removeDraftProject(id, actor);
-}
-
-export async function publishAdminProject(id: string): Promise<ProjectDetail> {
-  const actor = await requireAdminPermission("projects:publish");
-
-  if (await shouldServeMockProjects()) {
-    const current = await getAdminProject(id);
-    const publication = resolveMockPublication(current, "PUBLISH");
-    const issues = getProjectCompletenessIssues(current);
-    if (issues.length > 0) {
-      throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {
-        status: 400,
-        code: "PROJECT_INCOMPLETE",
-        details: { issues },
-      });
-    }
-    const updated: ProjectDetail = {
-      ...current,
-      ...publication,
-      contentVersion: current.contentVersion + 1,
-      updatedAt: new Date().toISOString(),
-    };
-    mockProjectOverrides.set(id, updated);
-    return updated;
-  }
-
-  return publishProject(id, actor);
-}
-
-export async function archiveAdminProject(id: string): Promise<void> {
-  const actor = await requireAdminPermission("projects:publish");
-
-  if (await shouldServeMockProjects()) {
-    const current = await getAdminProject(id);
-    const publication = resolveMockPublication(current, "ARCHIVE");
-    mockProjectOverrides.set(id, {
-      ...current,
-      ...publication,
-      contentVersion: current.contentVersion + 1,
-      updatedAt: new Date().toISOString(),
-    });
-    return;
-  }
-
-  await archiveProject(id, actor);
 }

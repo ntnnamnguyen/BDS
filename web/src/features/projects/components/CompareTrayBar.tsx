@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronUp, Scale, Trash2, X } from "lucide-react";
 
-import { MAX_COMPARE_PROJECTS } from "@/features/projects/compare";
+import {
+  buildCompareProjectsHref,
+  MAX_COMPARE_PROJECTS,
+} from "@/features/projects/compare";
 import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
 import { cn } from "@/lib/utils";
 
@@ -18,9 +21,9 @@ export function CompareTrayBar() {
     return null;
   }
 
-  const compareHref = `/projects/compare?slugs=${tray.items
-    .map((item) => encodeURIComponent(item.slug))
-    .join(",")}`;
+  const compareHref = buildCompareProjectsHref(
+    tray.items.map((item) => item.slug),
+  );
   const ready = tray.items.length >= 2;
   const emptySlotCount = Math.max(0, MAX_COMPARE_PROJECTS - tray.items.length);
   const isCatalogPage = pathname === "/projects";

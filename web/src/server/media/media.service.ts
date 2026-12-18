@@ -9,12 +9,53 @@ import {
 } from "@/features/media/schemas";
 import { MediaStatus, type Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
+import { paginateItems } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
 import { findMediaReferencesInContent } from "@/server/media/media-usage";
 import { validateMediaUpload } from "@/server/media/media-validation";
 import { deleteFromR2, uploadToR2 } from "@/server/media/r2-storage";
+
+type PrismaClientInstance = ReturnType<typeof getPrisma>;
+
+async function loadMediaUsageTargets(prisma: PrismaClientInstance) {
+  const [projects, articles] = await Promise.all([
+    prisma.project.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        publicationStatus: true,
+        thumbnailUrl: true,
+        legalDossier: true,
+        page: { select: { blocks: true } },
+      },
+    }),
+    prisma.article.findMany({
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        status: true,
+        coverUrl: true,
+        content: true,
+      },
+    }),
+  ]);
+  return { projects, articles };
+}
+
+async function requireMediaById(prisma: PrismaClientInstance, id: string) {
+  const media = await prisma.media.findUnique({ where: { id } });
+  if (!media) {
+    throw new ApiError("Không tìm thấy tệp media.", {
+      status: 404,
+      code: "MEDIA_NOT_FOUND",
+    });
+  }
+  return media;
+}
 
 function serializeMediaItem(
   row: {
@@ -68,32 +109,12 @@ export async function listMediaItems(
   const folderFilter = query.folder?.trim().toLocaleLowerCase("vi");
   const searchFilter = query.search?.trim().toLocaleLowerCase("vi");
 
-  const [rows, projects, articles] = await Promise.all([
+  const [rows, targets] = await Promise.all([
     prisma.media.findMany({
       where,
       orderBy: { createdAt: "desc" },
     }),
-    prisma.project.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        publicationStatus: true,
-        thumbnailUrl: true,
-        legalDossier: true,
-        page: { select: { blocks: true } },
-      },
-    }),
-    prisma.article.findMany({
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
-        coverUrl: true,
-        content: true,
-      },
-    }),
+    loadMediaUsageTargets(prisma),
   ]);
 
   const filtered = rows.filter((item) => {
@@ -112,21 +133,19 @@ export async function listMediaItems(
     return true;
   });
 
-  const start = (page - 1) * limit;
-  const sliced = filtered.slice(start, start + limit);
-  const data = sliced.map((item) => {
-    const refs = findMediaReferencesInContent(item, projects, articles);
+  const paged = paginateItems(filtered, page, limit);
+  const data = paged.data.map((item) => {
+    const refs = findMediaReferencesInContent(
+      item,
+      targets.projects,
+      targets.articles,
+    );
     return serializeMediaItem(item, refs.length);
   });
 
   return {
     data,
-    meta: {
-      page,
-      limit,
-      total: filtered.length,
-      totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
-    },
+    meta: paged.meta,
   };
 }
 
@@ -198,7 +217,14 @@ export async function uploadMediaFile(
             lastError: `DB error: ${dbError instanceof Error ? dbError.message : "unknown"}; R2 cleanup error: ${compensationError instanceof Error ? compensationError.message : "unknown"}`,
           },
         })
-        .catch(() => undefined);
+        .catch((reconcileError: unknown) => {
+          console.error(
+            `Failed to record media reconciliation for ${uploaded.publicId}:`,
+            reconcileError instanceof Error
+              ? reconcileError.stack || reconcileError.message
+              : String(reconcileError),
+          );
+        });
     }
     throw dbError;
   }
@@ -208,39 +234,10 @@ export async function getMediaUsageSummary(
   id: string,
 ): Promise<MediaUsageSummary> {
   const prisma = getPrisma();
-  const media = await prisma.media.findUnique({ where: { id } });
-  if (!media) {
-    throw new ApiError("Không tìm thấy tệp media.", {
-      status: 404,
-      code: "MEDIA_NOT_FOUND",
-    });
-  }
-
-  const [projects, articles] = await Promise.all([
-    prisma.project.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        publicationStatus: true,
-        thumbnailUrl: true,
-        legalDossier: true,
-        page: { select: { blocks: true } },
-      },
-    }),
-    prisma.article.findMany({
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
-        coverUrl: true,
-        content: true,
-      },
-    }),
-  ]);
-
+  const media = await requireMediaById(prisma, id);
+  const { projects, articles } = await loadMediaUsageTargets(prisma);
   const references = findMediaReferencesInContent(media, projects, articles);
+
   return {
     mediaId: media.id,
     inUse: references.length > 0,
@@ -318,13 +315,7 @@ export async function deleteMediaItem(
   options?: { force?: boolean; actor?: AdminActorProfile },
 ): Promise<void> {
   const prisma = getPrisma();
-  const media = await prisma.media.findUnique({ where: { id } });
-  if (!media) {
-    throw new ApiError("Không tìm thấy tệp media.", {
-      status: 404,
-      code: "MEDIA_NOT_FOUND",
-    });
-  }
+  const media = await requireMediaById(prisma, id);
 
   if (media.status === MediaStatus.DELETING) {
     throw new ApiError("Tệp media đang trong quá trình xóa.", {
@@ -333,29 +324,7 @@ export async function deleteMediaItem(
     });
   }
 
-  const [projects, articles] = await Promise.all([
-    prisma.project.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        publicationStatus: true,
-        thumbnailUrl: true,
-        legalDossier: true,
-        page: { select: { blocks: true } },
-      },
-    }),
-    prisma.article.findMany({
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
-        coverUrl: true,
-        content: true,
-      },
-    }),
-  ]);
+  const { projects, articles } = await loadMediaUsageTargets(prisma);
   const references = findMediaReferencesInContent(media, projects, articles);
 
   if (references.length > 0 && !options?.force) {
@@ -390,13 +359,7 @@ export async function reconcileMediaItem(
   actor?: AdminActorProfile,
 ): Promise<{ resolved: true; mediaId: string }> {
   const prisma = getPrisma();
-  const media = await prisma.media.findUnique({ where: { id } });
-  if (!media) {
-    throw new ApiError("Không tìm thấy tệp media.", {
-      status: 404,
-      code: "MEDIA_NOT_FOUND",
-    });
-  }
+  const media = await requireMediaById(prisma, id);
 
   if (media.status !== MediaStatus.DELETE_FAILED) {
     throw new ApiError("Tệp media không ở trạng thái lỗi xóa (DELETE_FAILED).", {

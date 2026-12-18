@@ -8,12 +8,13 @@ import {
 } from "lucide-react";
 
 import { CreateArticleButton } from "@/app/(admin)/admin/content/_components/CreateArticleButton";
-import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { AdminErrorAlert } from "@/components/admin/AdminErrorAlert";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { getAdminArticles } from "@/features/insights/content.server";
 import { getPostIndexabilityIssues } from "@/features/insights/editorial";
 import type { AdminArticle } from "@/features/insights/schemas";
-import { getApiErrorMessage } from "@/lib/api/errors";
 import { requireAdminPermission } from "@/lib/admin-access.server";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { hasAdminPermission } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
@@ -54,39 +55,29 @@ export default async function AdminContentInventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-800">
-              CMS Bài viết &amp; Editorial Gate
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
-              <FileText size={14} aria-hidden="true" />
-              {articles.length} bài viết
-            </span>
-            {usingMock && (
-              <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
-            )}
-          </div>
-          <p className="text-slate-500 text-sm mt-1">
+      <AdminPageHeader
+        title="CMS Bài viết & Editorial Gate"
+        usingMock={usingMock}
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
+            <FileText size={14} aria-hidden="true" />
+            {articles.length} bài viết
+          </span>
+        }
+        description={
+          <>
             Quản lý bài phân tích chuyên sâu trong Cloudflare D1. Trạng thái{" "}
             <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">
               indexable
             </code>{" "}
             chỉ hợp lệ khi đạt đủ kiểm duyệt tác giả, nguồn và phương pháp.
-          </p>
-        </div>
-
-        {canWrite && <CreateArticleButton />}
-      </div>
+          </>
+        }
+        actions={canWrite ? <CreateArticleButton /> : undefined}
+      />
 
       {errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
-        >
-          {errorMessage}
-        </div>
+        <AdminErrorAlert message={errorMessage} />
       ) : articles.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
           <p className="text-slate-500 text-sm">

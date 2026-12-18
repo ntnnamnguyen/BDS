@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { format } from "date-fns";
+import React, { useState } from "react";
 import { CalendarClock, Loader2, MessageSquarePlus, ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
 
+import {
+  adminInputClass,
+  adminLabelClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/form-styles";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   Dialog,
   DialogContent,
@@ -26,17 +29,24 @@ import {
   type AdminLead,
   type LeadPriority,
 } from "@/features/leads/schemas";
+import { formatDateTimeVi } from "@/lib/format";
 
 function toLocalDateTimeInput(iso?: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const pad = (num: number) => String(num).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function LeadDetailClient({ lead }: { lead: AdminLead }) {
-  const router = useRouter();
+export function LeadDetailClient({
+  lead,
+  canAnonymize = false,
+}: {
+  lead: AdminLead;
+  canAnonymize?: boolean;
+}) {
+  const { isPending, runAction } = useAdminAction();
   const [assignedTo, setAssignedTo] = useState(lead.assignedTo ?? "");
   const [followUpAt, setFollowUpAt] = useState(() =>
     toLocalDateTimeInput(lead.followUpAt),
@@ -46,66 +56,41 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
   );
   const [noteText, setNoteText] = useState("");
   const [anonymizeOpen, setAnonymizeOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
-  const handleSaveFollowUp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isPending) return;
-
-    startTransition(async () => {
-      const isoFollowUp = followUpAt
-        ? new Date(followUpAt).toISOString()
-        : null;
-      const result = await updateLeadFollowUpAction(lead.id, {
-        assignedTo: assignedTo.trim() || null,
-        followUpAt: isoFollowUp,
-        priority,
-      });
-
-      if (result.success) {
-        toast.success("Đã cập nhật lịch hẹn & phân công tư vấn.");
-        router.refresh();
-        return;
-      }
-      toast.error(result.error);
-    });
+  const handleSaveFollowUp = (event: React.FormEvent) => {
+    event.preventDefault();
+    const isoFollowUp = followUpAt ? new Date(followUpAt).toISOString() : null;
+    runAction(
+      () =>
+        updateLeadFollowUpAction(lead.id, {
+          assignedTo: assignedTo.trim() || null,
+          followUpAt: isoFollowUp,
+          priority,
+        }),
+      { successMessage: "Đã cập nhật lịch hẹn & phân công tư vấn." },
+    );
   };
 
-  const handleAddNote = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isPending || noteText.trim().length < 2) return;
+  const handleAddNote = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (noteText.trim().length < 2) return;
 
-    startTransition(async () => {
-      const result = await addLeadNoteAction(lead.id, {
-        note: noteText.trim(),
-      });
-      if (result.success) {
-        setNoteText("");
-        toast.success("Đã lưu ghi chú chăm sóc khách hàng.");
-        router.refresh();
-        return;
-      }
-      toast.error(result.error);
+    runAction(() => addLeadNoteAction(lead.id, { note: noteText.trim() }), {
+      successMessage: "Đã lưu ghi chú chăm sóc khách hàng.",
+      onSuccess: () => setNoteText(""),
     });
   };
 
   const handleAnonymize = () => {
-    if (isPending) return;
-    startTransition(async () => {
-      const result = await anonymizeLeadAction(lead.id);
-      setAnonymizeOpen(false);
-      if (result.success) {
-        toast.success("Đã ẩn danh dữ liệu cá nhân của lead.");
-        router.refresh();
-        return;
-      }
-      toast.error(result.error);
+    runAction(() => anonymizeLeadAction(lead.id), {
+      successMessage: "Đã ẩn danh dữ liệu cá nhân của lead.",
+      onSuccess: () => setAnonymizeOpen(false),
+      onError: () => setAnonymizeOpen(false),
     });
   };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Cột trái: Lịch sử & Ghi chú */}
       <div className="lg:col-span-2 space-y-6">
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
@@ -119,7 +104,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
               minLength={2}
               value={noteText}
               disabled={isPending}
-              onChange={(e) => setNoteText(e.target.value)}
+              onChange={(event) => setNoteText(event.target.value)}
               aria-label="Nội dung ghi chú chăm sóc"
               placeholder="Ghi chú kết quả cuộc gọi, nhu cầu tài chính, thời điểm hẹn xem nhà mẫu..."
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
@@ -141,7 +126,7 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
 
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="font-bold text-slate-800">
-            Lịch sử thao tác & chăm sóc ({lead.activities?.length ?? 0})
+            Lịch sử thao tác &amp; chăm sóc ({lead.activities?.length ?? 0})
           </h2>
           {!lead.activities || lead.activities.length === 0 ? (
             <p className="text-sm text-slate-400 italic">
@@ -149,31 +134,31 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
             </p>
           ) : (
             <ol className="space-y-3">
-              {lead.activities.map((act) => (
+              {lead.activities.map((activity) => (
                 <li
-                  key={act.id}
+                  key={activity.id}
                   className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-slate-800">
-                      {act.action}
-                      {act.fromStatus &&
-                        act.toStatus &&
-                        act.fromStatus !== act.toStatus && (
+                      {activity.action}
+                      {activity.fromStatus &&
+                        activity.toStatus &&
+                        activity.fromStatus !== activity.toStatus && (
                           <span className="ml-2 text-xs font-normal text-[#1F3A32]">
-                            {getLeadStatusLabel(act.fromStatus)} →{" "}
-                            {getLeadStatusLabel(act.toStatus)}
+                            {getLeadStatusLabel(activity.fromStatus)} →{" "}
+                            {getLeadStatusLabel(activity.toStatus)}
                           </span>
                         )}
                     </span>
                     <span className="text-xs text-slate-400 font-mono">
-                      {format(new Date(act.createdAt), "dd/MM/yyyy HH:mm")} ·{" "}
-                      {act.actorName || "Admin"}
+                      {formatDateTimeVi(activity.createdAt)} ·{" "}
+                      {activity.actorName || "Admin"}
                     </span>
                   </div>
-                  {act.note && (
+                  {activity.note && (
                     <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                      {act.note}
+                      {activity.note}
                     </p>
                   )}
                 </li>
@@ -183,19 +168,15 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
         </section>
       </div>
 
-      {/* Cột phải: Follow-up & Quyền riêng tư */}
       <div className="space-y-6">
         <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="font-bold text-slate-800 flex items-center gap-2">
             <CalendarClock size={18} className="text-[#1F3A32]" aria-hidden="true" />
-            Lịch hẹn & Phân công
+            Lịch hẹn &amp; Phân công
           </h2>
           <form onSubmit={handleSaveFollowUp} className="space-y-4">
             <div>
-              <label
-                htmlFor="lead-assigned-to"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
-              >
+              <label htmlFor="lead-assigned-to" className={adminLabelClass}>
                 Chuyên viên phụ trách
               </label>
               <input
@@ -203,17 +184,14 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
                 type="text"
                 value={assignedTo}
                 disabled={isPending}
-                onChange={(e) => setAssignedTo(e.target.value)}
+                onChange={(event) => setAssignedTo(event.target.value)}
                 placeholder="Ví dụ: Nguyễn Thế Nam"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800"
+                className={adminInputClass}
               />
             </div>
 
             <div>
-              <label
-                htmlFor="lead-followup-at"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
-              >
+              <label htmlFor="lead-followup-at" className={adminLabelClass}>
                 Thời điểm follow-up tiếp theo
               </label>
               <input
@@ -221,28 +199,25 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
                 type="datetime-local"
                 value={followUpAt}
                 disabled={isPending}
-                onChange={(e) => setFollowUpAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800"
+                onChange={(event) => setFollowUpAt(event.target.value)}
+                className={adminInputClass}
               />
             </div>
 
             <div>
-              <label
-                htmlFor="lead-priority"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
-              >
+              <label htmlFor="lead-priority" className={adminLabelClass}>
                 Mức độ ưu tiên
               </label>
               <select
                 id="lead-priority"
                 value={priority}
                 disabled={isPending}
-                onChange={(e) => setPriority(e.target.value as LeadPriority)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800"
+                onChange={(event) => setPriority(event.target.value as LeadPriority)}
+                className={adminInputClass}
               >
-                {LEAD_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {LEAD_PRIORITY_LABELS[p]}
+                {LEAD_PRIORITIES.map((priorityOption) => (
+                  <option key={priorityOption} value={priorityOption}>
+                    {LEAD_PRIORITY_LABELS[priorityOption]}
                   </option>
                 ))}
               </select>
@@ -261,19 +236,19 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
         <section className="bg-white rounded-2xl border border-rose-200 p-6 shadow-xs space-y-3">
           <h2 className="font-bold text-rose-900 flex items-center gap-2 text-sm">
             <ShieldAlert size={16} className="text-rose-600" aria-hidden="true" />
-            Quyền riêng tư & Lưu trữ dữ liệu
+            Quyền riêng tư &amp; Lưu trữ dữ liệu
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">
             {lead.anonymizedAt
-              ? `Dữ liệu cá nhân đã được ẩn danh vào ${format(new Date(lead.anonymizedAt), "dd/MM/yyyy HH:mm")}.`
+              ? `Dữ liệu cá nhân đã được ẩn danh vào ${formatDateTimeVi(lead.anonymizedAt)}.`
               : "Ẩn danh họ tên, số điện thoại, email và tin nhắn theo yêu cầu xóa dữ liệu hoặc hết thời hạn lưu trữ."}
           </p>
-          {!lead.anonymizedAt && (
+          {canAnonymize && !lead.anonymizedAt && (
             <button
               type="button"
               disabled={isPending}
               onClick={() => setAnonymizeOpen(true)}
-              className="w-full rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              className="w-full rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
             >
               Ẩn danh dữ liệu cá nhân (Anonymize)
             </button>
@@ -281,34 +256,36 @@ export function LeadDetailClient({ lead }: { lead: AdminLead }) {
         </section>
       </div>
 
-      <Dialog open={anonymizeOpen} onOpenChange={setAnonymizeOpen}>
-        <DialogContent className="bg-white p-6 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Xác nhận ẩn danh dữ liệu Lead</DialogTitle>
-            <DialogDescription>
-              Hành động này sẽ xóa vĩnh viễn họ tên, SĐT, email và nội dung tư vấn của{" "}
-              <strong className="text-slate-900">{lead.fullName}</strong> nhưng giữ lại lịch sử trạng thái phục vụ thống kê.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setAnonymizeOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-            >
-              Hủy
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleAnonymize}
-              className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
-            >
-              Xác nhận ẩn danh
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {canAnonymize && (
+        <Dialog open={anonymizeOpen} onOpenChange={setAnonymizeOpen}>
+          <DialogContent className="bg-white p-6 sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Xác nhận ẩn danh dữ liệu Lead</DialogTitle>
+              <DialogDescription>
+                Hành động này sẽ xóa vĩnh viễn họ tên, SĐT, email và nội dung tư vấn của{" "}
+                <strong className="text-slate-900">{lead.fullName}</strong> nhưng giữ lại lịch sử trạng thái phục vụ thống kê.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAnonymizeOpen(false)}
+                className={adminSecondaryButtonClass}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleAnonymize}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                Xác nhận ẩn danh
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

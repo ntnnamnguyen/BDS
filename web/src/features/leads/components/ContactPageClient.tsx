@@ -1,17 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useTheme } from 'next-themes';
-import { useRef, useState, useTransition } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   Bell,
   CheckCircle2,
   MessageCircle,
-  PhoneCall,
   ShieldCheck,
 } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,19 +17,17 @@ import { SocialLinks } from '@/components/ui/social-links';
 import { Textarea } from '@/components/ui/textarea';
 import { getConfiguredSocialLinks } from '@/config/site';
 import { submitContact } from '@/features/leads/actions';
+import {
+  ContactChannelSelector,
+  type ContactChannelPreference,
+} from '@/features/leads/components/ContactChannelSelector';
 import { LeadMockControls } from '@/features/leads/components/LeadMockControls';
 import { ProjectWatchlistWidget } from '@/features/leads/components/ProjectWatchlistWidget';
-import {
-  isTurnstileConfiguredClient,
-  TurnstileWidget,
-} from '@/features/leads/components/TurnstileWidget';
+import { TurnstileWidget } from '@/features/leads/components/TurnstileWidget';
+import { useLeadFormSubmission } from '@/features/leads/components/use-lead-form-submission';
 import { PREFERRED_CALL_WINDOWS } from '@/features/leads/schemas';
-import {
-  trackAnalyticsEvent,
-  trackAnalyticsEventOnce,
-} from '@/lib/analytics/events';
+import { trackAnalyticsEventOnce } from '@/lib/analytics/events';
 import type { LeadMockUiConfig } from '@/lib/mocks/leads';
-import { useHasMounted } from '@/lib/use-has-mounted';
 import { cn } from '@/lib/utils';
 
 const CONSULTATION_TOPICS = [
@@ -63,7 +58,6 @@ const CONSULTATION_TOPICS = [
 ] as const;
 
 type ConsultationTopicId = (typeof CONSULTATION_TOPICS)[number]['id'];
-type ContactChannelPreference = 'ZALO_PDF_ONLY' | 'CALL_SCHEDULED';
 
 function buildStarterMessage(
   topicId?: string,
@@ -99,11 +93,6 @@ export function ContactPageClient({
   initialProjectName,
   watchlistProjects = [],
 }: ContactPageClientProps) {
-  const { resolvedTheme } = useTheme();
-  const hasMounted = useHasMounted();
-  const [isPending, startTransition] = useTransition();
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
   const [selectedTopicId, setSelectedTopicId] =
     useState<ConsultationTopicId | null>(
       () =>
@@ -123,11 +112,48 @@ export function ContactPageClient({
     'consultation',
   );
 
-  const turnstileEnabled = isTurnstileConfiguredClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const requestIdRef = useRef<string | null>(null);
   const consultationTabRef = useRef<HTMLButtonElement>(null);
   const watchlistTabRef = useRef<HTMLButtonElement>(null);
+
+  const {
+    formRef,
+    isPending,
+    setTurnstileToken,
+    turnstileResetCounter,
+    isSubmitDisabled,
+    handleSubmit,
+  } = useLeadFormSubmission({
+    sourcePage: '/contact',
+    action: submitContact,
+    getSuccessMessage: () =>
+      contactChannel === 'ZALO_PDF_ONLY'
+        ? 'Đã ghi nhận! Tôi sẽ gửi file PDF bảng tính qua Zalo và tuyệt đối không gọi làm phiền.'
+        : `Đã ghi nhận lịch hẹn trao đổi 15 phút (${callWindow}).`,
+    prepareFormData: (formData) => {
+      const topicLabel = selectedTopicId
+        ? (CONSULTATION_TOPICS.find((t) => t.id === selectedTopicId)?.label ??
+          selectedTopicId)
+        : undefined;
+
+      formData.set(
+        'interestData',
+        JSON.stringify({
+          kind: 'consultation_request',
+          preferredContactChannel: contactChannel,
+          ...(contactChannel === 'CALL_SCHEDULED'
+            ? { preferredCallWindow: callWindow }
+            : {}),
+          ...(topicLabel ? { topic: topicLabel } : {}),
+          ...(initialProjectName ? { projectName: initialProjectName } : {}),
+        }),
+      );
+    },
+    onSuccess: () => {
+      setSelectedTopicId(null);
+      setMessageValue('');
+      setMessageEditedByUser(false);
+    },
+  });
 
   const selectedWatchlistProject =
     watchlistProjects.find((p) => p.id === watchlistProjectId) ??
@@ -149,62 +175,6 @@ export function ContactPageClient({
       setMessageEditedByUser(false);
     }
   };
-
-  const clientAction = async (formData: FormData) => {
-    requestIdRef.current ??= crypto.randomUUID();
-    formData.set('clientRequestId', requestIdRef.current);
-
-    const topicLabel = selectedTopicId
-      ? (CONSULTATION_TOPICS.find((t) => t.id === selectedTopicId)?.label ??
-        selectedTopicId)
-      : undefined;
-
-    formData.set(
-      'interestData',
-      JSON.stringify({
-        kind: 'consultation_request',
-        preferredContactChannel: contactChannel,
-        ...(contactChannel === 'CALL_SCHEDULED'
-          ? { preferredCallWindow: callWindow }
-          : {}),
-        ...(topicLabel ? { topic: topicLabel } : {}),
-        ...(initialProjectName ? { projectName: initialProjectName } : {}),
-      }),
-    );
-
-    if (turnstileToken) {
-      formData.set('cf-turnstile-response', turnstileToken);
-    }
-
-    startTransition(async () => {
-      try {
-        const result = await submitContact(formData);
-
-        if (result.success) {
-          trackAnalyticsEvent('submit_lead', { source_page: '/contact' });
-          toast.success(
-            contactChannel === 'ZALO_PDF_ONLY'
-              ? 'Đã ghi nhận! Tôi sẽ gửi file PDF bảng tính qua Zalo và tuyệt đối không gọi làm phiền.'
-              : `Đã ghi nhận lịch hẹn trao đổi 15 phút (${callWindow}).`,
-          );
-          requestIdRef.current = null;
-          formRef.current?.reset();
-          setSelectedTopicId(null);
-          setMessageValue('');
-          setMessageEditedByUser(false);
-        } else {
-          toast.error(result.error || 'Có lỗi xảy ra, vui lòng thử lại.');
-        }
-      } catch {
-        toast.error('Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.');
-      } finally {
-        setTurnstileResetCounter((c) => c + 1);
-      }
-    });
-  };
-
-  const turnstileTheme =
-    hasMounted && resolvedTheme === 'dark' ? 'dark' : 'light';
 
   return (
     <main className="min-h-screen bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
@@ -350,7 +320,7 @@ export function ContactPageClient({
                 >
                   <form
                     ref={formRef}
-                    action={clientAction}
+                    action={handleSubmit}
                     className="space-y-6"
                     onFocusCapture={() =>
                       trackAnalyticsEventOnce('contact', 'start_lead', {
@@ -360,97 +330,13 @@ export function ContactPageClient({
                   >
                     <input type="hidden" name="sourcePath" value="/contact" />
 
-                    {/* Kênh phản hồi ưu tiên — chuẩn Penpot M05 & Page 04 */}
-                    <fieldset className="space-y-2.5">
-                      <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                        Hình thức phản hồi mong muốn *
-                      </legend>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={() => setContactChannel('ZALO_PDF_ONLY')}
-                          aria-pressed={contactChannel === 'ZALO_PDF_ONLY'}
-                          className={cn(
-                            'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
-                            contactChannel === 'ZALO_PDF_ONLY'
-                              ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
-                              : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
-                          )}
-                        >
-                          <MessageCircle
-                            className={cn(
-                              'mt-0.5 h-4 w-4 shrink-0',
-                              contactChannel === 'ZALO_PDF_ONLY'
-                                ? 'text-tlc-pine'
-                                : 'text-tlc-muted',
-                            )}
-                            aria-hidden="true"
-                          />
-                          <span>
-                            <strong className="block text-xs font-semibold text-tlc-ink">
-                              Chỉ gửi VAT &amp; PDF qua Zalo
-                            </strong>
-                            <span className="mt-0.5 block text-[11px] text-tlc-muted">
-                              Cam kết không gọi điện thoại
-                            </span>
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setContactChannel('CALL_SCHEDULED')}
-                          aria-pressed={contactChannel === 'CALL_SCHEDULED'}
-                          className={cn(
-                            'flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors',
-                            contactChannel === 'CALL_SCHEDULED'
-                              ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-ink'
-                              : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
-                          )}
-                        >
-                          <PhoneCall
-                            className={cn(
-                              'mt-0.5 h-4 w-4 shrink-0',
-                              contactChannel === 'CALL_SCHEDULED'
-                                ? 'text-tlc-pine'
-                                : 'text-tlc-muted',
-                            )}
-                            aria-hidden="true"
-                          />
-                          <span>
-                            <strong className="block text-xs font-semibold text-tlc-ink">
-                              Hẹn gọi 15 phút theo khung giờ
-                            </strong>
-                            <span className="mt-0.5 block text-[11px] text-tlc-muted">
-                              Đúng giờ anh/chị rảnh
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-
-                      {contactChannel === 'CALL_SCHEDULED' && (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <span className="text-xs text-tlc-muted">
-                            Khung giờ:
-                          </span>
-                          {PREFERRED_CALL_WINDOWS.map((slot) => (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => setCallWindow(slot)}
-                              aria-pressed={callWindow === slot}
-                              className={cn(
-                                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                                callWindow === slot
-                                  ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
-                                  : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine',
-                              )}
-                            >
-                              {slot}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </fieldset>
+                    <ContactChannelSelector
+                      contactChannel={contactChannel}
+                      onContactChannelChange={setContactChannel}
+                      callWindow={callWindow}
+                      onCallWindowChange={setCallWindow}
+                      variant="detailed"
+                    />
 
                     {/* Trọng tâm trao đổi */}
                     <div className="space-y-2.5">
@@ -543,12 +429,10 @@ export function ContactPageClient({
                     <LeadMockControls
                       config={mockConfig}
                       controlId="contact-lead-mock-outcome"
-                      theme={turnstileTheme}
                     />
 
                     <TurnstileWidget
                       action="contact"
-                      theme={turnstileTheme}
                       resetCounter={turnstileResetCounter}
                       onTokenChange={setTurnstileToken}
                     />
@@ -573,7 +457,7 @@ export function ContactPageClient({
 
                     <Button
                       type="submit"
-                      disabled={isPending || (turnstileEnabled && !turnstileToken)}
+                      disabled={isSubmitDisabled}
                       className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
                       {isPending

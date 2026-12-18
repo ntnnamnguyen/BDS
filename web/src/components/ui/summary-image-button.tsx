@@ -11,12 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { LuxuryButton } from "@/components/ui/luxury-button";
 import {
   isInAppBrowser,
   renderSummaryCardPng,
   type SummaryCardPayload,
 } from "@/lib/share/summary-card";
-import { cn } from "@/lib/utils";
 
 export interface SummaryImageButtonProps {
   buildPayload: () => SummaryCardPayload;
@@ -121,7 +121,6 @@ export function SummaryImageButton({
             ) {
               return;
             }
-            // Fall through to dialog preview when share fails unexpectedly
             await openPreviewDialog(blob, payload.title);
             return;
           }
@@ -142,27 +141,17 @@ export function SummaryImageButton({
     }
   };
 
-  const variantClass =
-    variant === "pine"
-      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover"
-      : variant === "subtle"
-        ? "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
-        : "border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine";
-
-  const sizeClass = size === "sm" ? "h-9 px-3 text-xs" : "h-10 px-3.5 text-xs";
+  const luxuryVariant = variant === "pine" ? "primary" : variant;
 
   return (
     <>
-      <button
+      <LuxuryButton
         type="button"
+        variant={luxuryVariant}
+        size={size}
         disabled={disabled || isGenerating}
         onClick={() => void handleGenerate()}
-        className={cn(
-          "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-50",
-          variantClass,
-          sizeClass,
-          className,
-        )}
+        className={className}
       >
         {isGenerating ? (
           <>
@@ -178,7 +167,7 @@ export function SummaryImageButton({
             <span>{label}</span>
           </>
         )}
-      </button>
+      </LuxuryButton>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:p-5">

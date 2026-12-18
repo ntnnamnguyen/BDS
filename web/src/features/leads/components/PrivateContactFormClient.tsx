@@ -1,18 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 
-import { submitContact } from "@/features/leads/actions";
-import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
-import {
-  isTurnstileConfiguredClient,
-  TurnstileWidget,
-} from "@/features/leads/components/TurnstileWidget";
-import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
-import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import {
   Dialog,
   DialogContent,
@@ -21,12 +11,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { LuxuryButton } from "@/components/ui/luxury-button";
+import { submitContact } from "@/features/leads/actions";
 import {
-  trackAnalyticsEvent,
-  trackAnalyticsEventOnce,
-} from "@/lib/analytics/events";
-import { useHasMounted } from "@/lib/use-has-mounted";
-import { cn } from "@/lib/utils";
+  ContactChannelSelector,
+  type ContactChannelPreference,
+} from "@/features/leads/components/ContactChannelSelector";
+import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
+import { TurnstileWidget } from "@/features/leads/components/TurnstileWidget";
+import { useLeadFormSubmission } from "@/features/leads/components/use-lead-form-submission";
+import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
+import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
+import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 
 export type LeadInterestPrimitive = string | number | boolean | null;
 
@@ -53,21 +48,43 @@ export function PrivateContactFormClient({
   triggerVariant = "primary",
   triggerClassName,
 }: PrivateContactFormClientProps) {
-  const { resolvedTheme } = useTheme();
-  const hasMounted = useHasMounted();
   const [open, setOpen] = useState(false);
-  const [contactChannel, setContactChannel] = useState<
-    "ZALO_PDF_ONLY" | "CALL_SCHEDULED"
-  >("ZALO_PDF_ONLY");
+  const [contactChannel, setContactChannel] =
+    useState<ContactChannelPreference>("ZALO_PDF_ONLY");
   const [callWindow, setCallWindow] = useState<string>(PREFERRED_CALL_WINDOWS[1]);
   const [messageValue, setMessageValue] = useState(defaultMessage ?? "");
   const [messageEdited, setMessageEdited] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
-  const turnstileEnabled = isTurnstileConfiguredClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const requestIdRef = useRef<string | null>(null);
+
+  const {
+    formRef,
+    isPending,
+    setTurnstileToken,
+    turnstileResetCounter,
+    isSubmitDisabled,
+    handleSubmit,
+  } = useLeadFormSubmission({
+    sourcePage: sourcePath || "/projects",
+    action: submitContact,
+    getSuccessMessage: () =>
+      contactChannel === "ZALO_PDF_ONLY"
+        ? "Đã ghi nhận! Tôi sẽ gửi bảng tính qua Zalo và không gọi điện làm phiền."
+        : `Đã ghi nhận lịch hẹn trao đổi 15 phút (${callWindow}).`,
+    prepareFormData: (formData) => {
+      const mergedInterestData: Record<string, LeadInterestPrimitive> = {
+        ...(interestData ?? {}),
+        preferredContactChannel: contactChannel,
+        ...(contactChannel === "CALL_SCHEDULED"
+          ? { preferredCallWindow: callWindow }
+          : {}),
+      };
+      formData.set("interestData", JSON.stringify(mergedInterestData));
+    },
+    onSuccess: () => {
+      setMessageValue(defaultMessage ?? "");
+      setMessageEdited(false);
+      setOpen(false);
+    },
+  });
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen && !messageEdited) {
@@ -78,56 +95,6 @@ export function PrivateContactFormClient({
     }
     setOpen(nextOpen);
   };
-
-  const clientAction = (formData: FormData) => {
-    requestIdRef.current ??= crypto.randomUUID();
-    formData.set("clientRequestId", requestIdRef.current);
-
-    const mergedInterestData: Record<string, LeadInterestPrimitive> = {
-      ...(interestData ?? {}),
-      preferredContactChannel: contactChannel,
-      ...(contactChannel === "CALL_SCHEDULED"
-        ? { preferredCallWindow: callWindow }
-        : {}),
-    };
-    formData.set("interestData", JSON.stringify(mergedInterestData));
-
-    if (turnstileToken) {
-      formData.set("cf-turnstile-response", turnstileToken);
-    }
-
-    startTransition(async () => {
-      try {
-        const result = await submitContact(formData);
-
-        if (result.success) {
-          trackAnalyticsEvent("submit_lead", {
-            source_page: sourcePath || "/projects",
-          });
-          toast.success(
-            contactChannel === "ZALO_PDF_ONLY"
-              ? "Đã ghi nhận! Tôi sẽ gửi bảng tính qua Zalo và không gọi điện làm phiền."
-              : `Đã ghi nhận lịch hẹn trao đổi 15 phút (${callWindow}).`,
-          );
-          requestIdRef.current = null;
-          formRef.current?.reset();
-          setMessageValue(defaultMessage ?? "");
-          setMessageEdited(false);
-          setOpen(false);
-          return;
-        }
-
-        toast.error(result.error);
-      } catch {
-        toast.error("Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.");
-      } finally {
-        setTurnstileResetCounter((c) => c + 1);
-      }
-    });
-  };
-
-  const turnstileTheme =
-    hasMounted && resolvedTheme === "dark" ? "dark" : "light";
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -158,7 +125,7 @@ export function PrivateContactFormClient({
 
         <form
           ref={formRef}
-          action={clientAction}
+          action={handleSubmit}
           className="mt-3 space-y-3 sm:mt-4 sm:space-y-5"
           onFocusCapture={() =>
             trackAnalyticsEventOnce(
@@ -175,58 +142,13 @@ export function PrivateContactFormClient({
             <input type="hidden" name="sourcePath" value={sourcePath} />
           )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setContactChannel("ZALO_PDF_ONLY")}
-              aria-pressed={contactChannel === "ZALO_PDF_ONLY"}
-              className={cn(
-                "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
-                contactChannel === "ZALO_PDF_ONLY"
-                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                  : "border-tlc-border bg-tlc-surface text-tlc-body",
-              )}
-            >
-              Chỉ gửi Zalo (Không gọi)
-            </button>
-            <button
-              type="button"
-              onClick={() => setContactChannel("CALL_SCHEDULED")}
-              aria-pressed={contactChannel === "CALL_SCHEDULED"}
-              className={cn(
-                "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
-                contactChannel === "CALL_SCHEDULED"
-                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                  : "border-tlc-border bg-tlc-surface text-tlc-body",
-              )}
-            >
-              Gọi trao đổi 15 phút
-            </button>
-          </div>
-
-          {contactChannel === "CALL_SCHEDULED" && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-tlc-muted">
-                Khung giờ:
-              </span>
-              {PREFERRED_CALL_WINDOWS.map((slot) => (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => setCallWindow(slot)}
-                  aria-pressed={callWindow === slot}
-                  className={cn(
-                    "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                    callWindow === slot
-                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                      : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
-                  )}
-                >
-                  {slot}
-                </button>
-              ))}
-            </div>
-          )}
+          <ContactChannelSelector
+            contactChannel={contactChannel}
+            onContactChannelChange={setContactChannel}
+            callWindow={callWindow}
+            onCallWindowChange={setCallWindow}
+            variant="compact"
+          />
 
           <div className="space-y-1.5">
             <label
@@ -284,19 +206,17 @@ export function PrivateContactFormClient({
           <LeadMockControls
             config={mockConfig}
             controlId="private-contact-lead-mock-outcome"
-            theme={turnstileTheme}
           />
 
           <TurnstileWidget
             action="contact"
-            theme={turnstileTheme}
             resetCounter={turnstileResetCounter}
             onTokenChange={setTurnstileToken}
           />
 
           <LuxuryButton
             type="submit"
-            disabled={isPending || (turnstileEnabled && !turnstileToken)}
+            disabled={isSubmitDisabled}
             className="w-full"
           >
             {isPending ? "Đang gửi..." : "Gửi yêu cầu thẩm định 1-1"}

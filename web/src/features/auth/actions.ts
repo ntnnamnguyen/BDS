@@ -13,6 +13,7 @@ import {
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { ADMIN_ROLES, type AdminRole } from "@/lib/rbac";
+import { resolveClientIpFromHeaders } from "@/lib/request-ip.server";
 import {
   bootstrapFirstAdmin,
   loginAdmin,
@@ -60,10 +61,7 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     const reqHeaders = await headers();
     const result = await loginAdmin(parsed.data, {
       userAgent: reqHeaders.get("user-agent") ?? undefined,
-      ipAddress:
-        reqHeaders.get("cf-connecting-ip") ??
-        reqHeaders.get("x-forwarded-for") ??
-        undefined,
+      ipAddress: resolveClientIpFromHeaders(reqHeaders),
     });
 
     await setAdminSessionCookie(result.sessionToken);

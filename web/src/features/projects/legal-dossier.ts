@@ -154,9 +154,7 @@ export function getVerifiedMilestonesWithoutEvidence(
   );
 }
 
-export function summarizeLegalDossier(
-  dossier: LegalDossier | null | undefined,
-): {
+export interface LegalDossierSummary {
   totalCount: number;
   applicableCount: number;
   verifiedCount: number;
@@ -164,7 +162,11 @@ export function summarizeLegalDossier(
   unavailableCount: number;
   notApplicableCount: number;
   completionPercent: number;
-} {
+}
+
+export function summarizeLegalDossier(
+  dossier: LegalDossier | null | undefined,
+): LegalDossierSummary {
   const normalized = normalizeLegalDossier(dossier);
   let verifiedCount = 0;
   let pendingCount = 0;

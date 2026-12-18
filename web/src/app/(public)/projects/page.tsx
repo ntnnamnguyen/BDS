@@ -3,14 +3,7 @@ import type { Metadata } from "next";
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import { getProjects } from "@/features/projects/api.server";
-import {
-  projectBudgetBucketSchema,
-  projectProductTypeSchema,
-  salesStatusSchema,
-  type ProjectBudgetBucket,
-  type ProjectProductType,
-  type SalesStatus,
-} from "@/features/projects/schemas";
+import { projectListQuerySchema } from "@/features/projects/schemas";
 import {
   isApiMockFallbackEnabled,
   isPublicMockBadgeEnabled,
@@ -43,33 +36,37 @@ interface ProjectsPageProps {
   searchParams?: Promise<ProjectsSearchParams>;
 }
 
+function parseSchemaField<T>(
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+  value: unknown,
+): T | undefined {
+  const result = schema.safeParse(value);
+  return result.success ? result.data : undefined;
+}
+
+function parseOptionalInt(raw: string | undefined): number | undefined {
+  if (!raw?.trim()) return undefined;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) ? parsed : undefined;
+}
+
 function parseProjectsQuery(resolved: ProjectsSearchParams) {
+  const { shape } = projectListQuerySchema;
   const searchQuery = resolved.search?.trim() || undefined;
-  const activeTag = resolved.tag?.trim() || undefined;
-  const parsedProductType = projectProductTypeSchema.safeParse(
+  const activeTag = parseSchemaField(shape.tag, resolved.tag);
+  const activeProductType = parseSchemaField(
+    shape.productType,
     resolved.productType,
   );
-  const activeProductType: ProjectProductType | undefined =
-    parsedProductType.success ? parsedProductType.data : undefined;
-
-  const parsedBudget = projectBudgetBucketSchema.safeParse(resolved.budget);
-  const activeBudget: ProjectBudgetBucket | undefined = parsedBudget.success
-    ? parsedBudget.data
-    : undefined;
-
-  const parsedMinLegal = Number(resolved.minLegalMilestones);
-  const activeMinLegal =
-    Number.isInteger(parsedMinLegal) &&
-    parsedMinLegal >= 1 &&
-    parsedMinLegal <= 6
-      ? parsedMinLegal
-      : undefined;
-
-  const parsedSales = salesStatusSchema.safeParse(resolved.salesStatus);
-  const activeSalesStatus: SalesStatus | undefined = parsedSales.success
-    ? parsedSales.data
-    : undefined;
-
+  const activeBudget = parseSchemaField(shape.budget, resolved.budget);
+  const activeMinLegal = parseSchemaField(
+    shape.minLegalMilestones,
+    parseOptionalInt(resolved.minLegalMilestones),
+  );
+  const activeSalesStatus = parseSchemaField(
+    shape.salesStatus,
+    resolved.salesStatus,
+  );
   const activeFeatured = resolved.featured === "true" ? true : undefined;
   const activeView: ProjectsViewMode | undefined =
     resolved.view === "map" ||
@@ -77,9 +74,8 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
     resolved.view === "split"
       ? resolved.view
       : undefined;
-  const parsedPage = Number(resolved.page);
   const currentPage =
-    Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    parseSchemaField(shape.page, parseOptionalInt(resolved.page)) ?? 1;
 
   const isFiltered = Boolean(
     searchQuery ||

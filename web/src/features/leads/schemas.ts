@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 import {
-  createDataEnvelopeSchema,
-  createListEnvelopeSchema,
   isoDateTimeSchema,
   jsonValueSchema,
   type ListEnvelope,
 } from "@/lib/api/schemas";
+
+export const PHONE_DIGITS_REGEX = /^\+?\d{8,15}$/;
 
 export const LEAD_STATUSES = [
   "NEW",
@@ -112,7 +112,7 @@ export const createLeadInputSchema = z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || /^\+?\d{8,15}$/.test(value),
+        (value) => value === "" || PHONE_DIGITS_REGEX.test(value),
         "Số điện thoại chưa đúng định dạng.",
       )
       .optional()
@@ -127,7 +127,7 @@ export const createLeadInputSchema = z
     clientRequestId: z.string().max(120).optional(),
   })
   .superRefine((data, ctx) => {
-    const hasPhone = /^\+?\d{8,15}$/.test(data.phone ?? "");
+    const hasPhone = PHONE_DIGITS_REGEX.test(data.phone ?? "");
     const hasEmail = Boolean(data.email && data.email.trim().length > 0);
     if (data.intent === "WATCHLIST") {
       if (!hasPhone && !hasEmail) {
@@ -164,7 +164,7 @@ export const subscribeWatchlistInputSchema = z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || /^\+?\d{8,15}$/.test(value),
+        (value) => value === "" || PHONE_DIGITS_REGEX.test(value),
         "Số điện thoại/Zalo chưa đúng định dạng.",
       )
       .optional()
@@ -184,7 +184,7 @@ export const subscribeWatchlistInputSchema = z
     clientRequestId: z.string().uuid(),
   })
   .superRefine((data, ctx) => {
-    const hasPhone = /^\+?\d{8,15}$/.test(data.phone ?? "");
+    const hasPhone = PHONE_DIGITS_REGEX.test(data.phone ?? "");
     const hasEmail = Boolean(data.email && data.email.trim().length > 0);
     if (!hasPhone && !hasEmail) {
       ctx.addIssue({
@@ -198,6 +198,47 @@ export const subscribeWatchlistInputSchema = z
 export type SubscribeWatchlistInput = z.output<
   typeof subscribeWatchlistInputSchema
 >;
+
+export const submitContactFormSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(1, "Quý khách vui lòng cung cấp đầy đủ Danh xưng và Số điện thoại.")
+    .min(2, "Danh xưng quá ngắn, vui lòng kiểm tra lại.")
+    .max(120, "Danh xưng tối đa 120 ký tự."),
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/[^\d+]/g, ""))
+    .refine(
+      (value) => value.length > 0,
+      "Quý khách vui lòng cung cấp đầy đủ Danh xưng và Số điện thoại.",
+    )
+    .refine(
+      (value) => PHONE_DIGITS_REGEX.test(value),
+      "Số điện thoại chưa đúng định dạng, vui lòng kiểm tra lại.",
+    ),
+  email: z
+    .string()
+    .trim()
+    .email("Email chưa đúng định dạng, vui lòng kiểm tra lại.")
+    .max(254, "Email vượt quá độ dài cho phép.")
+    .optional(),
+  message: z
+    .string()
+    .trim()
+    .max(2_000, "Nội dung trao đổi tối đa 2.000 ký tự.")
+    .optional()
+    .transform((value) => value || "Khách hàng quan tâm dự án"),
+  projectId: z.string().uuid("Mã dự án không hợp lệ.").optional(),
+  sourcePath: z.string().max(500).optional(),
+  clientRequestId: z
+    .string()
+    .trim()
+    .uuid("Phiên gửi biểu mẫu không hợp lệ, vui lòng tải lại trang."),
+});
+
+export type SubmitContactFormInput = z.output<typeof submitContactFormSchema>;
 
 export const leadCreatedSchema = z.object({
   id: z.string().uuid(),
@@ -254,13 +295,6 @@ export const adminLeadSchema = z.object({
 });
 
 export type AdminLead = z.output<typeof adminLeadSchema>;
-
-export const adminLeadPayloadSchema = z
-  .union([adminLeadSchema, createDataEnvelopeSchema(adminLeadSchema)])
-  .transform((payload) => ("data" in payload ? payload.data : payload));
-
-export const adminLeadListResponseSchema =
-  createListEnvelopeSchema(adminLeadSchema);
 
 export type AdminLeadListResponse = ListEnvelope<AdminLead>;
 

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Link2, MessageSquareShare } from "lucide-react";
 import { toast } from "sonner";
 
-import { cn } from "@/lib/utils";
+import { LuxuryButton } from "@/components/ui/luxury-button";
 
-export async function copyTextWithFallback(text: string): Promise<boolean> {
+async function copyTextWithFallback(text: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
@@ -113,14 +113,7 @@ export function ZaloShareButton({
     }
   };
 
-  const variantClass =
-    variant === "pine"
-      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover"
-      : variant === "subtle"
-        ? "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
-        : "border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine";
-
-  const sizeClass = size === "sm" ? "h-9 px-3 text-xs" : "h-10 px-3.5 text-xs";
+  const luxuryVariant = variant === "pine" ? "primary" : variant;
 
   const IconComponent = copied
     ? Check
@@ -129,19 +122,16 @@ export function ZaloShareButton({
       : Link2;
 
   return (
-    <button
+    <LuxuryButton
       type="button"
+      variant={luxuryVariant}
+      size={size}
       disabled={disabled}
       onClick={() => void handleCopy()}
-      className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-[6px] border font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-50",
-        variantClass,
-        sizeClass,
-        className,
-      )}
+      className={className}
     >
       <IconComponent className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{copied ? copiedLabel : label}</span>
-    </button>
+    </LuxuryButton>
   );
 }

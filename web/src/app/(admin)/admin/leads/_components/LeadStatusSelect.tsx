@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Loader2, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowRight, CheckCircle2, ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  adminInputClass,
+  adminLabelClass,
+  adminSecondaryButtonClass,
+} from "@/components/admin/form-styles";
+import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   Dialog,
   DialogContent,
@@ -49,22 +54,115 @@ interface LeadStatusSelectProps {
   leadName: string;
 }
 
+function ReopenLeadForm({
+  leadId,
+  leadName,
+  currentStatus,
+  isPending,
+  onClose,
+  onSubmit,
+}: {
+  leadId: string;
+  leadName: string;
+  currentStatus: LeadStatus;
+  isPending: boolean;
+  onClose: () => void;
+  onSubmit: (
+    targetStatus: (typeof REOPEN_TARGET_STATUSES)[number],
+    reason: string,
+    expectedStatus: LeadStatus,
+  ) => void;
+}) {
+  const [reopenTarget, setReopenTarget] =
+    useState<(typeof REOPEN_TARGET_STATUSES)[number]>("FOLLOWING");
+  const [reopenReason, setReopenReason] = useState("");
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    onSubmit(reopenTarget, reopenReason, currentStatus);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>Mở lại khách hàng {leadName}</DialogTitle>
+        <DialogDescription>
+          Chuyển từ trạng thái kết thúc về quy trình chăm sóc yêu cầu ghi rõ lý do để lưu lịch sử.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div>
+        <label htmlFor={`reopen-target-${leadId}`} className={adminLabelClass}>
+          Trạng thái đích
+        </label>
+        <select
+          id={`reopen-target-${leadId}`}
+          value={reopenTarget}
+          onChange={(event) =>
+            setReopenTarget(
+              event.target.value as (typeof REOPEN_TARGET_STATUSES)[number],
+            )
+          }
+          className={adminInputClass}
+        >
+          {REOPEN_TARGET_STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {getLeadStatusLabel(option)} ({option})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`reopen-reason-${leadId}`} className={adminLabelClass}>
+          Lý do mở lại (tối thiểu 5 ký tự)
+        </label>
+        <textarea
+          id={`reopen-reason-${leadId}`}
+          required
+          minLength={5}
+          rows={3}
+          value={reopenReason}
+          onChange={(event) => setReopenReason(event.target.value)}
+          placeholder="Ví dụ: Khách hàng liên hệ lại muốn xem căn hộ 3PN..."
+          className={adminInputClass}
+        />
+      </div>
+
+      <DialogFooter className="flex justify-end gap-2">
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={onClose}
+          className={adminSecondaryButtonClass}
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          disabled={isPending || reopenReason.trim().length < 5}
+          className="rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
+        >
+          Xác nhận mở lại
+        </button>
+      </DialogFooter>
+    </form>
+  );
+}
+
 export function LeadStatusSelect({
   leadId,
   initialStatus,
   leadName,
 }: LeadStatusSelectProps) {
-  const router = useRouter();
+  const { isPending, runAction } = useAdminAction();
   const [status, setStatus] = useState<LeadStatus>(initialStatus);
-  const [isPending, startTransition] = useTransition();
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [reopenTarget, setReopenTarget] =
-    useState<(typeof REOPEN_TARGET_STATUSES)[number]>("FOLLOWING");
-  const [reopenReason, setReopenReason] = useState("");
 
   const allowedNext = ALLOWED_LEAD_TRANSITIONS[status] ?? [];
   const selectableStatuses: LeadStatus[] = [status, ...allowedNext];
   const isTerminal = status === "CLOSED" || status === "CANCELLED";
+  const quickNext = NEXT_STATUS_TRANSITION[status];
 
   const handleStatusChange = (nextStatus: LeadStatus) => {
     if (nextStatus === status || isPending) return;
@@ -76,51 +174,39 @@ export function LeadStatusSelect({
     const previousStatus = status;
     setStatus(nextStatus);
 
-    startTransition(async () => {
-      const result = await updateLeadStatusAction(leadId, nextStatus, {
-        expectedStatus: previousStatus,
-      });
-
-      if (result.success) {
-        toast.success(
-          `Đã cập nhật trạng thái của "${leadName}" sang ${getLeadStatusLabel(nextStatus)}.`,
-        );
-        router.refresh();
-        return;
-      }
-
-      setStatus(previousStatus);
-      toast.error(result.error);
-    });
+    runAction(
+      () =>
+        updateLeadStatusAction(leadId, nextStatus, {
+          expectedStatus: previousStatus,
+        }),
+      {
+        successMessage: `Đã cập nhật trạng thái của "${leadName}" sang ${getLeadStatusLabel(nextStatus)}.`,
+        onError: () => setStatus(previousStatus),
+      },
+    );
   };
 
-  const handleReopenSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (isPending) return;
-
-    startTransition(async () => {
-      const result = await reopenLeadAction(leadId, {
-        targetStatus: reopenTarget,
-        reason: reopenReason,
-        expectedStatus: status,
-      });
-
-      if (result.success) {
-        setStatus(reopenTarget);
-        setReopenOpen(false);
-        setReopenReason("");
-        toast.success(
-          `Đã mở lại "${leadName}" sang ${getLeadStatusLabel(reopenTarget)}.`,
-        );
-        router.refresh();
-        return;
-      }
-
-      toast.error(result.error);
-    });
+  const handleReopen = (
+    targetStatus: (typeof REOPEN_TARGET_STATUSES)[number],
+    reason: string,
+    expectedStatus: LeadStatus,
+  ) => {
+    runAction(
+      () =>
+        reopenLeadAction(leadId, {
+          targetStatus,
+          reason,
+          expectedStatus,
+        }),
+      {
+        successMessage: `Đã mở lại "${leadName}" sang ${getLeadStatusLabel(targetStatus)}.`,
+        onSuccess: () => {
+          setStatus(targetStatus);
+          setReopenOpen(false);
+        },
+      },
+    );
   };
-
-  const quickNext = NEXT_STATUS_TRANSITION[status];
 
   return (
     <div className="flex flex-col items-end gap-1.5">
@@ -129,7 +215,7 @@ export function LeadStatusSelect({
           value={status}
           disabled={isPending || allowedNext.length === 0}
           aria-label={`Trạng thái của ${leadName}`}
-          onChange={(e) => handleStatusChange(e.target.value as LeadStatus)}
+          onChange={(event) => handleStatusChange(event.target.value as LeadStatus)}
           className={`appearance-none cursor-pointer rounded-full border pl-3 pr-7 py-1 text-xs font-bold tracking-wide transition-all focus:outline-none focus:ring-2 disabled:opacity-75 disabled:cursor-default ${STATUS_STYLES[status]}`}
         >
           {selectableStatuses.map((option) => (
@@ -147,13 +233,7 @@ export function LeadStatusSelect({
             {isPending ? (
               <Loader2 size={12} className="animate-spin" aria-hidden="true" />
             ) : (
-              <svg
-                className="h-3 w-3 fill-current"
-                viewBox="0 0 20 20"
-                aria-hidden="true"
-              >
-                <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-              </svg>
+              <ChevronDown size={12} aria-hidden="true" />
             )}
           </div>
         )}
@@ -190,76 +270,16 @@ export function LeadStatusSelect({
 
           <Dialog open={reopenOpen} onOpenChange={setReopenOpen}>
             <DialogContent className="bg-white p-6 sm:max-w-md text-left">
-              <form onSubmit={handleReopenSubmit} className="space-y-4">
-                <DialogHeader>
-                  <DialogTitle>Mở lại khách hàng {leadName}</DialogTitle>
-                  <DialogDescription>
-                    Chuyển từ trạng thái kết thúc về quy trình chăm sóc yêu cầu ghi rõ lý do để lưu lịch sử.
-                  </DialogDescription>
-                </DialogHeader>
-
-                <div>
-                  <label
-                    htmlFor={`reopen-target-${leadId}`}
-                    className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1"
-                  >
-                    Trạng thái đích
-                  </label>
-                  <select
-                    id={`reopen-target-${leadId}`}
-                    value={reopenTarget}
-                    onChange={(e) =>
-                      setReopenTarget(
-                        e.target.value as (typeof REOPEN_TARGET_STATUSES)[number],
-                      )
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800"
-                  >
-                    {REOPEN_TARGET_STATUSES.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {getLeadStatusLabel(opt)} ({opt})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor={`reopen-reason-${leadId}`}
-                    className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1"
-                  >
-                    Lý do mở lại (tối thiểu 5 ký tự)
-                  </label>
-                  <textarea
-                    id={`reopen-reason-${leadId}`}
-                    required
-                    minLength={5}
-                    rows={3}
-                    value={reopenReason}
-                    onChange={(e) => setReopenReason(e.target.value)}
-                    placeholder="Ví dụ: Khách hàng liên hệ lại muốn xem căn hộ 3PN..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800"
-                  />
-                </div>
-
-                <DialogFooter className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => setReopenOpen(false)}
-                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isPending || reopenReason.trim().length < 5}
-                    className="rounded-lg bg-[#1F3A32] px-4 py-2 text-sm font-bold text-white hover:bg-[#162B25] disabled:opacity-50"
-                  >
-                    Xác nhận mở lại
-                  </button>
-                </DialogFooter>
-              </form>
+              {reopenOpen && (
+                <ReopenLeadForm
+                  leadId={leadId}
+                  leadName={leadName}
+                  currentStatus={status}
+                  isPending={isPending}
+                  onClose={() => setReopenOpen(false)}
+                  onSubmit={handleReopen}
+                />
+              )}
             </DialogContent>
           </Dialog>
         </>

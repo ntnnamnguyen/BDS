@@ -1,28 +1,16 @@
 import Link from "next/link";
-import { format } from "date-fns";
 import { History, Search } from "lucide-react";
 
+import { AdminErrorAlert } from "@/components/admin/AdminErrorAlert";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PaginationBar } from "@/components/admin/PaginationBar";
-import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { getAdminAuditLogs } from "@/features/audit/api.server";
 import type { AuditLogItem } from "@/features/audit/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { buildQueryHref, formatDateTimeVi } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-
-function buildHref(params: {
-  action?: string;
-  entityType?: string;
-  page?: number;
-}): string {
-  const query = new URLSearchParams();
-  if (params.action) query.set("action", params.action);
-  if (params.entityType) query.set("entityType", params.entityType);
-  if (params.page && params.page > 1) query.set("page", String(params.page));
-  const qs = query.toString();
-  return qs ? `/admin/audit?${qs}` : "/admin/audit";
-}
 
 export default async function AdminAuditPage({
   searchParams,
@@ -61,79 +49,65 @@ export default async function AdminAuditPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-800">
-              Nhật ký Audit hệ thống
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
-              <History size={14} aria-hidden="true" />
-              {total} bản ghi
-            </span>
-            {usingMock && (
-              <MockDataBadge className="border-amber-300 bg-amber-50 text-amber-800" />
-            )}
-          </div>
-          <p className="text-slate-500 text-sm mt-1">
-            Truy vết các thao tác quan trọng (dữ liệu nhạy cảm và PII đã được ẩn tự động).
-          </p>
-        </div>
-
-        <form action="/admin/audit" method="GET" className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search
-              size={15}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="search"
-              name="action"
-              aria-label="Lọc theo mã hành động"
-              defaultValue={actionFilter ?? ""}
-              placeholder="Lọc action (vd: PROJECT_PUBLISHED)"
-              className="w-60 rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-700"
-            />
-          </div>
-          <select
-            name="entityType"
-            aria-label="Lọc theo loại đối tượng"
-            defaultValue={entityTypeFilter ?? ""}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
-          >
-            <option value="">Tất cả đối tượng</option>
-            <option value="project">project</option>
-            <option value="media">media</option>
-            <option value="lead">lead</option>
-            <option value="session">session</option>
-            <option value="admin_user">admin_user</option>
-          </select>
-          <button
-            type="submit"
-            className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white"
-          >
-            Lọc
-          </button>
-          {(actionFilter || entityTypeFilter) && (
-            <Link
-              href="/admin/audit"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+      <AdminPageHeader
+        title="Nhật ký Audit hệ thống"
+        description="Truy vết các thao tác quan trọng (dữ liệu nhạy cảm và PII đã được ẩn tự động)."
+        usingMock={usingMock}
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
+            <History size={14} aria-hidden="true" />
+            {total} bản ghi
+          </span>
+        }
+        actions={
+          <form action="/admin/audit" method="GET" className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search
+                size={15}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="search"
+                name="action"
+                aria-label="Lọc theo mã hành động"
+                defaultValue={actionFilter ?? ""}
+                placeholder="Lọc action (vd: PROJECT_PUBLISHED)"
+                className="w-60 rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-700"
+              />
+            </div>
+            <select
+              name="entityType"
+              aria-label="Lọc theo loại đối tượng"
+              defaultValue={entityTypeFilter ?? ""}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
             >
-              Xóa lọc
-            </Link>
-          )}
-        </form>
-      </div>
+              <option value="">Tất cả đối tượng</option>
+              <option value="project">project</option>
+              <option value="media">media</option>
+              <option value="lead">lead</option>
+              <option value="session">session</option>
+              <option value="admin_user">admin_user</option>
+            </select>
+            <button
+              type="submit"
+              className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white"
+            >
+              Lọc
+            </button>
+            {(actionFilter || entityTypeFilter) && (
+              <Link
+                href="/admin/audit"
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+              >
+                Xóa lọc
+              </Link>
+            )}
+          </form>
+        }
+      />
 
-      {backendError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
-        >
-          {backendError}
-        </div>
-      )}
+      {backendError && <AdminErrorAlert message={backendError} />}
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
         <table className="w-full min-w-[760px] text-left border-collapse text-xs">
@@ -141,7 +115,7 @@ export default async function AdminAuditPage({
             <tr>
               <th className="px-5 py-3.5 font-semibold">Thời gian</th>
               <th className="px-5 py-3.5 font-semibold">Actor</th>
-              <th className="px-5 py-3.5 font-semibold">Action & Đối tượng</th>
+              <th className="px-5 py-3.5 font-semibold">Action &amp; Đối tượng</th>
               <th className="px-5 py-3.5 font-semibold">Trạng thái</th>
               <th className="px-5 py-3.5 font-semibold">Diff (Redacted)</th>
             </tr>
@@ -150,7 +124,7 @@ export default async function AdminAuditPage({
             {logs.map((entry) => (
               <tr key={entry.id} className="align-top hover:bg-slate-50/50">
                 <td className="px-5 py-3.5 font-mono text-slate-500 whitespace-nowrap">
-                  {format(new Date(entry.createdAt), "dd/MM/yyyy HH:mm:ss")}
+                  {formatDateTimeVi(entry.createdAt)}
                 </td>
                 <td className="px-5 py-3.5">
                   <div className="font-semibold text-slate-800">
@@ -211,7 +185,11 @@ export default async function AdminAuditPage({
         total={total}
         itemLabel="bản ghi"
         hrefForPage={(page) =>
-          buildHref({ action: actionFilter, entityType: entityTypeFilter, page })
+          buildQueryHref("/admin/audit", {
+            action: actionFilter,
+            entityType: entityTypeFilter,
+            page,
+          })
         }
       />
     </div>

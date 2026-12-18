@@ -1,22 +1,20 @@
-'use client'
+"use client";
 
-import Image from 'next/image'
-import {
-  TransformWrapper,
-  TransformComponent
-} from 'react-zoom-pan-pinch'
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { cn } from '@/lib/utils'
-import { Plus, Minus, RotateCcw, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+
+import { cn } from "@/lib/utils";
 
 interface SafeImageProps {
-  src: string          // ảnh preview (low/medium)
-  hdSrc?: string       // ảnh HD
-  alt: string
-  caption?: string
-  blurDataURL?: string // base64 blur (optional nhưng nên có)
-  className?: string
-  imageClassName?: string
+  src: string;
+  hdSrc?: string;
+  alt: string;
+  caption?: string;
+  blurDataURL?: string;
+  className?: string;
+  imageClassName?: string;
 }
 
 export const SafeImage = ({
@@ -26,91 +24,113 @@ export const SafeImage = ({
   caption,
   blurDataURL,
   className,
-  imageClassName
+  imageClassName,
 }: SafeImageProps) => {
-  const [open, setOpen] = useState(false)
-  const [loadedHD, setLoadedHD] = useState(false)
+  const [open, setOpen] = useState(false);
+  const [loadedHD, setLoadedHD] = useState(false);
 
-  const ref = useRef<HTMLDivElement | null>(null)
-  const preloadedSrcRef = useRef<string | null>(null)
+  const ref = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const preloadedSrcRef = useRef<string | null>(null);
 
-  // 🔥 preload HD
   const preloadHD = useCallback(() => {
-    if (!hdSrc || preloadedSrcRef.current === hdSrc) return
+    if (!hdSrc || preloadedSrcRef.current === hdSrc) return;
 
-    preloadedSrcRef.current = hdSrc
-    const img = new window.Image()
-    img.src = hdSrc
+    preloadedSrcRef.current = hdSrc;
+    const img = new window.Image();
+    img.src = hdSrc;
     img.onerror = () => {
-      if (preloadedSrcRef.current === hdSrc) preloadedSrcRef.current = null
-    }
-  }, [hdSrc])
+      if (preloadedSrcRef.current === hdSrc) preloadedSrcRef.current = null;
+    };
+  }, [hdSrc]);
 
-  // 🔥 preload khi gần viewport (giống Medium)
+  const openModal = useCallback(() => {
+    preloadHD();
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : triggerRef.current;
+    setOpen(true);
+    setLoadedHD(false);
+  }, [preloadHD]);
+
   useEffect(() => {
-    if (!ref.current) return
+    if (!ref.current || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          preloadHD()
-          observer.disconnect()
+          preloadHD();
+          observer.disconnect();
         }
       },
-      { rootMargin: '200px' }
-    )
+      { rootMargin: "200px" },
+    );
 
-    observer.observe(ref.current)
+    observer.observe(ref.current);
 
-    return () => observer.disconnect()
-  }, [preloadHD])
+    return () => observer.disconnect();
+  }, [preloadHD]);
 
-  // 🔥 ESC để đóng
   useEffect(() => {
-    if (!open) return
+    if (open) {
+      wasOpenRef.current = true;
+      closeButtonRef.current?.focus();
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setOpen(false);
+      };
+
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
     }
 
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      (previousFocusRef.current ?? triggerRef.current)?.focus();
+      previousFocusRef.current = null;
+    }
+  }, [open]);
 
   return (
-    <figure ref={ref} className={cn("my-10 group", className)}>
-      {/* Preview */}
+    <figure ref={ref} className={cn("group my-10", className)}>
       <div
+        ref={triggerRef}
+        role="button"
+        tabIndex={0}
+        aria-label={`Phóng to ảnh: ${alt}`}
         data-zoom-trigger="true"
         onMouseEnter={preloadHD}
-        onClick={() => {
-          preloadHD()
-          setOpen(true)
-          setLoadedHD(false)
+        onClick={openModal}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openModal();
+          }
         }}
-        className="relative cursor-zoom-in overflow-hidden rounded-sm bg-black/5"
+        className="relative cursor-zoom-in overflow-hidden rounded-sm bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
       >
         <Image
           src={src}
           alt={alt}
           width={1200}
           height={800}
-          placeholder={blurDataURL ? 'blur' : 'empty'}
+          placeholder={blurDataURL ? "blur" : "empty"}
           blurDataURL={blurDataURL}
           className={cn(
-            "w-full h-auto object-cover",
-            "transition-transform duration-700 group-hover:scale-105",
-            imageClassName
+            "h-auto w-full object-cover transition-transform duration-700 group-hover:scale-105",
+            imageClassName,
           )}
         />
 
-        {/* overlay hover */}
-        <div className="pointer-events-none absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-500 flex items-center justify-center">
-          <Plus className="text-white opacity-0 group-hover:opacity-100 transition-all" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-all duration-500 group-hover:bg-black/20">
+          <Plus className="text-white opacity-0 transition-all group-hover:opacity-100" />
         </div>
       </div>
 
-      {/* Modal */}
       {open && (
         <div
           role="dialog"
@@ -118,17 +138,14 @@ export const SafeImage = ({
           aria-label={alt}
           className="fixed inset-0 z-[999]"
         >
-
-          {/* overlay */}
           <div
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/90 backdrop-blur-xl"
           />
 
-          <div className="relative w-full h-full flex items-center justify-center">
-
-            {/* close */}
+          <div className="relative flex h-full w-full items-center justify-center">
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Đóng"
@@ -142,12 +159,11 @@ export const SafeImage = ({
               minScale={0.5}
               maxScale={8}
               centerOnInit
-              doubleClick={{ mode: 'zoomIn', step: 1 }}
+              doubleClick={{ mode: "zoomIn", step: 1 }}
               wheel={{ step: 0.01 }}
             >
               {({ zoomIn, zoomOut, resetTransform }) => (
                 <>
-                  {/* toolbar */}
                   <div className="absolute bottom-6 left-1/2 z-50 -translate-x-1/2 pb-[env(safe-area-inset-bottom)]">
                     <div className="flex gap-4 rounded-full border border-white/20 bg-white/10 p-2 backdrop-blur-xl">
                       <button
@@ -179,29 +195,22 @@ export const SafeImage = ({
                     </div>
                   </div>
 
-                  {/* image container */}
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full h-full flex items-center justify-center"
+                    className="flex h-full w-full items-center justify-center"
                   >
                     <TransformComponent
-                      wrapperStyle={{ width: '100vw', height: '100vh' }}
+                      wrapperStyle={{ width: "100vw", height: "100vh" }}
                     >
                       <div className="relative">
-
-                        {/* 🔥 blurred preview phía dưới */}
                         <Image
                           src={src}
                           alt=""
                           fill
                           sizes="100vw"
-                          className={cn(
-                            "absolute inset-0 w-full h-full object-contain",
-                            "blur-xl scale-110 opacity-70"
-                          )}
+                          className="absolute inset-0 h-full w-full scale-110 object-contain opacity-70 blur-xl"
                         />
 
-                        {/* 🔥 HD image fade-in */}
                         <Image
                           src={hdSrc || src}
                           alt={alt}
@@ -209,9 +218,8 @@ export const SafeImage = ({
                           height={1600}
                           onLoad={() => setLoadedHD(true)}
                           className={cn(
-                            "relative max-w-full h-auto object-contain",
-                            "transition-opacity duration-700",
-                            loadedHD ? "opacity-100" : "opacity-0"
+                            "relative h-auto max-w-full object-contain transition-opacity duration-700",
+                            loadedHD ? "opacity-100" : "opacity-0",
                           )}
                           draggable={false}
                         />
@@ -231,5 +239,5 @@ export const SafeImage = ({
         </figcaption>
       )}
     </figure>
-  )
-}
+  );
+};

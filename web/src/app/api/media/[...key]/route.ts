@@ -11,10 +11,11 @@ export async function GET(
     return NextResponse.json({ error: "Missing media key" }, { status: 400 });
   }
 
-  const objectKey = segments.join("/");
-  if (objectKey.includes("..") || objectKey.startsWith("/")) {
+  if (segments.some((segment) => segment === ".." || segment === "." || segment === "")) {
     return NextResponse.json({ error: "Invalid media key" }, { status: 400 });
   }
+
+  const objectKey = segments.join("/");
 
   const object = await getFromR2(objectKey);
   if (!object) {

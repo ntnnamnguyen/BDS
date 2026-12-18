@@ -12,7 +12,10 @@ import {
 } from "@/features/media/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  paginateMockItems,
+  withMockFallback,
+} from "@/lib/mock-fallback.server";
 import { MOCK_MEDIA_ITEMS } from "@/lib/mocks/media";
 import { MOCK_PROJECTS } from "@/lib/mocks/projects";
 import {
@@ -52,6 +55,19 @@ function findMockReferences(item: MediaItem): MediaUsageReference[] {
   return refs;
 }
 
+function findMockMediaItem(id: string, notFoundMessage: string): MediaItem {
+  const target = [...mockUploadedMedia, ...MOCK_MEDIA_ITEMS].find(
+    (item) => item.id === id && !mockDeletedMediaIds.has(item.id),
+  );
+  if (!target) {
+    throw new ApiError(notFoundMessage, {
+      status: 404,
+      code: "MEDIA_NOT_FOUND",
+    });
+  }
+  return target;
+}
+
 function getMockMediaList(query: MediaListQuery): MediaListResponse {
   let items = [...mockUploadedMedia, ...MOCK_MEDIA_ITEMS]
     .filter((item) => !mockDeletedMediaIds.has(item.id))
@@ -80,20 +96,7 @@ function getMockMediaList(query: MediaListQuery): MediaListResponse {
     );
   }
 
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 24;
-  const start = (page - 1) * limit;
-  const data = items.slice(start, start + limit);
-
-  return {
-    data,
-    meta: {
-      page,
-      limit,
-      total: items.length,
-      totalPages: Math.max(1, Math.ceil(items.length / limit)),
-    },
-  };
+  return paginateMockItems(items, query.page ?? 1, query.limit ?? 24);
 }
 
 export async function getAdminMedia(
@@ -102,18 +105,16 @@ export async function getAdminMedia(
   await requireAdminPermission("media:read");
   const parsedQuery = parseMediaListQuery(query);
 
-  try {
-    const response = await listMediaItems(parsedQuery);
-    return { response, usingMock: false };
-  } catch (error) {
-    if (isApiMockFallbackEnabled()) {
-      return {
-        response: getMockMediaList(parsedQuery),
-        usingMock: true,
-      };
-    }
-    throw error;
-  }
+  return withMockFallback<{ response: MediaListResponse; usingMock: boolean }>(
+    async () => ({
+      response: await listMediaItems(parsedQuery),
+      usingMock: false,
+    }),
+    () => ({
+      response: getMockMediaList(parsedQuery),
+      usingMock: true,
+    }),
+  );
 }
 
 export async function getAdminMediaUsage(
@@ -121,20 +122,10 @@ export async function getAdminMediaUsage(
 ): Promise<MediaUsageSummary> {
   await requireAdminPermission("media:read");
 
-  try {
-    return await getMediaUsageSummary(id);
-  } catch (error) {
-    if (error instanceof ApiError && error.status < 500) throw error;
-    if (isApiMockFallbackEnabled()) {
-      const target = [...mockUploadedMedia, ...MOCK_MEDIA_ITEMS].find(
-        (item) => item.id === id && !mockDeletedMediaIds.has(item.id),
-      );
-      if (!target) {
-        throw new ApiError("Không tìm thấy tệp media.", {
-          status: 404,
-          code: "MEDIA_NOT_FOUND",
-        });
-      }
+  return withMockFallback(
+    () => getMediaUsageSummary(id),
+    () => {
+      const target = findMockMediaItem(id, "Không tìm thấy tệp media.");
       const references = findMockReferences(target);
       return {
         mediaId: target.id,
@@ -142,9 +133,8 @@ export async function getAdminMediaUsage(
         referenceCount: references.length,
         references,
       };
-    }
-    throw error;
-  }
+    },
+  );
 }
 
 export async function uploadAdminMedia(
@@ -154,20 +144,19 @@ export async function uploadAdminMedia(
   const actor = await requireAdminPermission("media:write");
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  try {
-    return await uploadMediaFile(
-      {
-        originalname: file.name,
-        mimetype: file.type,
-        size: file.size,
-        buffer,
-      },
-      folder,
-      actor,
-    );
-  } catch (error) {
-    if (error instanceof ApiError && error.status < 500) throw error;
-    if (isApiMockFallbackEnabled()) {
+  return withMockFallback(
+    () =>
+      uploadMediaFile(
+        {
+          originalname: file.name,
+          mimetype: file.type,
+          size: file.size,
+          buffer,
+        },
+        folder,
+        actor,
+      ),
+    () => {
       const detectedMime = detectMagicMimeType(buffer);
       if (!detectedMime) {
         throw new ApiError(
@@ -192,10 +181,8 @@ export async function uploadAdminMedia(
       };
       mockUploadedMedia.unshift(created);
       return created;
-    }
-
-    throw error;
-  }
+    },
+  );
 }
 
 export async function deleteAdminMedia(
@@ -206,20 +193,10 @@ export async function deleteAdminMedia(
     options?.force ? "media:force_delete" : "media:delete",
   );
 
-  try {
-    await deleteMediaItem(id, { force: options?.force, actor });
-  } catch (error) {
-    if (error instanceof ApiError && error.status < 500) throw error;
-    if (isApiMockFallbackEnabled()) {
-      const target = [...mockUploadedMedia, ...MOCK_MEDIA_ITEMS].find(
-        (item) => item.id === id && !mockDeletedMediaIds.has(item.id),
-      );
-      if (!target) {
-        throw new ApiError("Không tìm thấy tệp media cần xóa.", {
-          status: 404,
-          code: "MEDIA_NOT_FOUND",
-        });
-      }
+  return withMockFallback(
+    () => deleteMediaItem(id, { force: options?.force, actor }),
+    () => {
+      const target = findMockMediaItem(id, "Không tìm thấy tệp media cần xóa.");
       const references = findMockReferences(target);
       if (references.length > 0 && !options?.force) {
         throw new ApiError(
@@ -232,10 +209,8 @@ export async function deleteAdminMedia(
         );
       }
       mockDeletedMediaIds.add(id);
-      return;
-    }
-    throw error;
-  }
+    },
+  );
 }
 
 export async function reconcileAdminMedia(id: string): Promise<void> {

@@ -1,6 +1,7 @@
 import { FlaskConical } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface MockDataBadgeProps {
   className?: string;
@@ -12,7 +13,7 @@ export function MockDataBadge({ className }: MockDataBadgeProps) {
     <Badge
       role="status"
       variant="outline"
-      className={className}
+      className={cn("border-amber-600/30 bg-tlc-warn-bg text-tlc-warn", className)}
       title="Nội dung này được lấy từ mock data để kiểm tra giao diện"
     >
       <FlaskConical aria-hidden="true" data-icon="inline-start" />

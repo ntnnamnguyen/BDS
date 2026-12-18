@@ -5,6 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
 import type { GalleryBlockData } from "@/features/projects/schemas";
 
+import { removeItemAt, updateItemAt } from "./array-helpers";
+import { createDraftId } from "./floor-plan/id-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -25,7 +27,9 @@ export function GalleryFields({
           <input
             type="text"
             value={data.heading ?? ""}
-            onChange={(e) => onChange({ ...data, heading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, heading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -34,7 +38,9 @@ export function GalleryFields({
           <input
             type="text"
             value={data.subHeading ?? ""}
-            onChange={(e) => onChange({ ...data, subHeading: e.target.value })}
+            onChange={(event) =>
+              onChange({ ...data, subHeading: event.target.value })
+            }
             className={inputClass}
           />
         </div>
@@ -42,10 +48,10 @@ export function GalleryFields({
           <label className={labelClass}>Kiểu bố cục (Layout)</label>
           <select
             value={data.layout}
-            onChange={(e) =>
+            onChange={(event) =>
               onChange({
                 ...data,
-                layout: e.target.value as GalleryBlockData["layout"],
+                layout: event.target.value as GalleryBlockData["layout"],
               })
             }
             className={inputClass}
@@ -60,10 +66,10 @@ export function GalleryFields({
           <label className={labelClass}>Tỷ lệ khung hình (Aspect Ratio)</label>
           <select
             value={data.aspectRatio}
-            onChange={(e) =>
+            onChange={(event) =>
               onChange({
                 ...data,
-                aspectRatio: e.target.value as GalleryBlockData["aspectRatio"],
+                aspectRatio: event.target.value as GalleryBlockData["aspectRatio"],
               })
             }
             className={inputClass}
@@ -88,7 +94,7 @@ export function GalleryFields({
                 images: [
                   ...data.images,
                   {
-                    id: `img-${Date.now().toString(36)}`,
+                    id: createDraftId("img"),
                     url: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
                     alt: "Hình ảnh dự án",
                     caption: "Chú thích hình ảnh",
@@ -99,37 +105,45 @@ export function GalleryFields({
             }
             className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3]"
           >
-            <Plus size={14} /> Thêm hình ảnh
+            <Plus size={14} aria-hidden="true" /> Thêm hình ảnh
           </button>
         </div>
 
-        {data.images.map((img, idx) => (
+        {data.images.map((imageItem, index) => (
           <div
-            key={img.id || idx}
+            key={imageItem.id || index}
             className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50/50 items-start"
           >
             <div className="md:col-span-5">
               <label className={labelClass}>Hình ảnh (R2 / URL)</label>
               <MediaPickerInput
-                value={img.url}
+                value={imageItem.url}
                 folder="projects"
-                onChange={(url) => {
-                  const next = [...data.images];
-                  next[idx] = { ...img, url };
-                  onChange({ ...data, images: next });
-                }}
+                onChange={(url) =>
+                  onChange({
+                    ...data,
+                    images: updateItemAt(data.images, index, (item) => ({
+                      ...item,
+                      url,
+                    })),
+                  })
+                }
               />
             </div>
             <div className="md:col-span-3">
               <label className={labelClass}>Chú thích (Caption)</label>
               <input
                 type="text"
-                value={img.caption ?? ""}
-                onChange={(e) => {
-                  const next = [...data.images];
-                  next[idx] = { ...img, caption: e.target.value };
-                  onChange({ ...data, images: next });
-                }}
+                value={imageItem.caption ?? ""}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    images: updateItemAt(data.images, index, (item) => ({
+                      ...item,
+                      caption: event.target.value,
+                    })),
+                  })
+                }
                 className={inputClass}
               />
             </div>
@@ -137,12 +151,17 @@ export function GalleryFields({
               <label className={labelClass}>Danh mục (Category)</label>
               <input
                 type="text"
-                value={img.category ?? ""}
-                onChange={(e) => {
-                  const next = [...data.images];
-                  next[idx] = { ...img, category: e.target.value, alt: img.alt || e.target.value };
-                  onChange({ ...data, images: next });
-                }}
+                value={imageItem.category ?? ""}
+                onChange={(event) =>
+                  onChange({
+                    ...data,
+                    images: updateItemAt(data.images, index, (item) => ({
+                      ...item,
+                      category: event.target.value,
+                      alt: item.alt || event.target.value,
+                    })),
+                  })
+                }
                 placeholder="Kiến trúc / Nội thất..."
                 className={inputClass}
               />
@@ -153,13 +172,13 @@ export function GalleryFields({
                 onClick={() =>
                   onChange({
                     ...data,
-                    images: data.images.filter((_, i) => i !== idx),
+                    images: removeItemAt(data.images, index),
                   })
                 }
                 className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
                 title="Xóa ảnh"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

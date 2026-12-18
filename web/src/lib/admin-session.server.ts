@@ -2,7 +2,9 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { z } from "zod";
 
+import { ADMIN_SESSION_COOKIE } from "@/lib/admin-auth-config";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import {
   ADMIN_ROLES,
@@ -10,17 +12,23 @@ import {
   type AdminRole,
 } from "@/lib/rbac";
 
-export const ADMIN_SESSION_COOKIE = "he_admin_session";
+export { ADMIN_SESSION_COOKIE };
+
+const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
+
+const mockSessionPayloadSchema = z.object({
+  id: z.string().min(1),
+  email: z.string().min(1),
+  name: z.string().min(1),
+  role: z.enum(ADMIN_ROLES),
+  exp: z.number().finite(),
+});
 
 function getMockCookieSecret(): string {
   return (
     process.env.ADMIN_UI_SESSION_SECRET?.trim() ||
     "dev-only-mock-session-secret-key"
   );
-}
-
-export function isBasicAuthTransitionalMode(): boolean {
-  return process.env.ADMIN_AUTH_MODE?.trim() === "basic";
 }
 
 export function createSignedMockSessionToken(
@@ -34,7 +42,7 @@ export function createSignedMockSessionToken(
       email,
       name,
       role,
-      exp: Date.now() + 12 * 60 * 60 * 1000,
+      exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
     }),
   ).toString("base64url");
   const sig = createHmac("sha256", getMockCookieSecret())
@@ -67,31 +75,18 @@ export function parseSignedMockSessionToken(
   }
 
   try {
-    const parsed = JSON.parse(
+    const rawJson: unknown = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8"),
-    ) as {
-      id?: string;
-      email?: string;
-      name?: string;
-      role?: AdminRole;
-      exp?: number;
-    };
-    if (
-      !parsed.id ||
-      !parsed.email ||
-      !parsed.name ||
-      !parsed.role ||
-      !ADMIN_ROLES.includes(parsed.role) ||
-      !parsed.exp ||
-      parsed.exp <= Date.now()
-    ) {
+    );
+    const parsed = mockSessionPayloadSchema.safeParse(rawJson);
+    if (!parsed.success || parsed.data.exp <= Date.now()) {
       return null;
     }
     return {
-      id: parsed.id,
-      email: parsed.email,
-      name: parsed.name,
-      role: parsed.role,
+      id: parsed.data.id,
+      email: parsed.data.email,
+      name: parsed.data.name,
+      role: parsed.data.role,
     };
   } catch {
     return null;
@@ -110,7 +105,7 @@ export async function setAdminSessionCookie(value: string): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 12 * 60 * 60,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 

@@ -21,11 +21,16 @@ interface ArticleUsageCandidate {
   content: string;
 }
 
+interface MediaTarget {
+  targetUrl: string;
+  targetPublicId: string;
+}
+
 function collectStrings(
   value: unknown,
   pathLabel: string,
   out: Array<{ text: string; location: string }>,
-) {
+): void {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (trimmed) out.push({ text: trimmed, location: pathLabel });
@@ -48,96 +53,134 @@ function collectStrings(
   }
 }
 
+function matchesMediaTarget(
+  candidateText: string,
+  target: MediaTarget,
+  options: { substring?: boolean } = {},
+): boolean {
+  const { targetUrl, targetPublicId } = target;
+  const matchesUrl = options.substring
+    ? candidateText.includes(targetUrl)
+    : candidateText.trim() === targetUrl;
+  return (
+    matchesUrl ||
+    (Boolean(targetPublicId) && candidateText.includes(targetPublicId))
+  );
+}
+
+function collectMatchingLocations(
+  value: unknown,
+  pathLabel: string,
+  target: MediaTarget,
+  locations: Set<string>,
+): void {
+  const entries: Array<{ text: string; location: string }> = [];
+  collectStrings(value, pathLabel, entries);
+  for (const entry of entries) {
+    if (matchesMediaTarget(entry.text, target)) {
+      locations.add(entry.location);
+    }
+  }
+}
+
+function findProjectMediaLocations(
+  project: ProjectUsageCandidate,
+  target: MediaTarget,
+): string[] {
+  const locations = new Set<string>();
+
+  if (
+    project.thumbnailUrl &&
+    matchesMediaTarget(project.thumbnailUrl, target)
+  ) {
+    locations.add("thumbnailUrl");
+  }
+
+  if (project.legalDossier !== undefined && project.legalDossier !== null) {
+    collectMatchingLocations(
+      project.legalDossier,
+      "legalDossier",
+      target,
+      locations,
+    );
+  }
+
+  const blocks = project.page?.blocks;
+  if (Array.isArray(blocks)) {
+    blocks.forEach((block, index) => {
+      const rawType =
+        block && typeof block === "object" && "type" in block
+          ? (block as { type?: unknown }).type
+          : undefined;
+      const blockType = typeof rawType === "string" ? rawType : "BLOCK";
+      collectMatchingLocations(
+        block,
+        `Block #${index + 1} (${blockType})`,
+        target,
+        locations,
+      );
+    });
+  }
+
+  return Array.from(locations);
+}
+
+function findArticleMediaLocations(
+  article: ArticleUsageCandidate,
+  target: MediaTarget,
+): string[] {
+  const locations = new Set<string>();
+
+  if (article.coverUrl && matchesMediaTarget(article.coverUrl, target)) {
+    locations.add("coverUrl");
+  }
+
+  if (
+    article.content &&
+    matchesMediaTarget(article.content, target, { substring: true })
+  ) {
+    locations.add("article.content");
+  }
+
+  return Array.from(locations);
+}
+
+/**
+ * Scans project metadata/blocks/legal dossier and article covers/bodies for references to a media asset.
+ */
 export function findMediaReferencesInContent(
   media: { id: string; url: string; publicId: string },
   projects: readonly ProjectUsageCandidate[],
   articles: readonly ArticleUsageCandidate[] = [],
 ): MediaUsageReference[] {
-  const targetUrl = media.url.trim();
-  const targetPublicId = media.publicId.trim();
+  const target: MediaTarget = {
+    targetUrl: media.url.trim(),
+    targetPublicId: media.publicId.trim(),
+  };
   const references: MediaUsageReference[] = [];
 
   for (const project of projects) {
-    const locations = new Set<string>();
-
-    if (
-      project.thumbnailUrl &&
-      (project.thumbnailUrl.trim() === targetUrl ||
-        (targetPublicId && project.thumbnailUrl.includes(targetPublicId)))
-    ) {
-      locations.add("thumbnailUrl");
-    }
-
-    if (project.legalDossier !== undefined && project.legalDossier !== null) {
-      const legalStrings: Array<{ text: string; location: string }> = [];
-      collectStrings(project.legalDossier, "legalDossier", legalStrings);
-      for (const entry of legalStrings) {
-        if (
-          entry.text === targetUrl ||
-          (targetPublicId && entry.text.includes(targetPublicId))
-        ) {
-          locations.add(entry.location);
-        }
-      }
-    }
-
-    const blocks = project.page?.blocks;
-    if (Array.isArray(blocks)) {
-      blocks.forEach((block, index) => {
-        const rawType =
-          block && typeof block === "object" && "type" in block
-            ? (block as { type?: unknown }).type
-            : undefined;
-        const blockType = typeof rawType === "string" ? rawType : "BLOCK";
-        const strings: Array<{ text: string; location: string }> = [];
-        collectStrings(block, `Block #${index + 1} (${blockType})`, strings);
-
-        for (const entry of strings) {
-          if (
-            entry.text === targetUrl ||
-            (targetPublicId && entry.text.includes(targetPublicId))
-          ) {
-            locations.add(entry.location);
-          }
-        }
-      });
-    }
-
-    if (locations.size > 0) {
+    const locations = findProjectMediaLocations(project, target);
+    if (locations.length > 0) {
       references.push({
         projectId: project.id,
         projectName: project.name,
         projectSlug: project.slug,
         publicationStatus: project.publicationStatus,
-        locations: Array.from(locations),
+        locations,
       });
     }
   }
 
   for (const article of articles) {
-    const locations = new Set<string>();
-    if (
-      article.coverUrl &&
-      (article.coverUrl.trim() === targetUrl ||
-        (targetPublicId && article.coverUrl.includes(targetPublicId)))
-    ) {
-      locations.add("coverUrl");
-    }
-    if (
-      article.content &&
-      (article.content.includes(targetUrl) ||
-        (targetPublicId && article.content.includes(targetPublicId)))
-    ) {
-      locations.add("article.content");
-    }
-
-    if (locations.size > 0) {
+    const locations = findArticleMediaLocations(article, target);
+    if (locations.length > 0) {
       references.push({
         projectId: article.id,
         projectName: `[Bài viết] ${article.title}`,
         projectSlug: article.slug,
         publicationStatus: article.status,
-        locations: Array.from(locations),
+        locations,
       });
     }
   }

@@ -8,21 +8,22 @@ import {
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
-import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
-import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
-  isCoordinateInBounds,
-  TAY_HO_AREA_VIEWPORTS,
-  type MapBounds,
-} from "@/features/projects/location";
+  scrollProjectCardIntoView,
+  syncViewModeToUrl,
+  useProjectsMapSync,
+  type ProjectsViewMode,
+} from "@/features/projects/components/useProjectsMapSync";
+import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
+import type { MapBounds } from "@/features/projects/location";
 import type { ProjectSummary } from "@/features/projects/schemas";
 import { cn } from "@/lib/utils";
 
-export type ProjectsViewMode = "split" | "list" | "map";
+export type { ProjectsViewMode };
 
 interface ProjectsExplorerInteractiveProps {
   projects: ProjectSummary[];
@@ -155,48 +156,16 @@ export function ProjectsExplorerInteractive({
       setInternalViewMode(nextMode);
     }
     onViewModeChange?.(nextMode);
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (nextMode === "split") {
-      url.searchParams.delete("view");
-    } else {
-      url.searchParams.set("view", nextMode);
-    }
-    window.history.replaceState(
-      null,
-      "",
-      `${url.pathname}${url.search}${url.hash}`,
-    );
+    syncViewModeToUrl(nextMode);
   };
 
-  const areaFocusViewport = useMemo(() => {
-    if (!activeSearch) return null;
-    const matchEntry = Object.entries(TAY_HO_AREA_VIEWPORTS).find(
-      ([area]) =>
-        area.toLocaleLowerCase("vi") === activeSearch.toLocaleLowerCase("vi"),
-    );
-    return matchEntry ? matchEntry[1] : null;
-  }, [activeSearch]);
-
-  const displayCoordsById = useMemo(() => {
-    const mappable = buildMappableProjects(projects);
-    return new Map(
-      mappable.map((item) => [
-        item.project.id,
-        { lat: item.displayCoords[1], lng: item.displayCoords[0] },
-      ]),
-    );
-  }, [projects]);
-
-  const visibleProjects = useMemo(() => {
-    if (controlledVisibleProjects) return controlledVisibleProjects;
-    if (!boundsFilter) return projects;
-    return projects.filter((project) => {
-      const displayCoord = displayCoordsById.get(project.id);
-      if (!displayCoord) return false;
-      return isCoordinateInBounds(displayCoord, boundsFilter);
+  const { areaFocusViewport, visibleProjects: computedVisibleProjects } =
+    useProjectsMapSync({
+      projects,
+      activeSearch,
+      boundsFilter,
     });
-  }, [controlledVisibleProjects, projects, boundsFilter, displayCoordsById]);
+  const visibleProjects = controlledVisibleProjects ?? computedVisibleProjects;
 
   const handleSelectFromMap = (projectId: string | null) => {
     if (controlledSelectedProjectId === undefined) {
@@ -206,18 +175,7 @@ export function ProjectsExplorerInteractive({
       onSelectProject(projectId);
       return;
     }
-    if (!projectId || viewMode !== "split" || !listSectionRef.current) return;
-
-    const cardEl = listSectionRef.current.querySelector<HTMLElement>(
-      `[data-project-id="${CSS.escape(projectId)}"]`,
-    );
-    if (!cardEl) return;
-
-    const rect = cardEl.getBoundingClientRect();
-    const outOfView = rect.top < 96 || rect.bottom > window.innerHeight - 40;
-    if (outOfView) {
-      cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    scrollProjectCardIntoView(listSectionRef, projectId, viewMode);
   };
 
   return (
@@ -362,7 +320,6 @@ export function ProjectsExplorerInteractive({
                     productType={project.productType}
                     photoTakenAt={project.photoTakenAt}
                     salesStatus={project.salesStatus}
-                    expectedYield={project.expectedYield}
                     legalSummaryLabel={formatLegalDossierProgressLabel(
                       project.legalDossier,
                     )}

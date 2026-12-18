@@ -84,9 +84,7 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
   return (
     <>
       <div className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-[8px] border border-tlc-border bg-tlc-elevated/95 p-3 text-tlc-ink shadow-lg backdrop-blur-sm sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-[calc(100vw-3rem)]">
-        {isPublicMockBadgeEnabled() && (
-          <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
-        )}
+        {isPublicMockBadgeEnabled() && <MockDataBadge />}
         <nav
           aria-label="Chọn trạng thái mock của bài viết"
           className="flex flex-wrap gap-1"

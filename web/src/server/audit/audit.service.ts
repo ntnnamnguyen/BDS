@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { buildPaginationMeta } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { redactAuditPayload } from "@/server/audit/audit-redaction";
 import { getPrisma } from "@/server/db/prisma";
@@ -90,11 +91,6 @@ export async function listAuditLogs(query: {
       ...item,
       createdAt: item.createdAt.toISOString(),
     })),
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
+    meta: buildPaginationMeta(page, limit, total),
   };
 }

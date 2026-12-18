@@ -1,0 +1,341 @@
+"use client";
+
+import { AlertTriangle, Info } from "lucide-react";
+
+import {
+  formatVND,
+  type ProjectPaymentComparisonResult,
+} from "@/features/investment/calculator";
+import { formatCompactVnd } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const DEFAULT_RISK_NOTES = [
+  "Phí trả nợ trước hạn thường từ 1%–3% dư nợ trong 3–5 năm đầu tùy ngân hàng.",
+  "Lãi suất thả nổi thực tế phụ thuộc biên độ điều chỉnh sau kỳ ưu đãi.",
+  "Dòng tiền cho thuê ròng cần dự phòng thời gian trống phòng và phí quản lý vận hành.",
+] as const;
+
+interface FinancialLabResultsPanelProps {
+  result: ProjectPaymentComparisonResult;
+  ltvPercent: number;
+  floatingInterestRate: number;
+  earlyDiscountPercent: number;
+  riskNotes?: readonly string[];
+}
+
+/** Stress-test bars, 3-option comparison table, installment schedule, and risk notes. */
+export function FinancialLabResultsPanel({
+  result,
+  ltvPercent,
+  floatingInterestRate,
+  earlyDiscountPercent,
+  riskNotes,
+}: FinancialLabResultsPanelProps) {
+  const maxBarPayment = Math.max(
+    1,
+    result.htlsLoan.promoMonthlyPayment,
+    result.htlsLoan.postGraceBase.monthlyPayment,
+    result.htlsLoan.postGracePlus2.monthlyPayment,
+    result.htlsLoan.postGracePlus4.monthlyPayment,
+    result.netMonthlyRent,
+  );
+
+  const stageBars = [
+    {
+      key: "promo",
+      title: `Giai đoạn 1: Trong HTLS (${result.htlsLoan.gracePeriodMonths} tháng)`,
+      rateLabel: `Lãi suất ưu đãi ${result.htlsLoan.promoInterestRate.toFixed(1)}%/năm`,
+      monthlyPayment: result.htlsLoan.promoMonthlyPayment,
+      netCashflow: result.htlsLoan.promoNetMonthlyCashflow,
+      barClass: "bg-tlc-safe",
+    },
+    {
+      key: "base",
+      title: `Giai đoạn 2: Hết ân hạn (Tháng ${result.htlsLoan.gracePeriodMonths + 1}+)`,
+      rateLabel: `Thả nổi cơ sở ${result.htlsLoan.postGraceBase.interestRate.toFixed(1)}%/năm`,
+      monthlyPayment: result.htlsLoan.postGraceBase.monthlyPayment,
+      netCashflow: result.htlsLoan.postGraceBase.netMonthlyCashflow,
+      barClass: "bg-tlc-pine",
+    },
+    {
+      key: "plus2",
+      title: "Stress-test Thận trọng (+2%)",
+      rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus2.interestRate.toFixed(1)}%/năm`,
+      monthlyPayment: result.htlsLoan.postGracePlus2.monthlyPayment,
+      netCashflow: result.htlsLoan.postGracePlus2.netMonthlyCashflow,
+      barClass: "bg-tlc-warn",
+    },
+    {
+      key: "plus4",
+      title: "Stress-test Áp lực (+4%)",
+      rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus4.interestRate.toFixed(1)}%/năm`,
+      monthlyPayment: result.htlsLoan.postGracePlus4.monthlyPayment,
+      netCashflow: result.htlsLoan.postGracePlus4.netMonthlyCashflow,
+      barClass: "bg-tlc-risk",
+    },
+  ];
+
+  const resolvedRiskNotes =
+    riskNotes && riskNotes.length > 0 ? riskNotes : DEFAULT_RISK_NOTES;
+
+  return (
+    <div className="min-w-0 space-y-8 lg:col-span-7">
+      <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-tlc-border pb-5">
+          <div>
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
+              Stress-test bước nhảy dòng tiền
+            </p>
+            <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
+              Trước &amp; Sau khi hết ân hạn {result.htlsLoan.gracePeriodMonths}{" "}
+              tháng
+            </h3>
+          </div>
+          <div className="text-right">
+            <span className="block text-[10px] uppercase tracking-widest text-tlc-muted">
+              Bước nhảy ở tháng {result.htlsLoan.gracePeriodMonths + 1}
+            </span>
+            <span className="font-serif text-2xl text-tlc-ink">
+              +{formatVND(Math.round(result.htlsLoan.paymentJumpAmount))}/tháng
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-5">
+          {stageBars.map((stage) => {
+            const widthPercent = Math.min(
+              100,
+              Math.max(
+                4,
+                Math.round((stage.monthlyPayment / maxBarPayment) * 100),
+              ),
+            );
+            return (
+              <div key={stage.key} className="space-y-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                  <div>
+                    <span className="font-medium text-tlc-ink">
+                      {stage.title}
+                    </span>
+                    <span className="ml-2 text-tlc-muted">
+                      ({stage.rateLabel})
+                    </span>
+                  </div>
+                  <div className="font-sans font-semibold text-tlc-ink">
+                    {formatVND(Math.round(stage.monthlyPayment))}/tháng
+                  </div>
+                </div>
+                <div className="h-3 w-full bg-tlc-subtle">
+                  <div
+                    className={cn("h-full transition-all", stage.barClass)}
+                    style={{ width: `${widthPercent}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-tlc-muted">
+                  Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
+                  <strong
+                    className={
+                      stage.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk"
+                    }
+                  >
+                    {stage.netCashflow >= 0 ? "+" : ""}
+                    {formatVND(Math.round(stage.netCashflow))}/tháng
+                  </strong>
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {result.htlsLoan.warningMessage && (
+          <div
+            className={cn(
+              "mt-6 flex items-start gap-3 rounded-[8px] border p-4 text-xs leading-relaxed text-tlc-ink",
+              result.htlsLoan.hasHighStressWarning
+                ? "border-tlc-risk-border bg-tlc-risk-bg"
+                : "border-amber-600/30 bg-tlc-warn-bg",
+            )}
+          >
+            <AlertTriangle
+              className={cn(
+                "mt-0.5 h-4 w-4 shrink-0",
+                result.htlsLoan.hasHighStressWarning
+                  ? "text-tlc-risk"
+                  : "text-tlc-warn",
+              )}
+              aria-hidden="true"
+            />
+            <p>{result.htlsLoan.warningMessage}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
+        <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
+          Đối chiếu 3 phương án thanh toán
+        </p>
+        <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
+          Bảng so sánh cấu trúc vốn &amp; nghĩa vụ định kỳ
+        </h3>
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-tlc-border text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
+                <th className="py-3 pr-4 font-semibold">Chỉ tiêu</th>
+                <th className="px-3 py-3 font-semibold">Thanh toán sớm</th>
+                <th className="px-3 py-3 font-semibold">Theo tiến độ</th>
+                <th className="py-3 pl-3 font-semibold text-tlc-ink">
+                  Vay HTLS ({ltvPercent}%)
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-tlc-border text-tlc-ink">
+              <tr>
+                <td className="py-3.5 pr-4 text-tlc-muted">
+                  Tổng giá trị thanh toán
+                </td>
+                <td className="px-3 py-3.5 font-semibold">
+                  {formatVND(Math.round(result.earlyPayment.effectivePrice))}
+                  <span className="block text-[10px] font-normal text-tlc-safe">
+                    Giảm {earlyDiscountPercent}% (
+                    {formatCompactVnd(result.earlyPayment.discountAmount)})
+                  </span>
+                </td>
+                <td className="px-3 py-3.5 font-semibold">
+                  {formatVND(Math.round(result.propertyPrice))}
+                </td>
+                <td className="py-3.5 pl-3 font-semibold">
+                  {formatVND(Math.round(result.propertyPrice))}
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pr-4 text-tlc-muted">
+                  Vốn tự có đến khi nhận nhà
+                </td>
+                <td className="px-3 py-3.5 font-semibold">
+                  {formatVND(Math.round(result.earlyPayment.capitalRequired))}
+                </td>
+                <td className="px-3 py-3.5 font-semibold">
+                  {formatVND(
+                    Math.round(result.installment.capitalRequiredUntilHandover),
+                  )}
+                  <span className="block text-[10px] font-normal text-tlc-muted">
+                    Rải {result.installment.milestones.length} đợt /{" "}
+                    {result.installment.handoverMonthOffset} tháng
+                  </span>
+                </td>
+                <td className="py-3.5 pl-3 font-semibold text-tlc-pine">
+                  {formatVND(Math.round(result.htlsLoan.equityRequired))}
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pr-4 text-tlc-muted">
+                  Trả ngân hàng trong HTLS
+                </td>
+                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
+                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
+                <td className="py-3.5 pl-3 font-semibold">
+                  {formatVND(Math.round(result.htlsLoan.promoMonthlyPayment))}
+                  /tháng
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pr-4 text-tlc-muted">
+                  Trả ngân hàng sau ân hạn ({floatingInterestRate}%)
+                </td>
+                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
+                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
+                <td className="py-3.5 pl-3 font-semibold">
+                  {formatVND(
+                    Math.round(result.htlsLoan.postGraceBase.monthlyPayment),
+                  )}
+                  /tháng
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pr-4 text-tlc-muted">
+                  Dòng tiền ròng/tháng (sau thuê)
+                </td>
+                <td className="px-3 py-3.5 font-semibold text-tlc-safe">
+                  +{formatVND(Math.round(result.earlyPayment.netMonthlyCashflow))}
+                </td>
+                <td className="px-3 py-3.5 font-semibold text-tlc-safe">
+                  +
+                  {formatVND(
+                    Math.round(
+                      result.installment.netMonthlyCashflowAfterHandover,
+                    ),
+                  )}
+                </td>
+                <td
+                  className={cn(
+                    "py-3.5 pl-3 font-semibold",
+                    result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
+                      ? "text-tlc-safe"
+                      : "text-tlc-risk",
+                  )}
+                >
+                  {result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
+                    ? "+"
+                    : ""}
+                  {formatVND(
+                    Math.round(result.htlsLoan.postGraceBase.netMonthlyCashflow),
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="border border-tlc-border bg-tlc-elevated p-6">
+          <h4 className="font-serif text-lg text-tlc-ink">
+            Lộ trình xuất vốn theo tiến độ
+          </h4>
+          <ul className="mt-4 space-y-2.5 text-xs">
+            {result.installment.milestones.map((item) => (
+              <li
+                key={`${item.label}-${item.monthOffset}-${item.percent}`}
+                className="flex items-baseline justify-between gap-2 border-b border-tlc-border pb-2 last:border-none"
+              >
+                <div>
+                  <span className="font-medium text-tlc-ink">
+                    {item.label}
+                  </span>
+                  <span className="ml-1.5 text-[11px] text-tlc-muted">
+                    (Tháng {item.monthOffset} · {item.percent}%)
+                  </span>
+                </div>
+                <span className="shrink-0 font-semibold text-tlc-ink">
+                  {formatCompactVnd(item.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="border border-tlc-border bg-tlc-elevated p-6">
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+            <h4 className="font-serif text-lg text-tlc-ink">
+              Lưu ý giả định &amp; Rủi ro
+            </h4>
+          </div>
+          <ul className="mt-4 space-y-2 text-xs leading-relaxed text-tlc-muted">
+            {resolvedRiskNotes.map((note) => (
+              <li key={note} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 h-1 w-2 shrink-0 bg-tlc-pine"
+                />
+                <span>{note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}

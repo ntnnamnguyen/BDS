@@ -1,12 +1,24 @@
 "use client";
 
-import { parseData } from "@/lib/utils";
 import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
 import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+
+import { useIsClient } from "@/lib/use-is-client";
+import { parseData } from "@/lib/utils";
 
 type ChartDatum = Record<string, string | number | null | undefined>;
 
@@ -16,7 +28,6 @@ interface ChartProps {
   title: string;
   xKey: string;
   yKey: string;
-  xLabel?: string;
   yLabel?: string;
   unit?: string;
   colors?: string[];
@@ -26,15 +37,50 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: { value?: string | number; name?: ReactNode }[];
   label?: ReactNode;
+  unit: string;
+  yLabel?: string;
 }
 
-const COLORS = ["var(--tlc-pine)", "var(--tlc-bronze)", "var(--tlc-safe)", "var(--tlc-warn)", "var(--tlc-muted)"];
+const COLORS = [
+  "var(--tlc-pine)",
+  "var(--tlc-bronze)",
+  "var(--tlc-safe)",
+  "var(--tlc-warn)",
+  "var(--tlc-muted)",
+];
 const AXIS_TICK_STYLE = { fill: "var(--tlc-muted)", fontSize: 11 };
 const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 0 };
-const subscribeToClient = () => () => undefined;
 
 const formatNumericTick = (value: string | number) =>
   typeof value === "number" ? value.toLocaleString("vi-VN") : String(value);
+
+function ChartTooltip({
+  active,
+  payload,
+  label,
+  unit,
+  yLabel,
+}: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const firstEntry = payload[0];
+  if (!firstEntry) return null;
+  const tooltipLabel = label ?? firstEntry.name;
+
+  return (
+    <div className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-md">
+      {tooltipLabel ? (
+        <p className="text-xs text-tlc-muted">{tooltipLabel}</p>
+      ) : null}
+      <p className="font-semibold tabular-nums">
+        {typeof firstEntry.value === "number"
+          ? firstEntry.value.toLocaleString("vi-VN")
+          : firstEntry.value}{" "}
+        {unit}
+      </p>
+      {yLabel ? <p className="text-xs text-tlc-muted">{yLabel}</p> : null}
+    </div>
+  );
+}
 
 export const ChartEngine = ({
   type,
@@ -44,22 +90,16 @@ export const ChartEngine = ({
   yKey,
   yLabel,
   unit = "",
-  colors = COLORS
+  colors = COLORS,
 }: ChartProps) => {
-  const isClient = useSyncExternalStore(
-    subscribeToClient,
-    () => true,
-    () => false,
-  );
-
-  // ✅ parse data an toàn (fix MDX)
+  const isClient = useIsClient();
   const safeData = parseData<ChartDatum>(data);
   const mainColor = colors[0];
-  // ✅ empty data
+
   if (!safeData.length) {
     return (
       <div className="flex h-[380px] w-full items-center justify-center text-tlc-muted">
-        No data available
+        Chưa có dữ liệu biểu đồ
       </div>
     );
   }
@@ -75,29 +115,6 @@ export const ChartEngine = ({
     return longest;
   }, 0);
   const yAxisWidth = Math.max(56, Math.min(108, maxTickLength * 7 + 16));
-
-  // ✅ Tooltip đẹp + ổn định
-  const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-    if (!active || !payload?.length) return null;
-    const firstEntry = payload[0];
-    if (!firstEntry) return null;
-    const tooltipLabel = label ?? firstEntry.name;
-
-    return (
-      <div className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-md">
-        {tooltipLabel ? (
-          <p className="text-xs text-tlc-muted">{tooltipLabel}</p>
-        ) : null}
-        <p className="font-semibold tabular-nums">
-          {typeof firstEntry.value === "number"
-            ? firstEntry.value.toLocaleString("vi-VN")
-            : firstEntry.value}{" "}
-          {unit}
-        </p>
-        {yLabel ? <p className="text-xs text-tlc-muted">{yLabel}</p> : null}
-      </div>
-    );
-  };
 
   const renderChart = () => {
     switch (type) {
@@ -116,12 +133,9 @@ export const ChartEngine = ({
               stroke="var(--tlc-muted)"
               tick={AXIS_TICK_STYLE}
               tickFormatter={formatNumericTick}
-              domain={[
-                (min: number) => min - 10,
-                (max: number) => max + 10
-              ]}
+              domain={[(min: number) => min - 10, (max: number) => max + 10]}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
             <Area
               type="monotone"
               dataKey={yKey}
@@ -148,7 +162,7 @@ export const ChartEngine = ({
               tick={AXIS_TICK_STYLE}
               tickFormatter={formatNumericTick}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
             <Bar dataKey={yKey} fill={mainColor} />
           </BarChart>
         );
@@ -169,7 +183,7 @@ export const ChartEngine = ({
                 <Cell key={i} fill={colors[i % colors.length]} />
               ))}
             </Pie>
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
             <Legend
               formatter={(value) => (
                 <span className="text-xs text-tlc-body">{value}</span>
@@ -185,16 +199,15 @@ export const ChartEngine = ({
 
   return (
     <div className="w-full rounded-[10px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6">
-      
-      {/* Header */}
       <div className="mb-4 text-center sm:mb-6">
-        <h4 className="font-heading text-lg font-semibold text-tlc-ink">{title}</h4>
+        <h4 className="font-heading text-lg font-semibold text-tlc-ink">
+          {title}
+        </h4>
         <p className="text-xs text-tlc-muted">
           {unit ? `Đơn vị: ${unit}` : "Dữ liệu thực địa"}
         </p>
       </div>
 
-      {/* Chart container */}
       <div className="h-[260px] w-full sm:h-[360px]">
         {isClient && (
           <ResponsiveContainer width="100%" height="100%" minWidth={10}>

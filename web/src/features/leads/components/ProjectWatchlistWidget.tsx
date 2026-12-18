@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useState } from "react";
 import { Bell, CheckCircle2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,20 +14,14 @@ import {
 } from "@/components/ui/dialog";
 import { subscribeProjectWatchlist } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
-import {
-  isTurnstileConfiguredClient,
-  TurnstileWidget,
-} from "@/features/leads/components/TurnstileWidget";
+import { TurnstileWidget } from "@/features/leads/components/TurnstileWidget";
+import { useLeadFormSubmission } from "@/features/leads/components/use-lead-form-submission";
 import {
   WATCHLIST_TOPIC_LABELS,
   WATCHLIST_TOPICS,
   type WatchlistTopic,
 } from "@/features/leads/schemas";
-import {
-  trackAnalyticsEvent,
-  trackAnalyticsEventOnce,
-} from "@/lib/analytics/events";
-import { useHasMounted } from "@/lib/use-has-mounted";
+import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 
 interface ProjectWatchlistWidgetProps {
@@ -51,20 +44,46 @@ export function ProjectWatchlistWidget({
   triggerLabel,
 }: ProjectWatchlistWidgetProps) {
   const controlUid = useId();
-  const { resolvedTheme } = useTheme();
-  const hasMounted = useHasMounted();
   const [open, setOpen] = useState(false);
   const [selectedTopics, setSelectedTopics] = useState<WatchlistTopic[]>([
     "PRICE_UPDATE",
     "LEGAL_MILESTONE",
   ]);
   const [subscribed, setSubscribed] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
-  const turnstileEnabled = isTurnstileConfiguredClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const requestIdRef = useRef<string | null>(null);
+
+  const {
+    formRef,
+    isPending,
+    turnstileEnabled,
+    setTurnstileToken,
+    turnstileResetCounter,
+    isSubmitDisabled,
+    handleSubmit,
+  } = useLeadFormSubmission({
+    sourcePage: `${sourcePath}#watchlist`,
+    action: subscribeProjectWatchlist,
+    getSuccessMessage:
+      "Đã đăng ký theo dõi. Hệ thống sẽ gửi thông báo khi có cập nhật mới.",
+    networkErrorMessage:
+      "Không thể đăng ký theo dõi lúc này. Vui lòng thử lại sau.",
+    prepareFormData: (formData) => {
+      if (selectedTopics.length === 0) {
+        toast.error("Vui lòng chọn ít nhất 1 chủ đề cập nhật muốn theo dõi.");
+        return false;
+      }
+      formData.delete("watchlistTopics");
+      for (const topic of selectedTopics) {
+        formData.append("watchlistTopics", topic);
+      }
+      return true;
+    },
+    onSuccess: () => {
+      setSubscribed(true);
+      if (variant === "dialog") {
+        setOpen(false);
+      }
+    },
+  });
 
   const toggleTopic = (topic: WatchlistTopic) => {
     setSelectedTopics((prev) =>
@@ -73,52 +92,6 @@ export function ProjectWatchlistWidget({
         : [...prev, topic],
     );
   };
-
-  const handleSubmit = (formData: FormData) => {
-    if (selectedTopics.length === 0) {
-      toast.error("Vui lòng chọn ít nhất 1 chủ đề cập nhật muốn theo dõi.");
-      return;
-    }
-
-    requestIdRef.current ??= crypto.randomUUID();
-    formData.set("clientRequestId", requestIdRef.current);
-    formData.delete("watchlistTopics");
-    for (const topic of selectedTopics) {
-      formData.append("watchlistTopics", topic);
-    }
-    if (turnstileToken) {
-      formData.set("cf-turnstile-response", turnstileToken);
-    }
-
-    startTransition(async () => {
-      try {
-        const result = await subscribeProjectWatchlist(formData);
-        if (result.success) {
-          trackAnalyticsEvent("submit_lead", {
-            source_page: `${sourcePath}#watchlist`,
-          });
-          toast.success(
-            "Đã đăng ký theo dõi. Hệ thống sẽ gửi thông báo khi có cập nhật mới.",
-          );
-          requestIdRef.current = null;
-          formRef.current?.reset();
-          setSubscribed(true);
-          if (variant === "dialog") {
-            setOpen(false);
-          }
-          return;
-        }
-        toast.error(result.error);
-      } catch {
-        toast.error("Không thể đăng ký theo dõi lúc này. Vui lòng thử lại sau.");
-      } finally {
-        setTurnstileResetCounter((c) => c + 1);
-      }
-    });
-  };
-
-  const turnstileTheme =
-    hasMounted && resolvedTheme === "dark" ? "dark" : "light";
 
   const formBody = subscribed ? (
     <div className="space-y-3 rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
@@ -233,13 +206,11 @@ export function ProjectWatchlistWidget({
       <LeadMockControls
         config={mockConfig}
         controlId={`${controlUid}-mock`}
-        theme={turnstileTheme}
       />
 
       {turnstileEnabled && (
         <TurnstileWidget
           action="watchlist"
-          theme={turnstileTheme}
           resetCounter={turnstileResetCounter}
           onTokenChange={setTurnstileToken}
         />
@@ -247,7 +218,7 @@ export function ProjectWatchlistWidget({
 
       <button
         type="submit"
-        disabled={isPending || (turnstileEnabled && !turnstileToken)}
+        disabled={isSubmitDisabled}
         className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-50"
       >
         {isPending ? "Đang lưu đăng ký..." : "Đăng ký theo dõi dự án"}

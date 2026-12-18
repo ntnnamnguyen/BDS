@@ -1,15 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import type { ActionResult } from "@/lib/api/schemas";
 import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import type { ActionResult } from "@/lib/api/schemas";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
 } from "@/lib/env.server";
+import { resolveClientIp } from "@/lib/request-ip.server";
 import { createPublicLead } from "@/server/leads/leads.service";
 import { verifyTurnstileToken } from "@/server/security/turnstile";
 
@@ -22,24 +22,19 @@ import {
 } from "./api.server";
 import {
   addLeadNoteInputSchema,
-  createLeadInputSchema,
   leadStatusSchema,
   reopenLeadInputSchema,
+  submitContactFormSchema,
   subscribeWatchlistInputSchema,
   updateLeadFollowUpInputSchema,
   WATCHLIST_TOPIC_LABELS,
   type AddLeadNoteInput,
   type CreateLeadInput,
-  type LeadCreated,
   type LeadIntent,
   type LeadStatus,
   type ReopenLeadInput,
   type UpdateLeadFollowUpInput,
 } from "./schemas";
-
-const UUID_V4_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE_DIGITS_REGEX = /^\+?\d{8,15}$/;
 
 const leadInterestDataSchema = z.record(
   z.string().min(1).max(64),
@@ -79,43 +74,6 @@ function parseInterestDataJson(
   return { ok: true, data: checked.data };
 }
 
-function validateContactFields({
-  fullName,
-  rawPhone,
-  clientRequestId,
-}: {
-  fullName: string;
-  rawPhone: string;
-  clientRequestId: string;
-}): { ok: true; cleanPhone: string } | { ok: false; error: string } {
-  if (!fullName || !rawPhone) {
-    return {
-      ok: false,
-      error: "Quý khách vui lòng cung cấp đầy đủ Danh xưng và Số điện thoại.",
-    };
-  }
-  if (fullName.length < 2) {
-    return { ok: false, error: "Danh xưng quá ngắn, vui lòng kiểm tra lại." };
-  }
-
-  const cleanPhone = rawPhone.replace(/[^\d+]/g, "");
-  if (!PHONE_DIGITS_REGEX.test(cleanPhone)) {
-    return {
-      ok: false,
-      error: "Số điện thoại chưa đúng định dạng, vui lòng kiểm tra lại.",
-    };
-  }
-
-  if (!clientRequestId || !UUID_V4_REGEX.test(clientRequestId)) {
-    return {
-      ok: false,
-      error: "Phiên gửi biểu mẫu không hợp lệ, vui lòng tải lại trang.",
-    };
-  }
-
-  return { ok: true, cleanPhone };
-}
-
 function inferLeadIntent(interestData?: Record<string, unknown>): LeadIntent {
   if (
     interestData?.kind === "project_unit_financial_scenario" ||
@@ -129,26 +87,12 @@ function inferLeadIntent(interestData?: Record<string, unknown>): LeadIntent {
     : "CONSULTATION";
 }
 
-async function resolveClientIp(): Promise<string | undefined> {
-  const reqHeaders = await headers();
-  return (
-    reqHeaders.get("cf-connecting-ip") ??
-    reqHeaders.get("x-forwarded-for") ??
-    undefined
-  );
-}
-
-async function createLead(input: CreateLeadInput): Promise<LeadCreated> {
-  const validatedInput = createLeadInputSchema.parse(input);
-  return createPublicLead(validatedInput);
-}
-
 async function persistPublicLead(
   input: CreateLeadInput,
   messages: { duplicate: string; fallback: string },
 ): Promise<ActionResult> {
   try {
-    await createLead(input);
+    await createPublicLead(input);
     return { success: true };
   } catch (error: unknown) {
     if (isApiError(error) && error.status === 409) {
@@ -185,12 +129,6 @@ async function runAdminLeadMutation(
 }
 
 export async function submitContact(formData: FormData): Promise<ActionResult> {
-  const fullName =
-    readFormString(formData, "fullName") || readFormString(formData, "name");
-  const rawPhone =
-    readFormString(formData, "phone") || readFormString(formData, "phone_number");
-  const clientRequestId = readFormString(formData, "clientRequestId");
-
   const interestResult = parseInterestDataJson(
     readFormString(formData, "interestData"),
   );
@@ -198,13 +136,26 @@ export async function submitContact(formData: FormData): Promise<ActionResult> {
     return { success: false, error: interestResult.error };
   }
 
-  const contactResult = validateContactFields({
-    fullName,
-    rawPhone,
-    clientRequestId,
+  const parsed = submitContactFormSchema.safeParse({
+    fullName:
+      readFormString(formData, "fullName") || readFormString(formData, "name"),
+    phone:
+      readFormString(formData, "phone") ||
+      readFormString(formData, "phone_number"),
+    email: readFormString(formData, "email") || undefined,
+    message: readFormString(formData, "message") || undefined,
+    projectId: readFormString(formData, "projectId") || undefined,
+    sourcePath: readFormString(formData, "sourcePath") || undefined,
+    clientRequestId: readFormString(formData, "clientRequestId"),
   });
-  if (!contactResult.ok) {
-    return { success: false, error: contactResult.error };
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ||
+        "Thông tin liên hệ chưa hợp lệ, vui lòng kiểm tra lại.",
+    };
   }
 
   if (isApiMockFallbackEnabled()) {
@@ -225,16 +176,9 @@ export async function submitContact(formData: FormData): Promise<ActionResult> {
 
   return persistPublicLead(
     {
-      fullName,
-      phone: contactResult.cleanPhone,
-      email: readFormString(formData, "email") || undefined,
-      message:
-        readFormString(formData, "message") || "Khách hàng quan tâm dự án",
-      projectId: readFormString(formData, "projectId") || undefined,
+      ...parsed.data,
       intent: inferLeadIntent(interestResult.data),
       interestData: interestResult.data,
-      sourcePath: readFormString(formData, "sourcePath") || undefined,
-      clientRequestId,
     },
     {
       duplicate: "Thông tin này đã tồn tại trong hệ thống ưu tiên.",
@@ -271,11 +215,7 @@ export async function subscribeProjectWatchlist(
     budgetTier: rawBudgetTier || undefined,
     equityBillion: parsedEquityBillion,
     watchlistTopics:
-      rawTopics.length > 0
-        ? rawTopics
-        : !rawProjectId
-          ? undefined
-          : rawTopics,
+      rawTopics.length > 0 || rawProjectId ? rawTopics : undefined,
     sourcePath: readFormString(formData, "sourcePath") || undefined,
     clientRequestId: readFormString(formData, "clientRequestId"),
   });

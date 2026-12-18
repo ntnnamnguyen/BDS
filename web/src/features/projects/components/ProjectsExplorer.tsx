@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,33 +13,35 @@ import {
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import {
+  ProjectFilterHiddenFields,
+  ProjectFilterSelect,
+  SALES_STATUS_FILTER_OPTIONS,
+} from "@/features/projects/components/ProjectFilterFields";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
 import { ProjectsFilterForm } from "@/features/projects/components/ProjectsFilterForm";
 import {
   ProjectsExplorerInteractive,
   type ProjectsViewMode,
 } from "@/features/projects/components/ProjectsExplorerInteractive";
-import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
-import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
+import {
+  scrollProjectCardIntoView,
+  syncViewModeToUrl,
+  useProjectsMapSync,
+} from "@/features/projects/components/useProjectsMapSync";
 import {
   BUDGET_FILTER_OPTIONS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
   PRODUCT_TYPE_FILTER_OPTIONS,
   TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
-import {
-  isCoordinateInBounds,
-  TAY_HO_AREA_VIEWPORTS,
-  type MapBounds,
-} from "@/features/projects/location";
+import type { MapBounds } from "@/features/projects/location";
 import { normalizeProjectTagKey } from "@/features/projects/tags";
-import {
-  getSalesStatusLabel,
-  SALES_STATUSES,
-  type ProjectBudgetBucket,
-  type ProjectProductType,
-  type ProjectSummary,
-  type SalesStatus,
+import type {
+  ProjectBudgetBucket,
+  ProjectProductType,
+  ProjectSummary,
+  SalesStatus,
 } from "@/features/projects/schemas";
 import type { PaginationMeta } from "@/lib/api/schemas";
 import { buildQueryHref } from "@/lib/format";
@@ -84,9 +86,6 @@ export function buildProjectsHref(params: {
     page: params.page,
   });
 }
-
-const desktopSelectClassName =
-  "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
 
 const QUICK_LIFESTYLE_TAGS = [
   "Ven hồ Tây",
@@ -152,64 +151,20 @@ export function ProjectsExplorer({
   ].join("|");
   const totalPages = Math.max(1, meta.totalPages);
 
-  const areaFocusViewport = useMemo(() => {
-    if (!activeSearch) return null;
-    const matchEntry = Object.entries(TAY_HO_AREA_VIEWPORTS).find(
-      ([area]) =>
-        area.toLocaleLowerCase("vi") === activeSearch.toLocaleLowerCase("vi"),
-    );
-    return matchEntry ? matchEntry[1] : null;
-  }, [activeSearch]);
-
-  const displayCoordsById = useMemo(() => {
-    const mappable = buildMappableProjects(projects);
-    return new Map(
-      mappable.map((item) => [
-        item.project.id,
-        { lat: item.displayCoords[1], lng: item.displayCoords[0] },
-      ]),
-    );
-  }, [projects]);
-
-  const visibleProjects = useMemo(() => {
-    if (!boundsFilter) return projects;
-    return projects.filter((project) => {
-      const displayCoord = displayCoordsById.get(project.id);
-      if (!displayCoord) return false;
-      return isCoordinateInBounds(displayCoord, boundsFilter);
-    });
-  }, [projects, boundsFilter, displayCoordsById]);
+  const { areaFocusViewport, visibleProjects } = useProjectsMapSync({
+    projects,
+    activeSearch,
+    boundsFilter,
+  });
 
   const handleSelectFromMap = (projectId: string | null) => {
     setSelectedProjectId(projectId);
-    if (!projectId || activeView !== "split" || !listSectionRef.current) return;
-
-    const cardEl = listSectionRef.current.querySelector<HTMLElement>(
-      `[data-project-id="${CSS.escape(projectId)}"]`,
-    );
-    if (!cardEl) return;
-
-    const rect = cardEl.getBoundingClientRect();
-    const outOfView = rect.top < 96 || rect.bottom > window.innerHeight - 40;
-    if (outOfView) {
-      cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    scrollProjectCardIntoView(listSectionRef, projectId, activeView);
   };
 
   const handleSwitchViewFromMap = (nextMode: ProjectsViewMode) => {
     setActiveView(nextMode);
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (nextMode === "split") {
-      url.searchParams.delete("view");
-    } else {
-      url.searchParams.set("view", nextMode);
-    }
-    window.history.replaceState(
-      null,
-      "",
-      `${url.pathname}${url.search}${url.hash}`,
-    );
+    syncViewModeToUrl(nextMode);
   };
 
   return (
@@ -270,15 +225,11 @@ export function ProjectsExplorer({
                   method="GET"
                   className="hidden md:grid md:grid-cols-12 md:items-center md:gap-2.5"
                 >
-                  {activeTag && (
-                    <input type="hidden" name="tag" value={activeTag} />
-                  )}
-                  {activeFeatured && (
-                    <input type="hidden" name="featured" value="true" />
-                  )}
-                  {activeView !== "split" && (
-                    <input type="hidden" name="view" value={activeView} />
-                  )}
+                  <ProjectFilterHiddenFields
+                    tag={activeTag}
+                    featured={activeFeatured}
+                    view={activeView}
+                  />
 
                   <div
                     className={cn(
@@ -307,18 +258,12 @@ export function ProjectsExplorer({
                       isSplitView ? "lg:order-3 lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
-                    <select
+                    <ProjectFilterSelect
                       name="productType"
-                      aria-label="Lọc theo loại hình sản phẩm"
+                      ariaLabel="Lọc theo loại hình sản phẩm"
                       defaultValue={activeProductType ?? ""}
-                      className={desktopSelectClassName}
-                    >
-                      {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={PRODUCT_TYPE_FILTER_OPTIONS}
+                    />
                   </div>
 
                   <div
@@ -327,18 +272,12 @@ export function ProjectsExplorer({
                       isSplitView ? "lg:order-4 lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
-                    <select
+                    <ProjectFilterSelect
                       name="budget"
-                      aria-label="Lọc theo tầm ngân sách"
+                      ariaLabel="Lọc theo tầm ngân sách"
                       defaultValue={activeBudget ?? ""}
-                      className={desktopSelectClassName}
-                    >
-                      {BUDGET_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={BUDGET_FILTER_OPTIONS}
+                    />
                   </div>
 
                   <div
@@ -347,18 +286,12 @@ export function ProjectsExplorer({
                       isSplitView ? "lg:order-5 lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
-                    <select
+                    <ProjectFilterSelect
                       name="minLegalMilestones"
-                      aria-label="Lọc theo số mốc pháp lý đã xác minh"
+                      ariaLabel="Lọc theo số mốc pháp lý đã xác minh"
                       defaultValue={activeMinLegal ? String(activeMinLegal) : ""}
-                      className={desktopSelectClassName}
-                    >
-                      {LEGAL_MILESTONE_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={LEGAL_MILESTONE_FILTER_OPTIONS}
+                    />
                   </div>
 
                   <div
@@ -367,12 +300,11 @@ export function ProjectsExplorer({
                       isSplitView ? "lg:order-6 lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
-                    <SalesStatusSelect
+                    <ProjectFilterSelect
+                      name="salesStatus"
+                      ariaLabel="Lọc theo trạng thái bán hàng"
                       defaultValue={activeSalesStatus ?? ""}
-                      options={SALES_STATUSES.map((status) => ({
-                        value: status,
-                        label: getSalesStatusLabel(status),
-                      }))}
+                      options={SALES_STATUS_FILTER_OPTIONS}
                     />
                   </div>
 

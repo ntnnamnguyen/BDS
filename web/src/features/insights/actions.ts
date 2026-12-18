@@ -10,7 +10,7 @@ import {
   type UpdateArticleInput,
 } from "@/features/insights/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { runActionResult } from "@/lib/api/errors";
 import type { ActionResult } from "@/lib/api/schemas";
 import {
   createArticle,
@@ -29,7 +29,7 @@ function invalidateArticlePaths(id: string, slug?: string) {
 export async function createArticleAction(
   input: CreateArticleInput,
 ): Promise<{ success: true; id: string } | { success: false; error: string }> {
-  try {
+  return runActionResult(async () => {
     const actor = await requireAdminPermission("content:write");
     const parsed = createArticleInputSchema.safeParse(input);
     if (!parsed.success) {
@@ -42,12 +42,7 @@ export async function createArticleAction(
     const created = await createArticle(parsed.data, actor);
     invalidateArticlePaths(created.id, created.slug);
     return { success: true, id: created.id };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể tạo bài viết mới."),
-    };
-  }
+  }, "Không thể tạo bài viết mới.");
 }
 
 export async function saveArticleAction(
@@ -56,7 +51,7 @@ export async function saveArticleAction(
 ): Promise<
   { success: true; article: AdminArticle } | { success: false; error: string }
 > {
-  try {
+  return runActionResult(async () => {
     const parsed = updateArticleInputSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -76,26 +71,16 @@ export async function saveArticleAction(
     const updated = await updateArticle(id.trim(), parsed.data, actor);
     invalidateArticlePaths(updated.id, updated.slug);
     return { success: true, article: updated };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể lưu bài viết."),
-    };
-  }
+  }, "Không thể lưu bài viết.");
 }
 
 export async function deleteDraftArticleAction(
   id: string,
 ): Promise<ActionResult> {
-  try {
+  return runActionResult(async () => {
     const actor = await requireAdminPermission("content:publish");
     await deleteDraftArticle(id.trim(), actor);
     invalidateArticlePaths(id.trim());
     return { success: true };
-  } catch (error: unknown) {
-    return {
-      success: false,
-      error: getApiErrorMessage(error, "Không thể xóa bài viết bản nháp."),
-    };
-  }
+  }, "Không thể xóa bài viết bản nháp.");
 }

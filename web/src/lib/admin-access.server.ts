@@ -1,18 +1,14 @@
 import "server-only";
 
-import { headers } from "next/headers";
-
 import {
-  getAdminUiCredentials,
-  isAdminUiAuthRequired,
-  isValidAdminAuthorization,
-} from "@/lib/admin-basic-auth";
+  isBasicAuthTransitionalMode,
+  isDevAuthBypassEnabled,
+} from "@/lib/admin-auth-config";
 import {
   getAdminSessionCookieValue,
-  isBasicAuthTransitionalMode,
   parseSignedMockSessionToken,
 } from "@/lib/admin-session.server";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import {
   hasAdminPermission,
@@ -21,49 +17,23 @@ import {
 } from "@/lib/rbac";
 import { validateAdminSessionToken } from "@/server/auth/auth.service";
 
-export async function assertAdminUiAccess(): Promise<void> {
-  if (isBasicAuthTransitionalMode()) {
-    if (!isAdminUiAuthRequired()) return;
+const DEV_ADMIN_ACTOR: AdminActorProfile = {
+  id: "dev-admin",
+  email: "dev@hanoiestate.vn",
+  name: "Dev Admin",
+  role: "ADMIN",
+};
 
-    const credentials = getAdminUiCredentials();
-    if (!credentials) {
-      throw new ApiError(
-        "Admin UI chưa được cấu hình thông tin đăng nhập hợp lệ.",
-        { status: 503, code: "ADMIN_UI_AUTH_MISSING" },
-      );
-    }
+const DEV_FALLBACK_ADMIN_ACTOR: AdminActorProfile = {
+  id: "dev-fallback-admin",
+  email: "admin@hanoiestate.vn",
+  name: "Admin (Dev Fallback)",
+  role: "ADMIN",
+};
 
-    const requestHeaders = await headers();
-    if (
-      !isValidAdminAuthorization(
-        requestHeaders.get("authorization"),
-        credentials,
-      )
-    ) {
-      throw new ApiError("Không có quyền truy cập giao diện quản trị.", {
-        status: 401,
-        code: "ADMIN_UI_UNAUTHORIZED",
-      });
-    }
-    return;
-  }
-
-  const sessionToken = await getAdminSessionCookieValue();
-  if (sessionToken) return;
-
-  if (
-    process.env.NODE_ENV !== "production" &&
-    process.env.ADMIN_UI_AUTH_DISABLED === "true"
-  ) {
-    return;
-  }
-
-  throw new ApiError("Vui lòng đăng nhập để tiếp tục.", {
-    status: 401,
-    code: "ADMIN_UI_UNAUTHORIZED",
-  });
-}
-
+/**
+ * Resolves the authenticated admin actor from transitional Basic Auth, session cookie, or explicit dev fallback.
+ */
 export async function getCurrentAdminActor(): Promise<AdminActorProfile | null> {
   if (isBasicAuthTransitionalMode()) {
     return {
@@ -76,18 +46,7 @@ export async function getCurrentAdminActor(): Promise<AdminActorProfile | null> 
 
   const rawCookie = await getAdminSessionCookieValue();
   if (!rawCookie) {
-    if (
-      process.env.NODE_ENV !== "production" &&
-      process.env.ADMIN_UI_AUTH_DISABLED === "true"
-    ) {
-      return {
-        id: "dev-admin",
-        email: "dev@hanoiestate.vn",
-        name: "Dev Admin",
-        role: "ADMIN",
-      };
-    }
-    return null;
+    return isDevAuthBypassEnabled() ? DEV_ADMIN_ACTOR : null;
   }
 
   const mockActor = parseSignedMockSessionToken(rawCookie);
@@ -95,16 +54,11 @@ export async function getCurrentAdminActor(): Promise<AdminActorProfile | null> 
 
   try {
     return await validateAdminSessionToken(rawCookie);
-  } catch {
-    if (isApiMockFallbackEnabled()) {
-      return {
-        id: "dev-fallback-admin",
-        email: "admin@hanoiestate.vn",
-        name: "Admin (Dev Fallback)",
-        role: "ADMIN",
-      };
+  } catch (error: unknown) {
+    if (isApiError(error)) {
+      return null;
     }
-    return null;
+    return isApiMockFallbackEnabled() ? DEV_FALLBACK_ADMIN_ACTOR : null;
   }
 }
 

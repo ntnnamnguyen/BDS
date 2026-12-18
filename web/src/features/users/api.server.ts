@@ -2,7 +2,7 @@ import "server-only";
 
 import type { AdminUserItem } from "@/features/users/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { withMockFallback } from "@/lib/mock-fallback.server";
 import {
   createAdminUser,
   listAdminUsers,
@@ -10,33 +10,34 @@ import {
   updateAdminUser,
 } from "@/server/auth/users.service";
 
+const MOCK_ADMIN_USERS: AdminUserItem[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000010",
+    email: "admin@hanoiestate.vn",
+    name: "Quản trị viên (Mock)",
+    role: "ADMIN",
+    isActive: true,
+    lastLoginAt: new Date().toISOString(),
+    createdAt: "2026-11-30T00:00:00.000Z",
+  },
+];
+
 export async function getAdminUsers(): Promise<{
   users: AdminUserItem[];
   usingMock: boolean;
 }> {
   await requireAdminPermission("users:manage");
-  try {
-    const users = await listAdminUsers();
-    return { users, usingMock: false };
-  } catch (error) {
-    if (isApiMockFallbackEnabled()) {
-      return {
-        users: [
-          {
-            id: "00000000-0000-4000-8000-000000000010",
-            email: "admin@hanoiestate.vn",
-            name: "Quản trị viên (Mock)",
-            role: "ADMIN",
-            isActive: true,
-            lastLoginAt: new Date().toISOString(),
-            createdAt: "2026-11-30T00:00:00.000Z",
-          },
-        ],
-        usingMock: true,
-      };
-    }
-    throw error;
-  }
+
+  return withMockFallback<{ users: AdminUserItem[]; usingMock: boolean }>(
+    async () => ({
+      users: await listAdminUsers(),
+      usingMock: false,
+    }),
+    () => ({
+      users: MOCK_ADMIN_USERS,
+      usingMock: true,
+    }),
+  );
 }
 
 export async function createAdminUserApi(input: {

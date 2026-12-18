@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import {
   createDataEnvelopeSchema,
-  createListEnvelopeSchema,
   isoDateTimeSchema,
   type ListEnvelope,
 } from "@/lib/api/schemas";
@@ -70,9 +69,6 @@ export type MediaUsageSummary = z.output<typeof mediaUsageSummarySchema>;
 export const mediaItemPayloadSchema = z
   .union([mediaItemSchema, createDataEnvelopeSchema(mediaItemSchema)])
   .transform((payload) => ("data" in payload ? payload.data : payload));
-
-export const mediaListResponseSchema =
-  createListEnvelopeSchema(mediaItemSchema);
 
 export type MediaListResponse = ListEnvelope<MediaItem>;
 

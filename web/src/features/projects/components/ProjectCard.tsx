@@ -4,11 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Scale } from "lucide-react";
 
-import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
+import {
+  toCompareProjectRef,
+  useOptionalCompareTray,
+} from "@/features/projects/components/CompareTrayContext";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
+import { ProductTypeBadge } from "@/features/projects/components/ProductTypeBadge";
 import { getProjectImageSource } from "@/features/projects/image";
 import {
-  getProductTypeLabel,
   getSalesStatusLabel,
   type LegalDossier,
   type ProjectProductType,
@@ -63,14 +66,7 @@ export function ProjectCard({
 }: ProjectProps) {
   const tray = useOptionalCompareTray();
   const statusLabel = getSalesStatusLabel(salesStatus ?? null);
-  const resolvedProductType = productType ?? "APARTMENT";
-  const productTypeLabel = getProductTypeLabel(resolvedProductType);
   const selectedForCompare = tray ? tray.isSelected(slug) : false;
-
-  const isLowRise = resolvedProductType === "LOW_RISE";
-  const productBadgeClass = isLowRise
-    ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
-    : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine";
 
   return (
     <article
@@ -91,14 +87,16 @@ export function ProjectCard({
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              tray.toggleItem({
-                id: projectId ?? slug,
-                slug,
-                name: title,
-                location,
-                priceRange: price,
-                thumbnailUrl: image,
-              });
+              tray.toggleItem(
+                toCompareProjectRef({
+                  id: projectId ?? slug,
+                  slug,
+                  name: title,
+                  location,
+                  priceRange: price,
+                  thumbnailUrl: image,
+                }),
+              );
             }}
             aria-pressed={selectedForCompare}
             aria-label={
@@ -143,14 +141,7 @@ export function ProjectCard({
               enableCompare && tray ? "right-32" : "right-2.5",
             )}
           >
-            <span
-              className={cn(
-                "inline-flex max-w-full items-center truncate rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em]",
-                productBadgeClass,
-              )}
-            >
-              {productTypeLabel}
-            </span>
+            <ProductTypeBadge productType={productType} />
           </div>
           {photoTakenAt && (
             <span className="absolute bottom-2.5 left-2.5 hidden items-center rounded-full bg-tlc-scrim/85 px-2.5 py-0.5 text-[10px] font-medium text-tlc-on-scrim sm:inline-flex">

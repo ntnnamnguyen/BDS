@@ -1,12 +1,5 @@
 import type { ActionResult } from "@/lib/api/schemas";
-import {
-  adminLeadSchema,
-  createLeadInputSchema,
-  LEAD_STATUS_LABELS,
-  leadCreatedSchema,
-  leadStatusSchema,
-  type AdminLead,
-} from "@/features/leads/schemas";
+import { adminLeadSchema, type AdminLead } from "@/features/leads/schemas";
 
 export type LeadActionFixtureName =
   | "success"
@@ -23,27 +16,6 @@ export interface LeadMockUiConfig {
   enabled: boolean;
   defaultOutcome: LeadMockOutcome;
 }
-
-export const leadStatusFixtures = leadStatusSchema.options.map((status) => ({
-  value: status,
-  label: LEAD_STATUS_LABELS[status],
-}));
-
-export const createLeadInputFixture = createLeadInputSchema.parse({
-  fullName: "Nguyễn Minh Anh",
-  phone: "+84901234567",
-  email: "minh.anh@example.com",
-  message: "Tôi muốn nhận tư vấn về căn hộ ba phòng ngủ.",
-  projectId: "8ca7965c-47ef-4e99-895d-5da7e05e9f19",
-  sourcePath: "/projects/hanoi-signature",
-  clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
-});
-
-export const leadCreatedFixture = leadCreatedSchema.parse({
-  id: "92c88ec3-0f14-4706-9a86-36cbf68e1cdb",
-  status: "NEW",
-  createdAt: "2026-08-02T09:30:00.000Z",
-});
 
 export const leadActionResultFixtures = {
   success: { success: true },

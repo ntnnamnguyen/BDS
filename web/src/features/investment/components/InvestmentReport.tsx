@@ -1,6 +1,7 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { InvestmentReportData } from "@/features/investment/calculator";
+import { formatViDate } from "@/lib/format";
 import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
 
 // Printable Light-Mode tokens aligned with Tay Ho Luxury Clarity (#FFFFFF + #1F3A32 Pine + #8C6239 Bronze)
@@ -133,10 +134,7 @@ const styles = StyleSheet.create({
 });
 
 export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
-  const formattedDate = new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date());
+  const formattedDate = formatViDate(new Date());
   const formattedRoe = Number.isFinite(data.roe)
     ? data.roe.toFixed(2).replace(/\.00$/, "")
     : "0";

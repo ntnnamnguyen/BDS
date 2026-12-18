@@ -6,24 +6,26 @@ import {
 } from "@/features/dashboard/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { withMockFallback } from "@/lib/mock-fallback.server";
 import { MOCK_ADMIN_LEADS } from "@/lib/mocks/leads";
 import { MOCK_MEDIA_ITEMS } from "@/lib/mocks/media";
 import { MOCK_PROJECTS } from "@/lib/mocks/projects";
 import { getDashboardSummary } from "@/server/dashboard/dashboard.service";
 
-function getMockDashboardSummary(): AdminDashboardSummary {
-  const totalBytes = MOCK_MEDIA_ITEMS.reduce(
-    (sum, item) => sum + (item.size ?? 0),
-    0,
-  );
-
+function summarizeWatchlistDemand() {
   const watchlistLeads = MOCK_ADMIN_LEADS.filter(
     (lead) => (lead.intent ?? "CONSULTATION") === "WATCHLIST",
   );
   const demandMap = new Map<
     string,
-    { projectId: string; projectName: string; projectSlug: string; subscriberCount: number }
+    {
+      projectId: string;
+      projectName: string;
+      projectSlug: string;
+      subscriberCount: number;
+    }
   >();
+
   for (const lead of watchlistLeads) {
     if (!lead.project) continue;
     const existing = demandMap.get(lead.project.id);
@@ -38,9 +40,21 @@ function getMockDashboardSummary(): AdminDashboardSummary {
       });
     }
   }
-  const watchlistDemand = Array.from(demandMap.values()).sort(
-    (a, b) => b.subscriberCount - a.subscriberCount,
+
+  return {
+    watchlistCount: watchlistLeads.length,
+    watchlistDemand: Array.from(demandMap.values()).sort(
+      (a, b) => b.subscriberCount - a.subscriberCount,
+    ),
+  };
+}
+
+function getMockDashboardSummary(): AdminDashboardSummary {
+  const totalBytes = MOCK_MEDIA_ITEMS.reduce(
+    (sum, item) => sum + (item.size ?? 0),
+    0,
   );
+  const { watchlistCount, watchlistDemand } = summarizeWatchlistDemand();
 
   return {
     projects: {
@@ -63,7 +77,7 @@ function getMockDashboardSummary(): AdminDashboardSummary {
       cancelledCount: MOCK_ADMIN_LEADS.filter((l) => l.status === "CANCELLED")
         .length,
       recent7Days: MOCK_ADMIN_LEADS.length,
-      watchlistCount: watchlistLeads.length,
+      watchlistCount,
     },
     watchlistDemand,
     media: {
@@ -89,13 +103,20 @@ function getMockDashboardSummary(): AdminDashboardSummary {
   };
 }
 
+function buildMockDashboardResult() {
+  return {
+    summary: getMockDashboardSummary(),
+    usingMock: true,
+  };
+}
+
 export async function getAdminDashboardSummary(): Promise<{
   summary: AdminDashboardSummary;
   usingMock: boolean;
 }> {
   await requireAdminPermission("dashboard:read");
 
-  try {
+  return withMockFallback(async () => {
     const summary = await getDashboardSummary();
     if (
       isApiMockFallbackEnabled() &&
@@ -103,22 +124,11 @@ export async function getAdminDashboardSummary(): Promise<{
       summary.leads.total === 0 &&
       summary.media.totalItems === 0
     ) {
-      return {
-        summary: getMockDashboardSummary(),
-        usingMock: true,
-      };
+      return buildMockDashboardResult();
     }
     return {
       summary: adminDashboardSummarySchema.parse(summary),
       usingMock: false,
     };
-  } catch (error) {
-    if (isApiMockFallbackEnabled()) {
-      return {
-        summary: getMockDashboardSummary(),
-        usingMock: true,
-      };
-    }
-    throw error;
-  }
+  }, buildMockDashboardResult);
 }

@@ -18,21 +18,36 @@ export const REOPEN_TARGET_STATUSES: readonly LeadStatus[] = [
   LeadStatus.FOLLOWING,
 ];
 
+/**
+ * Ensures optimistic concurrency expectation matches the lead's persisted status.
+ */
+export function assertExpectedLeadStatus(
+  currentStatus: LeadStatus,
+  expectedStatus?: LeadStatus,
+  actionVerb = "cập nhật",
+): void {
+  if (expectedStatus && expectedStatus !== currentStatus) {
+    throw new ApiError(
+      `Trạng thái lead đã chuyển sang ${currentStatus}; hãy tải lại trước khi ${actionVerb}.`,
+      {
+        status: 409,
+        code: "LEAD_STATUS_CONFLICT",
+        details: { currentStatus },
+      },
+    );
+  }
+}
+
 export function resolveLeadStatusTransition(input: {
   currentStatus: LeadStatus;
   nextStatus: LeadStatus;
   expectedStatus?: LeadStatus;
 }): LeadStatus {
-  if (input.expectedStatus && input.expectedStatus !== input.currentStatus) {
-    throw new ApiError(
-      `Trạng thái lead đã chuyển sang ${input.currentStatus}; hãy tải lại trước khi cập nhật.`,
-      {
-        status: 409,
-        code: "LEAD_STATUS_CONFLICT",
-        details: { currentStatus: input.currentStatus },
-      },
-    );
-  }
+  assertExpectedLeadStatus(
+    input.currentStatus,
+    input.expectedStatus,
+    "cập nhật",
+  );
 
   if (input.currentStatus === input.nextStatus) {
     return input.nextStatus;
@@ -45,7 +60,10 @@ export function resolveLeadStatusTransition(input: {
       {
         status: 400,
         code: "LEAD_TRANSITION_INVALID",
-        details: { currentStatus: input.currentStatus, nextStatus: input.nextStatus },
+        details: {
+          currentStatus: input.currentStatus,
+          nextStatus: input.nextStatus,
+        },
       },
     );
   }
@@ -59,16 +77,11 @@ export function resolveLeadReopen(input: {
   reason: string;
   expectedStatus?: LeadStatus;
 }): { nextStatus: LeadStatus; reason: string } {
-  if (input.expectedStatus && input.expectedStatus !== input.currentStatus) {
-    throw new ApiError(
-      `Trạng thái lead đã chuyển sang ${input.currentStatus}; hãy tải lại trước khi mở lại.`,
-      {
-        status: 409,
-        code: "LEAD_STATUS_CONFLICT",
-        details: { currentStatus: input.currentStatus },
-      },
-    );
-  }
+  assertExpectedLeadStatus(
+    input.currentStatus,
+    input.expectedStatus,
+    "mở lại",
+  );
 
   if (
     input.currentStatus !== LeadStatus.CLOSED &&

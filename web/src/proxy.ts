@@ -2,12 +2,37 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import {
+  ADMIN_SESSION_COOKIE,
+  isBasicAuthTransitionalMode,
+  isDevAuthBypassEnabled,
+} from "@/lib/admin-auth-config";
+import {
   getAdminUiCredentials,
   isAdminUiAuthRequired,
   isValidAdminAuthorization,
 } from "@/lib/admin-basic-auth";
 
-const ADMIN_SESSION_COOKIE = "he_admin_session";
+const NO_STORE_HEADER = "private, no-store";
+
+function nextNoStore(): NextResponse {
+  const response = NextResponse.next();
+  response.headers.set("cache-control", NO_STORE_HEADER);
+  return response;
+}
+
+function noStoreTextResponse(
+  body: string,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): NextResponse {
+  return new NextResponse(body, {
+    status,
+    headers: {
+      "cache-control": NO_STORE_HEADER,
+      ...extraHeaders,
+    },
+  });
+}
 
 function hasValidSameOrigin(request: NextRequest): boolean {
   if (request.method === "GET" || request.method === "HEAD") return true;
@@ -23,63 +48,46 @@ function hasValidSameOrigin(request: NextRequest): boolean {
   }
 }
 
+function handleBasicAuth(request: NextRequest): NextResponse {
+  if (!isAdminUiAuthRequired()) {
+    return nextNoStore();
+  }
+
+  const credentials = getAdminUiCredentials();
+  if (!credentials) {
+    return noStoreTextResponse("Admin UI is not configured.", 503);
+  }
+
+  if (
+    !isValidAdminAuthorization(
+      request.headers.get("authorization"),
+      credentials,
+    )
+  ) {
+    return noStoreTextResponse("Authentication required.", 401, {
+      "www-authenticate": 'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
+    });
+  }
+
+  return nextNoStore();
+}
+
 export function proxy(request: NextRequest) {
   if (!hasValidSameOrigin(request)) {
-    return new NextResponse("CSRF origin check failed.", {
-      status: 403,
-      headers: { "cache-control": "private, no-store" },
-    });
+    return noStoreTextResponse("CSRF origin check failed.", 403);
   }
 
   const pathname = request.nextUrl.pathname;
   if (pathname === "/admin/login") {
-    const response = NextResponse.next();
-    response.headers.set("cache-control", "private, no-store");
-    return response;
+    return nextNoStore();
   }
 
-  if (process.env.ADMIN_AUTH_MODE?.trim() === "basic") {
-    if (!isAdminUiAuthRequired()) {
-      const response = NextResponse.next();
-      response.headers.set("cache-control", "private, no-store");
-      return response;
-    }
-
-    const credentials = getAdminUiCredentials();
-    if (!credentials) {
-      return new NextResponse("Admin UI is not configured.", {
-        status: 503,
-        headers: { "cache-control": "private, no-store" },
-      });
-    }
-
-    if (
-      !isValidAdminAuthorization(
-        request.headers.get("authorization"),
-        credentials,
-      )
-    ) {
-      return new NextResponse("Authentication required.", {
-        status: 401,
-        headers: {
-          "cache-control": "private, no-store",
-          "www-authenticate": 'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
-        },
-      });
-    }
-
-    const response = NextResponse.next();
-    response.headers.set("cache-control", "private, no-store");
-    return response;
+  if (isBasicAuthTransitionalMode()) {
+    return handleBasicAuth(request);
   }
 
-  if (
-    process.env.NODE_ENV !== "production" &&
-    process.env.ADMIN_UI_AUTH_DISABLED === "true"
-  ) {
-    const response = NextResponse.next();
-    response.headers.set("cache-control", "private, no-store");
-    return response;
+  if (isDevAuthBypassEnabled()) {
+    return nextNoStore();
   }
 
   const sessionCookie = request.cookies.get(ADMIN_SESSION_COOKIE)?.value?.trim();
@@ -87,13 +95,11 @@ export function proxy(request: NextRequest) {
     const loginUrl = new URL("/admin/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     const response = NextResponse.redirect(loginUrl);
-    response.headers.set("cache-control", "private, no-store");
+    response.headers.set("cache-control", NO_STORE_HEADER);
     return response;
   }
 
-  const response = NextResponse.next();
-  response.headers.set("cache-control", "private, no-store");
-  return response;
+  return nextNoStore();
 }
 
 export const config = {

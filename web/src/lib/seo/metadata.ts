@@ -44,28 +44,27 @@ export function createPageMetadata({
     },
   ];
 
+  const baseOpenGraph = {
+    title,
+    description,
+    url: canonical,
+    siteName: siteConfig.name,
+    locale: siteConfig.locale,
+    images,
+  };
+
   const openGraph: Metadata["openGraph"] =
     type === "article"
       ? {
-          title,
-          description,
-          url: canonical,
-          siteName: siteConfig.name,
-          locale: siteConfig.locale,
+          ...baseOpenGraph,
           type: "article",
-          images,
           ...(publishedTime ? { publishedTime } : {}),
           ...(modifiedTime ? { modifiedTime } : {}),
           ...(authors?.length ? { authors } : {}),
         }
       : {
-          title,
-          description,
-          url: canonical,
-          siteName: siteConfig.name,
-          locale: siteConfig.locale,
+          ...baseOpenGraph,
           type: "website",
-          images,
         };
 
   return {

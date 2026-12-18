@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ProjectFilterSelect } from "@/features/projects/components/ProjectFilterFields";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
 import {
   BUDGET_FILTER_OPTIONS,
@@ -176,7 +177,6 @@ export function HomeHeroSection({
                   </button>
                 </div>
 
-                {/* Collapsible advanced filters on < md, always visible on md+ */}
                 <div
                   id="hero-advanced-filters"
                   className={cn(
@@ -184,47 +184,29 @@ export function HomeHeroSection({
                     mobileFiltersOpen ? "grid" : "hidden md:grid",
                   )}
                 >
-                  <div>
-                    <select
-                      id="hero-product-type"
-                      name="productType"
-                      aria-label="Loại hình"
-                      value={productType}
-                      onChange={(event) =>
-                        setProductType(
-                          event.target.value as ProjectProductType | "",
-                        )
-                      }
-                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20 md:min-h-11 md:px-3"
-                    >
-                      {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <ProjectFilterSelect
+                    id="hero-product-type"
+                    name="productType"
+                    ariaLabel="Loại hình"
+                    value={productType}
+                    onChange={(nextValue) =>
+                      setProductType(nextValue as ProjectProductType | "")
+                    }
+                    options={PRODUCT_TYPE_FILTER_OPTIONS}
+                    className="h-10 min-h-10 px-2.5 md:min-h-11 md:px-3"
+                  />
 
-                  <div>
-                    <select
-                      id="hero-budget"
-                      name="budget"
-                      aria-label="Tầm tài chính"
-                      value={budget}
-                      onChange={(event) =>
-                        setBudget(
-                          event.target.value as ProjectBudgetBucket | "",
-                        )
-                      }
-                      className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20 md:min-h-11 md:px-3"
-                    >
-                      {BUDGET_FILTER_OPTIONS.map((option) => (
-                        <option key={option.value || "all"} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <ProjectFilterSelect
+                    id="hero-budget"
+                    name="budget"
+                    ariaLabel="Tầm tài chính"
+                    value={budget}
+                    onChange={(nextValue) =>
+                      setBudget(nextValue as ProjectBudgetBucket | "")
+                    }
+                    options={BUDGET_FILTER_OPTIONS}
+                    className="h-10 min-h-10 px-2.5 md:min-h-11 md:px-3"
+                  />
                 </div>
 
                 {/* Horizontal scrollable area chips with right-edge fade on < md */}

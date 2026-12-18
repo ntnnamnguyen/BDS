@@ -17,19 +17,18 @@ import { ApiError } from "@/lib/api/errors";
 import { slugifyVietnamese } from "@/lib/format";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
+import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
+import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  applyPublicationTransition,
+  resolvePublicationAuditAction,
+  type PublicationTransitionRules,
+} from "@/server/publication-transition";
 
-function toIsoDate(value: Date): string {
-  return value.toISOString().slice(0, 10);
-}
+type PrismaClientInstance = ReturnType<typeof getPrisma>;
 
-function parseSources(raw: unknown) {
-  if (!Array.isArray(raw)) return [];
-  const parsed = contentSourceSchema.array().safeParse(raw);
-  return parsed.success ? parsed.data : [];
-}
-
-function serializeArticle(row: {
+interface ArticleRow {
   id: string;
   slug: string;
   title: string;
@@ -50,7 +49,50 @@ function serializeArticle(row: {
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-}): AdminArticle {
+}
+
+const ARTICLE_TRANSITION_RULES: PublicationTransitionRules = {
+  PUBLISH: {
+    allowedFrom: [
+      PublicationStatus.DRAFT,
+      PublicationStatus.PUBLISHED,
+      PublicationStatus.ARCHIVED,
+    ],
+    nextStatus: PublicationStatus.PUBLISHED,
+    resolvePublishedAt: (currentPublishedAt, now) => currentPublishedAt ?? now,
+  },
+  ARCHIVE: {
+    allowedFrom: [PublicationStatus.PUBLISHED],
+    nextStatus: PublicationStatus.ARCHIVED,
+    resolvePublishedAt: () => null,
+  },
+  RESTORE_DRAFT: {
+    allowedFrom: [PublicationStatus.ARCHIVED],
+    nextStatus: PublicationStatus.DRAFT,
+    resolvePublishedAt: () => null,
+  },
+};
+
+const ARTICLE_INVALID_MESSAGES: Record<
+  Exclude<ArticlePublicationAction, "NONE">,
+  string
+> = {
+  PUBLISH: "Không thể xuất bản bài viết từ trạng thái hiện tại.",
+  ARCHIVE: "Chỉ có thể lưu trữ bài viết đang xuất bản.",
+  RESTORE_DRAFT: "Chỉ có thể khôi phục nháp từ bài viết đã lưu trữ.",
+};
+
+function toIsoDate(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
+function parseSources(raw: unknown) {
+  if (!Array.isArray(raw)) return [];
+  const parsed = contentSourceSchema.array().safeParse(raw);
+  return parsed.success ? parsed.data : [];
+}
+
+function serializeArticle(row: ArticleRow): AdminArticle {
   return adminArticleSchema.parse({
     id: row.id,
     slug: row.slug,
@@ -98,36 +140,82 @@ function toPostSummary(article: AdminArticle): PostSummary {
   };
 }
 
-function resolveArticleTransition(
-  currentStatus: PublicationStatus,
-  currentPublishedAt: Date | null,
-  action: ArticlePublicationAction,
-): { status: PublicationStatus; publishedAt: Date | null } {
-  if (action === "NONE") {
-    return { status: currentStatus, publishedAt: currentPublishedAt };
-  }
-  if (action === "PUBLISH") {
-    return {
-      status: PublicationStatus.PUBLISHED,
-      publishedAt: currentPublishedAt ?? new Date(),
-    };
-  }
-  if (action === "ARCHIVE") {
-    if (currentStatus !== PublicationStatus.PUBLISHED) {
-      throw new ApiError("Chỉ có thể lưu trữ bài viết đang xuất bản.", {
-        status: 400,
-        code: "ARTICLE_TRANSITION_INVALID",
-      });
-    }
-    return { status: PublicationStatus.ARCHIVED, publishedAt: null };
-  }
-  if (currentStatus !== PublicationStatus.ARCHIVED) {
-    throw new ApiError("Chỉ có thể khôi phục nháp từ bài viết đã lưu trữ.", {
-      status: 400,
-      code: "ARTICLE_TRANSITION_INVALID",
+async function requireArticleById(
+  prisma: PrismaClientInstance,
+  id: string,
+): Promise<ArticleRow> {
+  const row = await prisma.article.findUnique({ where: { id } });
+  if (!row) {
+    throw new ApiError("Không tìm thấy bài viết.", {
+      status: 404,
+      code: "ARTICLE_NOT_FOUND",
     });
   }
-  return { status: PublicationStatus.DRAFT, publishedAt: null };
+  return row;
+}
+
+function assertEditorialGateIfPublished(
+  input: UpdateArticleInput,
+  nextStatus: PublicationStatus,
+  publishedAt: Date | null,
+  createdAt: Date,
+): void {
+  if (!input.indexable || nextStatus !== PublicationStatus.PUBLISHED) return;
+
+  const candidateMetadata: PostMetadata = {
+    title: input.title.trim(),
+    date: toIsoDate(publishedAt ?? createdAt),
+    updated: toIsoDate(new Date()),
+    category: input.category.trim(),
+    author: input.author?.trim() || undefined,
+    authorUrl: input.authorUrl?.trim() || undefined,
+    reviewer: input.reviewer?.trim() || undefined,
+    reviewerUrl: input.reviewerUrl?.trim() || undefined,
+    readTime: input.readTime.trim(),
+    excerpt: input.excerpt.trim(),
+    summary: input.summary.trim(),
+    methodology: input.methodology.trim(),
+    sources: input.sources,
+    indexable: input.indexable,
+    cover: input.cover.trim(),
+  };
+
+  const issues = getPostIndexabilityIssues(candidateMetadata);
+  if (issues.length > 0) {
+    throw new ApiError(
+      `Chưa đủ điều kiện duyệt Indexable khi xuất bản: ${issues.join("; ")}`,
+      {
+        status: 400,
+        code: "ARTICLE_EDITORIAL_GATE_FAILED",
+        details: { issues },
+      },
+    );
+  }
+}
+
+function buildArticleUpdateData(
+  input: UpdateArticleInput,
+  transition: { publicationStatus: PublicationStatus; publishedAt: Date | null },
+): Prisma.ArticleUpdateInput {
+  return {
+    title: input.title.trim(),
+    slug: input.slug.trim(),
+    category: input.category.trim(),
+    readTime: input.readTime.trim(),
+    coverUrl: input.cover.trim(),
+    excerpt: input.excerpt.trim(),
+    summary: input.summary.trim(),
+    methodology: input.methodology.trim(),
+    content: input.content,
+    author: input.author?.trim() || null,
+    authorUrl: input.authorUrl?.trim() || null,
+    reviewer: input.reviewer?.trim() || null,
+    reviewerUrl: input.reviewerUrl?.trim() || null,
+    sources: input.sources as unknown as Prisma.InputJsonValue,
+    indexable: input.indexable,
+    status: transition.publicationStatus,
+    publishedAt: transition.publishedAt,
+  };
 }
 
 export async function findPublishedArticles(): Promise<PostSummary[]> {
@@ -166,13 +254,7 @@ export async function findAdminArticles(): Promise<AdminArticle[]> {
 
 export async function findAdminArticleById(id: string): Promise<AdminArticle> {
   const prisma = getPrisma();
-  const row = await prisma.article.findUnique({ where: { id } });
-  if (!row) {
-    throw new ApiError("Không tìm thấy bài viết.", {
-      status: 404,
-      code: "ARTICLE_NOT_FOUND",
-    });
-  }
+  const row = await requireArticleById(prisma, id);
   return serializeArticle(row);
 }
 
@@ -189,14 +271,13 @@ export async function createArticle(
     });
   }
 
-  let slug = baseSlug;
   const existing = await prisma.article.findUnique({
-    where: { slug },
+    where: { slug: baseSlug },
     select: { id: true },
   });
-  if (existing) {
-    slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
-  }
+  const slug = existing
+    ? `${baseSlug}-${Date.now().toString().slice(-4)}`
+    : baseSlug;
 
   const created = await prisma.article.create({
     data: {
@@ -227,87 +308,37 @@ export async function updateArticle(
   actor?: AdminActorProfile,
 ): Promise<AdminArticle> {
   const prisma = getPrisma();
-  const current = await prisma.article.findUnique({ where: { id } });
-  if (!current) {
-    throw new ApiError("Không tìm thấy bài viết.", {
-      status: 404,
-      code: "ARTICLE_NOT_FOUND",
-    });
-  }
+  const current = await requireArticleById(prisma, id);
 
-  const transition = resolveArticleTransition(
-    current.status,
-    current.publishedAt,
-    input.requestedAction,
+  const transition = applyPublicationTransition({
+    currentStatus: current.status,
+    currentPublishedAt: current.publishedAt,
+    action: input.requestedAction,
+    rules: ARTICLE_TRANSITION_RULES,
+    errorCode: "ARTICLE_TRANSITION_INVALID",
+    formatInvalidMessage: (_status, action) => ARTICLE_INVALID_MESSAGES[action],
+  });
+
+  assertEditorialGateIfPublished(
+    input,
+    transition.publicationStatus,
+    transition.publishedAt,
+    current.createdAt,
   );
-
-  if (input.indexable && transition.status === PublicationStatus.PUBLISHED) {
-    const candidateMetadata: PostMetadata = {
-      title: input.title.trim(),
-      date: toIsoDate(transition.publishedAt ?? current.createdAt),
-      updated: toIsoDate(new Date()),
-      category: input.category.trim(),
-      author: input.author?.trim() || undefined,
-      authorUrl: input.authorUrl?.trim() || undefined,
-      reviewer: input.reviewer?.trim() || undefined,
-      reviewerUrl: input.reviewerUrl?.trim() || undefined,
-      readTime: input.readTime.trim(),
-      excerpt: input.excerpt.trim(),
-      summary: input.summary.trim(),
-      methodology: input.methodology.trim(),
-      sources: input.sources,
-      indexable: input.indexable,
-      cover: input.cover.trim(),
-    };
-    const issues = getPostIndexabilityIssues(candidateMetadata);
-    if (issues.length > 0) {
-      throw new ApiError(
-        `Chưa đủ điều kiện duyệt Indexable khi xuất bản: ${issues.join("; ")}`,
-        {
-          status: 400,
-          code: "ARTICLE_EDITORIAL_GATE_FAILED",
-          details: { issues },
-        },
-      );
-    }
-  }
 
   try {
     const updated = await prisma.article.update({
       where: { id },
-      data: {
-        title: input.title.trim(),
-        slug: input.slug.trim(),
-        category: input.category.trim(),
-        readTime: input.readTime.trim(),
-        coverUrl: input.cover.trim(),
-        excerpt: input.excerpt.trim(),
-        summary: input.summary.trim(),
-        methodology: input.methodology.trim(),
-        content: input.content,
-        author: input.author?.trim() || null,
-        authorUrl: input.authorUrl?.trim() || null,
-        reviewer: input.reviewer?.trim() || null,
-        reviewerUrl: input.reviewerUrl?.trim() || null,
-        sources: input.sources as unknown as Prisma.InputJsonValue,
-        indexable: input.indexable,
-        status: transition.status,
-        publishedAt: transition.publishedAt,
-      },
+      data: buildArticleUpdateData(input, transition),
     });
-
-    const auditAction =
-      input.requestedAction === "PUBLISH"
-        ? "ARTICLE_PUBLISHED"
-        : input.requestedAction === "ARCHIVE"
-          ? "ARTICLE_ARCHIVED"
-          : input.requestedAction === "RESTORE_DRAFT"
-            ? "ARTICLE_RESTORED_DRAFT"
-            : "ARTICLE_SAVED";
 
     await recordAudit({
       actor,
-      action: auditAction,
+      action: resolvePublicationAuditAction(
+        "ARTICLE",
+        input.requestedAction,
+        "ARTICLE_SAVED",
+      ),
       entityType: "article",
       entityId: id,
       beforeState: { status: current.status, indexable: current.indexable },
@@ -316,12 +347,7 @@ export async function updateArticle(
 
     return serializeArticle(updated);
   } catch (error: unknown) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      (error as { code?: unknown }).code === "P2002"
-    ) {
+    if (hasPrismaCode(error, "P2002")) {
       throw new ApiError("Slug bài viết đã tồn tại.", {
         status: 409,
         code: "ARTICLE_SLUG_CONFLICT",
@@ -336,33 +362,25 @@ export async function deleteDraftArticle(
   actor?: AdminActorProfile,
 ): Promise<void> {
   const prisma = getPrisma();
-  const result = await prisma.article.deleteMany({
-    where: { id, status: PublicationStatus.DRAFT },
-  });
-
-  if (result.count === 1) {
-    await recordAudit({
-      actor,
-      action: "ARTICLE_DRAFT_DELETED",
-      entityType: "article",
-      entityId: id,
-    });
-    return;
-  }
-
-  const existing = await prisma.article.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-  if (!existing) {
-    throw new ApiError("Không tìm thấy bài viết.", {
-      status: 404,
+  await deleteDraftEntity({
+    id,
+    actor,
+    entityType: "article",
+    auditAction: "ARTICLE_DRAFT_DELETED",
+    notFoundError: {
+      message: "Không tìm thấy bài viết.",
       code: "ARTICLE_NOT_FOUND",
-    });
-  }
-
-  throw new ApiError(
-    "Chỉ có thể xóa vĩnh viễn bài viết bản nháp; hãy lưu trữ bài đã xuất bản.",
-    { status: 409, code: "ARTICLE_DELETE_REQUIRES_DRAFT" },
-  );
+    },
+    requiresDraftError: {
+      message:
+        "Chỉ có thể xóa vĩnh viễn bài viết bản nháp; hãy lưu trữ bài đã xuất bản.",
+      code: "ARTICLE_DELETE_REQUIRES_DRAFT",
+    },
+    deleteDraft: () =>
+      prisma.article.deleteMany({
+        where: { id, status: PublicationStatus.DRAFT },
+      }),
+    findExists: () =>
+      prisma.article.findUnique({ where: { id }, select: { id: true } }),
+  });
 }

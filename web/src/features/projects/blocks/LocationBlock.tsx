@@ -10,8 +10,19 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 
+import {
+  useMapboxMap,
+  type MapboxMap,
+  type MapboxModule,
+} from '@/features/projects/components/map/useMapboxMap';
+import {
+  boundedCoord,
+  MAPBOX_STYLE_URLS,
+  unwrapBlockData,
+  type MapboxStyleKey,
+} from '@/features/projects/location';
 import type { LocationBlockData } from '@/features/projects/schemas';
 import { isPlainRecord } from '@/lib/format';
 import { useHasMounted } from '@/lib/use-has-mounted';
@@ -27,7 +38,7 @@ interface Coordinates {
 
 interface NormalizedMapConfig extends Coordinates {
   address: string;
-  style: 'luxury-dark' | 'minimal-light' | 'satellite';
+  style: MapboxStyleKey;
   zoom: number;
 }
 
@@ -51,56 +62,36 @@ interface NormalizedLocation {
 
 type MapStatus = 'error' | 'loading' | 'ready';
 
-const MAP_STYLES: Record<NormalizedMapConfig['style'], string> = {
-  'luxury-dark': 'mapbox://styles/mapbox/dark-v11',
-  'minimal-light': 'mapbox://styles/mapbox/light-v11',
-  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
-};
+const PROJECT_MARKER_COLOR = '#8C7355';
+const HIGHLIGHT_POI_MARKER_COLOR = '#B8860B';
+const DEFAULT_POI_MARKER_COLOR = '#64748B';
 
 function textValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function boundedNumber(
-  value: unknown,
-  minimum: number,
-  maximum: number,
-): number | null {
-  return typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value >= minimum &&
-    value <= maximum
-    ? value
-    : null;
-}
-
 function normalizeCoordinates(value: unknown): Coordinates | null {
   if (!isPlainRecord(value)) return null;
 
-  const lat = boundedNumber(value.lat, -90, 90);
-  const lng = boundedNumber(value.lng, -180, 180);
+  const lat = boundedCoord(value.lat, -90, 90);
+  const lng = boundedCoord(value.lng, -180, 180);
   return lat === null || lng === null ? null : { lat, lng };
 }
 
-function unwrapLocationData(input: unknown): Record<string, unknown> | null {
-  if (!isPlainRecord(input)) return null;
-  return isPlainRecord(input.data) ? input.data : input;
-}
-
 function normalizeLocation(input: unknown): NormalizedLocation | null {
-  const raw = unwrapLocationData(input);
+  const raw = unwrapBlockData(input);
   if (!raw) return null;
 
   const rawMapConfig = isPlainRecord(raw.mapConfig) ? raw.mapConfig : null;
   const coordinates = normalizeCoordinates(rawMapConfig);
   const address = rawMapConfig ? textValue(rawMapConfig.address) : '';
   const rawStyle = rawMapConfig ? textValue(rawMapConfig.style) : '';
-  const style: NormalizedMapConfig['style'] =
+  const style: MapboxStyleKey =
     rawStyle === 'minimal-light' || rawStyle === 'satellite'
       ? rawStyle
       : 'luxury-dark';
   const rawZoom = rawMapConfig
-    ? boundedNumber(rawMapConfig.zoom, 0, 22)
+    ? boundedCoord(rawMapConfig.zoom, 0, 22)
     : null;
   const mapConfig =
     rawMapConfig && coordinates
@@ -193,21 +184,68 @@ function buildExternalMapUrl(location: NormalizedLocation): string | null {
     : null;
 }
 
+function addLocationMarkers(
+  map: MapboxMap,
+  mapboxgl: MapboxModule,
+  location: NormalizedLocation,
+) {
+  const { mapConfig, heading: locationHeading, poiGroups } = location;
+  if (!mapConfig) return;
+
+  map.addControl(
+    new mapboxgl.NavigationControl({ showCompass: false }),
+    'top-right',
+  );
+
+  const projectMarker = new mapboxgl.Marker({ color: PROJECT_MARKER_COLOR })
+    .setLngLat([mapConfig.lng, mapConfig.lat])
+    .addTo(map);
+  projectMarker
+    .getElement()
+    .setAttribute(
+      'aria-label',
+      locationHeading || mapConfig.address || 'Vị trí dự án',
+    );
+
+  const projectLabel = mapConfig.address || locationHeading || 'Vị trí dự án';
+  projectMarker.setPopup(
+    new mapboxgl.Popup({ offset: 24 }).setText(projectLabel),
+  );
+
+  for (const group of poiGroups) {
+    for (const item of group.items) {
+      if (!item.coordinates) continue;
+
+      const marker = new mapboxgl.Marker({
+        color: item.highlight
+          ? HIGHLIGHT_POI_MARKER_COLOR
+          : DEFAULT_POI_MARKER_COLOR,
+        scale: item.highlight ? 0.8 : 0.65,
+      })
+        .setLngLat([item.coordinates.lng, item.coordinates.lat])
+        .setPopup(
+          new mapboxgl.Popup({ offset: 18 }).setText(
+            [item.name, [item.value, item.unit].filter(Boolean).join(' ')]
+              .filter(Boolean)
+              .join(' — '),
+          ),
+        )
+        .addTo(map);
+      marker.getElement().setAttribute('aria-label', item.name);
+    }
+  }
+}
+
 export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<import('mapbox-gl').Map | null>(null);
-  const activeStyleRef = useRef<NormalizedMapConfig['style'] | null>(null);
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
   const isDarkTheme = hasMounted && resolvedTheme === 'dark';
-  const location = useMemo(
-    () => normalizeLocation(data),
-    [data],
-  );
+  const location = useMemo(() => normalizeLocation(data), [data]);
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? '';
   const hasPublicToken = token.startsWith('pk.');
-  const effectiveMapStyle: NormalizedMapConfig['style'] | null = location?.mapConfig
+  const effectiveMapStyle: MapboxStyleKey | null = location?.mapConfig
     ? location.mapConfig.style === 'satellite'
       ? 'satellite'
       : isDarkTheme
@@ -235,147 +273,30 @@ export function LocationBlock({ data }: LocationBlockProps) {
       : 'loading'
     : 'unavailable';
 
-  useEffect(() => {
-    const currentLocation = location;
-    if (
-      !hasMounted ||
-      !canRenderMap ||
-      !currentLocation?.mapConfig ||
-      !mapContainerRef.current
-    ) {
-      return;
-    }
+  const activeStyle =
+    effectiveMapStyle ?? location?.mapConfig?.style ?? 'luxury-dark';
 
-    const container = mapContainerRef.current;
-    const { heading: locationHeading, mapConfig, poiGroups } = currentLocation;
-    const initialStyle = effectiveMapStyle ?? mapConfig.style;
-    let disposed = false;
-    let didLoad = false;
-    let map: import('mapbox-gl').Map | null = null;
-    let resizeObserver: ResizeObserver | null = null;
-
-    async function initializeMap(): Promise<void> {
-      try {
-        const mapboxgl = (await import('mapbox-gl')).default;
-        if (disposed) return;
-
-        activeStyleRef.current = initialStyle;
-        map = new mapboxgl.Map({
-          accessToken: token,
-          attributionControl: true,
-          center: [mapConfig.lng, mapConfig.lat],
-          container,
-          cooperativeGestures: true,
-          style: MAP_STYLES[initialStyle],
-          zoom: mapConfig.zoom,
-        });
-
-        if (disposed) {
-          map.remove();
-          map = null;
-          return;
-        }
-
-        mapRef.current = map;
-
-        map.getCanvas().setAttribute(
-          'aria-label',
-          `Bản đồ vị trí ${locationHeading || mapConfig.address || 'dự án'}`,
-        );
-        map.addControl(
-          new mapboxgl.NavigationControl({ showCompass: false }),
-          'top-right',
-        );
-
-        const projectMarker = new mapboxgl.Marker({ color: '#8C7355' })
-          .setLngLat([mapConfig.lng, mapConfig.lat])
-          .addTo(map);
-        projectMarker
-          .getElement()
-          .setAttribute(
-            'aria-label',
-            locationHeading || mapConfig.address || 'Vị trí dự án',
-          );
-
-        const projectLabel =
-          mapConfig.address || locationHeading || 'Vị trí dự án';
-        projectMarker.setPopup(
-          new mapboxgl.Popup({ offset: 24 }).setText(projectLabel),
-        );
-
-        for (const group of poiGroups) {
-          for (const item of group.items) {
-            if (!item.coordinates) continue;
-
-            const marker = new mapboxgl.Marker({
-              color: item.highlight ? '#B8860B' : '#64748B',
-              scale: item.highlight ? 0.8 : 0.65,
-            })
-              .setLngLat([item.coordinates.lng, item.coordinates.lat])
-              .setPopup(
-                new mapboxgl.Popup({ offset: 18 }).setText(
-                  [item.name, [item.value, item.unit].filter(Boolean).join(' ')]
-                    .filter(Boolean)
-                    .join(' — '),
-                ),
-              )
-              .addTo(map);
-            marker.getElement().setAttribute('aria-label', item.name);
-          }
-        }
-
-        map.once('load', () => {
-          didLoad = true;
-          if (!disposed) {
-            setMapState({ identity: mapIdentity, status: 'ready' });
-          }
-        });
-
-        map.on('error', (event) => {
-          if (process.env.NODE_ENV === 'development') {
-            console.error('[Mapbox] Không thể tải tài nguyên bản đồ.', event.error);
-          }
-
-          if (!disposed && !didLoad) {
-            setMapState({ identity: mapIdentity, status: 'error' });
-          }
-        });
-
-        if (typeof ResizeObserver !== 'undefined') {
-          resizeObserver = new ResizeObserver(() => map?.resize());
-          resizeObserver.observe(container);
-        }
-      } catch (error) {
-        if (process.env.NODE_ENV === 'development') {
-          console.error('[Mapbox] Không thể khởi tạo bản đồ.', error);
-        }
-
-        if (!disposed) {
-          setMapState({ identity: mapIdentity, status: 'error' });
-        }
+  useMapboxMap({
+    containerRef: mapContainerRef,
+    enabled: hasMounted && canRenderMap,
+    token,
+    styleUrl: MAPBOX_STYLE_URLS[activeStyle],
+    center: [
+      location?.mapConfig?.lng ?? 105.806,
+      location?.mapConfig?.lat ?? 21.064,
+    ],
+    zoom: location?.mapConfig?.zoom ?? 14,
+    cooperativeGestures: true,
+    ariaLabel: `Bản đồ vị trí ${location?.heading || location?.mapConfig?.address || 'dự án'}`,
+    initKey: mapIdentity,
+    onMapCreated: (map, mapboxgl) => {
+      if (location) {
+        addLocationMarkers(map, mapboxgl, location);
       }
-    }
-
-    void initializeMap();
-
-    return () => {
-      disposed = true;
-      resizeObserver?.disconnect();
-      map?.remove();
-      mapRef.current = null;
-      activeStyleRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMounted, canRenderMap, location, mapIdentity, token]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !hasMounted || !effectiveMapStyle) return;
-    if (activeStyleRef.current && activeStyleRef.current !== effectiveMapStyle) {
-      activeStyleRef.current = effectiveMapStyle;
-      map.setStyle(MAP_STYLES[effectiveMapStyle]);
-    }
-  }, [effectiveMapStyle, hasMounted]);
+    },
+    onMapLoad: () => setMapState({ identity: mapIdentity, status: 'ready' }),
+    onMapError: () => setMapState({ identity: mapIdentity, status: 'error' }),
+  });
 
   if (!location) {
     return (

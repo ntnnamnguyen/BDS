@@ -1,5 +1,6 @@
 import {
   formatCompactPricePill,
+  MAPBOX_STYLE_URLS,
   resolveProjectCoordinates,
   type ProjectMapCoordinates,
 } from "@/features/projects/location";
@@ -24,11 +25,11 @@ export function getMapStyleUrl(
   isDark: boolean,
 ): string {
   if (styleMode === "satellite") {
-    return "mapbox://styles/mapbox/satellite-streets-v12";
+    return MAPBOX_STYLE_URLS.satellite;
   }
   return isDark
-    ? "mapbox://styles/mapbox/dark-v11"
-    : "mapbox://styles/mapbox/light-v11";
+    ? MAPBOX_STYLE_URLS["luxury-dark"]
+    : MAPBOX_STYLE_URLS["minimal-light"];
 }
 
 export function getMotionDuration(defaultMs: number): number {

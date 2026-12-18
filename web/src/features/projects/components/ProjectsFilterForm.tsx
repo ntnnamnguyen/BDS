@@ -11,7 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SalesStatusSelect } from "@/features/projects/components/SalesStatusSelect";
+import {
+  ProjectFilterHiddenFields,
+  ProjectFilterSelect,
+  SALES_STATUS_FILTER_OPTIONS,
+} from "@/features/projects/components/ProjectFilterFields";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import { cn } from "@/lib/utils";
 import {
@@ -19,12 +23,10 @@ import {
   LEGAL_MILESTONE_FILTER_OPTIONS,
   PRODUCT_TYPE_FILTER_OPTIONS,
 } from "@/features/projects/filters";
-import {
-  getSalesStatusLabel,
-  SALES_STATUSES,
-  type ProjectBudgetBucket,
-  type ProjectProductType,
-  type SalesStatus,
+import type {
+  ProjectBudgetBucket,
+  ProjectProductType,
+  SalesStatus,
 } from "@/features/projects/schemas";
 
 interface ProjectsFilterFormProps {
@@ -37,9 +39,6 @@ interface ProjectsFilterFormProps {
   activeFeatured?: boolean;
   activeView?: ProjectsViewMode;
 }
-
-const selectClassName =
-  "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
 
 export function ProjectsFilterForm(props: ProjectsFilterFormProps) {
   const filterKey = [
@@ -90,11 +89,6 @@ function ProjectsFilterFormInner({
     salesStatus,
   ].filter(Boolean).length;
 
-  const salesStatusOptions = SALES_STATUSES.map((status) => ({
-    value: status,
-    label: getSalesStatusLabel(status),
-  }));
-
   const handleResetFilters = () => {
     setSearchValue("");
     setProductType("");
@@ -111,25 +105,15 @@ function ProjectsFilterFormInner({
         method="GET"
         className="flex min-w-0 items-center gap-2 md:hidden"
       >
-        {activeTag && <input type="hidden" name="tag" value={activeTag} />}
-        {activeFeatured && <input type="hidden" name="featured" value="true" />}
-        {activeView && activeView !== "split" && (
-          <input type="hidden" name="view" value={activeView} />
-        )}
-        {productType && (
-          <input type="hidden" name="productType" value={productType} />
-        )}
-        {budget && <input type="hidden" name="budget" value={budget} />}
-        {minLegalMilestones && (
-          <input
-            type="hidden"
-            name="minLegalMilestones"
-            value={minLegalMilestones}
-          />
-        )}
-        {salesStatus && (
-          <input type="hidden" name="salesStatus" value={salesStatus} />
-        )}
+        <ProjectFilterHiddenFields
+          tag={activeTag}
+          featured={activeFeatured}
+          view={activeView}
+          productType={productType}
+          budget={budget}
+          minLegalMilestones={minLegalMilestones}
+          salesStatus={salesStatus}
+        />
 
         <div className="relative min-w-0 flex-1">
           <Search
@@ -190,16 +174,12 @@ function ProjectsFilterFormInner({
           </DialogHeader>
 
           <form action="/projects" method="GET" className="space-y-3">
-            {activeTag && <input type="hidden" name="tag" value={activeTag} />}
-            {activeFeatured && (
-              <input type="hidden" name="featured" value="true" />
-            )}
-            {activeView && activeView !== "split" && (
-              <input type="hidden" name="view" value={activeView} />
-            )}
-            {searchValue.trim() && (
-              <input type="hidden" name="search" value={searchValue.trim()} />
-            )}
+            <ProjectFilterHiddenFields
+              tag={activeTag}
+              featured={activeFeatured}
+              view={activeView}
+              search={searchValue.trim()}
+            />
 
             <div>
               <label
@@ -208,19 +188,14 @@ function ProjectsFilterFormInner({
               >
                 Loại hình sản phẩm
               </label>
-              <select
+              <ProjectFilterSelect
                 id="mobile-filter-product-type"
                 name="productType"
+                ariaLabel="Loại hình sản phẩm"
                 value={productType}
-                onChange={(event) => setProductType(event.target.value)}
-                className={selectClassName}
-              >
-                {PRODUCT_TYPE_FILTER_OPTIONS.map((option) => (
-                  <option key={option.value || "all"} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setProductType}
+                options={PRODUCT_TYPE_FILTER_OPTIONS}
+              />
             </div>
 
             <div>
@@ -230,19 +205,14 @@ function ProjectsFilterFormInner({
               >
                 Tầm ngân sách
               </label>
-              <select
+              <ProjectFilterSelect
                 id="mobile-filter-budget"
                 name="budget"
+                ariaLabel="Tầm ngân sách"
                 value={budget}
-                onChange={(event) => setBudget(event.target.value)}
-                className={selectClassName}
-              >
-                {BUDGET_FILTER_OPTIONS.map((option) => (
-                  <option key={option.value || "all"} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setBudget}
+                options={BUDGET_FILTER_OPTIONS}
+              />
             </div>
 
             <div>
@@ -252,39 +222,30 @@ function ProjectsFilterFormInner({
               >
                 Mốc pháp lý đã xác minh
               </label>
-              <select
+              <ProjectFilterSelect
                 id="mobile-filter-legal"
                 name="minLegalMilestones"
+                ariaLabel="Mốc pháp lý đã xác minh"
                 value={minLegalMilestones}
-                onChange={(event) => setMinLegalMilestones(event.target.value)}
-                className={selectClassName}
-              >
-                {LEGAL_MILESTONE_FILTER_OPTIONS.map((option) => (
-                  <option key={option.value || "all"} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setMinLegalMilestones}
+                options={LEGAL_MILESTONE_FILTER_OPTIONS}
+              />
             </div>
 
-            <div
-              onChange={(event) => {
-                if (event.target instanceof HTMLSelectElement) {
-                  setSalesStatus(event.target.value);
-                }
-              }}
-            >
+            <div>
               <label
                 htmlFor="mobile-filter-status"
                 className="mb-1 block text-xs font-medium text-tlc-muted"
               >
                 Trạng thái mở bán
               </label>
-              <SalesStatusSelect
-                key={salesStatus}
+              <ProjectFilterSelect
                 id="mobile-filter-status"
-                defaultValue={salesStatus}
-                options={salesStatusOptions}
+                name="salesStatus"
+                ariaLabel="Lọc theo trạng thái bán hàng"
+                value={salesStatus}
+                onChange={setSalesStatus}
+                options={SALES_STATUS_FILTER_OPTIONS}
               />
             </div>
 

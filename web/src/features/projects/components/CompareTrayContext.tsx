@@ -168,10 +168,21 @@ export function useOptionalCompareTray(): CompareTrayContextValue | null {
   return useContext(CompareTrayContext);
 }
 
-export function useCompareTray(): CompareTrayContextValue {
-  const ctx = useContext(CompareTrayContext);
-  if (!ctx) {
-    throw new Error("useCompareTray must be used inside CompareTrayProvider");
-  }
-  return ctx;
+/** Normalizes partial project data into a valid `CompareProjectRef` tray entry. */
+export function toCompareProjectRef(input: {
+  id: string;
+  slug: string;
+  name: string;
+  location?: string | null;
+  priceRange?: string | null;
+  thumbnailUrl?: string | null;
+}): CompareProjectRef {
+  return {
+    id: input.id,
+    slug: input.slug,
+    name: input.name,
+    location: input.location?.trim() || "Hà Nội",
+    priceRange: input.priceRange?.trim() || "Đang cập nhật",
+    thumbnailUrl: input.thumbnailUrl?.trim() || "/images/project-fallback.svg",
+  };
 }

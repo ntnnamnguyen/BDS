@@ -1,66 +1,53 @@
 import { PublicationStatus } from "@/generated/prisma/client";
-import { ApiError } from "@/lib/api/errors";
+import {
+  applyPublicationTransition,
+  PUBLICATION_ACTIONS,
+  type PublicationAction,
+  type PublicationTransitionResult,
+  type PublicationTransitionRules,
+} from "@/server/publication-transition";
 
-export const PROJECT_PUBLICATION_ACTIONS = [
-  "NONE",
-  "PUBLISH",
-  "ARCHIVE",
-  "RESTORE_DRAFT",
-] as const;
+export const PROJECT_PUBLICATION_ACTIONS = PUBLICATION_ACTIONS;
 
-export type ProjectPublicationAction =
-  (typeof PROJECT_PUBLICATION_ACTIONS)[number];
+export type ProjectPublicationAction = PublicationAction;
 
-export interface PublicationTransition {
-  publicationStatus: PublicationStatus;
-  publishedAt: Date | null;
-}
+export type PublicationTransition = PublicationTransitionResult;
 
-const allowedTransitions: Record<
-  Exclude<ProjectPublicationAction, "NONE">,
-  { from: PublicationStatus; to: PublicationStatus }
-> = {
+const PROJECT_TRANSITION_RULES: PublicationTransitionRules = {
   PUBLISH: {
-    from: PublicationStatus.DRAFT,
-    to: PublicationStatus.PUBLISHED,
+    allowedFrom: [PublicationStatus.DRAFT],
+    nextStatus: PublicationStatus.PUBLISHED,
+    resolvePublishedAt: (_currentPublishedAt, now) => now,
   },
   ARCHIVE: {
-    from: PublicationStatus.PUBLISHED,
-    to: PublicationStatus.ARCHIVED,
+    allowedFrom: [PublicationStatus.PUBLISHED],
+    nextStatus: PublicationStatus.ARCHIVED,
+    resolvePublishedAt: () => null,
   },
   RESTORE_DRAFT: {
-    from: PublicationStatus.ARCHIVED,
-    to: PublicationStatus.DRAFT,
+    allowedFrom: [PublicationStatus.ARCHIVED],
+    nextStatus: PublicationStatus.DRAFT,
+    resolvePublishedAt: () => null,
   },
 };
 
+/**
+ * Validates and computes the next publication state for a project lifecycle action.
+ */
 export function resolvePublicationTransition(
   currentStatus: PublicationStatus,
   currentPublishedAt: Date | null,
   action: ProjectPublicationAction,
   now = new Date(),
 ): PublicationTransition {
-  if (action === "NONE") {
-    return {
-      publicationStatus: currentStatus,
-      publishedAt: currentPublishedAt,
-    };
-  }
-
-  const transition = allowedTransitions[action];
-  if (transition.from !== currentStatus) {
-    throw new ApiError(
-      `Không thể chuyển trạng thái dự án từ ${currentStatus} bằng thao tác ${action}.`,
-      {
-        status: 400,
-        code: "PROJECT_TRANSITION_INVALID",
-        details: { currentStatus, requestedAction: action },
-      },
-    );
-  }
-
-  return {
-    publicationStatus: transition.to,
-    publishedAt: action === "PUBLISH" ? now : null,
-  };
+  return applyPublicationTransition({
+    currentStatus,
+    currentPublishedAt,
+    action,
+    rules: PROJECT_TRANSITION_RULES,
+    errorCode: "PROJECT_TRANSITION_INVALID",
+    formatInvalidMessage: (status, requestedAction) =>
+      `Không thể chuyển trạng thái dự án từ ${status} bằng thao tác ${requestedAction}.`,
+    now,
+  });
 }

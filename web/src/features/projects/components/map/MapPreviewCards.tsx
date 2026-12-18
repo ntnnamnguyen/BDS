@@ -4,42 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Scale, X } from "lucide-react";
 
-import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
+import {
+  toCompareProjectRef,
+  useOptionalCompareTray,
+} from "@/features/projects/components/CompareTrayContext";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
+import { ProductTypeBadge } from "@/features/projects/components/ProductTypeBadge";
 import type { MappableProject } from "@/features/projects/components/map/map-markers";
 import { getProjectImageSource } from "@/features/projects/image";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
-import {
-  getProductTypeLabel,
-  getSalesStatusLabel,
-  type ProjectProductType,
-} from "@/features/projects/schemas";
+import { getSalesStatusLabel } from "@/features/projects/schemas";
 import { cn } from "@/lib/utils";
-
-function ProductTypeBadge({
-  productType,
-  compact = false,
-}: {
-  productType: ProjectProductType;
-  compact?: boolean;
-}) {
-  const isLowRise = productType === "LOW_RISE";
-  return (
-    <span
-      className={cn(
-        "rounded-full border font-bold uppercase",
-        compact
-          ? "px-1.5 py-0.5 text-[9px] tracking-[0.04em]"
-          : "px-2 py-0.5 text-[10px] tracking-[0.05em]",
-        isLowRise
-          ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
-          : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",
-      )}
-    >
-      {getProductTypeLabel(productType)}
-    </span>
-  );
-}
 
 interface HoverTooltipCardProps {
   item: MappableProject;
@@ -87,7 +62,7 @@ export function MapHoverTooltipCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-1.5">
-            <ProductTypeBadge productType={item.project.productType} compact />
+            <ProductTypeBadge productType={item.project.productType} size="compact" />
             {item.project.salesStatus && (
               <span className="truncate text-[10px] font-medium text-tlc-muted">
                 {getSalesStatusLabel(item.project.salesStatus)}
@@ -167,7 +142,10 @@ export function MapSelectedProjectCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <ProductTypeBadge productType={item.project.productType} />
+            <ProductTypeBadge
+              productType={item.project.productType}
+              className="px-2 py-0.5 tracking-[0.05em]"
+            />
             {item.project.salesStatus && (
               <span className="text-[10px] font-semibold text-tlc-muted">
                 {getSalesStatusLabel(item.project.salesStatus)}
@@ -220,15 +198,16 @@ export function MapSelectedProjectCard({
             <button
               type="button"
               onClick={() =>
-                tray.toggleItem({
-                  id: item.project.id,
-                  slug: item.project.slug,
-                  name: item.project.name,
-                  location: item.project.location || "Hà Nội",
-                  priceRange: item.project.priceRange || item.pricePill,
-                  thumbnailUrl:
-                    item.project.thumbnailUrl || "/images/project-fallback.svg",
-                })
+                tray.toggleItem(
+                  toCompareProjectRef({
+                    id: item.project.id,
+                    slug: item.project.slug,
+                    name: item.project.name,
+                    location: item.project.location,
+                    priceRange: item.project.priceRange || item.pricePill,
+                    thumbnailUrl: item.project.thumbnailUrl,
+                  }),
+                )
               }
               className={cn(
                 "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors",

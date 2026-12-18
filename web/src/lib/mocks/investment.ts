@@ -81,9 +81,6 @@ export const mockInvestmentScenarios = scenarioIds.map((id) => {
   };
 });
 
-export const getMockInvestmentScenario = (id: InvestmentMockScenarioId) =>
-  mockInvestmentScenarios.find((scenario) => scenario.id === id);
-
 const investmentInputFields = [
   "price",
   "loanPcnt",

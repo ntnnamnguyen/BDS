@@ -23,6 +23,7 @@ import {
   MapHoverTooltipCard,
   MapSelectedProjectCard,
 } from "@/features/projects/components/map/MapPreviewCards";
+import { useMapboxMap } from "@/features/projects/components/map/useMapboxMap";
 import {
   TAY_HO_DEFAULT_VIEWPORT,
   type MapBounds,
@@ -80,11 +81,6 @@ export function ProjectMapLocator({
   className,
 }: ProjectMapLocatorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<import("mapbox-gl").Map | null>(null);
-  const mapboxModuleRef = useRef<typeof import("mapbox-gl").default | null>(
-    null,
-  );
-  const activeStyleUrlRef = useRef<string>("");
   const markersRef = useRef<Map<string, MarkerEntry>>(new Map());
   const programmaticMoveRef = useRef(false);
   const hadFocusViewportRef = useRef(false);
@@ -163,6 +159,44 @@ export function ProjectMapLocator({
     ? (mappableById.get(effectiveSelectedId) ?? null)
     : null;
 
+  const { mapRef, mapboxModuleRef } = useMapboxMap({
+    containerRef,
+    enabled: hasMounted && hasPublicToken,
+    token,
+    styleUrl: getMapStyleUrl(styleMode, isDarkTheme),
+    center: [TAY_HO_DEFAULT_VIEWPORT.lng, TAY_HO_DEFAULT_VIEWPORT.lat],
+    zoom: TAY_HO_DEFAULT_VIEWPORT.zoom,
+    cooperativeGestures: mode !== "full",
+    ariaLabel: "Bản đồ tương tác vị trí các dự án bất động sản Hà Nội",
+    initKey: mode,
+    onMapCreated: (map) => {
+      map.on("click", () => handleSelectRef.current(null));
+      map.on("moveend", () => {
+        if (programmaticMoveRef.current) {
+          programmaticMoveRef.current = false;
+          return;
+        }
+        const bounds = map.getBounds();
+        if (!bounds) return;
+        setPendingBounds({
+          north: bounds.getNorth(),
+          south: bounds.getSouth(),
+          east: bounds.getEast(),
+          west: bounds.getWest(),
+        });
+        setViewportDirty(true);
+      });
+    },
+    onMapLoad: () => setMapStatus("ready"),
+    onMapError: () => setMapStatus("error"),
+    onCleanup: () => {
+      for (const entry of markersRef.current.values()) {
+        entry.marker.remove();
+      }
+      markersRef.current.clear();
+    },
+  });
+
   const fitAllProjects = useCallback(
     (animate = true) => {
       const map = mapRef.current;
@@ -204,7 +238,7 @@ export function ProjectMapLocator({
         duration,
       });
     },
-    [mappableProjects, mode],
+    [mappableProjects, mode, mapRef, mapboxModuleRef],
   );
 
   useEffect(() => {
@@ -230,116 +264,6 @@ export function ProjectMapLocator({
   useEffect(() => {
     latestMappableProjectsRef.current = mappableProjects;
   }, [mappableProjects]);
-
-  // Initialize Mapbox once mounted with resolved theme so Dark Mode does not double-load styles
-  useEffect(() => {
-    if (!hasMounted || !hasPublicToken || !containerRef.current) return;
-
-    const container = containerRef.current;
-    let disposed = false;
-    let didLoad = false;
-    let resizeObserver: ResizeObserver | null = null;
-    const markersMap = markersRef.current;
-
-    async function init(): Promise<void> {
-      try {
-        const mapboxgl = (await import("mapbox-gl")).default;
-        if (disposed) return;
-
-        mapboxModuleRef.current = mapboxgl;
-        const initialStyle = getMapStyleUrl(styleMode, isDarkTheme);
-        activeStyleUrlRef.current = initialStyle;
-
-        const map = new mapboxgl.Map({
-          accessToken: token,
-          attributionControl: true,
-          center: [TAY_HO_DEFAULT_VIEWPORT.lng, TAY_HO_DEFAULT_VIEWPORT.lat],
-          container,
-          cooperativeGestures: mode !== "full",
-          style: initialStyle,
-          zoom: TAY_HO_DEFAULT_VIEWPORT.zoom,
-        });
-
-        if (disposed) {
-          map.remove();
-          return;
-        }
-
-        mapRef.current = map;
-        map
-          .getCanvas()
-          .setAttribute(
-            "aria-label",
-            "Bản đồ tương tác vị trí các dự án bất động sản Hà Nội",
-          );
-
-        map.on("click", () => handleSelectRef.current(null));
-        map.on("moveend", () => {
-          if (programmaticMoveRef.current) {
-            programmaticMoveRef.current = false;
-            return;
-          }
-          const bounds = map.getBounds();
-          if (!bounds) return;
-          setPendingBounds({
-            north: bounds.getNorth(),
-            south: bounds.getSouth(),
-            east: bounds.getEast(),
-            west: bounds.getWest(),
-          });
-          setViewportDirty(true);
-        });
-
-        map.once("load", () => {
-          didLoad = true;
-          if (!disposed) setMapStatus("ready");
-        });
-
-        map.on("error", (event) => {
-          if (process.env.NODE_ENV === "development") {
-            console.error("[Mapbox] Lỗi bản đồ:", event.error);
-          }
-          if (!disposed && !didLoad) setMapStatus("error");
-        });
-
-        if (typeof ResizeObserver !== "undefined") {
-          resizeObserver = new ResizeObserver(() => map.resize());
-          resizeObserver.observe(container);
-        }
-      } catch (error) {
-        if (process.env.NODE_ENV === "development") {
-          console.error("[Mapbox] Không thể khởi tạo bản đồ:", error);
-        }
-        if (!disposed) setMapStatus("error");
-      }
-    }
-
-    void init();
-
-    return () => {
-      disposed = true;
-      resizeObserver?.disconnect();
-      for (const entry of markersMap.values()) {
-        entry.marker.remove();
-      }
-      markersMap.clear();
-      mapRef.current?.remove();
-      mapRef.current = null;
-      activeStyleUrlRef.current = "";
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMounted, hasPublicToken, token, mode]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !hasMounted) return;
-
-    const targetStyle = getMapStyleUrl(styleMode, isDarkTheme);
-    if (activeStyleUrlRef.current && activeStyleUrlRef.current !== targetStyle) {
-      activeStyleUrlRef.current = targetStyle;
-      map.setStyle(targetStyle);
-    }
-  }, [styleMode, isDarkTheme, hasMounted]);
 
   const mappableSignature = useMemo(
     () =>
@@ -384,7 +308,7 @@ export function ProjectMapLocator({
     if (!latestActiveBoundsRef.current && !latestFocusViewportRef.current) {
       fitAllProjectsRef.current(false);
     }
-  }, [mappableSignature, mapStatus]);
+  }, [mappableSignature, mapStatus, mapRef, mapboxModuleRef]);
 
   useEffect(() => {
     for (const [id, entry] of markersRef.current.entries()) {
@@ -419,7 +343,7 @@ export function ProjectMapLocator({
         fitAllProjectsRef.current(true);
       }
     }
-  }, [focusViewport, mapStatus]);
+  }, [focusViewport, mapStatus, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -432,7 +356,7 @@ export function ProjectMapLocator({
       offset: [0, -72],
       duration: getMotionDuration(400),
     });
-  }, [selectedItem, mapStatus]);
+  }, [selectedItem, mapStatus, mapRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -457,7 +381,7 @@ export function ProjectMapLocator({
       window.cancelAnimationFrame(rafId);
       map.off("move", updatePos);
     };
-  }, [hoveredItem, mapStatus]);
+  }, [hoveredItem, mapStatus, mapRef]);
 
   const activeHoverPos =
     hoveredItem && hoverScreenPos?.projectId === hoveredItem.project.id

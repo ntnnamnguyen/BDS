@@ -247,7 +247,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-09-28",
     updated: "2026-11-15",
     category: "Đầu tư",
-    author: "Thế Nam Advisory Advisory",
+    author: "Thế Nam Advisory",
     authorUrl: "/about",
     reviewer: "Nguyễn Thế Nam",
     reviewerUrl: "/methodology",
@@ -268,10 +268,6 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
 export const mockFeaturedInsightPost = postSummarySchema.parse(
   mockInsightPosts[0],
 );
-
-export const mockInsightCategories = Array.from(
-  new Set(mockInsightPosts.map((post) => post.category)),
-).sort((left, right) => left.localeCompare(right, "vi"));
 
 /** Tập dữ liệu hiển thị cho Populated, Single Result và Empty state ở dev fallback. */
 export const mockInsightViewStates = {
