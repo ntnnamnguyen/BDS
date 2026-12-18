@@ -57,7 +57,7 @@ export const siteConfig = {
   url: siteUrl.origin,
   metadataBase: siteUrl,
   description:
-    "Phân tích pháp lý, dòng tiền và kịch bản rủi ro cho bất động sản Hà Nội trước khi đưa ra quyết định đầu tư.",
+    "Thẩm định độc lập, công tâm pháp lý và dòng tiền bất động sản Hà Nội — cung cấp công cụ ra quyết định, theo dõi dự án không làm phiền và tư vấn chuyên sâu.",
   areaServed: "Hà Nội",
   social: {
     facebookUrl: resolveOptionalExternalUrl(

@@ -27,7 +27,7 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
                   <TableRow key={i} className="border-tlc-border">
                     <TableCell className="font-medium text-tlc-ink">{item.unitType}</TableCell>
                     <TableCell className="text-sm text-tlc-muted">{item.areaRange}</TableCell>
-                    <TableCell className="font-heading font-semibold tabular-nums text-tlc-pine">{formatPrice(item.minPrice)}</TableCell>
+                    <TableCell className="font-mono font-semibold tabular-nums text-tlc-pine">{formatPrice(item.minPrice)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -189,7 +189,7 @@ export function ProjectCard({
         </h3>
 
         {/* Lớp 4 (Track 4): Khoảng giá thực tế */}
-        <p className="min-w-0 truncate px-4 font-sans text-sm font-bold tabular-nums text-tlc-ink sm:px-5 sm:text-[15px]">
+        <p className="min-w-0 truncate px-4 font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:px-5 sm:text-[15px]">
           {price}
         </p>
 

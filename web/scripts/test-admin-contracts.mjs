@@ -328,9 +328,19 @@ test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference c
     "globals.css must import brand-tokens.css and map semantic tokens to brand variables",
   );
   assert.ok(
-    rootLayout.includes("IBM_Plex_Mono") &&
+    rootLayout.includes("Newsreader") &&
+      rootLayout.includes("Hanken_Grotesk") &&
+      rootLayout.includes("IBM_Plex_Mono") &&
+      rootLayout.includes("--font-heading") &&
+      rootLayout.includes("--font-hanken-grotesk") &&
       rootLayout.includes("--font-ibm-plex-mono"),
-    "layout.tsx must load IBM Plex Mono with CSS variable --font-ibm-plex-mono",
+    "layout.tsx must load Newsreader, Hanken Grotesk, and IBM Plex Mono with matching CSS variables",
+  );
+  assert.ok(
+    brandTokensCss.includes("'Newsreader'") &&
+      brandTokensCss.includes("'Hanken Grotesk'") &&
+      brandTokensCss.includes("'IBM Plex Mono'"),
+    "brand-tokens.css must map --font-display, --font-body, and --font-mono to Newsreader, Hanken Grotesk, and IBM Plex Mono",
   );
 
   const publicLayout = await readFile(

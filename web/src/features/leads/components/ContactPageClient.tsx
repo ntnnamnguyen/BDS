@@ -46,13 +46,13 @@ const CONSULTATION_TOPICS = [
     id: 'cashflow',
     label: 'Tính Stress-Test dòng tiền',
     template:
-      'Tôi muốn tính bài toán dòng tiền vay/trả sau khi hết ân hạn 0% và mức bù sau thuê Expat.',
+      'Tôi muốn tính bài toán dòng tiền vay/trả sau khi hết ân hạn 0% và mức bù hàng tháng ở lãi suất thả nổi.',
   },
   {
     id: 'compare',
-    label: 'So sánh 2–3 dự án Tây Hồ',
+    label: 'So sánh 2–3 dự án đang cân nhắc',
     template:
-      'Tôi đang phân vân giữa một vài dự án tại Starlake / Ciputra và muốn đối chiếu rủi ro, pháp lý, đơn giá.',
+      'Tôi đang phân vân giữa một vài dự án và muốn đối chiếu công tâm về rủi ro, pháp lý và đơn giá thực tế.',
   },
   {
     id: 'private',

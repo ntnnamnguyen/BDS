@@ -14,7 +14,7 @@ export const PrintHeader = () => {
       </div>
       <div className="text-right">
         <p className="text-[10px] text-slate-500">
-          Thẩm định độc lập BĐS Tây Hồ &amp; Hà Nội
+          Thẩm định độc lập BĐS Hà Nội
         </p>
         <p className="text-[10px] text-slate-400">{hostLabel}</p>
       </div>

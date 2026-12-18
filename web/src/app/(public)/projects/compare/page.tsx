@@ -16,6 +16,7 @@ import {
   isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { buildOgImagePath } from "@/lib/seo/social-image";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,63 @@ interface ProjectComparePageProps {
   }>;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: ProjectComparePageProps): Promise<Metadata> {
+  const resolved = (await searchParams) ?? {};
+  const slugs = normalizeCompareSlugs(resolved.slugs);
+
+  let comparedNames: string[] = [];
+  if (slugs.length >= 2) {
+    try {
+      const comparedProjects = await getProjectsBySlugsForComparison(slugs);
+      comparedNames = comparedProjects.map((project) => project.name);
+    } catch {
+      comparedNames = [];
+    }
+  }
+
+  const hasComparisonPair = comparedNames.length >= 2;
+  const namesJoined = comparedNames.join(" vs. ");
+  const title = hasComparisonPair
+    ? `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
+    : "So sánh dự án bất động sản Hà Nội";
+  const description = hasComparisonPair
+    ? `Đặt lên cùng một bàn cân ${namesJoined}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
+    : "Đối chiếu song song đơn giá, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và lưu ý rủi ro giữa các dự án tại Hà Nội.";
+  const ogImage = buildOgImagePath(
+    hasComparisonPair
+      ? {
+          title: `So sánh ${namesJoined}`,
+          subtitle:
+            "Đối chiếu đơn giá thực tế · Hồ sơ pháp lý 6 mốc · Mật độ & Điểm trừ",
+          badge: `So sánh ${comparedNames.length} dự án`,
+          metrics: [
+            {
+              label: "Dự án đối chiếu",
+              value: `${comparedNames.length} dự án Hà Nội`,
+            },
+            { label: "Tiêu chí thẩm định", value: "Giá · Pháp lý · Mật độ" },
+          ],
+        }
+      : {
+          title: "Bảng So sánh Dự án & Định vị Giá",
+          subtitle:
+            "Đối chiếu song song đơn giá thực tế, 6 mốc pháp lý gốc và điểm trừ cần lưu ý",
+          badge: "Ma trận so sánh",
+          metrics: [
+            { label: "Hồ sơ pháp lý", value: "Đối chiếu 6 cột mốc" },
+            { label: "Tiêu chí chính", value: "Giá · Mật độ · Điểm trừ" },
+          ],
+        },
+  );
+
   const base = createPageMetadata({
-    title: "So sánh dự án bất động sản Hà Nội",
-    description:
-      "Đối chiếu song song đơn giá, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và lưu ý rủi ro giữa các dự án tại Hà Nội.",
+    title,
+    description,
     path: "/projects/compare",
+    image: ogImage,
+    imageAlt: title,
     noIndex: true,
   });
 

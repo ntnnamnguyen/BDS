@@ -119,7 +119,8 @@ function validateContactFields({
 function inferLeadIntent(interestData?: Record<string, unknown>): LeadIntent {
   if (
     interestData?.kind === "project_unit_financial_scenario" ||
-    interestData?.kind === "investment_cashflow_scenario"
+    interestData?.kind === "investment_cashflow_scenario" ||
+    interestData?.kind === "investment_reverse_safe_budget"
   ) {
     return "FINANCIAL_SCENARIO";
   }
@@ -247,6 +248,11 @@ export async function subscribeProjectWatchlist(
 ): Promise<ActionResult> {
   const rawPhone =
     readFormString(formData, "phone") || readFormString(formData, "phone_number");
+  const rawProjectId = readFormString(formData, "projectId");
+  const rawBudgetTier = readFormString(formData, "budgetTier");
+  const rawEquityBillion = readFormString(formData, "equityBillion");
+  const parsedEquityBillion =
+    rawEquityBillion !== "" ? Number(rawEquityBillion) : undefined;
   const rawTopics = formData
     .getAll("watchlistTopics")
     .filter((item): item is string => typeof item === "string")
@@ -260,9 +266,16 @@ export async function subscribeProjectWatchlist(
       undefined,
     email: readFormString(formData, "email") || undefined,
     phone: rawPhone.replace(/[^\d+]/g, ""),
-    projectId: readFormString(formData, "projectId"),
+    projectId: rawProjectId || undefined,
     towerName: readFormString(formData, "towerName") || undefined,
-    watchlistTopics: rawTopics,
+    budgetTier: rawBudgetTier || undefined,
+    equityBillion: parsedEquityBillion,
+    watchlistTopics:
+      rawTopics.length > 0
+        ? rawTopics
+        : !rawProjectId
+          ? undefined
+          : rawTopics,
     sourcePath: readFormString(formData, "sourcePath") || undefined,
     clientRequestId: readFormString(formData, "clientRequestId"),
   });
@@ -292,12 +305,33 @@ export async function subscribeProjectWatchlist(
     return { success: false, error: turnstileCheck.error };
   }
 
+  const isBudgetAlert = !parsed.data.projectId;
+  const tierLabel = parsed.data.budgetTier || "phù hợp ngân sách";
   const topicLabels = parsed.data.watchlistTopics
     .map((topic) => WATCHLIST_TOPIC_LABELS[topic])
     .join(", ");
-  const summaryMessage = parsed.data.towerName
-    ? `Theo dõi tòa ${parsed.data.towerName}: ${topicLabels}. (Không gọi điện sales)`
-    : `Đăng ký nhận cập nhật: ${topicLabels}. (Không gọi điện sales)`;
+  const summaryMessage = isBudgetAlert
+    ? `Nhận báo cáo & quỹ căn tầm tiền ${tierLabel} qua Zalo (Không gọi điện sales)`
+    : parsed.data.towerName
+      ? `Theo dõi tòa ${parsed.data.towerName}: ${topicLabels}. (Không gọi điện sales)`
+      : `Đăng ký nhận cập nhật: ${topicLabels}. (Không gọi điện sales)`;
+
+  const interestData: Record<string, unknown> = isBudgetAlert
+    ? {
+        kind: "budget_alert_watchlist",
+        ...(parsed.data.budgetTier
+          ? { budgetTier: parsed.data.budgetTier }
+          : {}),
+        ...(parsed.data.equityBillion !== undefined
+          ? { equityBillion: parsed.data.equityBillion }
+          : {}),
+        noSalesCallPreferred: true,
+      }
+    : {
+        kind: "project_watchlist",
+        ...(parsed.data.towerName ? { towerName: parsed.data.towerName } : {}),
+        noSalesCallPreferred: true,
+      };
 
   return persistPublicLead(
     {
@@ -308,11 +342,7 @@ export async function subscribeProjectWatchlist(
       projectId: parsed.data.projectId,
       intent: "WATCHLIST",
       watchlistTopics: parsed.data.watchlistTopics,
-      interestData: {
-        kind: "project_watchlist",
-        ...(parsed.data.towerName ? { towerName: parsed.data.towerName } : {}),
-        noSalesCallPreferred: true,
-      },
+      interestData,
       sourcePath: parsed.data.sourcePath,
       clientRequestId: parsed.data.clientRequestId,
     },

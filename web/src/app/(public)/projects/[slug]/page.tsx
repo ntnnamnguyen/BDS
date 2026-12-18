@@ -7,6 +7,7 @@ import {
   isProjectComplete,
 } from "@/features/projects/completeness";
 import { ProjectDetailView } from "@/features/projects/components/ProjectDetailView";
+import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import type { ProjectDetail } from "@/features/projects/schemas";
 import { isApiError } from "@/lib/api/errors";
 import {
@@ -32,6 +33,32 @@ async function loadProject(slug: string): Promise<ProjectDetail> {
   }
 }
 
+function buildProjectMetaDescription(project: ProjectDetail): string {
+  const customSeoDescription = project.seoDescription?.trim();
+  if (customSeoDescription) return customSeoDescription;
+
+  const legalProgress = formatLegalDossierProgressLabel(project.legalDossier);
+  const priceSegment = project.priceRange?.trim()
+    ? `Giá ${project.priceRange.trim()}`
+    : null;
+  const normalizedDescription = project.description?.replace(/\s+/g, " ").trim();
+  const shortDescription = normalizedDescription
+    ? normalizedDescription.length > 140
+      ? `${normalizedDescription.slice(0, 139).trimEnd()}…`
+      : normalizedDescription
+    : null;
+
+  const segments = [legalProgress, priceSegment, shortDescription].filter(
+    (segment): segment is string => Boolean(segment),
+  );
+
+  if (segments.length > 0) {
+    return segments.join(" · ");
+  }
+
+  return `Phân tích pháp lý, dòng tiền và rủi ro của dự án ${project.name}.`;
+}
+
 export async function generateMetadata({
   params,
 }: ProjectPageProps): Promise<Metadata> {
@@ -40,10 +67,7 @@ export async function generateMetadata({
     const project = await getProjectBySlug(slug);
     return createPageMetadata({
       title: project.seoTitle || `Phân tích dự án ${project.name}`,
-      description:
-        project.seoDescription ||
-        project.description ||
-        `Phân tích pháp lý, dòng tiền và rủi ro của dự án ${project.name}.`,
+      description: buildProjectMetaDescription(project),
       path: `/projects/${project.slug}`,
       image: project.thumbnailUrl,
       imageAlt: `Dự án ${project.name}`,

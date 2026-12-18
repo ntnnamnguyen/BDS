@@ -23,8 +23,8 @@
   --brand-accent-text: var(--tna-bronze-800);
   --border-default: var(--tna-neutral-200);
 
-  --font-display: var(--font-heading), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-heading), 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-body: var(--font-hanken-grotesk), 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
 }
 

@@ -270,7 +270,7 @@ export function ProjectMapLocator({
           .getCanvas()
           .setAttribute(
             "aria-label",
-            "Bản đồ tương tác vị trí các dự án bất động sản Tây Hồ & Hà Nội",
+            "Bản đồ tương tác vị trí các dự án bất động sản Hà Nội",
           );
 
         map.on("click", () => handleSelectRef.current(null));

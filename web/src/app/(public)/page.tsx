@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata = createPageMetadata({
-  title: "Thẩm định BĐS Tây Hồ & Hà Nội bằng dữ liệu thực địa",
+  title: "Thẩm định độc lập & Công cụ ra quyết định BĐS Hà Nội",
   description: siteConfig.description,
   path: "/",
 });
@@ -41,8 +41,8 @@ function OrganizationSchema() {
         areaServed: { "@type": "City", name: siteConfig.areaServed },
         knowsAbout: [
           "Pháp lý bất động sản",
-          "Phân tích dòng tiền bất động sản",
-          "Thẩm định BĐS Tây Hồ Starlake Ciputra",
+          "Phân tích dòng tiền và Stress-Test lãi suất bất động sản",
+          "Thẩm định độc lập dự án bất động sản Hà Nội",
         ],
       },
       {
@@ -138,7 +138,7 @@ async function QuickComparisonTable() {
                 </span>
               </div>
 
-              <p className="text-xs font-semibold tabular-nums text-tlc-ink">
+              <p className="font-mono text-xs font-semibold tabular-nums text-tlc-ink">
                 {project.priceRange || "Đang cập nhật"}
               </p>
 
@@ -226,7 +226,7 @@ async function QuickComparisonTable() {
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-4 font-semibold tabular-nums text-tlc-ink">
+                  <td className="px-4 py-4 font-mono text-[13px] font-semibold tabular-nums text-tlc-ink">
                     {project.priceRange || "Đang cập nhật"}
                   </td>
                   <td className="w-44 px-4 py-4">
@@ -440,32 +440,44 @@ export default async function HomePage() {
                   id="stress-test-teaser-heading"
                   className="font-heading text-2xl font-semibold text-tlc-ink sm:text-[26px]"
                 >
-                  Hết ân hạn 0%, dòng tiền đòn bẩy và bù thuê Expat ra sao?
+                  Hết ân hạn 0%, dòng tiền vay mua nhà và áp lực trả nợ ra sao?
                 </h2>
                 <p className="text-sm leading-relaxed text-tlc-body sm:text-[15px]">
-                  Chọn nhanh tầm tài sản Tây Hồ để kiểm tra áp lực trả nợ gốc +
-                  lãi tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và số tiền cần
-                  bù mỗi tháng sau khi trừ giá thuê thực tế.
+                  Kiểm tra áp lực trả nợ gốc + lãi tại 3 mức lãi suất (8,5% ·
+                  11,0% · 12,5%) hoặc tính ngược tầm giá mua an toàn từ vốn tự
+                  có hiện tại — phù hợp cả nhu cầu mua ở thực lẫn đầu tư.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+              <div className="flex flex-wrap gap-2.5 lg:col-span-5 lg:justify-end">
+                <Link
+                  href="/analysis?mode=reverse"
+                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-pine bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                >
+                  Tính ngược tầm giá an toàn
+                </Link>
+                <Link
+                  href="/analysis?price=4000000000"
+                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold tabular-nums text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  4 tỷ
+                </Link>
+                <Link
+                  href="/analysis?price=7000000000"
+                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold tabular-nums text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  7 tỷ
+                </Link>
                 <Link
                   href="/analysis?price=10000000000"
-                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-border bg-tlc-surface px-4 text-xs font-semibold tabular-nums text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold tabular-nums text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
-                  10 tỷ (2PN)
+                  10 tỷ
                 </Link>
                 <Link
                   href="/analysis?price=18000000000"
-                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-pine bg-tlc-pine-tint px-4 text-xs font-semibold tabular-nums text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
+                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-pine-border bg-tlc-pine-tint px-3.5 text-xs font-semibold tabular-nums text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
                 >
-                  18 tỷ (3PN Starlake)
-                </Link>
-                <Link
-                  href="/analysis?price=50000000000"
-                  className="inline-flex h-11 items-center rounded-[6px] border border-tlc-bronze-border bg-tlc-bronze-tint px-4 text-xs font-semibold tabular-nums text-tlc-bronze transition-colors hover:border-tlc-bronze"
-                >
-                  50 tỷ+ (Biệt thự)
+                  18 tỷ+
                 </Link>
               </div>
             </div>
@@ -486,19 +498,19 @@ export default async function HomePage() {
                 [
                   "02",
                   "Dòng tiền sau ân hạn 0%",
-                  "Tách rõ vốn tự có, LTV thực tế, tiền thuê Expat khả thi và mức bù dòng tiền khi lãi suất về thả nổi.",
+                  "Tách rõ vốn tự có, LTV thực tế, tiền thuê thị trường (nếu cho thuê) và mức bù dòng tiền khi lãi suất về thả nổi.",
                 ],
                 [
                   "03",
                   "Công khai điểm bất lợi",
-                  "Mỗi hồ sơ đều gắn thẻ 'Không phù hợp nếu...' ngay đầu trang để nhà đầu tư loại nhanh dự án lệch khẩu vị.",
+                  "Mỗi hồ sơ đều gắn thẻ 'Cân nhắc / Tránh nếu...' ngay đầu trang để người mua ở thực và nhà đầu tư loại nhanh dự án lệch nhu cầu.",
                 ],
               ].map(([index, title, description]) => (
                 <article
                   key={index}
                   className="grid grid-cols-1 grid-rows-subgrid row-span-3 gap-y-2.5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6"
                 >
-                  <p className="pb-1 font-sans text-xs font-bold tracking-[0.06em] text-tlc-pine">
+                  <p className="pb-1 font-mono text-xs font-semibold tracking-[0.06em] text-tlc-pine">
                     {index}
                   </p>
                   <h3 className="font-heading text-lg font-semibold text-tlc-ink">

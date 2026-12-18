@@ -231,7 +231,7 @@ export function ProjectsExplorer({
             <div>
               <SectionHeading
                 as="h1"
-                subtitle="Hồ sơ thẩm định · Thực địa Tây Hồ & Hà Nội"
+                subtitle="Thẩm định độc lập · Dữ liệu thực địa Hà Nội"
                 title="Danh mục Dự án đã Kiểm chứng"
                 badge={
                   showMockData ? (
@@ -446,7 +446,7 @@ export function ProjectsExplorer({
               )}
             >
               <nav
-                aria-label="Lọc nhanh theo tiểu khu Tây Hồ"
+                aria-label="Lọc nhanh theo khu vực"
                 className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pr-8 sm:flex-wrap sm:overflow-visible sm:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">

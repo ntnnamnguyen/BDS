@@ -516,3 +516,330 @@ export function calculateProjectPaymentComparison(
     },
   };
 }
+
+export interface ReverseSafeBudgetInput {
+  equity: number;
+  maxMonthlyPayment: number;
+  stressInterestRate?: number;
+  loanTermYears: number;
+  estimatedRent?: number;
+}
+
+export interface ReverseSafeBudgetResult {
+  equity: number;
+  maxMonthlyPayment: number;
+  stressInterestRate: number;
+  loanTermYears: number;
+  estimatedRent: number;
+  effectiveMonthlyCapacity: number;
+  maxSafeLoan: number;
+  recommendedLoan: number;
+  safeBudgetMin: number;
+  safeBudgetMax: number;
+  effectiveLtvPercent: number;
+}
+
+function calculateMaxAmortizingLoan(
+  monthlyPaymentCapacity: number,
+  annualRatePercent: number,
+  months: number,
+): number {
+  if (monthlyPaymentCapacity <= 0 || months <= 0) return 0;
+  if (annualRatePercent <= 0) return monthlyPaymentCapacity * months;
+
+  const monthlyRate = annualRatePercent / 100 / 12;
+  const factor = Math.pow(1 + monthlyRate, months);
+  if (!Number.isFinite(factor) || factor <= 1) {
+    return monthlyPaymentCapacity * months;
+  }
+  return (monthlyPaymentCapacity * (factor - 1)) / (monthlyRate * factor);
+}
+
+export function calculateReverseSafeBudget(
+  input: Readonly<ReverseSafeBudgetInput>,
+): ReverseSafeBudgetResult {
+  const equity = Math.max(0, Number.isFinite(input.equity) ? input.equity : 0);
+  const maxMonthlyPayment = Math.max(
+    0,
+    Number.isFinite(input.maxMonthlyPayment) ? input.maxMonthlyPayment : 0,
+  );
+  const stressInterestRate = clampFinite(
+    input.stressInterestRate ?? 11,
+    0,
+    30,
+  );
+  const loanTermYears = Math.round(clampFinite(input.loanTermYears, 1, 40));
+  const estimatedRent = Math.max(
+    0,
+    Number.isFinite(input.estimatedRent ?? 0) ? (input.estimatedRent ?? 0) : 0,
+  );
+
+  const effectiveMonthlyCapacity = maxMonthlyPayment + estimatedRent * 0.9;
+  const totalMonths = loanTermYears * 12;
+  const maxSafeLoan = calculateMaxAmortizingLoan(
+    effectiveMonthlyCapacity,
+    stressInterestRate,
+    totalMonths,
+  );
+  const recommendedLoan = Math.min(maxSafeLoan, equity);
+  const safeBudgetMin = equity + recommendedLoan;
+  const safeBudgetMax = equity + maxSafeLoan;
+  const effectiveLtvPercent =
+    safeBudgetMax > 0 ? (maxSafeLoan / safeBudgetMax) * 100 : 0;
+
+  return {
+    equity,
+    maxMonthlyPayment,
+    stressInterestRate,
+    loanTermYears,
+    estimatedRent,
+    effectiveMonthlyCapacity,
+    maxSafeLoan,
+    recommendedLoan,
+    safeBudgetMin,
+    safeBudgetMax,
+    effectiveLtvPercent,
+  };
+}
+
+export type AnalysisMode = "forward" | "reverse";
+
+export interface AnalysisShareState {
+  mode: AnalysisMode;
+  price: number;
+  loan: number;
+  rate: number;
+  term: number;
+  rent: number;
+  equity: number;
+  cap: number;
+  ref?: string;
+}
+
+export type AnalysisSearchParamsInput =
+  | URLSearchParams
+  | Record<string, string | string[] | undefined>
+  | null
+  | undefined;
+
+export const ANALYSIS_PARAM_BOUNDS = {
+  price: { min: 1_500_000_000, max: 150_000_000_000, default: 18_000_000_000 },
+  loan: { min: 0, max: 80, default: 50 },
+  rate: { min: 5, max: 15, defaultForward: 8.5, defaultReverse: 11 },
+  term: { min: 5, max: 35, default: 20 },
+  rent: { min: 0, max: 250_000_000, defaultReverse: 0 },
+  equity: { min: 500_000_000, max: 50_000_000_000, default: 6_000_000_000 },
+  cap: { min: 0, max: 200_000_000, default: 40_000_000 },
+  refMaxLength: 80,
+} as const;
+
+export function resolveDefaultRentForPrice(price: number): number {
+  if (price >= 45_000_000_000) return 115_000_000;
+  if (price >= 15_000_000_000) return 55_000_000;
+  if (price >= 9_000_000_000) return 40_000_000;
+  if (price >= 6_000_000_000) return 26_000_000;
+  return 16_000_000;
+}
+
+function readSearchParamValue(
+  params: AnalysisSearchParamsInput,
+  key: string,
+): string | undefined {
+  if (!params) return undefined;
+  if (params instanceof URLSearchParams) {
+    return params.get(key) ?? undefined;
+  }
+  const value = params[key];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function parseClampedParamNumber(
+  raw: string | undefined,
+  min: number,
+  max: number,
+  fallback: number,
+  decimals?: number,
+): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  const clamped = Math.min(max, Math.max(min, parsed));
+  if (decimals === undefined) return clamped;
+  const factor = Math.pow(10, decimals);
+  return Math.round(clamped * factor) / factor;
+}
+
+function sanitizeAnalysisRef(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.replace(/\s+/g, " ").trim();
+  if (!normalized) return undefined;
+  return normalized.slice(0, ANALYSIS_PARAM_BOUNDS.refMaxLength);
+}
+
+export function parseAnalysisSearchParams(
+  params: AnalysisSearchParamsInput,
+): AnalysisShareState {
+  const rawMode = readSearchParamValue(params, "mode");
+  const mode: AnalysisMode = rawMode === "reverse" ? "reverse" : "forward";
+
+  const price = parseClampedParamNumber(
+    readSearchParamValue(params, "price"),
+    ANALYSIS_PARAM_BOUNDS.price.min,
+    ANALYSIS_PARAM_BOUNDS.price.max,
+    ANALYSIS_PARAM_BOUNDS.price.default,
+    0,
+  );
+  const loan = parseClampedParamNumber(
+    readSearchParamValue(params, "loan"),
+    ANALYSIS_PARAM_BOUNDS.loan.min,
+    ANALYSIS_PARAM_BOUNDS.loan.max,
+    ANALYSIS_PARAM_BOUNDS.loan.default,
+    0,
+  );
+  const rate = parseClampedParamNumber(
+    readSearchParamValue(params, "rate"),
+    ANALYSIS_PARAM_BOUNDS.rate.min,
+    ANALYSIS_PARAM_BOUNDS.rate.max,
+    mode === "reverse"
+      ? ANALYSIS_PARAM_BOUNDS.rate.defaultReverse
+      : ANALYSIS_PARAM_BOUNDS.rate.defaultForward,
+    1,
+  );
+  const term = parseClampedParamNumber(
+    readSearchParamValue(params, "term"),
+    ANALYSIS_PARAM_BOUNDS.term.min,
+    ANALYSIS_PARAM_BOUNDS.term.max,
+    ANALYSIS_PARAM_BOUNDS.term.default,
+    0,
+  );
+  const defaultRent =
+    mode === "reverse"
+      ? ANALYSIS_PARAM_BOUNDS.rent.defaultReverse
+      : resolveDefaultRentForPrice(price);
+  const rent = parseClampedParamNumber(
+    readSearchParamValue(params, "rent"),
+    ANALYSIS_PARAM_BOUNDS.rent.min,
+    ANALYSIS_PARAM_BOUNDS.rent.max,
+    defaultRent,
+    0,
+  );
+  const equity = parseClampedParamNumber(
+    readSearchParamValue(params, "equity"),
+    ANALYSIS_PARAM_BOUNDS.equity.min,
+    ANALYSIS_PARAM_BOUNDS.equity.max,
+    ANALYSIS_PARAM_BOUNDS.equity.default,
+    0,
+  );
+  const cap = parseClampedParamNumber(
+    readSearchParamValue(params, "cap"),
+    ANALYSIS_PARAM_BOUNDS.cap.min,
+    ANALYSIS_PARAM_BOUNDS.cap.max,
+    ANALYSIS_PARAM_BOUNDS.cap.default,
+    0,
+  );
+  const ref = sanitizeAnalysisRef(readSearchParamValue(params, "ref"));
+
+  return {
+    mode,
+    price,
+    loan,
+    rate,
+    term,
+    rent,
+    equity,
+    cap,
+    ...(ref ? { ref } : {}),
+  };
+}
+
+export function buildAnalysisSharePath(
+  state: Readonly<Partial<AnalysisShareState>>,
+): string {
+  const mode: AnalysisMode = state.mode === "reverse" ? "reverse" : "forward";
+  const search = new URLSearchParams();
+  search.set("mode", mode);
+
+  const term = Math.round(
+    clampFinite(
+      state.term ?? ANALYSIS_PARAM_BOUNDS.term.default,
+      ANALYSIS_PARAM_BOUNDS.term.min,
+      ANALYSIS_PARAM_BOUNDS.term.max,
+    ),
+  );
+  const rate =
+    Math.round(
+      clampFinite(
+        state.rate ??
+          (mode === "reverse"
+            ? ANALYSIS_PARAM_BOUNDS.rate.defaultReverse
+            : ANALYSIS_PARAM_BOUNDS.rate.defaultForward),
+        ANALYSIS_PARAM_BOUNDS.rate.min,
+        ANALYSIS_PARAM_BOUNDS.rate.max,
+      ) * 10,
+    ) / 10;
+
+  if (mode === "reverse") {
+    const equity = Math.round(
+      clampFinite(
+        state.equity ?? ANALYSIS_PARAM_BOUNDS.equity.default,
+        ANALYSIS_PARAM_BOUNDS.equity.min,
+        ANALYSIS_PARAM_BOUNDS.equity.max,
+      ),
+    );
+    const cap = Math.round(
+      clampFinite(
+        state.cap ?? ANALYSIS_PARAM_BOUNDS.cap.default,
+        ANALYSIS_PARAM_BOUNDS.cap.min,
+        ANALYSIS_PARAM_BOUNDS.cap.max,
+      ),
+    );
+    const rent = Math.round(
+      clampFinite(
+        state.rent ?? ANALYSIS_PARAM_BOUNDS.rent.defaultReverse,
+        ANALYSIS_PARAM_BOUNDS.rent.min,
+        ANALYSIS_PARAM_BOUNDS.rent.max,
+      ),
+    );
+    search.set("equity", String(equity));
+    search.set("cap", String(cap));
+    search.set("rate", String(rate));
+    search.set("term", String(term));
+    if (rent > 0) {
+      search.set("rent", String(rent));
+    }
+  } else {
+    const price = Math.round(
+      clampFinite(
+        state.price ?? ANALYSIS_PARAM_BOUNDS.price.default,
+        ANALYSIS_PARAM_BOUNDS.price.min,
+        ANALYSIS_PARAM_BOUNDS.price.max,
+      ),
+    );
+    const loan = Math.round(
+      clampFinite(
+        state.loan ?? ANALYSIS_PARAM_BOUNDS.loan.default,
+        ANALYSIS_PARAM_BOUNDS.loan.min,
+        ANALYSIS_PARAM_BOUNDS.loan.max,
+      ),
+    );
+    const rent = Math.round(
+      clampFinite(
+        state.rent ?? resolveDefaultRentForPrice(price),
+        ANALYSIS_PARAM_BOUNDS.rent.min,
+        ANALYSIS_PARAM_BOUNDS.rent.max,
+      ),
+    );
+    search.set("price", String(price));
+    search.set("loan", String(loan));
+    search.set("rate", String(rate));
+    search.set("term", String(term));
+    search.set("rent", String(rent));
+  }
+
+  const ref = sanitizeAnalysisRef(state.ref);
+  if (ref) {
+    search.set("ref", ref);
+  }
+
+  return `/analysis?${search.toString()}`;
+}

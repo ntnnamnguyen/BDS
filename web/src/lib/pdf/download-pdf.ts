@@ -2,6 +2,9 @@
 
 import type { DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
+import { toast } from "sonner";
+
+import { isInAppBrowser } from "@/lib/share/summary-card";
 
 export const PDF_FONT_FAMILY = "PlusJakartaSans";
 
@@ -51,6 +54,8 @@ export async function downloadReactPdfDocument(
   const blob = await pdf(element as ReactElement<DocumentProps>).toBlob();
   const objectUrl = URL.createObjectURL(blob);
 
+  const inAppBrowser = isInAppBrowser();
+
   try {
     const anchor = document.createElement("a");
     anchor.href = objectUrl;
@@ -60,9 +65,23 @@ export async function downloadReactPdfDocument(
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
+  } catch (error) {
+    if (inAppBrowser) {
+      toast.info(
+        "Trình duyệt trong Zalo có thể chặn tải PDF. Hãy bấm nút 'Lưu ảnh tóm tắt' hoặc mở bằng Safari/Chrome.",
+      );
+      return;
+    }
+    throw error;
   } finally {
     window.setTimeout(() => {
       URL.revokeObjectURL(objectUrl);
     }, 8000);
+  }
+
+  if (inAppBrowser) {
+    toast.info(
+      "Trình duyệt trong Zalo có thể chặn tải PDF. Hãy bấm nút 'Lưu ảnh tóm tắt' hoặc mở bằng Safari/Chrome.",
+    );
   }
 }

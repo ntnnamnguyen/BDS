@@ -1,28 +1,35 @@
-import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
 
 import "@/app/globals.css";
 import { siteConfig } from "@/config/site";
 
-const inter = Inter({
+const hankenGrotesk = Hanken_Grotesk({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-inter",
+  variable: "--font-hanken-grotesk",
   display: "swap",
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const newsreader = Newsreader({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-heading",
   display: "swap",
 });
 
 const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-plex-mono",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: siteConfig.metadataBase,
@@ -56,7 +63,7 @@ export default function RootLayout({
   return (
     <html lang="vi" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${plusJakartaSans.variable} ${ibmPlexMono.variable} min-h-screen font-sans antialiased`}
+        className={`${hankenGrotesk.variable} ${newsreader.variable} ${ibmPlexMono.variable} min-h-screen font-sans antialiased`}
       >
         {children}
       </body>

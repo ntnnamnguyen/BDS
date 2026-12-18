@@ -12,12 +12,12 @@ import { CompareTrayProvider } from "@/features/projects/components/CompareTrayC
 
 export const metadata: Metadata = {
   title: {
-    default: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
+    default: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
   openGraph: {
-    title: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
+    title: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     url: absoluteUrl("/"),
     siteName: siteConfig.name,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `Thẩm định BĐS Tây Hồ & Hà Nội | ${siteConfig.name}`,
+    title: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     images: [absoluteUrl("/twitter-image")],
   },

@@ -170,9 +170,16 @@ export const subscribeWatchlistInputSchema = z
       .optional()
       .default(""),
     email: z.string().trim().email().max(254).optional(),
-    projectId: z.string().uuid(),
+    projectId: z.string().uuid().optional(),
     towerName: z.string().trim().max(120).optional(),
-    watchlistTopics: z.array(watchlistTopicSchema).min(1).max(3),
+    budgetTier: z.string().trim().max(60).optional(),
+    equityBillion: z.number().finite().min(0).max(500).optional(),
+    watchlistTopics: z
+      .array(watchlistTopicSchema)
+      .min(1)
+      .max(3)
+      .optional()
+      .default(["PRICE_UPDATE"]),
     sourcePath: z.string().max(500).optional(),
     clientRequestId: z.string().uuid(),
   })

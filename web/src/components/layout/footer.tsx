@@ -36,7 +36,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-tlc-body">
-              Nền tảng thẩm định dữ liệu BĐS hạng sang Tây Hồ &amp; Hà Nội. Minh bạch 6 mốc pháp lý gốc, giá bán thực tế gồm VAT và bài toán dòng tiền Stress-Test.
+              Nền tảng thẩm định độc lập, công tâm bất động sản Hà Nội. Cung cấp công cụ ra quyết định tài chính, theo dõi dự án không làm phiền và tư vấn chuyên sâu.
             </p>
             <SocialLinks variant="compact" className="pt-1" />
           </div>
@@ -51,7 +51,7 @@ export default function Footer() {
                   href="/projects?productType=APARTMENT"
                   className="transition-colors hover:text-tlc-pine"
                 >
-                  Căn hộ Starlake &amp; Tây Hồ
+                  Căn hộ chung cư
                 </Link>
               </li>
               <li>
@@ -59,7 +59,7 @@ export default function Footer() {
                   href="/projects?productType=LOW_RISE"
                   className="transition-colors hover:text-tlc-pine"
                 >
-                  Biệt thự &amp; Thấp tầng Tây Hồ
+                  Biệt thự &amp; Thấp tầng
                 </Link>
               </li>
               <li>
@@ -126,7 +126,7 @@ export default function Footer() {
               Cập nhật thực địa
             </h3>
             <p className="text-sm leading-relaxed text-tlc-body">
-              Đồng bộ hiện trường Tây Hồ và bảng giá hàng tuần.
+              Đồng bộ tiến độ thực địa, pháp lý và bảng giá định kỳ.
             </p>
             <Link
               href="/expert-insights"

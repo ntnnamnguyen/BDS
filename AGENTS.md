@@ -32,7 +32,7 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
 - **Bảng màu & Typography**:
   - **Light-First mặc định**: canvas `#FFFFFF`, surface `#F7F6F3` / `#EFECE6`, text `#1A1A1A` / `#5C5852`, Brand Pine `#1F3A32` (text on Pine `#FFFFFF`), Antique Bronze `#8C6239`.
   - **Dark Mode (`.dark`)**: canvas Obsidian Pine `#111312` (không dùng đen thuần `#000000`), surface `#181B1A` / `#202422`, text `#F4F3EF` / `#A7ACA8`, Jade Pine `#63A68B` (text on Pine `text-tlc-pine-on` `#0E1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Bright Bronze `#D4A373`.
-  - **Typography & Radius**: `Plus Jakarta Sans` (heading `--font-heading`) + `Inter` (body/tabular data `.tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
+  - **Typography & Radius**: `Newsreader` (display/heading `--font-heading`) + `Hanken Grotesk` (body/UI `--font-hanken-grotesk`) + `IBM Plex Mono` (số liệu giá/tabular data `--font-ibm-plex-mono` `.font-mono .tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
 - **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode cố định).
 - `shadcn/ui` dùng style `radix-nova` trên `radix-ui` (`web/components.json`); **không** tự ý migrate sang Base UI trừ khi được yêu cầu rõ ràng.
 

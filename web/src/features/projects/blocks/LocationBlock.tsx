@@ -453,7 +453,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                           {item.name}
                         </span>
                         {(item.value || item.unit) && (
-                          <span className="shrink-0 font-heading text-base font-bold tabular-nums text-tlc-pine">
+                          <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
                             {[item.value, item.unit].filter(Boolean).join(' ')}
                           </span>
                         )}

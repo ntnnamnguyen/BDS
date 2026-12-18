@@ -266,7 +266,7 @@ export function MapStateOverlays({
             className="h-4 w-4 animate-spin text-tlc-pine"
             aria-hidden="true"
           />
-          <span>Đang tải bản đồ Mapbox Tây Hồ...</span>
+          <span>Đang tải bản đồ phân bổ dự án...</span>
         </div>
       </div>
     );
@@ -278,7 +278,7 @@ export function MapStateOverlays({
         <div className="space-y-1.5">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            Bản đồ phân bổ dự án Tây Hồ
+            Bản đồ phân bổ dự án Hà Nội
           </p>
           <p className="text-xs text-tlc-muted">
             {mapStatus === "error"

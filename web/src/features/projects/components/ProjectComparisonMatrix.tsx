@@ -15,6 +15,8 @@ import {
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { SummaryImageButton } from "@/components/ui/summary-image-button";
+import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import { formatVND } from "@/features/investment/calculator";
 import {
   PrivateContactFormClient,
@@ -29,6 +31,7 @@ import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPd
 import { getProjectImageSource } from "@/features/projects/image";
 import { formatViDate } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
+import type { CompareSummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
 
 interface AvailableCompareOption {
@@ -350,6 +353,47 @@ export function ProjectComparisonMatrix({
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
                 </Link>
+                {items.length > 0 && (
+                  <ZaloShareButton
+                    label="Copy link so sánh (Zalo)"
+                    path={`/projects/compare?slugs=${items.map((item) => encodeURIComponent(item.slug)).join(",")}`}
+                    messagePrefix={`[Thế Nam Advisory] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}`}
+                    toastMessage="Đã copy link so sánh gửi Zalo."
+                  />
+                )}
+                {items.length >= 2 && (
+                  <SummaryImageButton
+                    label="Lưu ảnh tóm tắt"
+                    variant="subtle"
+                    fileName={`the-nam-so-sanh-${items.map((item) => item.slug).join("-vs-")}.png`}
+                    buildPayload={(): CompareSummaryCardPayload => ({
+                      kind: "compare",
+                      title: `So sánh ${items.map((item) => item.name).join(" vs. ")}`,
+                      subtitle:
+                        "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
+                      badge: `So sánh ${items.length} dự án`,
+                      projects: items.slice(0, 3).map((item) => ({
+                        name: item.name,
+                        priceLabel:
+                          item.priceRange?.trim() ||
+                          (item.referencePricePerSqm
+                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                            : "Đang cập nhật"),
+                        legalLabel:
+                          item.legalVerifiedCount !== null &&
+                          item.legalApplicableCount !== null
+                            ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
+                            : item.legalStatus?.trim() || "Chưa cập nhật hồ sơ",
+                        cautionLabel:
+                          item.cons[0] ||
+                          item.notSuitableFor[0] ||
+                          "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
+                      })),
+                      warning:
+                        "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
+                    })}
+                  />
+                )}
                 <ComparisonPdfButton items={items} benchmark={benchmark} />
               </>
             }
@@ -653,7 +697,7 @@ export function ProjectComparisonMatrix({
                           isColumnHiddenOnMobile={isColumnHiddenOnMobile}
                           renderCell={(item) => (
                             <>
-                              <p className="font-heading text-sm font-bold tabular-nums text-tlc-ink sm:text-base">
+                              <p className="font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:text-[15px]">
                                 {item.priceRange || "Chưa đủ dữ liệu"}
                               </p>
                               <p className="mt-1 text-[11px] text-tlc-muted">

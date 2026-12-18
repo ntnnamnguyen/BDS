@@ -8,7 +8,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:
-    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Thế Nam Advisory sử dụng khi thẩm định bất động sản Tây Hồ & Hà Nội.",
+    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Thế Nam Advisory sử dụng khi thẩm định độc lập bất động sản Hà Nội.",
   path: "/methodology",
 });
 
@@ -31,7 +31,7 @@ const steps = [
   [
     "04",
     "Chạy Stress-Test dòng tiền",
-    "Kiểm tra áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và số tiền phải bù hàng tháng sau thuê Expat.",
+    "Kiểm tra áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và số tiền cần bù hàng tháng sau khi trừ giá thuê thị trường (nếu cho thuê).",
   ],
   [
     "05",

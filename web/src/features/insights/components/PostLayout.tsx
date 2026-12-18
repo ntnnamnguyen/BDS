@@ -320,7 +320,7 @@ export const PostLayout = ({
           aria-label="Nội dung liên quan"
         >
           <Link href="/projects" className="hover:underline">
-            Danh mục dự án Tây Hồ →
+            Danh mục dự án đã thẩm định →
           </Link>
           <Link href="/projects/compare" className="hover:underline">
             So sánh dự án song song →

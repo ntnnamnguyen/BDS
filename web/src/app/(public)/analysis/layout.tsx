@@ -1,7 +1,6 @@
 import { ChevronDown } from "lucide-react";
 
 import { SectionHeading } from "@/components/ui/section-heading";
-import { createPageMetadata } from "@/lib/seo/metadata";
 
 const EXPLAINER_CARDS = [
   {
@@ -21,13 +20,6 @@ const EXPLAINER_CARDS = [
   },
 ] as const;
 
-export const metadata = createPageMetadata({
-  title: "Tính dòng tiền & Stress-Test lãi suất bất động sản",
-  description:
-    "Mô phỏng áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) và mức bù dòng tiền sau khi trừ giá thuê Expat Tây Hồ.",
-  path: "/analysis",
-});
-
 export default function AnalysisLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -39,9 +31,9 @@ export default function AnalysisLayout({
       >
         <SectionHeading
           as="h1"
-          subtitle="Công cụ tài chính thực tế · BĐS hạng sang Tây Hồ"
+          subtitle="Công cụ hỗ trợ ra quyết định · Mua ở thực & Đầu tư"
           title="Tính dòng tiền & Stress-Test lãi suất sau ân hạn"
-          description="Mô phỏng áp lực trả nợ gốc + lãi ở 3 kịch bản lãi suất (8,5% · 11,0% · 12,5%) và mức bù dòng tiền thực tế sau khi trừ giá thuê Expat. Kết quả là mô phỏng tham khảo, không phải cam kết lợi nhuận."
+          description="Mô phỏng áp lực trả nợ gốc + lãi ở 3 kịch bản lãi suất (8,5% · 11,0% · 12,5%) hoặc tính ngược tầm giá mua an toàn từ vốn tự có. Kết quả là mô phỏng tham khảo, không phải cam kết lợi nhuận."
           className="mb-4 sm:mb-8"
         />
 

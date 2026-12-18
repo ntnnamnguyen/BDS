@@ -36,7 +36,7 @@ export function CompareTrayBar() {
           "fixed z-50 flex items-center gap-2 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3 py-2 text-tlc-on-scrim shadow-xl backdrop-blur-md md:gap-2.5 md:px-3.5 md:py-2.5",
           hasBottomStickyBar
             ? "right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:right-4 lg:bottom-4"
-            : "right-4 bottom-4",
+            : "right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]",
         )}
       >
         <Scale className="h-4 w-4 text-tlc-on-scrim/85" aria-hidden="true" />
@@ -63,7 +63,7 @@ export function CompareTrayBar() {
   return (
     <aside
       aria-label="Khay chọn dự án so sánh"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-5xl rounded-[10px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-2xl backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:px-5 sm:py-4"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-5xl rounded-[10px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-2xl backdrop-blur-md sm:inset-x-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4"
     >
       {/* Thanh rút gọn 1 dòng trên Mobile (< lg) */}
       <div className="flex items-center justify-between gap-2 lg:hidden">

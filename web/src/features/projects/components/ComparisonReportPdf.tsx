@@ -105,7 +105,7 @@ export function ComparisonReportPdf({
           <View>
             <Text style={styles.brand}>Thế Nam Advisory — Bảng So Sánh Dự Án</Text>
             <Text style={styles.subtitle}>
-              Thẩm định độc lập BĐS Tây Hồ &amp; Hà Nội · Bản in Light Mode chuẩn
+              Thẩm định độc lập &amp; Công cụ so sánh BĐS Hà Nội · Bản in Light Mode chuẩn
             </Text>
           </View>
           <Text style={styles.date}>Ngày xuất: {generatedAt}</Text>

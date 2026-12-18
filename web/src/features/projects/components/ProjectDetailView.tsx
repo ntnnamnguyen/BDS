@@ -10,6 +10,7 @@ import {
 
 import { isPublicAnalyticsEnabled } from "@/components/analytics/Analytics";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import { safeAbsoluteHttpUrl } from "@/config/site";
 import { PrivateContactForm } from "@/features/leads/components/PrivateContactForm";
 import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
@@ -184,7 +185,7 @@ export function ProjectDetailView({
         },
         {
           shortLabel: "Khai thác",
-          label: "Vận hành & Thuê Expat",
+          label: "Khai thác & Cho thuê",
           value: project.expectedYield || "Chưa công bố",
           note:
             project.yieldAssumptions ||
@@ -319,7 +320,7 @@ export function ProjectDetailView({
                       <dt className="shrink-0 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
                         {kpi.shortLabel}
                       </dt>
-                      <dd className="min-w-0 text-right font-heading text-sm font-bold tabular-nums text-tlc-ink sm:mt-1 sm:text-left sm:text-[15px]">
+                      <dd className="min-w-0 text-right font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:mt-1 sm:text-left sm:text-[15px]">
                         {kpi.value}
                       </dd>
                     </div>
@@ -376,14 +377,20 @@ export function ProjectDetailView({
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5">
                 {!preview && (
-                  <CompareProjectQuickButton
-                    projectId={project.id}
-                    slug={project.slug}
-                    name={project.name}
-                    location={project.location}
-                    priceRange={project.priceRange}
-                    thumbnailUrl={project.thumbnailUrl}
-                  />
+                  <>
+                    <CompareProjectQuickButton
+                      projectId={project.id}
+                      slug={project.slug}
+                      name={project.name}
+                      location={project.location}
+                      priceRange={project.priceRange}
+                      thumbnailUrl={project.thumbnailUrl}
+                    />
+                    <ZaloShareButton
+                      label="Copy link gửi Zalo"
+                      toastMessage="Đã copy link dự án để gửi Zalo."
+                    />
+                  </>
                 )}
                 <Link
                   href={`/projects/compare?slugs=${encodeURIComponent(project.slug)}`}
@@ -787,7 +794,7 @@ export function ProjectDetailView({
           aria-label="Nội dung liên quan"
         >
           <Link href="/expert-insights" className="hover:underline">
-            Báo cáo thực địa Tây Hồ →
+            Báo cáo phân tích thực địa →
           </Link>
           <Link href="/analysis" className="hover:underline">
             Tính Stress-Test dòng tiền →

@@ -53,8 +53,8 @@ export function InsightsExplorer({ initialPosts }: Props) {
         <header className="mb-5 border-b border-tlc-border pb-5 sm:mb-8 sm:pb-8">
           <SectionHeading
             as="h1"
-            subtitle="Báo cáo thực địa · Cập nhật hàng tuần"
-            title="Ghi chép công trường & Phân tích dữ liệu Tây Hồ"
+            subtitle="Báo cáo thực địa · Cập nhật định kỳ"
+            title="Ghi chép thực địa & Phân tích dữ liệu thị trường"
             description="Mỗi báo cáo đều kèm bối cảnh khảo sát, bảng dữ liệu đối chiếu, phương pháp kiểm chứng và tóm tắt nhanh trong 30 giây trước khi đọc sâu."
             className="mb-0 sm:mb-0"
           />

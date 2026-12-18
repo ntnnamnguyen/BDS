@@ -98,7 +98,7 @@ export function MapHoverTooltipCard({
             {item.project.name}
           </p>
           <p className="line-clamp-1 text-[11px] text-tlc-muted">
-            {item.project.location || "Tây Hồ, Hà Nội"}
+            {item.project.location || "Hà Nội"}
           </p>
         </div>
       </div>
@@ -178,7 +178,7 @@ export function MapSelectedProjectCard({
             {item.project.name}
           </h3>
           <p className="line-clamp-1 text-[11px] text-tlc-muted">
-            {item.coords.address || item.project.location || "Tây Hồ, Hà Nội"}
+            {item.coords.address || item.project.location || "Hà Nội"}
           </p>
           <p className="text-xs font-bold tabular-nums text-tlc-ink">
             {item.project.priceRange || item.pricePill}
@@ -224,7 +224,7 @@ export function MapSelectedProjectCard({
                   id: item.project.id,
                   slug: item.project.slug,
                   name: item.project.name,
-                  location: item.project.location || "Tây Hồ, Hà Nội",
+                  location: item.project.location || "Hà Nội",
                   priceRange: item.project.priceRange || item.pricePill,
                   thumbnailUrl:
                     item.project.thumbnailUrl || "/images/project-fallback.svg",

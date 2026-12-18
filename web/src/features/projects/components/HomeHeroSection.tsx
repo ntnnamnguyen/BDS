@@ -98,11 +98,11 @@ export function HomeHeroSection({
             <div className="space-y-3 sm:space-y-4">
               <p className="inline-flex w-fit items-center gap-2 rounded-full border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Thẩm định độc lập · BĐS hạng sang Tây Hồ
+                Thẩm định độc lập · Không làm phiền
               </p>
 
               <h1 className="font-heading text-[26px] font-bold leading-[1.15] tracking-tight text-tlc-ink sm:text-4xl lg:text-[36px]">
-                Thẩm định dự án BĐS Tây Hồ bằng dữ liệu và minh chứng xác thực.
+                Thẩm định dự án BĐS công tâm bằng dữ liệu và công cụ ra quyết định.
               </h1>
 
               {/* Embedded Quick-Filter Form -> /projects (also filters Mapbox live) */}
@@ -272,19 +272,19 @@ export function HomeHeroSection({
             </div>
             {/* 3 Trust Metrics + Chuẩn 6 mốc pháp lý: gộp gọn liền mạch trên < sm, giữ 3 thẻ từ sm trở lên */}
             <div className="flex items-center justify-between gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2 text-[11px] sm:hidden">
-              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+              <span className="truncate font-mono font-semibold tabular-nums text-tlc-ink">
                 {showcaseCount} hồ sơ
               </span>
               <span aria-hidden="true" className="text-tlc-border">
                 •
               </span>
-              <span className="truncate font-heading font-bold text-tlc-pine">
+              <span className="truncate font-mono font-semibold tabular-nums text-tlc-pine">
                 100% giá thật
               </span>
               <span aria-hidden="true" className="text-tlc-border">
                 •
               </span>
-              <span className="truncate font-heading font-bold tabular-nums text-tlc-ink">
+              <span className="truncate font-mono font-semibold tabular-nums text-tlc-ink">
                 {spotlightDate}
               </span>
               <span aria-hidden="true" className="text-tlc-border">
@@ -302,7 +302,7 @@ export function HomeHeroSection({
             <div className="hidden sm:block sm:space-y-2.5">
               <div className="sm:grid sm:grid-cols-3 sm:gap-2.5">
                 <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                  <p className="font-heading text-base font-bold tabular-nums text-tlc-ink sm:text-lg">
+                  <p className="font-mono text-base font-semibold tabular-nums text-tlc-ink sm:text-[17px]">
                     {showcaseCount} hồ sơ
                   </p>
                   <p className="text-[11px] leading-snug text-tlc-muted">
@@ -310,7 +310,7 @@ export function HomeHeroSection({
                   </p>
                 </div>
                 <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                  <p className="font-heading text-base font-bold text-tlc-pine sm:text-lg">
+                  <p className="font-mono text-base font-semibold tabular-nums text-tlc-pine sm:text-[17px]">
                     100% giá thật
                   </p>
                   <p className="text-[11px] leading-snug text-tlc-muted">
@@ -318,7 +318,7 @@ export function HomeHeroSection({
                   </p>
                 </div>
                 <div className="rounded-[8px] border border-tlc-border bg-tlc-surface px-3 py-2.5">
-                  <p className="font-heading text-base font-bold tabular-nums text-tlc-ink sm:text-lg">
+                  <p className="font-mono text-base font-semibold tabular-nums text-tlc-ink sm:text-[17px]">
                     {spotlightDate}
                   </p>
                   <p className="text-[11px] leading-snug text-tlc-muted">

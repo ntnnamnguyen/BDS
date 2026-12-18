@@ -14,13 +14,21 @@ import {
 } from "@/lib/format";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import {
+  buildAnalysisSharePath,
   calculateInterestStressScenarios,
   calculateInvestment,
   calculateProjectPaymentComparison,
+  calculateReverseSafeBudget,
   createInvestmentReportData,
+  parseAnalysisSearchParams,
 } from "@/features/investment/calculator";
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
-import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import {
+  BUDGET_FILTER_OPTIONS,
+  getBudgetBucketLabel,
+  matchesProjectQueryFilters,
+  resolveBudgetBucketForPrice,
+} from "@/features/projects/filters";
 import { matchesProjectTag, normalizeProjectTags } from "@/features/projects/tags";
 import {
   extractCoordinatesFromBlocks,
@@ -1597,4 +1605,233 @@ test("Admin article & user schemas enforce editorial fields, password length, an
   );
   assert.equal(hasAdminPermission("ADMIN", "users:manage"), true);
   assert.equal(hasAdminPermission("EDITOR", "users:manage"), false);
+});
+
+test("Reverse safe budget: calculateReverseSafeBudget solves amortizing loan capacity and LTV <= 50% cap", () => {
+  // Case 1: High monthly capacity -> maxSafeLoan exceeds equity, so recommendedLoan caps at equity (LTV 50%)
+  const highCapacity = calculateReverseSafeBudget({
+    equity: 4_000_000_000,
+    maxMonthlyPayment: 55_000_000,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+    estimatedRent: 20_000_000,
+  });
+
+  const expectedCapacity = 55_000_000 + 20_000_000 * 0.9;
+  assert.equal(highCapacity.effectiveMonthlyCapacity, expectedCapacity);
+  assert.ok(highCapacity.maxSafeLoan > highCapacity.equity);
+  assert.equal(highCapacity.recommendedLoan, highCapacity.equity);
+  assert.equal(highCapacity.safeBudgetMin, 8_000_000_000);
+  assert.equal(
+    highCapacity.safeBudgetMax,
+    highCapacity.equity + highCapacity.maxSafeLoan,
+  );
+  assert.ok(highCapacity.safeBudgetMax > highCapacity.safeBudgetMin);
+  assert.ok(highCapacity.effectiveLtvPercent > 50);
+
+  // Verify exact inverse with forward 11% stress-test amortizing formula
+  const roundTripStress = calculateInterestStressScenarios({
+    loanAmount: highCapacity.maxSafeLoan,
+    loanTermYears: 20,
+    netMonthlyRent: 0,
+  });
+  const tier11 = roundTripStress.find((tier) => tier.rate === 11);
+  assert.ok(tier11);
+  assert.ok(
+    Math.abs(tier11.monthlyPayment - expectedCapacity) < 1,
+    `Expected amortizing payment ${tier11.monthlyPayment} to match ${expectedCapacity}`,
+  );
+
+  // Case 2: High equity, modest monthly payment -> maxSafeLoan < equity
+  const conservative = calculateReverseSafeBudget({
+    equity: 12_000_000_000,
+    maxMonthlyPayment: 30_000_000,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+  });
+  assert.ok(conservative.maxSafeLoan < conservative.equity);
+  assert.equal(conservative.recommendedLoan, conservative.maxSafeLoan);
+  assert.equal(conservative.safeBudgetMin, conservative.safeBudgetMax);
+  assert.ok(conservative.effectiveLtvPercent > 0 && conservative.effectiveLtvPercent < 50);
+
+  // Case 3: Zero monthly capacity & zero rent -> 0 loan, safe budget equals equity
+  const cashOnly = calculateReverseSafeBudget({
+    equity: 5_000_000_000,
+    maxMonthlyPayment: 0,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+  });
+  assert.equal(cashOnly.maxSafeLoan, 0);
+  assert.equal(cashOnly.recommendedLoan, 0);
+  assert.equal(cashOnly.safeBudgetMin, 5_000_000_000);
+  assert.equal(cashOnly.safeBudgetMax, 5_000_000_000);
+  assert.equal(cashOnly.effectiveLtvPercent, 0);
+});
+
+test("Analysis shareable URL: parseAnalysisSearchParams clamps bounds and round-trips buildAnalysisSharePath", () => {
+  // Invalid & out-of-range values should safely clamp or fallback
+  const clamped = parseAnalysisSearchParams({
+    mode: "unknown",
+    price: "500000000", // below 1.5B min
+    loan: "95", // above 80% max
+    rate: "25", // above 15% max
+    term: "2", // below 5y min
+    rent: "999000000", // above 250M max
+    equity: "100000000", // below 500M min
+    cap: "500000000", // above 200M max
+    ref: `   Starlake   3PN   ${"A".repeat(100)}   `,
+  });
+
+  assert.equal(clamped.mode, "forward");
+  assert.equal(clamped.price, 1_500_000_000);
+  assert.equal(clamped.loan, 80);
+  assert.equal(clamped.rate, 15);
+  assert.equal(clamped.term, 5);
+  assert.equal(clamped.rent, 250_000_000);
+  assert.equal(clamped.equity, 500_000_000);
+  assert.equal(clamped.cap, 200_000_000);
+  assert.ok(clamped.ref && clamped.ref.length === 80);
+  assert.ok(clamped.ref.startsWith("Starlake 3PN A"));
+
+  // Round-trip forward mode
+  const forwardPath = buildAnalysisSharePath({
+    mode: "forward",
+    price: 10_000_000_000,
+    loan: 45,
+    rate: 9.2,
+    term: 15,
+    rent: 42_000_000,
+    ref: "Heritage West Lake - Căn 2PN",
+  });
+  assert.ok(forwardPath.startsWith("/analysis?"));
+  const parsedForward = parseAnalysisSearchParams(
+    new URLSearchParams(forwardPath.split("?")[1]),
+  );
+  assert.equal(parsedForward.mode, "forward");
+  assert.equal(parsedForward.price, 10_000_000_000);
+  assert.equal(parsedForward.loan, 45);
+  assert.equal(parsedForward.rate, 9.2);
+  assert.equal(parsedForward.term, 15);
+  assert.equal(parsedForward.rent, 42_000_000);
+  assert.equal(parsedForward.ref, "Heritage West Lake - Căn 2PN");
+
+  // Round-trip reverse mode (including default 11% stress rate when omitted)
+  const reverseDefaults = parseAnalysisSearchParams({ mode: "reverse" });
+  assert.equal(reverseDefaults.mode, "reverse");
+  assert.equal(reverseDefaults.rate, 11);
+  assert.equal(reverseDefaults.rent, 0);
+
+  const reversePath = buildAnalysisSharePath({
+    mode: "reverse",
+    equity: 8_000_000_000,
+    cap: 60_000_000,
+    rate: 12.5,
+    term: 25,
+    rent: 25_000_000,
+    ref: "Gia đình anh Nam",
+  });
+  const parsedReverse = parseAnalysisSearchParams(
+    new URLSearchParams(reversePath.split("?")[1]),
+  );
+  assert.equal(parsedReverse.mode, "reverse");
+  assert.equal(parsedReverse.equity, 8_000_000_000);
+  assert.equal(parsedReverse.cap, 60_000_000);
+  assert.equal(parsedReverse.rate, 12.5);
+  assert.equal(parsedReverse.term, 25);
+  assert.equal(parsedReverse.rent, 25_000_000);
+  assert.equal(parsedReverse.ref, "Gia đình anh Nam");
+});
+
+test("Expanded budget buckets: under_5, 5_10, 10_15 filter accurately, preserve under_15, and map via resolveBudgetBucketForPrice", () => {
+  const studio4B = {
+    name: "Căn hộ 1PN Tây Hồ",
+    productType: "APARTMENT" as const,
+    minPriceBillion: 3.6,
+    maxPriceBillion: 4.8,
+  };
+  const mid8B = {
+    name: "Căn hộ 2PN Ngoại Giao Đoàn",
+    productType: "APARTMENT" as const,
+    minPriceBillion: 6.5,
+    maxPriceBillion: 9.2,
+  };
+  const upper12B = {
+    name: "Căn hộ 3PN Starlake",
+    productType: "APARTMENT" as const,
+    minPriceBillion: 10.5,
+    maxPriceBillion: 14.5,
+  };
+
+  assert.equal(matchesProjectQueryFilters(studio4B, { budget: "under_5" }), true);
+  assert.equal(matchesProjectQueryFilters(studio4B, { budget: "5_10" }), false);
+  assert.equal(matchesProjectQueryFilters(studio4B, { budget: "under_15" }), true);
+
+  assert.equal(matchesProjectQueryFilters(mid8B, { budget: "under_5" }), false);
+  assert.equal(matchesProjectQueryFilters(mid8B, { budget: "5_10" }), true);
+  assert.equal(matchesProjectQueryFilters(mid8B, { budget: "10_15" }), false);
+  assert.equal(matchesProjectQueryFilters(mid8B, { budget: "under_15" }), true);
+
+  assert.equal(matchesProjectQueryFilters(upper12B, { budget: "5_10" }), false);
+  assert.equal(matchesProjectQueryFilters(upper12B, { budget: "10_15" }), true);
+  assert.equal(matchesProjectQueryFilters(upper12B, { budget: "15_30" }), false);
+  assert.equal(matchesProjectQueryFilters(upper12B, { budget: "under_15" }), true);
+
+  // BUDGET_FILTER_OPTIONS labels and legacy under_15 label resolution
+  assert.deepEqual(
+    BUDGET_FILTER_OPTIONS.map((item) => item.value),
+    ["", "under_5", "5_10", "10_15", "15_30", "30_50", "over_50"],
+  );
+  assert.equal(getBudgetBucketLabel("under_5"), "Dưới 5 tỷ");
+  assert.equal(getBudgetBucketLabel("5_10"), "5 – 10 tỷ");
+  assert.equal(getBudgetBucketLabel("10_15"), "10 – 15 tỷ");
+  assert.equal(getBudgetBucketLabel("under_15"), "Dưới 15 tỷ");
+
+  // Price VND -> ProjectBudgetBucket mapping
+  assert.equal(resolveBudgetBucketForPrice(4_200_000_000), "under_5");
+  assert.equal(resolveBudgetBucketForPrice(5_000_000_000), "5_10");
+  assert.equal(resolveBudgetBucketForPrice(9_900_000_000), "5_10");
+  assert.equal(resolveBudgetBucketForPrice(10_000_000_000), "10_15");
+  assert.equal(resolveBudgetBucketForPrice(14_900_000_000), "10_15");
+  assert.equal(resolveBudgetBucketForPrice(18_000_000_000), "15_30");
+  assert.equal(resolveBudgetBucketForPrice(35_000_000_000), "30_50");
+  assert.equal(resolveBudgetBucketForPrice(65_000_000_000), "over_50");
+});
+
+test("Budget alert watchlist schema: allows omitting projectId with budgetTier, equityBillion, and defaults watchlistTopics", () => {
+  const budgetOnlyZalo = subscribeWatchlistInputSchema.safeParse({
+    phone: "0987654321",
+    budgetTier: "5 – 10 tỷ",
+    equityBillion: 3.5,
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(budgetOnlyZalo.success, true);
+  if (budgetOnlyZalo.success) {
+    assert.equal(budgetOnlyZalo.data.projectId, undefined);
+    assert.equal(budgetOnlyZalo.data.budgetTier, "5 – 10 tỷ");
+    assert.equal(budgetOnlyZalo.data.equityBillion, 3.5);
+    assert.deepEqual(budgetOnlyZalo.data.watchlistTopics, ["PRICE_UPDATE"]);
+    assert.equal(budgetOnlyZalo.data.fullName, "Khách theo dõi dự án");
+  }
+
+  const budgetEmailOnly = subscribeWatchlistInputSchema.safeParse({
+    email: "investor@example.com",
+    fullName: "Chị Lan",
+    budgetTier: "Dưới 5 tỷ",
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(budgetEmailOnly.success, true);
+
+  const missingContact = subscribeWatchlistInputSchema.safeParse({
+    budgetTier: "10 – 15 tỷ",
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(missingContact.success, false);
+
+  const invalidEquity = subscribeWatchlistInputSchema.safeParse({
+    phone: "0987654321",
+    budgetTier: "5 – 10 tỷ",
+    equityBillion: 999,
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(invalidEquity.success, false);
 });
