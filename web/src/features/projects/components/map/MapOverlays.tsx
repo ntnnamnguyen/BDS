@@ -23,6 +23,44 @@ import type {
 import type { MapBounds } from "@/features/projects/location";
 import { cn } from "@/lib/utils";
 
+interface ClearFiltersActionProps {
+  clearFiltersHref?: string;
+  onClearAllFilters?: () => void;
+  label: string;
+  className: string;
+  icon?: "x" | "reset";
+}
+
+function ClearFiltersAction({
+  clearFiltersHref,
+  onClearAllFilters,
+  label,
+  className,
+  icon = "x",
+}: ClearFiltersActionProps) {
+  const Icon = icon === "reset" ? RotateCcw : X;
+
+  if (clearFiltersHref) {
+    return (
+      <Link href={clearFiltersHref} onClick={onClearAllFilters} className={className}>
+        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </Link>
+    );
+  }
+
+  if (onClearAllFilters) {
+    return (
+      <button type="button" onClick={onClearAllFilters} className={className}>
+        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </button>
+    );
+  }
+
+  return null;
+}
+
 interface MapToolbarProps {
   projectCount: number;
   mapStatus: MapStatus;
@@ -38,6 +76,9 @@ interface MapToolbarProps {
   onSearchInBounds?: () => void;
   hasActiveBounds: boolean;
   onClearBounds?: () => void;
+  hasActiveFilters?: boolean;
+  clearFiltersHref?: string;
+  onClearAllFilters?: () => void;
 }
 
 export function MapControlsAndLegend({
@@ -55,18 +96,23 @@ export function MapControlsAndLegend({
   onSearchInBounds,
   hasActiveBounds,
   onClearBounds,
+  hasActiveFilters = false,
+  clearFiltersHref,
+  onClearAllFilters,
 }: MapToolbarProps) {
   if (mapStatus !== "ready") {
     return null;
   }
 
   const showExpandButton = Boolean(expandMapHref) && !hideExpandButton;
+  const canClearFilters =
+    hasActiveFilters && Boolean(clearFiltersHref || onClearAllFilters);
 
   return (
     <>
       <div
         className={cn(
-          "pointer-events-none absolute top-3 left-3 z-10 sm:max-w-[calc(100%-15rem)]",
+          "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 sm:max-w-[calc(100%-15rem)]",
           showExpandButton
             ? "max-w-[calc(100%-8.5rem)]"
             : "max-w-[calc(100%-6.5rem)]",
@@ -82,6 +128,15 @@ export function MapControlsAndLegend({
             <span className="hidden sm:inline"> trên bản đồ</span>
           </span>
         </div>
+
+        {canClearFilters && (
+          <ClearFiltersAction
+            clearFiltersHref={clearFiltersHref}
+            onClearAllFilters={onClearAllFilters}
+            label="Bỏ lọc"
+            className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-bronze hover:bg-tlc-bronze-tint"
+          />
+        )}
       </div>
 
       {((showSearchInBounds && onSearchInBounds) ||
@@ -199,14 +254,23 @@ export function MapStateOverlays({
   visibleProjectCount,
   activeBoundsFilter,
   onClearBounds,
+  hasActiveFilters = false,
+  clearFiltersHref,
+  onClearAllFilters,
 }: {
   mapStatus: MapStatus;
   mappableProjects: readonly MappableProject[];
   visibleProjectCount?: number;
   activeBoundsFilter?: MapBounds | null;
   onClearBounds?: () => void;
+  hasActiveFilters?: boolean;
+  clearFiltersHref?: string;
+  onClearAllFilters?: () => void;
 }) {
   if (mapStatus === "ready" && mappableProjects.length === 0) {
+    const canClearFilters =
+      hasActiveFilters && Boolean(clearFiltersHref || onClearAllFilters);
+
     return (
       <div className="absolute inset-0 z-20 flex items-center justify-center bg-tlc-canvas/75 p-6 text-center backdrop-blur-[2px]">
         <div className="max-w-xs space-y-2 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 shadow-md">
@@ -217,15 +281,28 @@ export function MapStateOverlays({
             Thử nới lỏng bộ lọc ngân sách, loại hình hoặc xóa giới hạn vùng bản
             đồ.
           </p>
-          {activeBoundsFilter && onClearBounds && (
-            <button
-              type="button"
-              onClick={onClearBounds}
-              className="mt-1 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              Khôi phục toàn khu
-            </button>
+          {(canClearFilters || (activeBoundsFilter && onClearBounds)) && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {canClearFilters && (
+                <ClearFiltersAction
+                  clearFiltersHref={clearFiltersHref}
+                  onClearAllFilters={onClearAllFilters}
+                  label="Xóa tất cả bộ lọc"
+                  icon="reset"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on hover:bg-tlc-pine-hover"
+                />
+              )}
+              {activeBoundsFilter && onClearBounds && (
+                <button
+                  type="button"
+                  onClick={onClearBounds}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-3 text-xs font-semibold text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Khôi phục toàn khu
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

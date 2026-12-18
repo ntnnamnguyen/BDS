@@ -20,8 +20,8 @@ export default function AboutPage() {
           as="h1"
           subtitle="Người xây dựng Thế Nam Advisory"
           title="Nguyễn Thế Nam"
-          description="Thế Nam Advisory được xây dựng từ sự kết hợp giữa tư duy phân tích dữ liệu của một lập trình viên và việc khảo sát thực tế thị trường bất động sản Hà Nội. Mục tiêu của website là thẩm định độc lập, cung cấp công cụ ra quyết định minh bạch và theo dõi dự án không làm phiền trước mỗi lựa chọn mua ở hoặc đầu tư."
-          className="mb-10 sm:mb-10"
+          description="Kết hợp tư duy phân tích dữ liệu với khảo sát thực địa bất động sản Hà Nội — cung cấp công cụ thẩm định độc lập, minh bạch và không làm phiền."
+          className="mb-8 sm:mb-10"
         />
 
         <div className="grid gap-6 border-t border-tlc-border pt-10 md:grid-cols-2">

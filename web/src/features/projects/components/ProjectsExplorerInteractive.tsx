@@ -8,12 +8,11 @@ import {
   RotateCcw,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState, type RefObject } from "react";
+import { useState } from "react";
 
 import { ProjectCard } from "@/features/projects/components/ProjectCard";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
 import {
-  scrollProjectCardIntoView,
   syncViewModeToUrl,
   useProjectsMapSync,
   type ProjectsViewMode,
@@ -38,10 +37,10 @@ interface ProjectsExplorerInteractiveProps {
   boundsFilter?: MapBounds | null;
   onApplyBoundsFilter?: (bounds: MapBounds) => void;
   onClearBoundsFilter?: () => void;
-  listSectionRef?: RefObject<HTMLDivElement | null>;
   showInlineSplitMap?: boolean;
   activeSearch?: string;
   hasFilters?: boolean;
+  clearFiltersHref?: string;
   enableCompare?: boolean;
 }
 
@@ -90,10 +89,10 @@ export function ProjectsExplorerInteractive({
   boundsFilter: controlledBoundsFilter,
   onApplyBoundsFilter,
   onClearBoundsFilter,
-  listSectionRef: controlledListSectionRef,
   showInlineSplitMap = true,
   activeSearch,
   hasFilters = false,
+  clearFiltersHref,
   enableCompare = true,
 }: ProjectsExplorerInteractiveProps) {
   const [prevInitialView, setPrevInitialView] =
@@ -108,7 +107,6 @@ export function ProjectsExplorerInteractive({
   >(null);
   const [internalBoundsFilter, setInternalBoundsFilter] =
     useState<MapBounds | null>(null);
-  const internalListSectionRef = useRef<HTMLDivElement>(null);
 
   if (initialView !== prevInitialView) {
     setPrevInitialView(initialView);
@@ -128,7 +126,6 @@ export function ProjectsExplorerInteractive({
     controlledBoundsFilter !== undefined
       ? controlledBoundsFilter
       : internalBoundsFilter;
-  const listSectionRef = controlledListSectionRef ?? internalListSectionRef;
 
   const setHoveredProjectId = (id: string | null) => {
     if (controlledHoveredProjectId === undefined) {
@@ -171,12 +168,12 @@ export function ProjectsExplorerInteractive({
     if (controlledSelectedProjectId === undefined) {
       setInternalSelectedProjectId(projectId);
     }
-    if (onSelectProject) {
-      onSelectProject(projectId);
-      return;
-    }
-    scrollProjectCardIntoView(listSectionRef, projectId, viewMode);
+    onSelectProject?.(projectId);
   };
+
+  const resolvedClearFiltersHref =
+    clearFiltersHref ??
+    (viewMode !== "split" ? `/projects?view=${viewMode}` : "/projects");
 
   return (
     <div
@@ -283,6 +280,9 @@ export function ProjectsExplorerInteractive({
           activeBoundsFilter={boundsFilter}
           onApplyBoundsFilter={applyBoundsFilter}
           onClearBoundsFilter={clearBoundsFilter}
+          hasActiveFilters={hasFilters}
+          clearFiltersHref={resolvedClearFiltersHref}
+          onClearAllFilters={clearBoundsFilter}
         />
       ) : (
         <div
@@ -293,7 +293,6 @@ export function ProjectsExplorerInteractive({
           )}
         >
           <div
-            ref={listSectionRef}
             className={cn(
               "min-w-0",
               showInlineSplitMap && viewMode === "split" && "lg:col-span-7",
@@ -364,11 +363,7 @@ export function ProjectsExplorerInteractive({
                   )}
                   {hasFilters && (
                     <Link
-                      href={
-                        viewMode !== "split"
-                          ? `/projects?view=${viewMode}`
-                          : "/projects"
-                      }
+                      href={resolvedClearFiltersHref}
                       className="inline-flex h-10 items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                     >
                       Quay lại danh sách đầy đủ
@@ -393,6 +388,9 @@ export function ProjectsExplorerInteractive({
                 activeBoundsFilter={boundsFilter}
                 onApplyBoundsFilter={applyBoundsFilter}
                 onClearBoundsFilter={clearBoundsFilter}
+                hasActiveFilters={hasFilters}
+                clearFiltersHref={resolvedClearFiltersHref}
+                onClearAllFilters={clearBoundsFilter}
               />
             </div>
           )}

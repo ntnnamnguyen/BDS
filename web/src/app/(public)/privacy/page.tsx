@@ -42,11 +42,12 @@ export default function PrivacyPage() {
           as="h1"
           subtitle="Cập nhật ngày 13/12/2026"
           title="Chính sách bảo mật thông tin"
-          description="Mô tả minh bạch phạm vi dữ liệu anh/chị chủ động gửi qua website và quyền kiểm soát kênh liên lạc của anh/chị."
-          className="mb-8 sm:mb-8"
+          description="Phạm vi dữ liệu anh/chị chủ động gửi và quyền kiểm soát kênh liên lạc."
+          descriptionClassName="hidden sm:block"
+          className="mb-6 sm:mb-8"
         />
 
-        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-5">
+        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
           <ShieldCheck
             className="mt-0.5 h-5 w-5 shrink-0 text-tlc-safe"
             aria-hidden="true"
@@ -55,10 +56,10 @@ export default function PrivacyPage() {
             <h2 className="font-heading text-base font-semibold text-tlc-ink">
               Cam kết không gọi điện làm phiền
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-tlc-body">
-              Khi chọn tùy chọn &quot;Chỉ gửi VAT &amp; PDF qua Zalo (Không gọi
-              điện)&quot; hoặc đăng ký theo dõi dự án (Watchlist), hệ thống chỉ
-              phản hồi bằng văn bản/PDF — không thực hiện cuộc gọi tiếp thị.
+            <p className="mt-1 text-xs leading-relaxed text-tlc-body sm:text-sm">
+              Khi chọn &quot;Chỉ gửi bảng tính &amp; PDF qua Zalo&quot; hoặc theo
+              dõi dự án, hệ thống chỉ phản hồi bằng văn bản/PDF — không gọi tiếp
+              thị.
             </p>
           </div>
         </aside>

@@ -265,8 +265,7 @@ export function ProjectWatchlistWidget({
               {projectName}
             </DialogTitle>
             <p className="text-xs leading-relaxed text-tlc-body">
-              Nhận thông báo tự động khi có bảng giá đợt mới, văn bản pháp lý
-              hoặc tiến độ bàn giao — không cần để lại lịch hẹn gọi điện.
+              Thông báo khi có bảng giá mới, pháp lý hoặc tiến độ bàn giao.
             </p>
           </DialogHeader>
           <div className="mt-3">{formBody}</div>
@@ -290,8 +289,7 @@ export function ProjectWatchlistWidget({
             Theo dõi biến động dự án
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-tlc-body">
-            Nhận thông báo qua Email hoặc Zalo khi có bảng giá VAT mới, cập
-            nhật 6 mốc pháp lý hoặc ảnh tiến độ thực địa.
+            Nhận tin qua Email hoặc Zalo khi có bảng giá mới, pháp lý, tiến độ.
           </p>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
+import { ScrollRail } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
@@ -204,12 +205,14 @@ export function ProjectComparisonMatrix({
               ) : null
             }
             description="Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
+            descriptionClassName="hidden sm:block"
+            actionsLayout="grid-2"
             className="mb-0 sm:mb-0"
             actions={
               <>
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
@@ -273,7 +276,7 @@ export function ProjectComparisonMatrix({
         {items.length >= 2 && (
           <div className="mt-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex min-w-0 w-full flex-wrap items-center gap-3 md:w-auto">
                 <label className="inline-flex cursor-pointer select-none items-center gap-2.5">
                   <input
                     type="checkbox"
@@ -291,7 +294,7 @@ export function ProjectComparisonMatrix({
                 <button
                   type="button"
                   onClick={handleToggleAllGroups}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   {allGroupsOpen ? (
                     <>
@@ -313,42 +316,52 @@ export function ProjectComparisonMatrix({
                 </button>
 
                 {mobilePairOptions.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 md:hidden">
+                  <div className="flex min-w-0 w-full flex-col gap-1.5 md:hidden">
                     <span className="text-[11px] font-semibold text-tlc-muted">
-                      Cặp so sánh:
+                      Cặp so sánh trên mobile:
                     </span>
-                    {mobilePairOptions.map((option) => {
-                      const active =
-                        mobilePair[0] === option.pair[0] &&
-                        mobilePair[1] === option.pair[1];
-                      return (
-                        <button
-                          key={option.label}
-                          type="button"
-                          onClick={() => setMobilePair(option.pair)}
-                          className={cn(
-                            "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                            active
-                              ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                              : "border-tlc-border bg-tlc-canvas text-tlc-body",
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
+                    <ScrollRail
+                      wrapFrom="md"
+                      fadeBgClassName="from-tlc-surface"
+                      role="group"
+                      aria-label="Chọn cặp dự án so sánh trên mobile"
+                    >
+                      {mobilePairOptions.map((option) => {
+                        const active =
+                          mobilePair[0] === option.pair[0] &&
+                          mobilePair[1] === option.pair[1];
+                        return (
+                          <button
+                            key={option.label}
+                            type="button"
+                            onClick={() => setMobilePair(option.pair)}
+                            aria-pressed={active}
+                            className={cn(
+                              "cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                              active
+                                ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                                : "border-tlc-border bg-tlc-canvas text-tlc-body",
+                            )}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </ScrollRail>
                   </div>
                 )}
               </div>
 
               {benchmark.averagePricePerSqm !== null && (
-                <p className="text-xs text-tlc-muted">
+                <p className="min-w-0 text-xs text-tlc-muted">
                   Đơn giá tham chiếu TB nhóm:{" "}
-                  <strong className="tabular-nums text-tlc-ink">
+                  <strong className="metric-value font-mono text-tlc-ink">
                     {formatVND(benchmark.averagePricePerSqm)}/m²
                   </strong>{" "}
-                  ({benchmark.itemsWithPriceCount}/{items.length} dự án có dữ
-                  liệu)
+                  <span className="metric-value">
+                    ({benchmark.itemsWithPriceCount}/{items.length} dự án có dữ
+                    liệu)
+                  </span>
                 </p>
               )}
             </div>
@@ -364,12 +377,12 @@ export function ProjectComparisonMatrix({
               onReplaceSlug={handleReplaceSlug}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8">
-              <div className="max-w-xl space-y-1.5">
-                <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-8">
+              <div className="min-w-0 max-w-xl space-y-1.5">
+                <h2 className="font-heading text-lg font-semibold text-tlc-ink sm:text-2xl">
                   Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?
                 </h2>
-                <p className="text-xs leading-relaxed text-tlc-body sm:text-sm">
+                <p className="hidden text-sm leading-relaxed text-tlc-body sm:block">
                   Gửi trực tiếp danh sách {items.length} dự án đang đặt lên bàn
                   cân để nhận bảng tính dòng tiền và lưu ý pháp lý riêng.
                 </p>

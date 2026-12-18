@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Calculator, Scale } from "lucide-react";
 
+import { MetaList } from "@/components/ui/layout-primitives";
 import { ArticleSourcesSection } from "@/features/insights/components/ArticleSourcesSection";
 import { ArticleToc } from "@/features/insights/components/ArticleToc";
 import { getPostIndexabilityIssues } from "@/features/insights/editorial";
@@ -40,32 +41,44 @@ export const PostLayout = ({
       <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <PrintHeader />
 
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 print:hidden">
-          <nav aria-label="Breadcrumb" className="text-xs text-tlc-muted">
-            <ol className="flex flex-wrap items-center gap-2">
-              <li>
+        <div className="mb-8 flex items-center justify-between gap-3 print:hidden">
+          <nav
+            aria-label="Breadcrumb"
+            className="min-w-0 flex-1 text-xs text-tlc-muted"
+          >
+            <ol className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <li className="shrink-0 whitespace-nowrap">
                 <Link href="/" className="hover:text-tlc-pine">
                   Trang chủ
                 </Link>
               </li>
-              <li aria-hidden="true">/</li>
-              <li>
+              <li aria-hidden="true" className="shrink-0">
+                /
+              </li>
+              <li className="shrink-0 whitespace-nowrap">
                 <Link href="/expert-insights" className="hover:text-tlc-pine">
                   Báo cáo thực địa
                 </Link>
               </li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page" className="font-medium text-tlc-ink">
+              <li aria-hidden="true" className="shrink-0">
+                /
+              </li>
+              <li
+                aria-current="page"
+                className="min-w-0 truncate font-medium text-tlc-ink"
+              >
                 {metadata.category}
               </li>
             </ol>
           </nav>
 
-          <DownloadPdfButton
-            slug={slug}
-            metadata={metadata}
-            rawContent={rawContent}
-          />
+          <div className="shrink-0 whitespace-nowrap [&>*]:whitespace-nowrap">
+            <DownloadPdfButton
+              slug={slug}
+              metadata={metadata}
+              rawContent={rawContent}
+            />
+          </div>
         </div>
 
         <header className="mb-10 max-w-4xl print:mb-8">
@@ -77,60 +90,64 @@ export const PostLayout = ({
             {metadata.title}
           </h1>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-tlc-border py-4 text-xs text-tlc-muted">
-            <div>
-              <span>Tác giả: </span>
-              {metadata.author && metadata.authorUrl ? (
-                <Link
-                  href={metadata.authorUrl}
-                  className="font-semibold text-tlc-ink underline decoration-tlc-pine/40 underline-offset-4 hover:text-tlc-pine"
-                >
-                  {metadata.author}
-                </Link>
-              ) : (
-                <span className="font-semibold text-tlc-warn">
-                  Chưa xác minh
-                </span>
-              )}
-            </div>
-            <div className="tabular-nums">
-              <span>Xuất bản: </span>
-              <span className="font-medium text-tlc-body">{metadata.date}</span>
-            </div>
-            {metadata.updated && (
-              <div className="tabular-nums">
-                <span>Cập nhật: </span>
-                <span className="font-medium text-tlc-body">
-                  {metadata.updated}
-                </span>
-              </div>
-            )}
-            {metadata.reviewer && (
-              <div>
-                <span>Kiểm duyệt: </span>
-                {metadata.reviewerUrl ? (
+          <MetaList
+            showDotFrom="sm"
+            className="mt-6 border-y border-tlc-border py-3.5 text-xs text-tlc-muted"
+            items={[
+              <span key="author">
+                <span>Tác giả: </span>
+                {metadata.author && metadata.authorUrl ? (
                   <Link
-                    href={metadata.reviewerUrl}
-                    className="font-semibold text-tlc-ink underline underline-offset-4"
+                    href={metadata.authorUrl}
+                    className="font-semibold text-tlc-ink underline decoration-tlc-pine/40 underline-offset-4 hover:text-tlc-pine"
                   >
-                    {metadata.reviewer}
+                    {metadata.author}
                   </Link>
                 ) : (
-                  <span className="font-medium text-tlc-body">
-                    {metadata.reviewer}
+                  <span className="font-semibold text-tlc-warn">
+                    Chưa xác minh
                   </span>
                 )}
-              </div>
-            )}
-            {metadata.readTime && (
-              <div>
-                <span>Thời lượng: </span>
-                <span className="font-medium text-tlc-body">
-                  {metadata.readTime}
+              </span>,
+              <span key="date" className="tabular-nums">
+                <span>Xuất bản: </span>
+                <span className="font-medium text-tlc-body">{metadata.date}</span>
+              </span>,
+              metadata.updated ? (
+                <span key="updated" className="tabular-nums">
+                  <span>Cập nhật: </span>
+                  <span className="font-medium text-tlc-body">
+                    {metadata.updated}
+                  </span>
                 </span>
-              </div>
-            )}
-          </div>
+              ) : null,
+              metadata.reviewer ? (
+                <span key="reviewer">
+                  <span>Kiểm duyệt: </span>
+                  {metadata.reviewerUrl ? (
+                    <Link
+                      href={metadata.reviewerUrl}
+                      className="font-semibold text-tlc-ink underline underline-offset-4"
+                    >
+                      {metadata.reviewer}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-tlc-body">
+                      {metadata.reviewer}
+                    </span>
+                  )}
+                </span>
+              ) : null,
+              metadata.readTime ? (
+                <span key="readTime">
+                  <span>Thời lượng: </span>
+                  <span className="font-medium text-tlc-body">
+                    {metadata.readTime}
+                  </span>
+                </span>
+              ) : null,
+            ]}
+          />
         </header>
 
         {indexabilityIssues.length > 0 && (
@@ -152,12 +169,9 @@ export const PostLayout = ({
                 className="mb-8 rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-pine bg-tlc-pine-tint p-5 sm:p-6"
                 aria-labelledby="article-summary-heading"
               >
-                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                  Tóm tắt nhanh trong 30 giây (TL;DR)
-                </p>
                 <h2
                   id="article-summary-heading"
-                  className="mt-1 font-heading text-lg font-semibold text-tlc-ink"
+                  className="font-heading text-lg font-semibold text-tlc-ink"
                 >
                   Kết luận trọng tâm
                 </h2>
@@ -189,9 +203,6 @@ export const PostLayout = ({
               <ArticleToc headings={headings} variant="desktop" />
 
               <div className="space-y-3 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-                  Công cụ ra quyết định
-                </p>
                 <h2 className="font-heading text-lg font-semibold text-tlc-ink">
                   Kiểm chứng lại bằng số liệu riêng của anh/chị
                 </h2>

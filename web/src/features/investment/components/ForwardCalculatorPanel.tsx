@@ -4,6 +4,12 @@ import { useState } from "react";
 import { AlertTriangle, ArrowRight, ChevronDown } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
+import {
+  ActionBar,
+  MetaList,
+  MetricRow,
+  ScrollRail,
+} from "@/components/ui/layout-primitives";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import {
@@ -85,16 +91,22 @@ export function ForwardCalculatorControls({
       className="space-y-5 sm:space-y-6"
     >
       <div className="border-b border-tlc-border pb-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+        <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine sm:block">
           Thông số khoản vay &amp; tài sản
         </p>
         <h2
           id="calculator-controls-heading"
-          className="mt-1 font-heading text-xl font-semibold text-tlc-ink"
+          className="font-heading text-lg font-semibold text-tlc-ink sm:mt-1 sm:text-xl"
         >
           Chọn nhanh tầm tài chính
         </h2>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <ScrollRail
+          wrapFrom="sm"
+          fadeBgClassName="from-tlc-elevated"
+          role="group"
+          aria-label="Chọn nhanh tầm tài chính"
+          className="mt-3"
+        >
           {QUICK_PROPERTY_PRESETS.map((preset) => {
             const isActive = input.price === preset.price;
             return (
@@ -103,7 +115,7 @@ export function ForwardCalculatorControls({
                 type="button"
                 onClick={() => onApplyPreset(preset.price, preset.rent)}
                 className={cn(
-                  "h-9 cursor-pointer rounded-[6px] border px-3 text-xs font-semibold tabular-nums transition-colors",
+                  "h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-[6px] border px-3 text-xs font-semibold tabular-nums transition-colors",
                   isActive
                     ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                     : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -113,19 +125,20 @@ export function ForwardCalculatorControls({
               </button>
             );
           })}
-        </div>
+        </ScrollRail>
       </div>
 
       <div className="space-y-6">
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Giá trị tài sản (gồm VAT)
-            </Label>
-            <span className="font-mono text-base font-bold tabular-nums text-tlc-pine">
-              {formatVND(input.price)}
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Giá trị tài sản (gồm VAT)
+              </Label>
+            }
+            value={formatVND(input.price)}
+            valueClassName="text-base font-bold text-tlc-pine"
+          />
           <StepperSlider
             ariaLabel="Giá trị tài sản"
             value={input.price}
@@ -140,14 +153,20 @@ export function ForwardCalculatorControls({
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Tỷ lệ vay ({input.loanPcnt}%) · Vốn tự có {100 - input.loanPcnt}%
-            </Label>
-            <span className="font-mono text-base font-bold tabular-nums text-tlc-ink">
-              {formatVND(results.loanAmount)}
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Tỷ lệ vay ({input.loanPcnt}%)
+              </Label>
+            }
+            hint={
+              <span className="tabular-nums">
+                Vốn tự có {100 - input.loanPcnt}%
+              </span>
+            }
+            value={formatVND(results.loanAmount)}
+            valueClassName="text-base font-bold text-tlc-ink"
+          />
           <StepperSlider
             ariaLabel="Tỷ lệ vay"
             value={input.loanPcnt}
@@ -164,9 +183,15 @@ export function ForwardCalculatorControls({
         {input.loanPcnt > 0 && (
           <div className="grid grid-cols-1 gap-5 rounded-[8px] border border-tlc-border bg-tlc-surface p-4 sm:grid-cols-2">
             <div className="space-y-2.5">
-              <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                Lãi suất tính ROE ({input.interest.toFixed(1)}%/năm)
-              </Label>
+              <MetricRow
+                label={
+                  <Label className="text-xs font-semibold text-tlc-ink">
+                    Lãi suất tính ROE
+                  </Label>
+                }
+                value={`${input.interest.toFixed(1)}%/năm`}
+                valueClassName="text-xs font-bold text-tlc-pine"
+              />
               <StepperSlider
                 ariaLabel="Lãi suất năm"
                 value={input.interest}
@@ -181,9 +206,15 @@ export function ForwardCalculatorControls({
               />
             </div>
             <div className="space-y-2.5">
-              <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                Thời hạn vay ({input.loanTerm} năm)
-              </Label>
+              <MetricRow
+                label={
+                  <Label className="text-xs font-semibold text-tlc-ink">
+                    Thời hạn vay
+                  </Label>
+                }
+                value={`${input.loanTerm} năm`}
+                valueClassName="text-xs font-bold text-tlc-ink"
+              />
               <StepperSlider
                 ariaLabel="Thời hạn vay"
                 value={input.loanTerm}
@@ -201,14 +232,16 @@ export function ForwardCalculatorControls({
         )}
 
         <div className="space-y-3 border-t border-tlc-border pt-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Giá thuê ước tính / tháng (để 0 nếu mua ở thực)
-            </Label>
-            <span className="font-mono text-base font-bold tabular-nums text-tlc-pine">
-              {formatVND(input.rent)}
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Giá thuê / tháng
+              </Label>
+            }
+            hint="(0 nếu ở thực)"
+            value={formatVND(input.rent)}
+            valueClassName="text-base font-bold text-tlc-pine"
+          />
           <StepperSlider
             ariaLabel="Giá thuê mỗi tháng"
             value={input.rent}
@@ -220,12 +253,14 @@ export function ForwardCalculatorControls({
               onRentChange(nextRent);
             }}
           />
-          <p className="text-[11px] tabular-nums text-tlc-muted">
-            Thuê ròng sau trừ {input.opexPcnt}% phí vận hành &amp; thuế:{" "}
-            <strong className="text-tlc-ink">
-              {formatVND(Math.round(results.netRentMonthly))}/tháng
-            </strong>
-          </p>
+          {input.rent > 0 && (
+            <p className="text-[11px] tabular-nums text-tlc-muted">
+              Thuê ròng sau {input.opexPcnt}% phí:{" "}
+              <strong className="text-tlc-ink">
+                {formatVND(Math.round(results.netRentMonthly))}/th
+              </strong>
+            </p>
+          )}
         </div>
 
         <div className="border-t border-tlc-border pt-4">
@@ -240,9 +275,14 @@ export function ForwardCalculatorControls({
               <span className="block text-xs font-semibold text-tlc-ink">
                 Giả định nâng cao (3 thông số)
               </span>
-              <span className="mt-0.5 block text-[11px] tabular-nums text-tlc-muted">
-                Tăng giá {input.appreciation}% · Phí {input.opexPcnt}% ·{" "}
-                {input.forecastYears} năm
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] tabular-nums text-tlc-muted">
+                <span className="whitespace-nowrap">
+                  Tăng giá {input.appreciation}%
+                </span>
+                <span className="whitespace-nowrap">Phí {input.opexPcnt}%</span>
+                <span className="whitespace-nowrap">
+                  {input.forecastYears} năm
+                </span>
               </span>
             </div>
             <ChevronDown
@@ -266,9 +306,15 @@ export function ForwardCalculatorControls({
             </p>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="space-y-2.5">
-                <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                  Tăng giá kỳ vọng ({input.appreciation}%/năm)
-                </Label>
+                <MetricRow
+                  label={
+                    <Label className="text-xs font-semibold text-tlc-ink">
+                      Tăng giá kỳ vọng
+                    </Label>
+                  }
+                  value={`${input.appreciation}%/năm`}
+                  valueClassName="text-xs font-bold text-tlc-ink"
+                />
                 <StepperSlider
                   ariaLabel="Tỷ lệ tăng giá mỗi năm"
                   value={input.appreciation}
@@ -283,9 +329,15 @@ export function ForwardCalculatorControls({
                 />
               </div>
               <div className="space-y-2.5">
-                <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                  Thuế &amp; Phí quản lý ({input.opexPcnt}%)
-                </Label>
+                <MetricRow
+                  label={
+                    <Label className="text-xs font-semibold text-tlc-ink">
+                      Thuế &amp; Phí quản lý
+                    </Label>
+                  }
+                  value={`${input.opexPcnt}%`}
+                  valueClassName="text-xs font-bold text-tlc-ink"
+                />
                 <StepperSlider
                   ariaLabel="Tỷ lệ thuế và chi phí vận hành"
                   value={input.opexPcnt}
@@ -302,9 +354,15 @@ export function ForwardCalculatorControls({
             </div>
 
             <div className="space-y-2.5">
-              <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-                Thời gian nắm giữ dự phóng ({input.forecastYears} năm)
-              </Label>
+              <MetricRow
+                label={
+                  <Label className="text-xs font-semibold text-tlc-ink">
+                    Thời gian nắm giữ dự phóng
+                  </Label>
+                }
+                value={`${input.forecastYears} năm`}
+                valueClassName="text-xs font-bold text-tlc-ink"
+              />
               <StepperSlider
                 ariaLabel="Số năm dự báo"
                 value={input.forecastYears}
@@ -391,17 +449,29 @@ export function ForwardCalculatorResults({
     <>
       <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-tlc-border pb-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
               Kết quả Stress-Test lãi suất sau ân hạn
             </p>
             <h3 className="mt-1 font-heading text-lg font-semibold text-tlc-ink">
-              Khoản vay {formatVND(results.loanAmount)} · {input.loanTerm} năm
+              Khoản vay{" "}
+              <span className="metric-value">
+                {formatVND(results.loanAmount)}
+              </span>
             </h3>
+            <MetaList
+              showDotFrom="sm"
+              className="mt-1 text-xs text-tlc-muted"
+              items={[
+                <span key="term" className="tabular-nums">
+                  Kỳ hạn {input.loanTerm} năm
+                </span>,
+                <span key="rent" className="tabular-nums">
+                  Thuê ròng {formatVND(Math.round(results.netRentMonthly))}/th
+                </span>,
+              ]}
+            />
           </div>
-          <span className="text-xs tabular-nums text-tlc-muted">
-            Thuê ròng: {formatVND(Math.round(results.netRentMonthly))}/th
-          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
@@ -540,13 +610,16 @@ export function ForwardCalculatorResults({
                 </p>
               </div>
             </div>
-            <p className="border-t border-tlc-border pt-3 text-[11px] leading-relaxed tabular-nums text-tlc-muted">
-              Giả định tính toán: Vay {input.loanPcnt}% (
-              {input.interest.toFixed(1)}%/năm, {input.loanTerm} năm) · Tăng giá{" "}
-              {input.appreciation}%/năm · Thuế &amp; phí vận hành{" "}
-              {input.opexPcnt}% doanh thu thuê. ROE tính trên vốn tự có{" "}
-              {formatVND(Math.round(results.equity))}.
-            </p>
+            <MetaList
+              showDotFrom="sm"
+              className="border-t border-tlc-border pt-3 text-[11px] leading-relaxed tabular-nums text-tlc-muted"
+              items={[
+                `Vay ${input.loanPcnt}% (${input.interest.toFixed(1)}%/năm, ${input.loanTerm} năm)`,
+                `Tăng giá ${input.appreciation}%/năm`,
+                `Thuế & phí ${input.opexPcnt}%`,
+                `Vốn tự có ${formatVND(Math.round(results.equity))}`,
+              ]}
+            />
           </div>
         </details>
 
@@ -562,7 +635,7 @@ export function ForwardCalculatorResults({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <ActionBar mobileLayout="grid-2" fullWidthFirst>
           <LazyReportDownloadButton
             data={reportData}
             fileName={`Bao-cao-dau-tu-${input.forecastYears}-nam.pdf`}
@@ -584,13 +657,13 @@ export function ForwardCalculatorResults({
             triggerVariant="outline"
             triggerClassName="w-full"
           />
-        </div>
+        </ActionBar>
 
         <div className="flex flex-col gap-2 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-tlc-muted">
             Chia sẻ kịch bản qua Zalo
           </span>
-          <div className="flex flex-wrap gap-2">
+          <ActionBar mobileLayout="grid-2">
             <ZaloShareButton
               label="Copy link gửi Zalo"
               path={sharePath}
@@ -607,7 +680,7 @@ export function ForwardCalculatorResults({
               variant="outline"
               size="sm"
             />
-          </div>
+          </ActionBar>
         </div>
       </div>
 
@@ -626,7 +699,7 @@ export function ForwardCalculatorResults({
               sức từ vốn tự có hiện tại hoặc đăng ký nhận quỹ căn đúng ngân
               sách qua Zalo.
             </p>
-            <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <ActionBar mobileLayout="stack" className="mt-3.5">
               <button
                 type="button"
                 onClick={onSwitchToReverse}
@@ -647,7 +720,7 @@ export function ForwardCalculatorResults({
                     : "Nhận quỹ căn vừa tầm tiền qua Zalo"}
                 </span>
               </button>
-            </div>
+            </ActionBar>
           </div>
 
           {isStressBudgetAlertOpen && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type RefObject } from "react";
+import { useMemo } from "react";
 
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import {
@@ -43,26 +43,6 @@ export function useProjectsMapSync({
   );
 
   return { areaFocusViewport, visibleProjects };
-}
-
-/** Scrolls the corresponding project card into view when selected from the split map. */
-export function scrollProjectCardIntoView(
-  listSectionRef: RefObject<HTMLDivElement | null>,
-  projectId: string | null,
-  viewMode: ProjectsViewMode,
-): void {
-  if (!projectId || viewMode !== "split" || !listSectionRef.current) return;
-
-  const cardEl = listSectionRef.current.querySelector<HTMLElement>(
-    `[data-project-id="${CSS.escape(projectId)}"]`,
-  );
-  if (!cardEl) return;
-
-  const rect = cardEl.getBoundingClientRect();
-  const outOfView = rect.top < 96 || rect.bottom > window.innerHeight - 40;
-  if (outOfView) {
-    cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
 }
 
 /** Updates `?view=` in browser history without triggering a full server navigation. */

@@ -18,7 +18,7 @@ export default function DisclaimerPage() {
           title="Tuyên bố Miễn trừ Trách nhiệm"
         />
 
-        <div className="space-y-8 text-sm leading-relaxed text-tlc-body sm:text-[15px]">
+        <div className="space-y-8 text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body">
           <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 space-y-3">
             <h2 className="font-heading text-xl font-semibold text-tlc-ink">
               1. Bản chất của thông tin

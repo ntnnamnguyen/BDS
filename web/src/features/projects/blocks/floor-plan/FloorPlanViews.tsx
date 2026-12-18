@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Compass, Maximize2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
 import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
 import { formatVND } from "@/features/investment/calculator";
 import { BlueprintStageFrame } from "@/features/projects/blocks/floor-plan/BlueprintStageFrame";
@@ -73,24 +74,29 @@ export function FloorPlanOverviewViews({
         }
         footer={
           towers.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tlc-border bg-tlc-surface px-6 py-4">
+            <div className="flex flex-col gap-2.5 border-t border-tlc-border bg-tlc-surface px-4 py-4 sm:px-6">
               <span className="font-sans text-xs text-tlc-muted">
                 Chọn tòa / tiểu khu để bóc tách mặt bằng chi tiết:
               </span>
-              <div className="flex flex-wrap gap-2">
+              <ScrollRail
+                wrapFrom="md"
+                fadeBgClassName="from-tlc-surface"
+                role="group"
+                aria-label="Chọn tòa hoặc tiểu khu"
+              >
                 {towers.map((tower, towerIndex) => (
                   <button
                     key={tower.id || tower.name}
                     type="button"
                     onClick={() => onSelectTowerForUnits(towerIndex)}
-                    className="cursor-pointer border border-tlc-border-strong bg-tlc-elevated px-3.5 py-2 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    className="shrink-0 cursor-pointer whitespace-nowrap border border-tlc-border-strong bg-tlc-elevated px-3.5 py-2 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                   >
                     {tower.shortCode
                       ? `${tower.shortCode} · ${tower.name}`
                       : tower.name}
                   </button>
                 ))}
-              </div>
+              </ScrollRail>
             </div>
           ) : null
         }
@@ -105,8 +111,8 @@ export function FloorPlanOverviewViews({
         alt={currentPlate.image.alt}
         caption={currentPlate.image.caption}
         header={
-          <div className="flex flex-col justify-between gap-4 border-b border-tlc-border px-6 py-4 md:flex-row md:items-center">
-            <div>
+          <div className="flex flex-col justify-between gap-3 border-b border-tlc-border px-4 py-4 sm:px-6 md:flex-row md:items-center md:gap-4">
+            <div className="min-w-0">
               <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-pine">
                 Mặt bằng bố trí mặt sàn • {currentTower.name}
               </p>
@@ -117,14 +123,21 @@ export function FloorPlanOverviewViews({
             </div>
 
             {floorPlates.length > 1 && (
-              <div className="flex flex-wrap gap-2">
+              <ScrollRail
+                wrapFrom="md"
+                fadeBgClassName="from-tlc-elevated"
+                role="group"
+                aria-label="Chọn mặt sàn"
+                className="min-w-0 md:shrink-0"
+              >
                 {floorPlates.map((plate, plateIndex) => (
                   <button
                     key={plate.id || plate.label}
                     type="button"
                     onClick={() => onSelectPlate(plateIndex)}
+                    aria-pressed={plateIndex === activePlateIdx}
                     className={cn(
-                      "cursor-pointer border px-3.5 py-2 font-sans text-[11px] font-medium transition-colors",
+                      "shrink-0 cursor-pointer whitespace-nowrap border px-3.5 py-2 font-sans text-[11px] font-medium transition-colors",
                       plateIndex === activePlateIdx
                         ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                         : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
@@ -133,28 +146,33 @@ export function FloorPlanOverviewViews({
                     {plate.label}
                   </button>
                 ))}
-              </div>
+              </ScrollRail>
             )}
           </div>
         }
         footer={
           currentTower.plans.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tlc-border bg-tlc-surface px-6 py-4">
+            <div className="flex flex-col gap-2.5 border-t border-tlc-border bg-tlc-surface px-4 py-4 sm:px-6">
               <span className="font-sans text-xs text-tlc-muted">
                 Xem chi tiết từng mã căn trên mặt sàn {currentTower.name}:
               </span>
-              <div className="flex flex-wrap gap-2">
+              <ScrollRail
+                wrapFrom="md"
+                fadeBgClassName="from-tlc-surface"
+                role="group"
+                aria-label="Chọn mã căn trên mặt sàn"
+              >
                 {currentTower.plans.map((plan) => (
                   <button
                     key={plan.id}
                     type="button"
                     onClick={() => onJumpToPlan(plan.id)}
-                    className="cursor-pointer border border-tlc-border-strong bg-tlc-elevated px-3 py-1.5 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    className="shrink-0 cursor-pointer whitespace-nowrap border border-tlc-border-strong bg-tlc-elevated px-3 py-1.5 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                   >
                     {plan.unitCode ? `${plan.unitCode} · ${plan.title}` : plan.title}
                   </button>
                 ))}
-              </div>
+              </ScrollRail>
             </div>
           ) : null
         }
@@ -208,12 +226,19 @@ export function FloorPlanUnitSidebar({
           <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
             Loại hình tại {towerShort || currentTower.name}
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <ScrollRail
+            wrapFrom="md"
+            fadeBgClassName="from-tlc-surface"
+            role="group"
+            aria-label="Lọc theo loại hình căn hộ"
+            railClassName="gap-1.5"
+          >
             <button
               type="button"
               onClick={() => onSelectUnitType("ALL")}
+              aria-pressed={effectiveUnitType === "ALL"}
               className={cn(
-                "cursor-pointer border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                "shrink-0 cursor-pointer whitespace-nowrap border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
                 effectiveUnitType === "ALL"
                   ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                   : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
@@ -231,8 +256,9 @@ export function FloorPlanUnitSidebar({
                   key={typeName}
                   type="button"
                   onClick={() => onSelectUnitType(typeName)}
+                  aria-pressed={active}
                   className={cn(
-                    "cursor-pointer border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                    "shrink-0 cursor-pointer whitespace-nowrap border px-3 py-1.5 font-sans text-[11px] font-medium transition-colors",
                     active
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
@@ -242,7 +268,7 @@ export function FloorPlanUnitSidebar({
                 </button>
               );
             })}
-          </div>
+          </ScrollRail>
         </div>
       )}
 
@@ -297,11 +323,15 @@ export function FloorPlanUnitSidebar({
                     </span>
                   )}
                 </div>
-                <p className="mt-1 font-sans text-[11px] text-tlc-muted">
-                  {plan.areaNet}
-                  {plan.bedroom > 0 ? ` · ${plan.bedroom} PN` : ""}
-                  {plan.direction ? ` · ${plan.direction}` : ""}
-                </p>
+                <span className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 font-sans text-[11px] text-tlc-muted sm:flex sm:flex-wrap sm:items-center sm:gap-x-3">
+                  <span className="metric-value">{plan.areaNet}</span>
+                  {plan.bedroom > 0 ? (
+                    <span className="whitespace-nowrap">{plan.bedroom} PN</span>
+                  ) : null}
+                  {plan.direction ? (
+                    <span className="truncate">{plan.direction}</span>
+                  ) : null}
+                </span>
               </button>
             );
           })}
@@ -310,13 +340,16 @@ export function FloorPlanUnitSidebar({
 
       <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-7">
         <div className="border-b border-tlc-border pb-4">
-          <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
-            {hasMultipleZones ? `${currentZone.name} · ` : ""}
-            {towerShort || currentTower.name}
-            {currentPlan.unitCode?.trim()
-              ? ` · ${currentPlan.unitCode.trim()}`
-              : ""}
-          </p>
+          <MetaList
+            showDotFrom="sm"
+            dotClassName="text-tlc-pine/50"
+            className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine"
+            items={[
+              hasMultipleZones ? currentZone.name : null,
+              towerShort || currentTower.name,
+              currentPlan.unitCode?.trim() || null,
+            ]}
+          />
           <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
             {currentPlan.title}
           </h3>
@@ -385,21 +418,21 @@ export function FloorPlanUnitSidebar({
             </div>
           )}
           {typeof currentPlan.estimatedPrice === "number" && (
-            <div>
+            <div className="min-w-0">
               <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                 Giá tham khảo
               </dt>
-              <dd className="mt-1 font-medium text-tlc-ink">
+              <dd className="metric-value mt-1 font-mono font-medium text-tlc-ink">
                 {formatVND(currentPlan.estimatedPrice)}
               </dd>
             </div>
           )}
           {typeof currentPlan.pricePerSqm === "number" && (
-            <div>
+            <div className="min-w-0">
               <dt className="text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
                 Đơn giá / m²
               </dt>
-              <dd className="mt-1 font-medium text-tlc-ink">
+              <dd className="metric-value mt-1 font-mono font-medium text-tlc-ink">
                 {formatVND(currentPlan.pricePerSqm)}/m²
               </dd>
             </div>
@@ -534,16 +567,25 @@ export function FloorPlanUnitStage({
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               {planImages.length > 1 && (
-                <div className="flex items-center gap-1 border border-tlc-border bg-tlc-surface p-0.5">
+                <ScrollRail
+                  wrapFrom="md"
+                  fadeBgClassName="from-tlc-surface"
+                  role="tablist"
+                  aria-label="Chọn bản vẽ căn hộ"
+                  className="border border-tlc-border bg-tlc-surface p-0.5"
+                  railClassName="gap-1 pb-0"
+                >
                   {planImages.map((imageItem, imageIndex) => (
                     <button
                       key={`${imageItem.src}-${imageItem.caption ?? imageIndex}`}
                       type="button"
+                      role="tab"
+                      aria-selected={imageIndex === activeImageIdx}
                       onClick={() => onSelectImage(imageIndex)}
                       className={cn(
-                        "cursor-pointer px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
+                        "shrink-0 cursor-pointer whitespace-nowrap px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
                         imageIndex === activeImageIdx
                           ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
                           : "text-tlc-muted hover:text-tlc-ink",
@@ -552,7 +594,7 @@ export function FloorPlanUnitStage({
                       {imageItem.caption?.trim() || `Bản vẽ ${imageIndex + 1}`}
                     </button>
                   ))}
-                </div>
+                </ScrollRail>
               )}
 
               <button
@@ -563,7 +605,7 @@ export function FloorPlanUnitStage({
                     ?.querySelector<HTMLElement>('[data-zoom-trigger="true"]')
                     ?.click();
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >
                 <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
                 Phóng to
@@ -577,7 +619,7 @@ export function FloorPlanUnitStage({
               * Thông số diện tích và bản vẽ mang tính tham khảo theo hồ sơ
               thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua bán.
             </span>
-            <span className="shrink-0 font-medium text-tlc-ink">
+            <span className="metric-value font-medium text-tlc-ink">
               {activeImageIdx + 1} / {planImages.length} bản vẽ
             </span>
           </div>

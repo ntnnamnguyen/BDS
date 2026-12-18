@@ -2,6 +2,7 @@
 
 import { Building2, Layers } from "lucide-react";
 
+import { ScrollRail } from "@/components/ui/layout-primitives";
 import type {
   FloorPlanImage,
   FloorPlanPlate,
@@ -51,55 +52,62 @@ export function FloorPlanTowerHeader({
     <div className="mb-10 border border-tlc-border bg-tlc-elevated">
       <div className="flex flex-col justify-between gap-4 border-b border-tlc-border p-4 lg:flex-row lg:items-center lg:px-6">
         {hasMultipleTowers ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
+          <div className="min-w-0 flex-1 space-y-2">
+            <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
               <Building2 className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
               Tòa / Tiểu khu:
             </span>
-            {towers.map((tower, towerIndex) => {
-              const isSelected = towerIndex === activeTowerIdx;
-              return (
-                <button
-                  key={tower.id || tower.name}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectTower(towerIndex)}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-2.5 border px-4 py-2.5 text-left transition-all",
-                    isSelected
-                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                      : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
-                  )}
-                >
-                  {tower.shortCode?.trim() && (
-                    <span
-                      className={cn(
-                        "font-sans text-[10px] font-bold uppercase tracking-[0.2em]",
-                        isSelected ? "text-tlc-pine-on/80" : "text-tlc-pine",
-                      )}
-                    >
-                      {tower.shortCode.trim()}
-                    </span>
-                  )}
-                  <span className="font-sans text-xs font-medium">
-                    {tower.name}
-                  </span>
-                  <span
+            <ScrollRail
+              wrapFrom="md"
+              fadeBgClassName="from-tlc-elevated"
+              role="group"
+              aria-label="Chọn tòa hoặc tiểu khu"
+            >
+              {towers.map((tower, towerIndex) => {
+                const isSelected = towerIndex === activeTowerIdx;
+                return (
+                  <button
+                    key={tower.id || tower.name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectTower(towerIndex)}
                     className={cn(
-                      "font-sans text-[10px]",
-                      isSelected ? "text-tlc-pine-on/80" : "text-tlc-muted",
+                      "inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap border px-4 py-2.5 text-left transition-all",
+                      isSelected
+                        ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                        : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
                     )}
                   >
-                    ({tower.plans.length})
-                  </span>
-                </button>
-              );
-            })}
+                    {tower.shortCode?.trim() && (
+                      <span
+                        className={cn(
+                          "font-sans text-[10px] font-bold uppercase tracking-[0.2em]",
+                          isSelected ? "text-tlc-pine-on/80" : "text-tlc-pine",
+                        )}
+                      >
+                        {tower.shortCode.trim()}
+                      </span>
+                    )}
+                    <span className="font-sans text-xs font-medium">
+                      {tower.name}
+                    </span>
+                    <span
+                      className={cn(
+                        "metric-value font-sans text-[10px]",
+                        isSelected ? "text-tlc-pine-on/80" : "text-tlc-muted",
+                      )}
+                    >
+                      ({tower.plans.length})
+                    </span>
+                  </button>
+                );
+              })}
+            </ScrollRail>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5">
-            <Building2 className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
-            <div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Building2 className="h-4 w-4 shrink-0 text-tlc-pine" aria-hidden="true" />
+            <div className="min-w-0">
               <p className="font-serif text-xl text-tlc-ink">
                 {currentTower.name}
               </p>
@@ -113,13 +121,22 @@ export function FloorPlanTowerHeader({
         )}
 
         {(floorPlates.length > 0 || activeMasterPlan) && (
-          <div className="flex flex-wrap items-center gap-1.5 border border-tlc-border bg-tlc-surface p-1">
+          <ScrollRail
+            wrapFrom="md"
+            fadeBgClassName="from-tlc-surface"
+            role="tablist"
+            aria-label="Chế độ xem mặt bằng"
+            className="border border-tlc-border bg-tlc-surface p-1 lg:shrink-0"
+            railClassName="gap-1.5 pb-0"
+          >
             {currentTower.plans.length > 0 && (
               <button
                 type="button"
+                role="tab"
+                aria-selected={effectiveViewMode === "unit"}
                 onClick={() => onSelectViewMode("unit")}
                 className={cn(
-                  "cursor-pointer px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                   effectiveViewMode === "unit"
                     ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
                     : "text-tlc-muted hover:text-tlc-ink",
@@ -131,9 +148,11 @@ export function FloorPlanTowerHeader({
             {floorPlates.length > 0 && (
               <button
                 type="button"
+                role="tab"
+                aria-selected={effectiveViewMode === "floorPlate"}
                 onClick={() => onSelectViewMode("floorPlate")}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                   effectiveViewMode === "floorPlate"
                     ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
                     : "text-tlc-muted hover:text-tlc-ink",
@@ -146,9 +165,11 @@ export function FloorPlanTowerHeader({
             {activeMasterPlan && (
               <button
                 type="button"
+                role="tab"
+                aria-selected={effectiveViewMode === "masterPlan"}
                 onClick={() => onSelectViewMode("masterPlan")}
                 className={cn(
-                  "cursor-pointer px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
                   effectiveViewMode === "masterPlan"
                     ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
                     : "text-tlc-muted hover:text-tlc-ink",
@@ -157,7 +178,7 @@ export function FloorPlanTowerHeader({
                 Tổng mặt bằng
               </button>
             )}
-          </div>
+          </ScrollRail>
         )}
       </div>
 

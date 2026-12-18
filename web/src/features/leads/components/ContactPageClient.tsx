@@ -183,14 +183,15 @@ export function ContactPageClient({
           as="h1"
           subtitle="Trao đổi 1-1 · Không chào mời làm phiền"
           title="Gửi bài toán tài chính của anh/chị"
-          description="Tôi phản hồi trong 24 giờ làm việc bằng bảng tính Stress-Test dòng tiền và ghi chú 6 mốc pháp lý cho đúng dự án Starlake, Ciputra anh/chị đang cân nhắc."
+          description="Tôi phản hồi trong 24 giờ làm việc bằng bảng tính Stress-Test dòng tiền và ghi chú 6 mốc pháp lý cho đúng dự án anh/chị đang cân nhắc."
+          descriptionClassName="hidden sm:block"
           className="mb-0 sm:mb-0"
         />
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Cột trái trên desktop; xếp sau form chính trên mobile (< lg) */}
           <aside className="order-2 space-y-6 lg:order-1 lg:col-span-5">
-            <div className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6">
+            <div className="space-y-3.5 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-4 sm:p-6">
               <h2 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
                 Anh/chị sẽ nhận được gì trong 24h?
               </h2>
@@ -213,16 +214,16 @@ export function ContactPageClient({
               ].map(([index, title, description]) => (
                 <div
                   key={index}
-                  className="grid grid-cols-[32px_1fr] gap-3 border-t border-tlc-border pt-4 first:border-t-0 first:pt-0"
+                  className="grid grid-cols-[28px_1fr] gap-2.5 border-t border-tlc-border pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[32px_1fr] sm:gap-3 sm:pt-4"
                 >
                   <span className="font-mono text-xs font-bold text-tlc-pine">
                     {index}
                   </span>
                   <div>
-                    <h3 className="font-heading text-base font-semibold text-tlc-ink">
+                    <h3 className="font-heading text-sm font-semibold text-tlc-ink sm:text-base">
                       {title}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-tlc-body">
+                    <p className="mt-1 hidden text-xs leading-relaxed text-tlc-body sm:block">
                       {description}
                     </p>
                   </div>

@@ -5,6 +5,16 @@ import { useEffect, useRef, type RefObject } from "react";
 export type MapboxModule = typeof import("mapbox-gl").default;
 export type MapboxMap = import("mapbox-gl").Map;
 
+export const DEFAULT_MAP_MIN_ZOOM = 10;
+export const DEFAULT_MAP_MAX_ZOOM = 18.5;
+
+export type MapScrollZoomMode = boolean | "pinch-only";
+
+export function getPublicMapboxToken(): string {
+  const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? "";
+  return token.startsWith("pk.") ? token : "";
+}
+
 interface UseMapboxMapOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   enabled: boolean;
@@ -12,6 +22,9 @@ interface UseMapboxMapOptions {
   styleUrl: string;
   center: [number, number];
   zoom: number;
+  minZoom?: number;
+  maxZoom?: number;
+  scrollZoom?: MapScrollZoomMode;
   cooperativeGestures: boolean;
   ariaLabel: string;
   /** Re-initializes the Mapbox instance only when this key changes. */
@@ -33,6 +46,9 @@ export function useMapboxMap({
   styleUrl,
   center,
   zoom,
+  minZoom = DEFAULT_MAP_MIN_ZOOM,
+  maxZoom = DEFAULT_MAP_MAX_ZOOM,
+  scrollZoom = true,
   cooperativeGestures,
   ariaLabel,
   initKey,
@@ -49,6 +65,9 @@ export function useMapboxMap({
     styleUrl,
     center,
     zoom,
+    minZoom,
+    maxZoom,
+    scrollZoom,
     cooperativeGestures,
     ariaLabel,
     onMapCreated,
@@ -62,6 +81,9 @@ export function useMapboxMap({
       styleUrl,
       center,
       zoom,
+      minZoom,
+      maxZoom,
+      scrollZoom,
       cooperativeGestures,
       ariaLabel,
       onMapCreated,
@@ -80,6 +102,7 @@ export function useMapboxMap({
     let didLoad = false;
     let map: MapboxMap | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let removePinchWheelListener: (() => void) | null = null;
 
     async function init(): Promise<void> {
       try {
@@ -95,7 +118,13 @@ export function useMapboxMap({
           center: config.center,
           container,
           cooperativeGestures: config.cooperativeGestures,
+          dragRotate: false,
+          maxZoom: config.maxZoom,
+          minZoom: config.minZoom,
+          pitchWithRotate: false,
+          scrollZoom: config.scrollZoom === true,
           style: config.styleUrl,
+          touchPitch: false,
           zoom: config.zoom,
         });
 
@@ -105,9 +134,36 @@ export function useMapboxMap({
           return;
         }
 
+        map.touchZoomRotate.disableRotation();
+        map.keyboard.disableRotation();
         mapRef.current = map;
         map.getCanvas().setAttribute("aria-label", config.ariaLabel);
         latestConfigRef.current.onMapCreated?.(map, mapboxgl);
+
+        if (config.scrollZoom === "pinch-only") {
+          const activeMap = map;
+          const handlePinchWheel = (event: WheelEvent) => {
+            if (!event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            const rect = container.getBoundingClientRect();
+            const nextZoom = Math.min(
+              config.maxZoom,
+              Math.max(config.minZoom, activeMap.getZoom() - event.deltaY * 0.01),
+            );
+            activeMap.jumpTo({
+              zoom: nextZoom,
+              around: activeMap.unproject([
+                event.clientX - rect.left,
+                event.clientY - rect.top,
+              ]),
+            });
+          };
+          container.addEventListener("wheel", handlePinchWheel, {
+            passive: false,
+          });
+          removePinchWheelListener = () =>
+            container.removeEventListener("wheel", handlePinchWheel);
+        }
 
         map.once("load", () => {
           didLoad = true;
@@ -143,6 +199,7 @@ export function useMapboxMap({
 
     return () => {
       disposed = true;
+      removePinchWheelListener?.();
       resizeObserver?.disconnect();
       latestConfigRef.current.onCleanup?.();
       map?.remove();

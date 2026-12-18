@@ -48,8 +48,9 @@ export default function MethodologyPage() {
           <SectionHeading
             as="h1"
             subtitle="Phương pháp làm việc & Chuẩn thẩm định"
-            title="Một nhận định chỉ hữu ích khi người mua thấy đủ dữ kiện và điểm trừ"
-            description="Mức độ hoàn thiện hồ sơ của từng dự án được hiển thị minh bạch trên trang chi tiết; phần thông tin chưa kiểm chứng tuyệt đối không được thay bằng cam kết miệng."
+            title="Một nhận định chỉ hữu ích khi thấy đủ dữ kiện và điểm trừ"
+            description="Thông tin chưa kiểm chứng tuyệt đối không được thay bằng cam kết miệng."
+            descriptionClassName="hidden sm:block"
             className="mb-0 sm:mb-0"
           />
         </header>
@@ -81,22 +82,23 @@ export default function MethodologyPage() {
 
         {/* Thang 6 mốc pháp lý chuẩn Thế Nam Advisory */}
         <section
-          className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6 sm:p-8"
+          className="mt-10 rounded-[10px] border border-tlc-border bg-tlc-surface p-5 sm:mt-12 sm:p-8"
           aria-labelledby="legal-scale-heading"
         >
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-            <span>Bộ khung đối chiếu pháp lý gốc</span>
+          <div className="flex items-center gap-2">
+            <FileCheck2
+              className="h-5 w-5 shrink-0 text-tlc-pine"
+              aria-hidden="true"
+            />
+            <h2
+              id="legal-scale-heading"
+              className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink"
+            >
+              Thang 6 mốc pháp lý chuẩn
+            </h2>
           </div>
-          <h2
-            id="legal-scale-heading"
-            className="mt-1.5 font-heading text-2xl font-semibold text-tlc-ink"
-          >
-            Thang 6 mốc pháp lý chuẩn Thế Nam Advisory
-          </h2>
-          <p className="mt-2 text-sm text-tlc-body">
-            Mỗi mốc đánh dấu &quot;Đã xác minh&quot; đều phải gắn kèm số hiệu
-            văn bản hoặc tài liệu đối chiếu gốc trong kho R2.
+          <p className="mt-2 text-xs text-tlc-body sm:text-sm">
+            Mỗi mốc &quot;Đã xác minh&quot; đều gắn số hiệu văn bản hoặc tài liệu gốc.
           </p>
 
           <ol className="mt-6 grid gap-4 sm:grid-cols-2">

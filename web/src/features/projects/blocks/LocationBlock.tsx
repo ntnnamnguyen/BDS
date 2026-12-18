@@ -1,9 +1,9 @@
 'use client';
 
-import 'mapbox-gl/dist/mapbox-gl.css';
-
 import {
+  Compass,
   ExternalLink,
+  Layers,
   LoaderCircle,
   MapPin,
   Route,
@@ -12,8 +12,10 @@ import {
 import { useTheme } from 'next-themes';
 import { useId, useMemo, useRef, useState } from 'react';
 
+import { getMotionDuration } from '@/features/projects/components/map/map-markers';
+import { MapboxViewport } from '@/features/projects/components/map/MapboxViewport';
 import {
-  useMapboxMap,
+  getPublicMapboxToken,
   type MapboxMap,
   type MapboxModule,
 } from '@/features/projects/components/map/useMapboxMap';
@@ -26,6 +28,9 @@ import {
 import type { LocationBlockData } from '@/features/projects/schemas';
 import { isPlainRecord } from '@/lib/format';
 import { useHasMounted } from '@/lib/use-has-mounted';
+import { cn } from '@/lib/utils';
+
+type MapboxMarker = import('mapbox-gl').Marker;
 
 interface LocationBlockProps {
   data: LocationBlockData | null;
@@ -184,13 +189,29 @@ function buildExternalMapUrl(location: NormalizedLocation): string | null {
     : null;
 }
 
+function buildPoiKey(groupIndex: number, itemIndex: number): string {
+  return `${groupIndex}-${itemIndex}`;
+}
+
+function setMarkerPopupOpen(marker: MapboxMarker | null | undefined, open: boolean) {
+  const popup = marker?.getPopup();
+  if (!marker || !popup) return;
+  if (popup.isOpen() !== open) {
+    marker.togglePopup();
+  }
+}
+
 function addLocationMarkers(
   map: MapboxMap,
   mapboxgl: MapboxModule,
   location: NormalizedLocation,
-) {
+): {
+  projectMarker: MapboxMarker | null;
+  poiMarkers: Map<string, MapboxMarker>;
+} {
   const { mapConfig, heading: locationHeading, poiGroups } = location;
-  if (!mapConfig) return;
+  const poiMarkers = new Map<string, MapboxMarker>();
+  if (!mapConfig) return { projectMarker: null, poiMarkers };
 
   map.addControl(
     new mapboxgl.NavigationControl({ showCompass: false }),
@@ -212,9 +233,9 @@ function addLocationMarkers(
     new mapboxgl.Popup({ offset: 24 }).setText(projectLabel),
   );
 
-  for (const group of poiGroups) {
-    for (const item of group.items) {
-      if (!item.coordinates) continue;
+  poiGroups.forEach((group, groupIndex) => {
+    group.items.forEach((item, itemIndex) => {
+      if (!item.coordinates) return;
 
       const marker = new mapboxgl.Marker({
         color: item.highlight
@@ -232,21 +253,34 @@ function addLocationMarkers(
         )
         .addTo(map);
       marker.getElement().setAttribute('aria-label', item.name);
-    }
-  }
+      poiMarkers.set(buildPoiKey(groupIndex, itemIndex), marker);
+    });
+  });
+
+  return { projectMarker, poiMarkers };
 }
 
 export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
-  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
+  const mapWrapperRef = useRef<HTMLDivElement>(null);
+  const projectMarkerRef = useRef<MapboxMarker | null>(null);
+  const poiMarkersRef = useRef<Map<string, MapboxMarker>>(new Map());
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
   const isDarkTheme = hasMounted && resolvedTheme === 'dark';
   const location = useMemo(() => normalizeLocation(data), [data]);
-  const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? '';
-  const hasPublicToken = token.startsWith('pk.');
+  const hasPublicToken = Boolean(getPublicMapboxToken());
+  const [styleOverride, setStyleOverride] = useState<'theme' | 'satellite' | null>(
+    null,
+  );
+  const [activePoiKey, setActivePoiKey] = useState<string | null>(null);
+  const isSatellite =
+    styleOverride !== null
+      ? styleOverride === 'satellite'
+      : location?.mapConfig?.style === 'satellite';
   const effectiveMapStyle: MapboxStyleKey | null = location?.mapConfig
-    ? location.mapConfig.style === 'satellite'
+    ? isSatellite
       ? 'satellite'
       : isDarkTheme
         ? 'luxury-dark'
@@ -276,28 +310,6 @@ export function LocationBlock({ data }: LocationBlockProps) {
   const activeStyle =
     effectiveMapStyle ?? location?.mapConfig?.style ?? 'luxury-dark';
 
-  useMapboxMap({
-    containerRef: mapContainerRef,
-    enabled: hasMounted && canRenderMap,
-    token,
-    styleUrl: MAPBOX_STYLE_URLS[activeStyle],
-    center: [
-      location?.mapConfig?.lng ?? 105.806,
-      location?.mapConfig?.lat ?? 21.064,
-    ],
-    zoom: location?.mapConfig?.zoom ?? 14,
-    cooperativeGestures: true,
-    ariaLabel: `Bản đồ vị trí ${location?.heading || location?.mapConfig?.address || 'dự án'}`,
-    initKey: mapIdentity,
-    onMapCreated: (map, mapboxgl) => {
-      if (location) {
-        addLocationMarkers(map, mapboxgl, location);
-      }
-    },
-    onMapLoad: () => setMapState({ identity: mapIdentity, status: 'ready' }),
-    onMapError: () => setMapState({ identity: mapIdentity, status: 'error' }),
-  });
-
   if (!location) {
     return (
       <section
@@ -317,6 +329,49 @@ export function LocationBlock({ data }: LocationBlockProps) {
 
   const externalMapUrl = buildExternalMapUrl(location);
   const address = location.address;
+
+  const closeAllPopups = () => {
+    setMarkerPopupOpen(projectMarkerRef.current, false);
+    for (const marker of poiMarkersRef.current.values()) {
+      setMarkerPopupOpen(marker, false);
+    }
+  };
+
+  const handleRecenterProject = () => {
+    const map = mapRef.current;
+    const config = location.mapConfig;
+    if (!map || !config) return;
+
+    setActivePoiKey(null);
+    closeAllPopups();
+    setMarkerPopupOpen(projectMarkerRef.current, true);
+    map.flyTo({
+      center: [config.lng, config.lat],
+      zoom: config.zoom,
+      duration: getMotionDuration(550),
+    });
+  };
+
+  const handleSelectPoi = (poiKey: string, coords: Coordinates) => {
+    const map = mapRef.current;
+    setActivePoiKey(poiKey);
+    if (!map) return;
+
+    closeAllPopups();
+    setMarkerPopupOpen(poiMarkersRef.current.get(poiKey), true);
+    map.flyTo({
+      center: [coords.lng, coords.lat],
+      zoom: Math.max(map.getZoom(), 15),
+      duration: getMotionDuration(600),
+    });
+
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      mapWrapperRef.current?.scrollIntoView({
+        behavior: getMotionDuration(1) > 0 ? 'smooth' : 'auto',
+        block: 'nearest',
+      });
+    }
+  };
 
   return (
     <section aria-labelledby={headingId} className="bg-tlc-canvas py-14 sm:py-16">
@@ -359,27 +414,82 @@ export function LocationBlock({ data }: LocationBlockProps) {
                     {group.groupName}
                   </h3>
                   <ul className="mt-3 divide-y divide-tlc-border">
-                    {group.items.map((item, itemIndex) => (
-                      <li
-                        key={`${item.name}-${itemIndex}`}
-                        className="flex items-center justify-between gap-5 py-3 text-sm"
-                      >
-                        <span
-                          className={
-                            item.highlight
-                              ? 'font-semibold text-tlc-ink'
-                              : 'text-tlc-body'
-                          }
-                        >
-                          {item.name}
-                        </span>
-                        {(item.value || item.unit) && (
-                          <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
-                            {[item.value, item.unit].filter(Boolean).join(' ')}
-                          </span>
-                        )}
-                      </li>
-                    ))}
+                    {group.items.map((item, itemIndex) => {
+                      const poiKey = buildPoiKey(groupIndex, itemIndex);
+                      const isActivePoi = activePoiKey === poiKey;
+                      const distanceLabel = [item.value, item.unit]
+                        .filter(Boolean)
+                        .join(' ');
+                      const canFlyToPoi = Boolean(
+                        item.coordinates && mapStatus === 'ready',
+                      );
+
+                      return (
+                        <li key={`${item.name}-${itemIndex}`}>
+                          {item.coordinates ? (
+                            <button
+                              type="button"
+                              disabled={!canFlyToPoi}
+                              onClick={() =>
+                                item.coordinates &&
+                                handleSelectPoi(poiKey, item.coordinates)
+                              }
+                              aria-pressed={isActivePoi}
+                              className={cn(
+                                'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[6px] px-2 py-3 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-80',
+                                isActivePoi
+                                  ? 'bg-tlc-pine-tint text-tlc-pine'
+                                  : 'hover:bg-tlc-surface',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'inline-flex min-w-0 items-center gap-2',
+                                  isActivePoi
+                                    ? 'font-semibold text-tlc-pine'
+                                    : item.highlight
+                                      ? 'font-semibold text-tlc-ink'
+                                      : 'text-tlc-body',
+                                )}
+                              >
+                                <MapPin
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'size-3.5 shrink-0',
+                                    isActivePoi
+                                      ? 'text-tlc-pine'
+                                      : 'text-tlc-muted',
+                                  )}
+                                />
+                                <span className="truncate">{item.name}</span>
+                              </span>
+                              {distanceLabel && (
+                                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
+                                  {distanceLabel}
+                                </span>
+                              )}
+                            </button>
+                          ) : (
+                            <div className="flex items-center justify-between gap-5 py-3 text-sm">
+                              <span
+                                className={
+                                  item.highlight
+                                    ? 'font-semibold text-tlc-ink'
+                                    : 'text-tlc-body'
+                                }
+                              >
+                                {item.name}
+                              </span>
+                              {distanceLabel && (
+                                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
+                                  {distanceLabel}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
@@ -410,10 +520,74 @@ export function LocationBlock({ data }: LocationBlockProps) {
           )}
         </div>
 
-        <div className="relative min-h-[28rem] overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-scrim lg:col-span-7">
-          <div className="absolute inset-0">
-            <div ref={mapContainerRef} className="h-full w-full" />
-          </div>
+        <div ref={mapWrapperRef} className="lg:col-span-7">
+          <MapboxViewport
+            enabled={canRenderMap}
+            styleUrl={MAPBOX_STYLE_URLS[activeStyle]}
+            center={[
+              location.mapConfig?.lng ?? 105.806,
+              location.mapConfig?.lat ?? 21.064,
+            ]}
+            zoom={location.mapConfig?.zoom ?? 14}
+            scrollZoom="pinch-only"
+            cooperativeGestures={false}
+            ariaLabel={`Bản đồ vị trí ${location.heading || location.mapConfig?.address || 'dự án'}`}
+            initKey={mapIdentity}
+            onMapCreated={(map, mapboxgl) => {
+              mapRef.current = map;
+              const { projectMarker, poiMarkers } = addLocationMarkers(
+                map,
+                mapboxgl,
+                location,
+              );
+              projectMarkerRef.current = projectMarker;
+              poiMarkersRef.current = poiMarkers;
+            }}
+            onMapLoad={() => setMapState({ identity: mapIdentity, status: 'ready' })}
+            onMapError={() => setMapState({ identity: mapIdentity, status: 'error' })}
+            onCleanup={() => {
+              projectMarkerRef.current?.remove();
+              projectMarkerRef.current = null;
+              for (const marker of poiMarkersRef.current.values()) {
+                marker.remove();
+              }
+              poiMarkersRef.current.clear();
+              mapRef.current = null;
+            }}
+            className="h-full min-h-[28rem] rounded-[10px] border border-tlc-border bg-tlc-scrim"
+            canvasClassName="absolute inset-0"
+          >
+            {mapStatus === 'ready' && (
+              <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStyleOverride(isSatellite ? 'theme' : 'satellite')
+                  }
+                  aria-pressed={isSatellite}
+                  title="Chuyển nền bản đồ tiêu chuẩn / vệ tinh"
+                  className={cn(
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-[11px] font-semibold shadow-sm backdrop-blur-sm transition-colors',
+                    isSatellite
+                      ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                      : 'border-tlc-border bg-tlc-elevated/95 text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine',
+                  )}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isSatellite ? 'Vệ tinh' : 'Bản đồ'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRecenterProject}
+                  title="Đưa bản đồ về vị trí dự án"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated/95 px-2.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                >
+                  <Compass className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
+                  <span>Về tâm dự án</span>
+                </button>
+              </div>
+            )}
 
           {mapStatus !== 'ready' && (
             <div
@@ -485,6 +659,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
               </div>
             </div>
           )}
+          </MapboxViewport>
         </div>
       </div>
     </section>

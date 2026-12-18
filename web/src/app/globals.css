@@ -12,6 +12,12 @@
   --font-heading: var(--font-display);
   --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
 
+  /* --- FLUID TYPOGRAPHY SCALE (rem + clamp) --- */
+  --text-fluid-hero: clamp(1.625rem, 1.15rem + 2.1vw, 2.875rem);
+  --text-fluid-h2: clamp(1.25rem, 1.08rem + 0.75vw, 1.625rem);
+  --text-fluid-h3: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
+  --text-fluid-body: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
+
   /* --- THẾ NAM ADVISORY DUAL-THEME SEMANTIC TOKENS (MAPPED FROM brand-tokens.css) --- */
   --color-tlc-canvas: var(--tlc-canvas);
   --color-tlc-surface: var(--tlc-surface);
@@ -222,6 +228,14 @@
     @apply font-heading tracking-tight leading-tight text-tlc-ink;
   }
 
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -335,4 +349,21 @@
   pointer-events: none;
   z-index: 10;
   font-family: var(--font-sans);
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .metric-value {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 }

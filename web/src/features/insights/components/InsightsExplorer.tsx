@@ -54,8 +54,9 @@ export function InsightsExplorer({ initialPosts }: Props) {
           <SectionHeading
             as="h1"
             subtitle="Báo cáo thực địa · Cập nhật định kỳ"
-            title="Ghi chép thực địa & Phân tích dữ liệu thị trường"
-            description="Mỗi báo cáo đều kèm bối cảnh khảo sát, bảng dữ liệu đối chiếu, phương pháp kiểm chứng và tóm tắt nhanh trong 30 giây trước khi đọc sâu."
+            title="Ghi chép thực địa & Phân tích thị trường"
+            description="Khảo sát thực địa, bảng dữ liệu đối chiếu và tóm tắt nhanh 30 giây."
+            descriptionClassName="hidden sm:block"
             className="mb-0 sm:mb-0"
           />
 

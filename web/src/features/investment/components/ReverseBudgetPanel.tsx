@@ -3,6 +3,12 @@
 import { ArrowRight, ShieldCheck } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
+import {
+  ActionBar,
+  MetaList,
+  MetricRow,
+  ScrollRail,
+} from "@/components/ui/layout-primitives";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import {
@@ -74,33 +80,32 @@ export function ReverseBudgetControls({
       aria-labelledby="analysis-tab-reverse"
       className="space-y-5 sm:space-y-6"
     >
-      <div className="border-b border-tlc-border pb-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Tính ngược từ năng lực tài chính
-        </p>
+      <div className="border-b border-tlc-border pb-3.5">
         <h2
           id="calculator-controls-heading"
-          className="mt-1 font-heading text-xl font-semibold text-tlc-ink"
+          className="font-heading text-lg font-semibold text-tlc-ink sm:text-xl"
         >
           Xác định khung giá mua an toàn
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-tlc-muted">
-          Nhập vốn tự có và khả năng trả góp hàng tháng để tìm tầm giá không bị
-          áp lực khi lãi suất thả nổi.
-        </p>
       </div>
 
       <div className="space-y-6">
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Vốn tự có hiện có
-            </Label>
-            <span className="font-mono text-base font-bold tabular-nums text-tlc-pine">
-              {formatVND(equity)}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Vốn tự có hiện có
+              </Label>
+            }
+            value={formatVND(equity)}
+            valueClassName="text-base font-bold text-tlc-pine"
+          />
+          <ScrollRail
+            wrapFrom="sm"
+            fadeBgClassName="from-tlc-elevated"
+            role="group"
+            aria-label="Chọn nhanh vốn tự có"
+          >
             {QUICK_EQUITY_PRESETS.map((preset) => {
               const isActive = equity === preset.equity;
               return (
@@ -112,7 +117,7 @@ export function ReverseBudgetControls({
                     onEquityChange(preset.equity);
                   }}
                   className={cn(
-                    "h-8 cursor-pointer rounded-[6px] border px-2.5 text-xs font-semibold tabular-nums transition-colors",
+                    "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[6px] border px-2.5 text-xs font-semibold tabular-nums transition-colors",
                     isActive
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -122,7 +127,7 @@ export function ReverseBudgetControls({
                 </button>
               );
             })}
-          </div>
+          </ScrollRail>
           <StepperSlider
             ariaLabel="Vốn tự có"
             value={equity}
@@ -137,14 +142,15 @@ export function ReverseBudgetControls({
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Khả năng trả góp / tháng
-            </Label>
-            <span className="font-mono text-base font-bold tabular-nums text-tlc-ink">
-              {formatVND(maxMonthlyPayment)}
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Trả góp / tháng (≤ 40% thu nhập)
+              </Label>
+            }
+            value={formatVND(maxMonthlyPayment)}
+            valueClassName="text-base font-bold text-tlc-ink"
+          />
           <StepperSlider
             ariaLabel="Khả năng trả góp mỗi tháng"
             value={maxMonthlyPayment}
@@ -156,21 +162,18 @@ export function ReverseBudgetControls({
               onMaxMonthlyPaymentChange(nextCap);
             }}
           />
-          <p className="text-[11px] text-tlc-muted">
-            Ngưỡng an toàn khuyến nghị không vượt quá 35–40% thu nhập ròng hàng
-            tháng của gia đình.
-          </p>
         </div>
 
         <div className="space-y-3 rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-ink">
-              Lãi suất kiểm tra Stress-Test
-            </Label>
-            <span className="font-mono text-xs font-bold tabular-nums text-tlc-pine">
-              {stressRate.toFixed(1)}%/năm
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-ink">
+                Lãi suất kiểm tra Stress-Test
+              </Label>
+            }
+            value={`${stressRate.toFixed(1)}%/năm`}
+            valueClassName="text-xs font-bold text-tlc-pine"
+          />
           <div className="grid grid-cols-3 gap-2">
             {REVERSE_STRESS_RATE_OPTIONS.map((option) => {
               const isActive = Math.abs(stressRate - option.rate) < 0.05;
@@ -183,18 +186,18 @@ export function ReverseBudgetControls({
                     onStressRateChange(option.rate);
                   }}
                   className={cn(
-                    "cursor-pointer rounded-[6px] border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                    "min-w-0 cursor-pointer rounded-[6px] border px-1.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:px-2",
                     isActive
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-elevated text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
                   )}
                 >
-                  <span className="block font-mono text-xs font-bold tabular-nums">
+                  <span className="metric-value block font-mono text-xs font-bold">
                     {option.label}
                   </span>
                   <span
                     className={cn(
-                      "mt-0.5 block text-[10px]",
+                      "mt-0.5 block text-[10px] leading-tight",
                       isActive ? "opacity-85" : "text-tlc-muted",
                     )}
                   >
@@ -206,9 +209,15 @@ export function ReverseBudgetControls({
           </div>
 
           <div className="space-y-2.5 border-t border-tlc-border pt-3.5">
-            <Label className="text-xs font-semibold tabular-nums text-tlc-ink">
-              Thời hạn vay ({loanTerm} năm)
-            </Label>
+            <MetricRow
+              label={
+                <Label className="text-xs font-semibold text-tlc-ink">
+                  Thời hạn vay
+                </Label>
+              }
+              value={`${loanTerm} năm`}
+              valueClassName="text-xs font-bold text-tlc-ink"
+            />
             <StepperSlider
               ariaLabel="Thời hạn vay"
               value={loanTerm}
@@ -225,14 +234,16 @@ export function ReverseBudgetControls({
         </div>
 
         <div className="space-y-3 border-t border-tlc-border pt-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <Label className="text-xs font-semibold text-tlc-body">
-              Giá thuê dự kiến / tháng (tùy chọn)
-            </Label>
-            <span className="font-mono text-sm font-bold tabular-nums text-tlc-pine">
-              {formatVND(reverseRent)}
-            </span>
-          </div>
+          <MetricRow
+            label={
+              <Label className="text-xs font-semibold text-tlc-body">
+                Giá thuê dự kiến / tháng
+              </Label>
+            }
+            hint="(tùy chọn)"
+            value={formatVND(reverseRent)}
+            valueClassName="text-sm font-bold text-tlc-pine"
+          />
           <StepperSlider
             ariaLabel="Giá thuê dự kiến mỗi tháng"
             value={reverseRent}
@@ -245,14 +256,14 @@ export function ReverseBudgetControls({
               onReverseRentChange(nextRent);
             }}
           />
-          <p className="text-[11px] tabular-nums text-tlc-muted">
-            Chỉ cộng 90% tiền thuê sau phí vận hành vào năng lực trả nợ (tổng
-            năng lực:{" "}
-            <strong className="text-tlc-ink">
-              {formatVND(Math.round(effectiveMonthlyCapacity))}/th
-            </strong>
-            ).
-          </p>
+          {reverseRent > 0 && (
+            <p className="text-[11px] tabular-nums text-tlc-muted">
+              Cộng 90% thuê → Tổng trả:{" "}
+              <strong className="text-tlc-ink">
+                {formatVND(Math.round(effectiveMonthlyCapacity))}/th
+              </strong>
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -325,10 +336,16 @@ export function ReverseBudgetResults({
     <>
       <div className="rounded-[10px] bg-tlc-pine p-6 text-tlc-pine-on sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85">
-            Khung giá mua an toàn · Stress-Test {stressRate.toFixed(1)}%/năm
-          </p>
-          <span className="inline-flex items-center gap-1 rounded-full border border-current/25 px-2.5 py-0.5 text-[10px] font-bold uppercase">
+          <MetaList
+            showDotFrom="sm"
+            dotClassName="text-tlc-pine-on/60"
+            className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85"
+            items={[
+              "Khung giá mua an toàn",
+              `Stress-Test ${stressRate.toFixed(1)}%/năm`,
+            ]}
+          />
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-current/25 px-2.5 py-0.5 text-[10px] font-bold uppercase">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             LTV khuyến nghị ≤ 50%
           </span>
@@ -336,27 +353,40 @@ export function ReverseBudgetResults({
         <p className="mt-3 font-mono text-3xl font-bold tabular-nums sm:text-4xl">
           {reverseBudgetRangeText}
         </p>
-        <p className="mt-2 text-xs tabular-nums opacity-85">
-          {reverseResult.safeBudgetMax - reverseResult.safeBudgetMin >=
-          50_000_000
-            ? `Ngưỡng thận trọng: ${formatVND(Math.round(reverseResult.safeBudgetMin))} · Ngưỡng trần theo dòng tiền: ${formatVND(Math.round(reverseResult.safeBudgetMax))}`
-            : `Tổng ngân sách mua tối đa trong biên an toàn: ${formatVND(Math.round(reverseResult.safeBudgetMax))}`}
-        </p>
+        {reverseResult.safeBudgetMax - reverseResult.safeBudgetMin >=
+        50_000_000 ? (
+          <MetaList
+            showDotFrom="sm"
+            dotClassName="text-tlc-pine-on/60"
+            className="mt-2 text-xs tabular-nums opacity-85"
+            items={[
+              `Ngưỡng thận trọng: ${formatVND(Math.round(reverseResult.safeBudgetMin))}`,
+              `Ngưỡng trần dòng tiền: ${formatVND(Math.round(reverseResult.safeBudgetMax))}`,
+            ]}
+          />
+        ) : (
+          <p className="mt-2 text-xs tabular-nums opacity-85">
+            Tổng ngân sách mua tối đa trong biên an toàn:{" "}
+            <span className="metric-value">
+              {formatVND(Math.round(reverseResult.safeBudgetMax))}
+            </span>
+          </p>
+        )}
 
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-current/20 pt-4 sm:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <span className="block text-[10px] font-bold uppercase tracking-[0.05em] opacity-80">
               Mức vay khuyến nghị (LTV ≤ 50%)
             </span>
-            <span className="mt-1 block font-mono text-xl font-bold tabular-nums">
+            <span className="metric-value mt-1 block font-mono text-xl font-bold">
               {formatVND(Math.round(reverseResult.recommendedLoan))}
             </span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="block text-[10px] font-bold uppercase tracking-[0.05em] opacity-80">
               Mức vay tối đa theo dòng tiền
             </span>
-            <span className="mt-1 block font-mono text-xl font-bold tabular-nums">
+            <span className="metric-value mt-1 block font-mono text-xl font-bold">
               {formatVND(Math.round(reverseResult.maxSafeLoan))}
             </span>
           </div>
@@ -366,11 +396,14 @@ export function ReverseBudgetResults({
       <AnalysisKpiGrid items={kpiItems} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-[10px] border border-tlc-pine-border bg-tlc-safe-bg p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-safe">
-            Mức 1 · Ngưỡng thận trọng (LTV ≤ 50%)
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-tlc-ink">
+        <div className="min-w-0 rounded-[10px] border border-tlc-pine-border bg-tlc-safe-bg p-5">
+          <MetaList
+            showDotFrom="sm"
+            dotClassName="text-tlc-safe/60"
+            className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-safe"
+            items={["Mức 1", "Ngưỡng thận trọng (LTV ≤ 50%)"]}
+          />
+          <p className="metric-value mt-2 font-mono text-2xl font-bold text-tlc-ink">
             {formatVND(Math.round(reverseResult.safeBudgetMin))}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-tlc-body">
@@ -383,11 +416,13 @@ export function ReverseBudgetResults({
           </p>
         </div>
 
-        <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-            Mức 2 · Trần năng lực dòng tiền
-          </p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-tlc-ink">
+        <div className="min-w-0 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
+          <MetaList
+            showDotFrom="sm"
+            className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            items={["Mức 2", "Trần năng lực dòng tiền"]}
+          />
+          <p className="metric-value mt-2 font-mono text-2xl font-bold text-tlc-ink">
             {formatVND(Math.round(reverseResult.safeBudgetMax))}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-tlc-body">
@@ -439,7 +474,7 @@ export function ReverseBudgetResults({
         </div>
 
         <div className="flex flex-col gap-3 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2">
+          <ActionBar mobileLayout="grid-2" fullWidthFirst>
             <SummaryImageButton
               buildPayload={buildSummaryPayload}
               fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
@@ -463,7 +498,7 @@ export function ReverseBudgetResults({
               variant="outline"
               size="sm"
             />
-          </div>
+          </ActionBar>
           <PrivateContactFormClient
             mockConfig={leadMockConfig}
             sourcePath="/analysis"

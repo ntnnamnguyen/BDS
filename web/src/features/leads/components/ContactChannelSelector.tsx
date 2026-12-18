@@ -2,6 +2,7 @@
 
 import { MessageCircle, PhoneCall } from "lucide-react";
 
+import { ScrollRail } from "@/components/ui/layout-primitives";
 import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
 import { cn } from "@/lib/utils";
 
@@ -56,26 +57,34 @@ export function ContactChannelSelector({
         </div>
 
         {contactChannel === "CALL_SCHEDULED" && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-tlc-muted">
+          <div className="min-w-0 space-y-1.5">
+            <span className="block text-[11px] font-medium text-tlc-muted">
               Khung giờ:
             </span>
-            {PREFERRED_CALL_WINDOWS.map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                onClick={() => onCallWindowChange(slot)}
-                aria-pressed={callWindow === slot}
-                className={cn(
-                  "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                  callWindow === slot
-                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                    : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
-                )}
-              >
-                {slot}
-              </button>
-            ))}
+            <ScrollRail
+              wrapFrom="sm"
+              fadeBgClassName="from-tlc-elevated"
+              role="group"
+              aria-label="Chọn khung giờ gọi"
+              railClassName="gap-1.5"
+            >
+              {PREFERRED_CALL_WINDOWS.map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => onCallWindowChange(slot)}
+                  aria-pressed={callWindow === slot}
+                  className={cn(
+                    "shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    callWindow === slot
+                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                      : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
+                  )}
+                >
+                  {slot}
+                </button>
+              ))}
+            </ScrollRail>
           </div>
         )}
       </>
@@ -110,7 +119,7 @@ export function ContactChannelSelector({
           />
           <span>
             <strong className="block text-xs font-semibold text-tlc-ink">
-              Chỉ gửi VAT &amp; PDF qua Zalo
+              Chỉ gửi bảng tính &amp; PDF qua Zalo
             </strong>
             <span className="mt-0.5 block text-[11px] text-tlc-muted">
               Cam kết không gọi điện thoại
@@ -150,24 +159,31 @@ export function ContactChannelSelector({
       </div>
 
       {contactChannel === "CALL_SCHEDULED" && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs text-tlc-muted">Khung giờ:</span>
-          {PREFERRED_CALL_WINDOWS.map((slot) => (
-            <button
-              key={slot}
-              type="button"
-              onClick={() => onCallWindowChange(slot)}
-              aria-pressed={callWindow === slot}
-              className={cn(
-                "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                callWindow === slot
-                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                  : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
-              )}
-            >
-              {slot}
-            </button>
-          ))}
+        <div className="min-w-0 space-y-2 pt-1">
+          <span className="block text-xs text-tlc-muted">Khung giờ:</span>
+          <ScrollRail
+            wrapFrom="sm"
+            fadeBgClassName="from-tlc-elevated"
+            role="group"
+            aria-label="Chọn khung giờ gọi"
+          >
+            {PREFERRED_CALL_WINDOWS.map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                onClick={() => onCallWindowChange(slot)}
+                aria-pressed={callWindow === slot}
+                className={cn(
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  callWindow === slot
+                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                    : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
+                )}
+              >
+                {slot}
+              </button>
+            ))}
+          </ScrollRail>
         </div>
       )}
     </fieldset>

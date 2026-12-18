@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,7 +25,6 @@ import {
   type ProjectsViewMode,
 } from "@/features/projects/components/ProjectsExplorerInteractive";
 import {
-  scrollProjectCardIntoView,
   syncViewModeToUrl,
   useProjectsMapSync,
 } from "@/features/projects/components/useProjectsMapSync";
@@ -112,7 +111,6 @@ export function ProjectsExplorer({
     null,
   );
   const [boundsFilter, setBoundsFilter] = useState<MapBounds | null>(null);
-  const listSectionRef = useRef<HTMLDivElement>(null);
 
   if (initialView !== prevInitialView) {
     setPrevInitialView(initialView);
@@ -159,7 +157,6 @@ export function ProjectsExplorer({
 
   const handleSelectFromMap = (projectId: string | null) => {
     setSelectedProjectId(projectId);
-    scrollProjectCardIntoView(listSectionRef, projectId, activeView);
   };
 
   const handleSwitchViewFromMap = (nextMode: ProjectsViewMode) => {
@@ -493,6 +490,9 @@ export function ProjectsExplorer({
                 activeBoundsFilter={boundsFilter}
                 onApplyBoundsFilter={setBoundsFilter}
                 onClearBoundsFilter={() => setBoundsFilter(null)}
+                hasActiveFilters={hasFilters}
+                clearFiltersHref={buildProjectsHref({ view: activeView })}
+                onClearAllFilters={() => setBoundsFilter(null)}
                 className="lg:flex-1"
               />
               <p className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-tlc-muted">
@@ -529,10 +529,10 @@ export function ProjectsExplorer({
             boundsFilter={boundsFilter}
             onApplyBoundsFilter={setBoundsFilter}
             onClearBoundsFilter={() => setBoundsFilter(null)}
-            listSectionRef={listSectionRef}
             showInlineSplitMap={false}
             activeSearch={activeSearch}
             hasFilters={hasFilters}
+            clearFiltersHref={buildProjectsHref({ view: activeView })}
             enableCompare
           />
         </div>

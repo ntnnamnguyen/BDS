@@ -70,7 +70,7 @@ export function BudgetAlertCard({
   suggestedBudgetBucket,
   equityBillion,
   title = "Nhận quỹ căn đúng tầm tài chính qua Zalo",
-  description = "Chưa cần quyết định vội. Để lại số Zalo để nhận bản lọc quỹ căn & báo cáo pháp lý khi có sản phẩm khớp ngân sách an toàn của anh/chị.",
+  description = "Để lại số Zalo để nhận quỹ căn & báo cáo pháp lý khớp ngân sách an toàn.",
   className,
 }: BudgetAlertCardProps) {
   const controlUid = useId();

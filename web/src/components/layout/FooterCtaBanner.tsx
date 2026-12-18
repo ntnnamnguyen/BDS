@@ -15,16 +15,13 @@ export function FooterCtaBanner() {
   }
 
   return (
-    <div className="mb-12 flex flex-col items-start justify-between gap-6 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 lg:flex-row lg:items-center">
-      <div className="max-w-2xl space-y-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          Thẩm định độc lập 1-1
-        </p>
-        <h2 className="font-heading text-xl font-semibold text-tlc-ink sm:text-2xl">
-          Cần thẩm định riêng một quỹ căn Starlake hoặc Ciputra anh/chị đang cân nhắc?
+    <div className="mb-10 flex flex-col items-start justify-between gap-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:mb-12 sm:p-8 lg:flex-row lg:items-center">
+      <div className="max-w-2xl space-y-1.5">
+        <h2 className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink">
+          Cần thẩm định riêng một dự án anh/chị đang cân nhắc?
         </h2>
-        <p className="text-sm leading-relaxed text-tlc-body">
-          Gửi tầm tài chính và dự án quan tâm — tôi phản hồi bằng bảng tính dòng tiền và lưu ý pháp lý trong 24 giờ, cam kết không gọi điện làm phiền nếu chọn nhận PDF qua Zalo.
+        <p className="text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body">
+          Phản hồi bảng tính &amp; pháp lý trong 24h — không gọi điện nếu chọn nhận PDF qua Zalo.
         </p>
       </div>
       <Link

@@ -273,7 +273,7 @@ export function AnalysisClient({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {refLabel && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint px-4 py-2.5 text-xs text-tlc-ink">
-            <p className="flex items-center gap-2 font-medium">
+            <p className="flex min-w-0 items-center gap-2 font-medium">
               <Sparkles
                 className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
                 aria-hidden="true"
@@ -462,21 +462,27 @@ export function AnalysisClient({
           >
             Kiểm tra giả định trước khi quyết định xuống tiền
           </h2>
-          <p className="mt-2 max-w-3xl text-sm text-tlc-body">
+          <p className="mt-2 hidden max-w-3xl text-sm text-tlc-body sm:block">
             Mỗi dự án có mức phí quản lý, chi phí hoàn thiện và tính thanh khoản
             khác nhau. Hãy đối chiếu trực tiếp trên trang hồ sơ dự án.
           </p>
           <nav
-            className="mt-4 flex flex-wrap gap-6 text-xs font-semibold text-tlc-pine"
+            className="mt-4 flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-semibold text-tlc-pine"
             aria-label="Bước tiếp theo sau khi tính dòng tiền"
           >
-            <Link href="/projects" className="hover:underline">
+            <Link href="/projects" className="whitespace-nowrap hover:underline">
               Đối chiếu danh mục dự án →
             </Link>
-            <Link href="/projects/compare" className="hover:underline">
+            <Link
+              href="/projects/compare"
+              className="whitespace-nowrap hover:underline"
+            >
               Mở bảng so sánh song song →
             </Link>
-            <Link href="/methodology" className="hover:underline">
+            <Link
+              href="/methodology"
+              className="whitespace-nowrap hover:underline"
+            >
               Xem phương pháp thẩm định →
             </Link>
           </nav>

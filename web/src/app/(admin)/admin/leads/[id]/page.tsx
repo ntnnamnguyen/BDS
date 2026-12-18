@@ -42,7 +42,7 @@ function getPreferredContactBanner(data: Record<string, unknown>): {
 
   const channelLabel =
     preferredContactChannel === "ZALO_PDF_ONLY"
-      ? "Chỉ gửi VAT & PDF qua Zalo — KHÔNG gọi điện"
+      ? "Chỉ gửi bảng tính & PDF qua Zalo — KHÔNG gọi điện"
       : "Đặt lịch gọi tư vấn 15 phút";
 
   const callWindowLabel =

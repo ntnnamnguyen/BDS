@@ -34,6 +34,15 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
   - **Dark Mode (`.dark`)**: canvas Obsidian Pine `#111312` (không dùng đen thuần `#000000`), surface `#181B1A` / `#202422`, text `#F4F3EF` / `#A7ACA8`, Jade Pine `#63A68B` (text on Pine `text-tlc-pine-on` `#0E1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Bright Bronze `#D4A373`.
   - **Typography & Radius**: `Newsreader` (display/heading `--font-heading`) + `Hanken Grotesk` (body/UI `--font-hanken-grotesk`) + `IBM Plex Mono` (số liệu giá/tabular data `--font-ibm-plex-mono` `.font-mono .tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
 - **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode cố định).
+- **Nguyên tắc ngôn từ & mật độ chữ (Copy Minimalism — Bắt buộc mọi màn hình Public)**:
+  - Giao diện phải **thoáng, dễ quét, không giải thích dài dòng**; khách mua BĐS tự hiểu thao tác cơ bản nên tuyệt đối không viết câu hướng dẫn hiển nhiên (*"Nhập X và Y để tính Z..."*) hay lặp lại ý đã rõ ở tiêu đề/nhãn.
+  - Hạn chế tối đa nhãn dẫn (`eyebrow/kicker`) thừa trên giao diện công khai (mặc định ẩn trên Mobile); chú thích phụ nếu thật sự cần thì nén gọn tối đa 1 dòng ngắn (≤ 12 từ) hoặc gộp trực tiếp vào nhãn (ví dụ `Trả góp / tháng (≤ 40% thu nhập)`).
+  - Áp dụng triết lý **"mặc định gọn — mở rộng khi cần"**: ẩn mô tả phụ dài trên Mobile (`hidden sm:block`) và đưa giả định/diễn giải sâu vào khối thu gọn (`<details>`, tab, accordion) thay vì rải chữ khắp màn hình.
+- **Quy tắc bố cục bắt buộc (Intrinsic Web Design — Mọi màn hình Public)**:
+  - **Không trộn vai trò trong `flex-wrap`**: Không đặt chung nhóm tương tác (chip/tab/nút) với thông tin trạng thái hoặc bộ đếm trong cùng một hàng `flex-wrap`; tách thành hàng/tầng riêng trên Mobile.
+  - **Không gõ cứng dấu `·` trong `flex-wrap`**: Bắt buộc dùng `<MetaList>` từ `@/components/ui/layout-primitives` để ẩn dấu `·` trên Mobile (chỉ hiển thị từ `sm:`/`md:` trở lên) và tránh treo dấu chấm cuối dòng.
+  - **Dải chip & cụm nút hành động**: Dải chip/tab/bộ lọc trên Mobile bắt buộc dùng `<ScrollRail>` (hoặc lưới `grid-cols-*` đều cột); cụm 2–4 nút hành động dùng `<ActionBar>` (kèm `actionsLayout` trên `SectionHeading`).
+  - **Cặp nhãn & số liệu**: Mọi hàng `Nhãn + Số liệu/Giá tiền` phải đặt `min-w-0` ở nhãn (hoặc dùng `<MetricRow>`) và `.metric-value` (`tabular-nums whitespace-nowrap shrink-0`) ở giá trị để chống đè chữ hoặc bẻ đôi số tiền.
 - `shadcn/ui` dùng style `radix-nova` trên `radix-ui` (`web/components.json`); **không** tự ý migrate sang Base UI trừ khi được yêu cầu rõ ràng.
 
 ## 5. SEO, Chất lượng nội dung & Hợp đồng miền

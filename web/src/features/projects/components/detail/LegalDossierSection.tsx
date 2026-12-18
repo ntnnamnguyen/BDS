@@ -34,14 +34,14 @@ export function LegalDossierSection({
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-tlc-border pb-5">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-            Thẩm định văn bản &amp; Minh chứng R2
+          <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine sm:block">
+            Thẩm định văn bản &amp; Minh chứng gốc
           </p>
           <h2
             id="legal-dossier-heading"
-            className="mt-1 scroll-mt-24 font-heading text-2xl font-semibold text-tlc-ink"
+            className="scroll-mt-24 font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink sm:mt-1"
           >
-            Hồ sơ Pháp lý theo 6 cột mốc kiểm chứng
+            Hồ sơ pháp lý 6 cột mốc
           </h2>
         </div>
         <div className="text-left md:text-right">
@@ -75,13 +75,13 @@ export function LegalDossierSection({
 
           <div>
             <input
-              id="legal-milestones-mobile-toggle"
+              id="legal-milestones-toggle"
               type="checkbox"
-              className="peer sr-only md:hidden"
+              className="peer sr-only"
             />
             <label
-              htmlFor="legal-milestones-mobile-toggle"
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine md:hidden"
+              htmlFor="legal-milestones-toggle"
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine"
             >
               <span>
                 <span className="legal-when-closed">
@@ -100,7 +100,7 @@ export function LegalDossierSection({
               />
             </label>
 
-            <ol className="mt-4 hidden gap-4 peer-checked:grid md:mt-0 md:grid md:grid-cols-2">
+            <ol className="mt-4 hidden gap-4 peer-checked:grid md:grid-cols-2">
               {normalizedLegalDossier.milestones.map((milestone, index) => {
                 const statusMeta = LEGAL_MILESTONE_STATUS_META[milestone.status];
                 const definition = LEGAL_MILESTONE_DEFINITIONS.find(

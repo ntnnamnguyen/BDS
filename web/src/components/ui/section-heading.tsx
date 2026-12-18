@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+import {
+  ActionBar,
+  type ActionBarMobileLayout,
+} from "@/components/ui/layout-primitives";
 import { cn } from "@/lib/utils";
 
 interface SectionHeadingProps {
@@ -10,38 +14,34 @@ interface SectionHeadingProps {
   as?: "h1" | "h2";
   badge?: ReactNode;
   actions?: ReactNode;
+  actionsLayout?: ActionBarMobileLayout;
   className?: string;
 }
 
 export function SectionHeading({
   title,
-  subtitle,
   description,
   descriptionClassName,
   as: Heading = "h2",
   badge,
   actions,
+  actionsLayout = "grid-2",
   className,
 }: SectionHeadingProps) {
   const headingClasses =
     Heading === "h1"
-      ? "font-heading text-2xl font-bold leading-tight tracking-tight text-tlc-ink sm:text-4xl"
-      : "font-heading text-2xl font-semibold tracking-tight text-tlc-ink sm:text-[26px]";
+      ? "font-heading text-[length:var(--text-fluid-hero)] font-bold leading-tight tracking-tight text-tlc-ink"
+      : "font-heading text-[length:var(--text-fluid-h2)] font-semibold tracking-tight text-tlc-ink";
 
   const content = (
-    <div className="min-w-0 max-w-3xl space-y-2.5">
-      {subtitle ? (
-        <p className="font-sans text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
-          {subtitle}
-        </p>
-      ) : null}
+    <div className="min-w-0 max-w-3xl space-y-2 sm:space-y-2.5">
       <Heading className={headingClasses}>{title}</Heading>
       <div className="h-0.5 w-10 rounded-full bg-tlc-bronze" />
       {badge ? <div className="pt-0.5">{badge}</div> : null}
       {description ? (
         <p
           className={cn(
-            "text-xs leading-relaxed text-tlc-body sm:text-[15px]",
+            "text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body",
             descriptionClassName,
           )}
         >
@@ -55,19 +55,24 @@ export function SectionHeading({
     return (
       <div
         className={cn(
-          "mb-6 flex flex-col gap-5 sm:mb-8 lg:flex-row lg:items-end lg:justify-between",
+          "mb-5 flex flex-col gap-3.5 sm:mb-8 sm:gap-5 lg:flex-row lg:items-end lg:justify-between",
           className,
         )}
       >
         {content}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <ActionBar
+          mobileLayout={actionsLayout}
+          className="shrink-0 [&:has(>*:only-child)]:flex [&:has(>*:only-child)]:w-auto"
+        >
           {actions}
-        </div>
+        </ActionBar>
       </div>
     );
   }
 
   return (
-    <div className={cn("mb-8 space-y-2.5 sm:mb-10", className)}>{content}</div>
+    <div className={cn("mb-6 space-y-2 sm:mb-10 sm:space-y-2.5", className)}>
+      {content}
+    </div>
   );
 }

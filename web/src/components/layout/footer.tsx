@@ -36,7 +36,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-tlc-body">
-              Nền tảng thẩm định độc lập, công tâm bất động sản Hà Nội. Cung cấp công cụ ra quyết định tài chính, theo dõi dự án không làm phiền và tư vấn chuyên sâu.
+              Thẩm định độc lập bất động sản Hà Nội — pháp lý gốc, so sánh dự án và Stress-Test dòng tiền.
             </p>
             <SocialLinks variant="compact" className="pt-1" />
           </div>

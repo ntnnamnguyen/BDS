@@ -3,6 +3,11 @@
 import { Calculator, CheckCircle2 } from "lucide-react";
 
 import {
+  MetaList,
+  MetricRow,
+  ScrollRail,
+} from "@/components/ui/layout-primitives";
+import {
   formatVND,
   type ProjectPaymentComparisonResult,
   type ProjectPaymentOptionKey,
@@ -125,25 +130,40 @@ export function FinancialLabControlsPanel({
             ))}
           </select>
           {activeUnit && (
-            <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] text-tlc-muted">
-              <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
-                {activeUnit.zoneName} · {activeUnit.towerName}
-              </span>
-              <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
-                DT thông thủy: {activeUnit.areaNet}
+            <ScrollRail
+              wrapFrom="sm"
+              fadeBgClassName="from-tlc-elevated"
+              role="region"
+              aria-label="Thông số căn đang chọn"
+              className="mt-2.5"
+              railClassName="text-[11px] text-tlc-muted"
+            >
+              <MetaList
+                showDotFrom="sm"
+                className="shrink-0 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1"
+                items={[activeUnit.zoneName, activeUnit.towerName]}
+              />
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1">
+                <span>DT thông thủy:</span>
+                <span className="metric-value font-mono font-medium text-tlc-ink">
+                  {activeUnit.areaNet}
+                </span>
               </span>
               {typeof activeUnit.pricePerSqm === "number" && (
-                <span className="border border-tlc-border bg-tlc-surface px-2.5 py-1">
-                  Đơn giá tham khảo: {formatVND(activeUnit.pricePerSqm)}/m²
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1">
+                  <span>Đơn giá tham khảo:</span>
+                  <span className="metric-value font-mono font-medium text-tlc-ink">
+                    {formatVND(activeUnit.pricePerSqm)}/m²
+                  </span>
                 </span>
               )}
-            </div>
+            </ScrollRail>
           )}
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-price" className={FIELD_LABEL_CLASS}>
             Giá trị căn ước tính (VNĐ)
           </label>
@@ -158,11 +178,11 @@ export function FinancialLabControlsPanel({
             }
             className={NUMBER_INPUT_CLASS}
           />
-          <p className="mt-1 text-[11px] text-tlc-muted">
+          <p className="metric-value mt-1 font-mono text-[11px] text-tlc-muted">
             {formatVND(propertyPrice)}
           </p>
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-rent" className={FIELD_LABEL_CLASS}>
             Giá thuê dự kiến / tháng (VNĐ)
           </label>
@@ -177,18 +197,27 @@ export function FinancialLabControlsPanel({
             }
             className={NUMBER_INPUT_CLASS}
           />
-          <p className="mt-1 text-[11px] text-tlc-muted">
-            Thuê ròng sau {opexPercent}% vận hành:{" "}
-            {formatVND(Math.round(result.netMonthlyRent))}
-          </p>
+          <MetricRow
+            label={`Thuê ròng sau ${opexPercent}% vận hành`}
+            value={formatVND(Math.round(result.netMonthlyRent))}
+            labelClassName="text-[11px] text-tlc-muted"
+            valueClassName="text-[11px] font-semibold text-tlc-ink"
+            className="mt-1"
+          />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="flab-ltv" className={FIELD_LABEL_CLASS}>
-            Tỷ lệ vay HTLS ({ltvPercent}%)
-          </label>
+        <div className="min-w-0">
+          <MetricRow
+            label={
+              <label htmlFor="flab-ltv" className={FIELD_LABEL_CLASS}>
+                Tỷ lệ vay HTLS
+              </label>
+            }
+            value={`${ltvPercent}%`}
+            valueClassName="text-xs font-bold text-tlc-pine"
+          />
           <input
             id="flab-ltv"
             type="range"
@@ -201,11 +230,15 @@ export function FinancialLabControlsPanel({
             }
             className="mt-2.5 w-full accent-tlc-pine"
           />
-          <p className="mt-1 text-[11px] text-tlc-muted">
-            Khoản vay: {formatVND(Math.round(result.htlsLoan.loanAmount))}
-          </p>
+          <MetricRow
+            label="Khoản vay"
+            value={formatVND(Math.round(result.htlsLoan.loanAmount))}
+            labelClassName="text-[11px] text-tlc-muted"
+            valueClassName="text-[11px] font-semibold text-tlc-ink"
+            className="mt-1"
+          />
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-grace" className={FIELD_LABEL_CLASS}>
             Thời gian ân hạn &amp; HTLS (tháng)
           </label>
@@ -225,7 +258,7 @@ export function FinancialLabControlsPanel({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-float" className={FIELD_LABEL_CLASS}>
             LS thả nổi (%/năm)
           </label>
@@ -244,7 +277,7 @@ export function FinancialLabControlsPanel({
             className={NUMBER_INPUT_CLASS}
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-term" className={FIELD_LABEL_CLASS}>
             Kỳ hạn vay (năm)
           </label>
@@ -260,7 +293,7 @@ export function FinancialLabControlsPanel({
             className={NUMBER_INPUT_CLASS}
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="flab-discount" className={FIELD_LABEL_CLASS}>
             CK TT sớm (%)
           </label>
@@ -281,10 +314,16 @@ export function FinancialLabControlsPanel({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="flab-opex" className={FIELD_LABEL_CLASS}>
-          Dự phòng phí quản lý / trống phòng ({opexPercent}%)
-        </label>
+      <div className="min-w-0">
+        <MetricRow
+          label={
+            <label htmlFor="flab-opex" className={FIELD_LABEL_CLASS}>
+              Dự phòng phí quản lý / trống phòng
+            </label>
+          }
+          value={`${opexPercent}%`}
+          valueClassName="text-xs font-bold text-tlc-ink"
+        />
         <input
           id="flab-opex"
           type="range"
