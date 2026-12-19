@@ -67,7 +67,7 @@ function ChartTooltip({
   const tooltipLabel = label ?? firstEntry.name;
 
   return (
-    <div className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-md">
+    <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-sm">
       {tooltipLabel ? (
         <p className="text-xs text-tlc-muted">{tooltipLabel}</p>
       ) : null}
@@ -198,9 +198,9 @@ export const ChartEngine = ({
   };
 
   return (
-    <div className="w-full rounded-[10px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6">
+    <div className="w-full rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6 dark:bg-tlc-surface">
       <div className="mb-4 text-center sm:mb-6">
-        <h4 className="font-heading text-lg font-semibold text-tlc-ink">
+        <h4 className="font-heading text-lg font-medium text-tlc-ink">
           {title}
         </h4>
         <p className="text-xs text-tlc-muted">

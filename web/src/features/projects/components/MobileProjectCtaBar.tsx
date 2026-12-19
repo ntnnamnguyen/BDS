@@ -45,7 +45,7 @@ export function MobileProjectCtaBar({
         <button
           type="button"
           onClick={handleOpenCashflow}
-          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-tlc-pine bg-tlc-canvas px-3 font-sans text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine-tint"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-tlc-border-strong bg-tlc-elevated px-3 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface"
         >
           <Calculator className="h-4 w-4" aria-hidden="true" />
           <span>{hasFinancialLab ? 'Tính dòng tiền' : 'Xem phân tích'}</span>
@@ -53,7 +53,7 @@ export function MobileProjectCtaBar({
         <button
           type="button"
           onClick={handleScrollToConsultation}
-          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-3 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-3 font-sans text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
         >
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
           <span>Trao đổi 1-1</span>

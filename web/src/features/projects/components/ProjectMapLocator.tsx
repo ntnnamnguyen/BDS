@@ -463,7 +463,7 @@ export function ProjectMapLocator({
         mapboxModuleRef.current = null;
       }}
       className={cn(
-        "rounded-[12px] border border-tlc-border bg-tlc-elevated shadow-sm",
+        "rounded-none border border-tlc-border bg-tlc-elevated",
         CONTAINER_HEIGHT_BY_MODE[mode],
         className,
       )}

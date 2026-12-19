@@ -44,3 +44,52 @@ export function getProjectImageSource(source?: string | null): string {
 
   return FALLBACK_PROJECT_IMAGE;
 }
+
+interface CollectProjectPreviewImagesInput {
+  thumbnailUrl?: string | null;
+  blocks?: unknown;
+  maxCount?: number;
+}
+
+export function collectProjectPreviewImages({
+  thumbnailUrl,
+  blocks,
+  maxCount = 5,
+}: CollectProjectPreviewImagesInput): string[] {
+  const limit = Math.max(1, maxCount);
+  const images: string[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (rawUrl?: string | null) => {
+    if (images.length >= limit) return;
+    if (!rawUrl?.trim()) return;
+    const normalized = getProjectImageSource(rawUrl);
+    if (normalized === FALLBACK_PROJECT_IMAGE || seen.has(normalized)) return;
+    seen.add(normalized);
+    images.push(normalized);
+  };
+
+  pushUnique(thumbnailUrl);
+
+  if (Array.isArray(blocks)) {
+    for (const block of blocks) {
+      if (images.length >= limit) break;
+      if (!block || typeof block !== "object") continue;
+      const record = block as { type?: unknown; data?: { images?: unknown } };
+      if (record.type !== "IMAGE_GALLERY") continue;
+      const galleryImages = Array.isArray(record.data?.images)
+        ? record.data.images
+        : [];
+      for (const item of galleryImages) {
+        if (images.length >= limit) break;
+        if (!item || typeof item !== "object") continue;
+        const url = (item as { url?: unknown }).url;
+        if (typeof url === "string") {
+          pushUnique(url);
+        }
+      }
+    }
+  }
+
+  return images.length > 0 ? images : [FALLBACK_PROJECT_IMAGE];
+}

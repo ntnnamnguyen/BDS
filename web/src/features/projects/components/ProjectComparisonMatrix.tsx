@@ -212,7 +212,7 @@ export function ProjectComparisonMatrix({
               <>
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
@@ -275,7 +275,7 @@ export function ProjectComparisonMatrix({
 
         {items.length >= 2 && (
           <div className="mt-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
               <div className="flex min-w-0 w-full flex-wrap items-center gap-3 md:w-auto">
                 <label className="inline-flex cursor-pointer select-none items-center gap-2.5">
                   <input
@@ -294,7 +294,7 @@ export function ProjectComparisonMatrix({
                 <button
                   type="button"
                   onClick={handleToggleAllGroups}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   {allGroupsOpen ? (
                     <>
@@ -337,7 +337,7 @@ export function ProjectComparisonMatrix({
                             onClick={() => setMobilePair(option.pair)}
                             aria-pressed={active}
                             className={cn(
-                              "cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                              "cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 py-1 text-[11px] font-medium transition-colors",
                               active
                                 ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                                 : "border-tlc-border bg-tlc-canvas text-tlc-body",
@@ -377,9 +377,9 @@ export function ProjectComparisonMatrix({
               onReplaceSlug={handleReplaceSlug}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-8">
               <div className="min-w-0 max-w-xl space-y-1.5">
-                <h2 className="font-heading text-lg font-semibold text-tlc-ink sm:text-2xl">
+                <h2 className="font-heading text-lg font-medium text-tlc-ink sm:text-2xl">
                   Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?
                 </h2>
                 <p className="hidden text-sm leading-relaxed text-tlc-body sm:block">

@@ -27,7 +27,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       }
       title={isDark ? "Chế độ Sáng (mặc định)" : "Chế độ Đọc đêm"}
       className={cn(
-        "inline-flex size-10 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
+        "inline-flex size-10 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
         className,
       )}
     >

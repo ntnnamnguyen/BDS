@@ -169,7 +169,7 @@ export function renderMarkdownBlock(
         return (
           <pre
             key={key}
-            className="my-6 overflow-x-auto rounded-lg border border-tlc-border bg-tlc-surface p-4 text-xs text-tlc-ink"
+            className="my-6 overflow-x-auto rounded-[4px] border border-tlc-border bg-tlc-surface p-4 text-xs text-tlc-ink"
           >
             <code>{code.text}</code>
           </pre>
@@ -180,10 +180,10 @@ export function renderMarkdownBlock(
         return (
           <div
             key={key}
-            className="my-8 overflow-x-auto rounded-[8px] border border-tlc-border bg-tlc-elevated"
+            className="my-8 overflow-x-auto rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface"
           >
             <table className="w-full text-left text-sm">
-              <thead className="bg-tlc-surface text-xs uppercase text-tlc-muted">
+              <thead className="bg-tlc-surface text-xs text-tlc-muted dark:bg-tlc-canvas">
                 <tr>
                   {table.header.map((cell, cIdx) => (
                     <th

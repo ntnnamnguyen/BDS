@@ -46,7 +46,7 @@ export function StepperSlider({
         disabled={value <= min}
         onClick={() => onChange(stepClampedValue(value, -step, min, max, step))}
         className={cn(
-          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
+          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
           buttonSizeClass,
         )}
       >
@@ -68,7 +68,7 @@ export function StepperSlider({
         disabled={value >= max}
         onClick={() => onChange(stepClampedValue(value, step, min, max, step))}
         className={cn(
-          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
+          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:pointer-events-none disabled:opacity-40",
           buttonSizeClass,
         )}
       >

@@ -31,7 +31,7 @@ export const SALES_STATUS_FILTER_OPTIONS: readonly FilterSelectOption[] = [
 ];
 
 const BASE_SELECT_CLASS =
-  "min-h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2.5 font-sans text-xs font-medium leading-5 text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20";
+  "min-h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 py-2 font-sans text-xs font-normal leading-5 text-tlc-ink transition-colors hover:border-tlc-border-strong focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20 dark:bg-tlc-surface";
 
 interface ProjectFilterSelectProps {
   id?: string;
@@ -56,23 +56,30 @@ export function ProjectFilterSelect({
   className,
 }: ProjectFilterSelectProps) {
   return (
-    <select
-      id={id}
-      name={name}
-      aria-label={ariaLabel}
-      value={value}
-      defaultValue={value === undefined ? defaultValue : undefined}
-      onChange={
-        onChange ? (event) => onChange(event.target.value) : undefined
-      }
-      className={cn(BASE_SELECT_CLASS, className)}
-    >
-      {options.map((option) => (
-        <option key={option.value || "all"} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="relative min-w-0">
+      <select
+        id={id}
+        name={name}
+        aria-label={ariaLabel}
+        value={value}
+        defaultValue={value === undefined ? defaultValue : undefined}
+        onChange={
+          onChange ? (event) => onChange(event.target.value) : undefined
+        }
+        className={cn(BASE_SELECT_CLASS, "cursor-pointer appearance-none pr-8", className)}
+      >
+        {options.map((option) => (
+          <option key={option.value || "all"} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={14}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-tlc-muted"
+      />
+    </div>
   );
 }
 
@@ -188,9 +195,9 @@ export function FilterMultiSelect({
     <label
       key={optionValue}
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-[6px] px-2 py-1.5 text-xs transition-colors",
+        "flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-xs transition-colors",
         checked
-          ? "bg-tlc-pine-tint font-semibold text-tlc-pine"
+          ? "bg-tlc-pine-tint font-medium text-tlc-pine"
           : "text-tlc-body hover:bg-tlc-surface hover:text-tlc-ink",
       )}
     >
@@ -259,10 +266,10 @@ export function FilterMultiSelect({
           id={popoverId}
           role="dialog"
           aria-label={effectiveAriaLabel}
-          className="absolute left-0 top-full z-50 mt-1.5 w-[290px] max-w-[calc(100vw-2rem)] rounded-[10px] border border-tlc-border bg-tlc-canvas p-3 shadow-lg"
+          className="absolute left-0 top-full z-50 mt-1.5 w-[290px] max-w-[calc(100vw-2rem)] rounded-[4px] border border-tlc-border bg-tlc-elevated p-3 shadow-sm"
         >
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-tlc-border pb-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted tabular-nums">
+            <span className="text-xs font-medium text-tlc-muted tabular-nums">
               {selected.length > 0
                 ? `Đã chọn ${selected.length} ${lowerLabel}`
                 : `Chọn ${lowerLabel}`}
@@ -271,7 +278,7 @@ export function FilterMultiSelect({
               <button
                 type="button"
                 onClick={() => updateSelection([])}
-                className="cursor-pointer text-[11px] font-semibold text-tlc-pine hover:underline"
+                className="cursor-pointer text-xs font-medium text-tlc-pine hover:underline"
               >
                 Bỏ chọn
               </button>
@@ -281,7 +288,7 @@ export function FilterMultiSelect({
           <div className="max-h-[300px] space-y-3 overflow-y-auto pr-0.5">
             {customSelectedValues.length > 0 && (
               <div>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                <p className="mb-1 text-[11px] font-medium text-tlc-muted">
                   Đang lọc khác
                 </p>
                 <div className="space-y-1">
@@ -295,7 +302,7 @@ export function FilterMultiSelect({
             {groups.map((group) => (
               <div key={group.id}>
                 {group.label && (
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                  <p className="mb-1 text-[11px] font-medium text-tlc-muted">
                     {group.label}
                   </p>
                 )}

@@ -240,17 +240,17 @@ export function FinancialLabBlock({
       <div className="mx-auto max-w-7xl px-6 md:px-10">
         <div className="max-w-3xl space-y-3">
           {data.tagline && (
-            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
+            <p className="font-sans text-xs font-medium text-tlc-pine">
               {data.tagline}
             </p>
           )}
           <h2
             id="financial-lab-heading"
-            className="font-serif text-3xl font-light text-tlc-ink md:text-5xl"
+            className="font-heading text-3xl font-normal text-tlc-ink md:text-5xl"
           >
             {data.heading}
           </h2>
-          <p className="font-sans text-sm leading-relaxed text-tlc-muted">
+          <p className="font-sans text-sm leading-relaxed text-tlc-body">
             {data.description}
           </p>
         </div>

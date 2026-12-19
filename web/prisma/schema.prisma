@@ -35,6 +35,7 @@ model Project {
   maxPriceBillion      Float?             @map("max_price_billion")
   photoTakenAt         String?            @map("photo_taken_at")
   salesStatus          SalesStatus        @default(COMING_SOON) @map("sales_status")
+  handoverTime         String?            @map("handover_time")
   legalStatus          String?           @map("legal_status")
   legalSourceUrl       String?           @map("legal_source_url")
   legalCheckedAt       DateTime?         @map("legal_checked_at")

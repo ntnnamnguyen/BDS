@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 
 import {
   MAX_COMPARE_PROJECTS,
@@ -30,16 +30,16 @@ export function ComparisonSelectorBar({
     <>
       <section
         aria-label="Quản lý danh sách dự án so sánh"
-        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.05em] text-tlc-muted">
+          <span className="font-sans text-xs font-medium text-tlc-muted">
             Đang đối chiếu ({items.length}/{MAX_COMPARE_PROJECTS}):
           </span>
           {items.map((item) => (
             <span
               key={item.slug}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 text-xs font-semibold text-tlc-ink"
+              className="inline-flex items-center gap-2 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 text-xs font-medium text-tlc-ink"
             >
               {item.name}
               <button
@@ -63,25 +63,31 @@ export function ComparisonSelectorBar({
 
         {items.length < MAX_COMPARE_PROJECTS && remainingOptions.length > 0 && (
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-            <select
-              aria-label="Chọn dự án thêm vào bảng so sánh"
-              value={pickerSlug}
-              onChange={(event) => onPickerSlugChange(event.target.value)}
-              className="min-h-10 min-w-0 max-w-full flex-1 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none sm:w-64 sm:flex-initial"
-            >
-              <option value="">+ Chọn dự án để thêm...</option>
-              {remainingOptions.map((option) => (
-                <option key={option.slug} value={option.slug}>
-                  {option.name}
-                  {option.location ? ` (${option.location})` : ""}
-                </option>
-              ))}
-            </select>
+            <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-initial">
+              <select
+                aria-label="Chọn dự án thêm vào bảng so sánh"
+                value={pickerSlug}
+                onChange={(event) => onPickerSlugChange(event.target.value)}
+                className="min-h-10 w-full min-w-0 max-w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none"
+              >
+                <option value="">+ Chọn dự án để thêm...</option>
+                {remainingOptions.map((option) => (
+                  <option key={option.slug} value={option.slug}>
+                    {option.name}
+                    {option.location ? ` (${option.location})` : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
+                aria-hidden="true"
+              />
+            </div>
             <button
               type="button"
               disabled={!pickerSlug}
               onClick={() => onAddSlug(pickerSlug)}
-              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-40"
+              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Thêm
@@ -91,8 +97,8 @@ export function ComparisonSelectorBar({
       </section>
 
       {items.length < 2 && (
-        <section className="mt-8 space-y-5 rounded-[10px] border border-tlc-border bg-tlc-surface p-8 text-center sm:p-10">
-          <h2 className="font-heading text-2xl font-semibold text-tlc-ink">
+        <section className="mt-8 space-y-5 rounded-[4px] border border-tlc-border bg-tlc-surface p-8 text-center sm:p-10">
+          <h2 className="font-heading text-2xl font-medium text-tlc-ink">
             {remainingOptions.length === 0 && items.length === 0
               ? "Chưa có dữ liệu dự án đã xuất bản để so sánh"
               : items.length === 0
@@ -110,7 +116,7 @@ export function ComparisonSelectorBar({
                 key={option.slug}
                 type="button"
                 onClick={() => onAddSlug(option.slug)}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >
                 <Plus className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
                 {option.name}

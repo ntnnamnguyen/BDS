@@ -46,7 +46,7 @@ export function LazyReportDownloadButton({
       type="button"
       disabled={isGenerating}
       onClick={handleDownload}
-      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-center text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:cursor-wait disabled:opacity-70"
+      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-center text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:cursor-wait disabled:opacity-70"
     >
       {isGenerating ? (
         <>

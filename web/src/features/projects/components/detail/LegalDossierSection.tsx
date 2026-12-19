@@ -29,18 +29,18 @@ export function LegalDossierSection({
 }: LegalDossierSectionProps) {
   return (
     <section
-      className="mb-8 scroll-mt-24 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5"
+      className="mb-8 scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5 dark:bg-tlc-surface"
       aria-labelledby="legal-dossier-heading"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tlc-border pb-3">
         <h2
           id="legal-dossier-heading"
-          className="scroll-mt-24 font-heading text-lg font-semibold text-tlc-ink sm:text-xl"
+          className="scroll-mt-24 font-heading text-lg font-medium text-tlc-ink sm:text-xl"
         >
           Hồ sơ pháp lý 6 cột mốc
         </h2>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs">
-          <span className="tabular-nums text-tlc-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span className="font-heading italic tabular-nums text-tlc-muted">
             Kiểm tra {formatViDate(legalCheckedAt, "Chưa xác minh")}
           </span>
           {legalSourceUrl && (
@@ -48,7 +48,7 @@ export function LegalDossierSection({
               href={legalSourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-tlc-pine hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-tlc-pine hover:underline"
             >
               Nguồn gốc
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function LegalDossierSection({
             />
             <label
               htmlFor="legal-milestones-toggle"
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-3.5 py-2 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine"
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 py-2 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine dark:bg-tlc-elevated"
             >
               <span>
                 <span className="legal-when-closed">
@@ -104,23 +104,23 @@ export function LegalDossierSection({
                 return (
                   <li
                     key={milestone.key}
-                    className="flex flex-col justify-between rounded-[8px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+                    className="flex flex-col justify-between rounded-[4px] border border-tlc-border bg-tlc-canvas/60 p-4 sm:p-5 dark:bg-tlc-elevated"
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       <div className="flex items-start justify-between gap-3">
-                        <span className="font-mono text-xs font-bold text-tlc-pine">
+                        <span className="font-sans text-xs font-semibold tabular-nums text-tlc-pine">
                           Mốc 0{index + 1}
                         </span>
                         <span
                           className={cn(
-                            "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em]",
+                            "rounded-[4px] border px-2 py-0.5 text-[11px] font-medium",
                             statusMeta.badgeClass,
                           )}
                         >
                           {statusMeta.label}
                         </span>
                       </div>
-                      <h3 className="font-heading text-base font-semibold text-tlc-ink">
+                      <h3 className="font-heading text-base font-medium text-tlc-ink">
                         {milestone.label}
                       </h3>
                       {definition?.guidance && (
@@ -133,17 +133,17 @@ export function LegalDossierSection({
                     <div className="mt-4 space-y-1.5 border-t border-tlc-border pt-3 text-xs text-tlc-body">
                       {milestone.documentNumber && (
                         <p>
-                          <span className="font-medium text-tlc-muted">
+                          <span className="font-normal text-tlc-muted">
                             Số hiệu văn bản:{" "}
                           </span>
-                          <span className="font-semibold text-tlc-ink">
+                          <span className="font-medium text-tlc-ink">
                             {milestone.documentNumber}
                           </span>
                         </p>
                       )}
                       {milestone.issuedAt && (
                         <p>
-                          <span className="font-medium text-tlc-muted">
+                          <span className="font-normal text-tlc-muted">
                             Ngày ban hành / ghi nhận:{" "}
                           </span>
                           <span className="tabular-nums text-tlc-ink">
@@ -162,7 +162,7 @@ export function LegalDossierSection({
                             href={docHref}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 font-semibold text-tlc-pine hover:underline"
+                            className="inline-flex items-center gap-1.5 font-medium text-tlc-pine hover:underline"
                           >
                             <FileCheck2
                               className="h-3.5 w-3.5"

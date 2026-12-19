@@ -47,13 +47,13 @@ export default function PrivacyPage() {
           className="mb-6 sm:mb-8"
         />
 
-        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-safe-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
+        <aside className="flex items-start gap-3 rounded-[4px] border border-tlc-safe-border border-l-2 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
           <ShieldCheck
             className="mt-0.5 h-5 w-5 shrink-0 text-tlc-safe"
             aria-hidden="true"
           />
           <div>
-            <h2 className="font-heading text-base font-semibold text-tlc-ink">
+            <h2 className="font-heading text-base font-medium text-tlc-ink">
               Cam kết không gọi điện làm phiền
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-tlc-body sm:text-sm">
@@ -69,11 +69,11 @@ export default function PrivacyPage() {
             <section
               key={title}
               aria-labelledby={`privacy-section-${index + 1}`}
-              className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+              className="rounded-[4px] border border-tlc-border bg-tlc-surface p-6"
             >
               <h2
                 id={`privacy-section-${index + 1}`}
-                className="font-heading text-lg font-semibold text-tlc-ink"
+                className="font-heading text-lg font-medium text-tlc-ink"
               >
                 {index + 1}. {title}
               </h2>
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
         >
           <h2
             id="privacy-contact"
-            className="font-heading text-lg font-semibold text-tlc-ink"
+            className="font-heading text-lg font-medium text-tlc-ink"
           >
             Yêu cầu chỉnh sửa hoặc xóa dữ liệu
           </h2>

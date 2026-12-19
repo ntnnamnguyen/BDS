@@ -54,7 +54,7 @@ function renderNavLink(
       className={cn(
         isDesktop
           ? "relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-[13px] transition-colors focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent xl:text-sm"
-          : "flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine",
+          : "flex h-11 items-center rounded-[4px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine",
         isActive
           ? isDesktop
             ? "font-semibold text-tlc-ink"
@@ -68,7 +68,7 @@ function renderNavLink(
       {isDesktop && isActive && (
         <span
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-brand-gold"
+          className="absolute bottom-0 left-0 h-0.5 w-full rounded-none bg-tlc-brand-gold"
         />
       )}
     </Link>
@@ -149,7 +149,7 @@ export function LuxuryNavigation({
           mobileOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"
         }
         onClick={() => setMobileOpen((open) => !open)}
-        className="flex size-10 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+        className="flex size-10 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-surface text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
       >
         {mobileOpen ? (
           <X className="h-5 w-5" aria-hidden="true" />
@@ -163,7 +163,7 @@ export function LuxuryNavigation({
           ref={mobileMenuRef}
           id={mobileMenuId}
           aria-label="Điều hướng chính trên thiết bị di động"
-          className="site-nav absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-xl"
+          className="site-nav absolute right-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-[4px] border border-tlc-border bg-tlc-elevated p-2.5 shadow-md"
         >
           <ul className="space-y-1">
             {data.map((item) => (

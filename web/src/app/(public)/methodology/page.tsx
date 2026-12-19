@@ -57,7 +57,7 @@ export default function MethodologyPage() {
 
         {/* 5 bước thẩm định */}
         <section className="mt-12" aria-labelledby="steps-heading">
-          <h2 id="steps-heading" className="font-heading text-2xl font-semibold text-tlc-ink">
+          <h2 id="steps-heading" className="font-heading text-2xl font-medium text-tlc-ink">
             Quy trình thẩm định 5 bước
           </h2>
           <ol className="mt-6 border-t border-tlc-border">
@@ -66,10 +66,10 @@ export default function MethodologyPage() {
                 key={index}
                 className="grid gap-4 border-b border-tlc-border py-6 md:grid-cols-[64px_260px_1fr] md:items-start"
               >
-                <span className="font-mono text-xs font-bold text-tlc-pine">
+                <span className="font-sans text-xs font-semibold tabular-nums text-tlc-pine">
                   {index}
                 </span>
-                <h3 className="font-heading text-lg font-semibold text-tlc-ink">
+                <h3 className="font-heading text-lg font-medium text-tlc-ink">
                   {title}
                 </h3>
                 <p className="text-sm leading-relaxed text-tlc-body">
@@ -82,7 +82,7 @@ export default function MethodologyPage() {
 
         {/* Thang 6 mốc pháp lý chuẩn Thế Nam Advisory */}
         <section
-          className="mt-10 rounded-[10px] border border-tlc-border bg-tlc-surface p-5 sm:mt-12 sm:p-8"
+          className="mt-10 rounded-[4px] border border-tlc-border bg-tlc-surface p-5 sm:mt-12 sm:p-8"
           aria-labelledby="legal-scale-heading"
         >
           <div className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export default function MethodologyPage() {
             />
             <h2
               id="legal-scale-heading"
-              className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink"
+              className="font-heading text-[length:var(--text-fluid-h2)] font-medium text-tlc-ink"
             >
               Thang 6 mốc pháp lý chuẩn
             </h2>
@@ -105,13 +105,13 @@ export default function MethodologyPage() {
             {LEGAL_MILESTONE_DEFINITIONS.map((milestone) => (
               <li
                 key={milestone.key}
-                className="rounded-[8px] border border-tlc-border bg-tlc-elevated p-4"
+                className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 dark:bg-tlc-canvas"
               >
-                <div className="flex items-center gap-2 text-xs font-bold text-tlc-pine">
+                <div className="flex items-center gap-2 text-xs font-semibold text-tlc-pine">
                   <CheckCircle2 className="h-4 w-4 text-tlc-safe" aria-hidden="true" />
                   <span>Mốc 0{milestone.order}</span>
                 </div>
-                <h3 className="mt-1.5 font-heading text-base font-semibold text-tlc-ink">
+                <h3 className="mt-1.5 font-heading text-base font-medium text-tlc-ink">
                   {milestone.label}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-tlc-muted">
@@ -123,12 +123,12 @@ export default function MethodologyPage() {
         </section>
 
         <section
-          className="mt-10 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8"
+          className="mt-10 rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8 dark:bg-tlc-surface"
           aria-labelledby="publication-heading"
         >
           <h2
             id="publication-heading"
-            className="font-heading text-xl font-semibold text-tlc-ink"
+            className="font-heading text-xl font-medium text-tlc-ink"
           >
             Chính sách biên tập và đính chính dữ liệu
           </h2>

@@ -38,26 +38,26 @@ export function ProjectOverviewBlock({
           <div className="space-y-8 lg:col-span-7">
             <header className="space-y-3">
               {tagline && (
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
+                <p className="font-sans text-xs font-medium text-tlc-pine">
                   {tagline}
                 </p>
               )}
               <h2
                 id="project-overview-heading"
-                className="font-serif text-3xl font-light text-tlc-ink md:text-5xl"
+                className="font-heading text-3xl font-normal text-tlc-ink md:text-5xl"
               >
                 {heading}
               </h2>
             </header>
 
             {leadParagraph.trim() && (
-              <p className="font-serif text-xl leading-relaxed text-tlc-ink md:text-2xl">
+              <p className="font-heading text-xl italic leading-relaxed text-tlc-ink md:text-2xl">
                 {leadParagraph}
               </p>
             )}
 
             {paragraphs.length > 0 && (
-              <div className="space-y-4 font-sans text-sm leading-relaxed text-tlc-muted md:text-base">
+              <div className="space-y-4 font-sans text-sm leading-relaxed text-tlc-body md:text-base">
                 {paragraphs.map((paragraph, idx) => (
                   <p key={idx}>{paragraph}</p>
                 ))}
@@ -66,7 +66,7 @@ export function ProjectOverviewBlock({
 
             {highlights.length > 0 && (
               <div className="border-t border-tlc-border pt-6">
-                <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-pine">
+                <h3 className="font-sans text-xs font-semibold text-tlc-pine">
                   Điểm nhấn quy hoạch &amp; định vị
                 </h3>
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -77,7 +77,7 @@ export function ProjectOverviewBlock({
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1 w-2.5 shrink-0 rounded-full bg-tlc-brand-gold"
+                        className="mt-2 h-px w-3 shrink-0 bg-tlc-brand-gold"
                       />
                       <span>{item}</span>
                     </li>
@@ -90,24 +90,24 @@ export function ProjectOverviewBlock({
           {/* Cột ảnh + bảng thông số quy mô (5/12) */}
           <div className="space-y-6 lg:col-span-5">
             {image?.trim() && (
-              <div className="overflow-hidden border border-tlc-border bg-tlc-media/40">
+              <div className="overflow-hidden rounded-none border border-tlc-border bg-tlc-media/40">
                 <SafeImage
                   src={getProjectImageSource(image)}
                   alt={imageAlt?.trim() || heading}
-                  className="my-0"
-                  imageClassName="aspect-[4/3] w-full object-cover"
+                  className="my-0 rounded-none"
+                  imageClassName="aspect-[4/3] w-full rounded-none object-cover"
                 />
               </div>
             )}
 
             {keyFacts.length > 0 && (
-              <div className="border border-tlc-border bg-tlc-elevated rounded-[10px] p-6 md:p-8">
+              <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-surface">
                 <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
                   <Building2
                     className="h-4 w-4 text-tlc-pine"
                     aria-hidden="true"
                   />
-                  <h3 className="font-serif text-xl text-tlc-ink">
+                  <h3 className="font-heading text-xl font-medium text-tlc-ink">
                     Thông số quy mô dự án
                   </h3>
                 </div>
@@ -117,13 +117,13 @@ export function ProjectOverviewBlock({
                       key={`${fact.label}-${idx}`}
                       className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0"
                     >
-                      <dt className="text-xs text-tlc-muted">{fact.label}</dt>
+                      <dt className="min-w-0 text-xs text-tlc-muted">{fact.label}</dt>
                       <dd className="text-right">
-                        <span className="block text-sm font-semibold text-tlc-ink">
+                        <span className="metric-value block font-sans text-sm font-semibold text-tlc-ink">
                           {fact.value}
                         </span>
                         {fact.note && (
-                          <span className="block text-[11px] text-tlc-muted">
+                          <span className="block font-heading text-[11px] italic text-tlc-muted">
                             {fact.note}
                           </span>
                         )}

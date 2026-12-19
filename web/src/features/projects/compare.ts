@@ -1,6 +1,7 @@
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
 import {
+  formatProjectHandoverLabel,
   getProductTypeLabel,
   getSalesStatusLabel,
   isProjectBlock,
@@ -207,6 +208,17 @@ export function extractProjectComparisonMetrics(
   const elevators = uniqueNonEmpty(elevatorValues);
   const floors = uniqueNonEmpty(floorValues);
 
+  const salesStatusText = getSalesStatusLabel(project.salesStatus);
+  const handoverText = formatProjectHandoverLabel({
+    handoverTime: project.handoverTime,
+    salesStatus: project.salesStatus,
+    legalDossier: project.legalDossier,
+  });
+  const combinedSalesStatusLabel =
+    handoverText && handoverText !== salesStatusText
+      ? `${salesStatusText} · ${handoverText}`
+      : salesStatusText;
+
   return {
     id: project.id,
     slug: project.slug,
@@ -217,7 +229,7 @@ export function extractProjectComparisonMetrics(
     thumbnailUrl: project.thumbnailUrl,
     photoTakenAt: project.photoTakenAt ?? null,
     salesStatus: project.salesStatus,
-    salesStatusLabel: getSalesStatusLabel(project.salesStatus),
+    salesStatusLabel: combinedSalesStatusLabel,
     priceRange: project.priceRange,
     priceAsOf: project.priceAsOf ?? null,
     referencePricePerSqm,

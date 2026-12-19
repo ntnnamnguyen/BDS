@@ -700,11 +700,13 @@ export const projectSummarySchema = z.object({
   slug: z.string(),
   description: nullableTextSchema,
   thumbnailUrl: nullableTextSchema,
+  previewImages: z.array(z.string()).optional(),
   publicationStatus: publicationStatusSchema,
   contentVersion: z.number().int().min(1).optional().default(1),
   productType: projectProductTypeSchema.optional().default("APARTMENT"),
   // Nullable remains accepted for legacy rows and the current UI fallback.
   salesStatus: salesStatusSchema.nullable(),
+  handoverTime: nullableTextSchema.optional(),
   location: nullableTextSchema,
   priceRange: nullableTextSchema,
   minPriceBillion: z.number().nonnegative().nullable().optional().default(null),
@@ -822,6 +824,42 @@ export function getSalesStatusLabel(status: SalesStatus | null): string {
   return status ? SALES_STATUS_LABELS[status] : "Đang cập nhật";
 }
 
+const HANDOVER_PREFIX_PATTERN = /^(?:bàn giao|đã bàn giao|ở ngay|dự kiến)/i;
+const HANDOVER_TIME_EXTRACT_PATTERN = /\b(?:T(?:1[0-2]|[1-9])\/20\d{2}|Q[1-4]\/20\d{2})\b/i;
+
+export function formatProjectHandoverLabel({
+  handoverTime,
+  salesStatus,
+  legalDossier,
+}: {
+  handoverTime?: string | null;
+  salesStatus?: SalesStatus | null;
+  legalDossier?: LegalDossier | null;
+}): string | null {
+  const explicit = handoverTime?.trim();
+  if (explicit) {
+    return HANDOVER_PREFIX_PATTERN.test(explicit)
+      ? explicit
+      : `Bàn giao ${explicit}`;
+  }
+
+  if (salesStatus === "HANDED_OVER") {
+    return SALES_STATUS_LABELS.HANDED_OVER;
+  }
+
+  const handoverMilestone = legalDossier?.milestones.find(
+    (item) => item.key === "HANDOVER_AND_TITLE",
+  );
+  const extracted = handoverMilestone?.note?.match(
+    HANDOVER_TIME_EXTRACT_PATTERN,
+  )?.[0];
+  if (extracted) {
+    return `Bàn giao ${extracted.toUpperCase()}`;
+  }
+
+  return salesStatus ? SALES_STATUS_LABELS[salesStatus] : null;
+}
+
 export function parseProjectSummary(input: unknown): ProjectSummary {
   return projectSummarySchema.parse(input);
 }
@@ -929,6 +967,7 @@ export const updateProjectMetadataInputSchema = z
     photoTakenAt: z.string().trim().max(40).nullable().optional(),
     priceAsOf: nullableIsoDateInputSchema,
     salesStatus: salesStatusSchema.optional(),
+    handoverTime: z.string().trim().max(40).nullable().optional(),
     legalStatus: z.string().trim().max(300).nullable().optional(),
     legalSourceUrl: nullableHttpUrlInputSchema,
     legalCheckedAt: nullableIsoDateInputSchema,

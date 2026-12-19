@@ -1,7 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type LuxuryButtonVariant = "primary" | "outline" | "ghost" | "subtle";
+export type LuxuryButtonVariant =
+  | "primary"
+  | "outline"
+  | "ghost"
+  | "subtle"
+  | "editorial";
 export type LuxuryButtonSize = "sm" | "md" | "lg";
 
 type LuxuryButtonProps = Omit<
@@ -16,16 +21,18 @@ const LUXURY_VARIANTS: Record<LuxuryButtonVariant, string> = {
   primary:
     "border border-tlc-pine bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover",
   outline:
-    "border border-tlc-pine bg-transparent text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on",
+    "border border-tlc-border-strong bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface",
   ghost:
     "bg-transparent text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine",
   subtle:
     "border border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on",
+  editorial:
+    "h-auto rounded-none border-0 border-b border-tlc-pine bg-transparent px-0 pb-1 text-tlc-pine hover:border-tlc-pine-hover hover:bg-transparent hover:text-tlc-pine-hover",
 };
 
 const LUXURY_SIZES: Record<LuxuryButtonSize, string> = {
-  sm: "h-9 px-3 text-xs",
-  md: "h-10 px-3.5 text-xs",
+  sm: "h-9 px-3.5 text-xs",
+  md: "h-10 px-4 text-[13px]",
   lg: "h-11 px-5 text-sm",
 };
 
@@ -34,6 +41,7 @@ const BUTTON_BASE_VARIANT_MAP = {
   outline: "outline",
   ghost: "ghost",
   subtle: "secondary",
+  editorial: "link",
 } as const;
 
 export function LuxuryButton({
@@ -46,8 +54,8 @@ export function LuxuryButton({
     <Button
       variant={BUTTON_BASE_VARIANT_MAP[variant]}
       className={cn(
-        "cursor-pointer gap-2 rounded-[6px] font-sans font-semibold transition-colors",
-        LUXURY_SIZES[size],
+        "cursor-pointer gap-2 rounded-[4px] font-sans font-medium transition-colors",
+        variant !== "editorial" && LUXURY_SIZES[size],
         LUXURY_VARIANTS[variant],
         className,
       )}

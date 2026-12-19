@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Bell,
   CheckCircle2,
+  ChevronDown,
   MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
@@ -191,8 +192,8 @@ export function ContactPageClient({
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Cột trái trên desktop; xếp sau form chính trên mobile (< lg) */}
           <aside className="order-2 space-y-6 lg:order-1 lg:col-span-5">
-            <div className="space-y-3.5 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-4 sm:p-6">
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+            <div className="space-y-3.5 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-4 sm:p-6">
+              <h2 className="font-sans text-xs font-semibold text-tlc-pine">
                 Anh/chị sẽ nhận được gì trong 24h?
               </h2>
               {[
@@ -216,11 +217,11 @@ export function ContactPageClient({
                   key={index}
                   className="grid grid-cols-[28px_1fr] gap-2.5 border-t border-tlc-border pt-3 first:border-t-0 first:pt-0 sm:grid-cols-[32px_1fr] sm:gap-3 sm:pt-4"
                 >
-                  <span className="font-mono text-xs font-bold text-tlc-pine">
+                  <span className="font-sans text-xs font-semibold tabular-nums text-tlc-pine">
                     {index}
                   </span>
                   <div>
-                    <h3 className="font-heading text-sm font-semibold text-tlc-ink sm:text-base">
+                    <h3 className="font-heading text-sm font-medium text-tlc-ink sm:text-base">
                       {title}
                     </h3>
                     <p className="mt-1 hidden text-xs leading-relaxed text-tlc-body sm:block">
@@ -232,8 +233,8 @@ export function ContactPageClient({
             </div>
 
             {getConfiguredSocialLinks().length > 0 && (
-              <div className="rounded-[10px] border border-tlc-border bg-tlc-surface p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              <div className="rounded-[4px] border border-tlc-border bg-tlc-surface p-5">
+                <p className="font-sans text-xs font-semibold text-tlc-muted">
                   Kênh kết nối trực tiếp
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
@@ -247,12 +248,12 @@ export function ContactPageClient({
 
           {/* Cột phải trên desktop; hiển thị ngay trên mobile (< lg) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
-            <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-8">
+            <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-8 dark:bg-tlc-surface">
               {selectedWatchlistProject && (
                 <div
                   role="tablist"
                   aria-label="Chọn nhu cầu liên hệ"
-                  className="mb-6 grid grid-cols-2 gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface p-1"
+                  className="mb-6 grid grid-cols-2 gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface p-1 dark:bg-tlc-canvas"
                 >
                   <button
                     ref={consultationTabRef}
@@ -271,9 +272,9 @@ export function ContactPageClient({
                       }
                     }}
                     className={cn(
-                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
                       activeTab === 'consultation'
-                        ? 'bg-tlc-pine text-tlc-pine-on shadow-xs'
+                        ? 'bg-tlc-pine text-tlc-pine-on'
                         : 'text-tlc-body hover:text-tlc-ink',
                     )}
                   >
@@ -297,9 +298,9 @@ export function ContactPageClient({
                       }
                     }}
                     className={cn(
-                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
                       activeTab === 'watchlist'
-                        ? 'bg-tlc-pine text-tlc-pine-on shadow-xs'
+                        ? 'bg-tlc-pine text-tlc-pine-on'
                         : 'text-tlc-body hover:text-tlc-ink',
                     )}
                   >
@@ -341,7 +342,7 @@ export function ContactPageClient({
 
                     {/* Trọng tâm trao đổi */}
                     <div className="space-y-2.5">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                      <p className="font-sans text-xs font-medium text-tlc-muted">
                         Chọn nhanh trọng tâm trao đổi (tùy chọn)
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -354,7 +355,7 @@ export function ContactPageClient({
                               aria-pressed={active}
                               onClick={() => handleSelectTopic(topic.id)}
                               className={cn(
-                                'inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors',
+                                'inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 py-2 text-xs font-medium transition-colors',
                                 active
                                   ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
                                   : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
@@ -377,7 +378,7 @@ export function ContactPageClient({
                       <div className="space-y-1.5">
                         <label
                           htmlFor="contact-name"
-                          className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                          className="block font-sans text-xs font-medium text-tlc-muted"
                         >
                           Họ tên / Danh xưng *
                         </label>
@@ -386,13 +387,13 @@ export function ContactPageClient({
                           name="fullName"
                           required
                           placeholder="Ví dụ: Nguyễn Minh Tuấn"
-                          className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
                         />
                       </div>
                       <div className="space-y-1.5">
                         <label
                           htmlFor="contact-phone"
-                          className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                          className="block font-sans text-xs font-medium text-tlc-muted"
                         >
                           Số điện thoại / Zalo *
                         </label>
@@ -402,7 +403,7 @@ export function ContactPageClient({
                           type="tel"
                           required
                           placeholder="090 ··· ····"
-                          className="h-11 rounded-[6px] border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
                         />
                       </div>
                     </div>
@@ -410,7 +411,7 @@ export function ContactPageClient({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="contact-message"
-                        className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                        className="block font-sans text-xs font-medium text-tlc-muted"
                       >
                         Bối cảnh &amp; Câu hỏi cụ thể
                       </label>
@@ -423,7 +424,7 @@ export function ContactPageClient({
                           setMessageEditedByUser(true);
                         }}
                         placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Biệt thự Ciputra Khu K, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
-                        className="min-h-[115px] resize-none rounded-[6px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                        className="min-h-[115px] resize-none rounded-[4px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
                       />
                     </div>
 
@@ -438,7 +439,7 @@ export function ContactPageClient({
                       onTokenChange={setTurnstileToken}
                     />
 
-                    <div className="flex gap-3 rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint p-3.5">
+                    <div className="flex gap-3 rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint p-3.5">
                       <ShieldCheck
                         className="mt-0.5 h-4 w-4 shrink-0 text-tlc-pine"
                         aria-hidden="true"
@@ -459,7 +460,7 @@ export function ContactPageClient({
                     <Button
                       type="submit"
                       disabled={isSubmitDisabled}
-                      className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                      className="h-11 w-full cursor-pointer rounded-[4px] bg-tlc-pine text-sm font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
                       {isPending
                         ? 'Đang gửi yêu cầu...'
@@ -479,22 +480,28 @@ export function ContactPageClient({
                     <div>
                       <label
                         htmlFor="contact-watchlist-project"
-                        className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                        className="mb-1.5 block font-sans text-xs font-medium text-tlc-muted"
                       >
                         Chọn dự án muốn theo dõi
                       </label>
-                      <select
-                        id="contact-watchlist-project"
-                        value={selectedWatchlistProject.id}
-                        onChange={(e) => setWatchlistProjectId(e.target.value)}
-                        className="min-h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-base font-medium leading-5 text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
-                      >
-                        {watchlistProjects.map((project) => (
-                          <option key={project.id} value={project.id}>
-                            {project.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative min-w-0">
+                        <select
+                          id="contact-watchlist-project"
+                          value={selectedWatchlistProject.id}
+                          onChange={(e) => setWatchlistProjectId(e.target.value)}
+                          className="min-h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-base font-medium leading-5 text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                        >
+                          {watchlistProjects.map((project) => (
+                            <option key={project.id} value={project.id}>
+                              {project.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
+                          aria-hidden="true"
+                        />
+                      </div>
                     </div>
                   )}
 

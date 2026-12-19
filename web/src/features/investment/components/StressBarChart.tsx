@@ -43,9 +43,9 @@ function StressBarRow({
           {formatVND(Math.round(amount))}
         </span>
       </div>
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-tlc-subtle sm:order-2 sm:flex-1">
+      <div className="h-[3px] w-full overflow-hidden rounded-none bg-tlc-subtle sm:order-2 sm:flex-1">
         <div
-          className={cn("h-full rounded-full", barClassName)}
+          className={cn("h-full rounded-none", barClassName)}
           style={{ width: `${widthPercent}%` }}
         />
       </div>
@@ -65,8 +65,8 @@ export function StressBarChart({
 
   return (
     <div className="mt-5 space-y-2.5 border-t border-tlc-border pt-4">
-      <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-        So sánh trả nợ vs Giá thuê ròng (/tháng)
+      <p className="font-sans text-xs font-medium text-tlc-muted">
+        So sánh trả nợ vs giá thuê ròng (/tháng)
       </p>
       <div className="space-y-2.5 text-xs sm:space-y-2">
         <StressBarRow

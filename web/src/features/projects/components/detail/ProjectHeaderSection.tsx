@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { CheckCircle2, ChevronDown, XCircle } from "lucide-react";
 
-import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
+import { MetaList } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import { buildCompareProjectsHref } from "@/features/projects/compare";
 import type { ProjectCompletenessIssue } from "@/features/projects/completeness";
 import { CompareProjectQuickButton } from "@/features/projects/components/CompareProjectQuickButton";
+import { ProjectDetailTagList } from "@/features/projects/components/detail/ProjectDetailTagList";
 import {
   ProjectHeroGallery,
   type HeroGalleryImage,
@@ -14,6 +15,7 @@ import {
 import { getProjectImageSource } from "@/features/projects/image";
 import type { LegalDossierSummary } from "@/features/projects/legal-dossier";
 import {
+  formatProjectHandoverLabel,
   getProductTypeLabel,
   getSalesStatusLabel,
   type ProjectDetail,
@@ -167,6 +169,13 @@ export function ProjectHeaderSection({
   const notSuitableFor = project.analysis?.notSuitableFor ?? [];
   const productLabel = getProductTypeLabel(project.productType);
   const salesLabel = getSalesStatusLabel(project.salesStatus);
+  const handoverLabel = formatProjectHandoverLabel({
+    handoverTime: project.handoverTime,
+    salesStatus: project.salesStatus,
+    legalDossier: project.legalDossier,
+  });
+  const distinctHandoverLabel =
+    handoverLabel && handoverLabel !== salesLabel ? handoverLabel : null;
   const projectTags = normalizeProjectTags(project.tags);
   const heroGalleryImages = collectHeroGalleryImages(project);
   const kpiCards = buildKpiCards(project, legalSummary, salesLabel);
@@ -215,8 +224,8 @@ export function ProjectHeaderSection({
         </nav>
 
         {issues.length > 0 && (
-          <aside className="mb-6 rounded-[8px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
-            <h2 className="font-heading text-base font-semibold text-tlc-warn sm:text-lg">
+          <aside className="mb-6 rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
+            <h2 className="font-heading text-base font-medium text-tlc-warn sm:text-lg">
               Hồ sơ chưa đủ điều kiện xuất bản công khai
             </h2>
             <p className="mt-1.5 text-sm text-tlc-body">
@@ -236,63 +245,68 @@ export function ProjectHeaderSection({
           </div>
 
           <div className="order-2 min-w-0 space-y-3.5 lg:order-1 lg:col-span-6">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className="inline-flex shrink-0 items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
-                {salesLabel}
-              </span>
-              <span className="min-w-0 truncate text-tlc-muted">
-                {project.location || "Hà Nội"}
-              </span>
-              {showMockData && (
-                <MockDataBadge className="shrink-0" />
-              )}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+              <MetaList
+                showDotFrom="sm"
+                className="text-xs text-tlc-muted"
+                items={[
+                  <span key="loc" className="font-medium text-tlc-ink">
+                    {project.location || "Hà Nội"}
+                  </span>,
+                  <span
+                    key="type"
+                    className={
+                      project.productType === "LOW_RISE"
+                        ? "font-medium text-tlc-bronze"
+                        : "font-medium text-tlc-pine"
+                    }
+                  >
+                    {productLabel}
+                  </span>,
+                  <span key="sales" className="font-normal text-tlc-body">
+                    {salesLabel}
+                  </span>,
+                  distinctHandoverLabel ? (
+                    <span key="handover" className="font-medium text-tlc-ink">
+                      {distinctHandoverLabel}
+                    </span>
+                  ) : null,
+                ]}
+              />
+              {showMockData && <MockDataBadge className="shrink-0" />}
             </div>
 
             <div>
-              <h1 className="font-heading text-2xl font-bold leading-tight text-tlc-ink sm:text-4xl">
+              <h1 className="font-heading text-2xl font-normal leading-[1.15] tracking-[-0.015em] text-tlc-ink sm:text-4xl">
                 {project.name}
               </h1>
               {projectTags.length > 0 && (
-                <ScrollRail
-                  aria-label="Tag phong cách sống và phân loại"
-                  wrapFrom="sm"
-                  className="mt-2.5"
-                  railClassName="gap-1.5"
-                >
-                  {projectTags.map((tag) => (
-                    <Link
-                      key={tag}
-                      href={buildTagHref(tag)}
-                      className="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated pl-1.5 pr-2 text-[11px] font-medium leading-none text-tlc-body transition-colors hover:border-tlc-bronze-active-border hover:bg-tlc-bronze-active-bg hover:text-tlc-bronze"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-[5px] w-[5px] shrink-0 rounded-[1px] bg-tlc-brand-gold opacity-65"
-                      />
-                      <span>{tag}</span>
-                    </Link>
-                  ))}
-                </ScrollRail>
+                <ProjectDetailTagList
+                  items={projectTags.map((tag) => ({
+                    label: tag,
+                    href: buildTagHref(tag),
+                  }))}
+                />
               )}
               {vibeSummary && (
-                <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-tlc-body sm:line-clamp-3">
+                <p className="mt-3 line-clamp-2 font-heading text-sm italic leading-relaxed text-tlc-body sm:line-clamp-3 sm:text-[15px]">
                   {vibeSummary}
                 </p>
               )}
             </div>
 
-            <div className="overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-surface">
+            <div className="overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-surface">
               <dl className="divide-y divide-tlc-border sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {kpiCards.map((kpi) => (
                   <div
                     key={kpi.label}
                     className="flex items-start justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
                   >
-                    <dt className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted sm:pt-0">
+                    <dt className="shrink-0 pt-0.5 text-xs font-medium text-tlc-muted sm:pt-0">
                       {kpi.shortLabel}
                     </dt>
                     <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
-                      <span className="block whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:text-[15px]">
+                      <span className="metric-value block font-sans text-sm font-semibold text-tlc-pine sm:text-[15px]">
                         {kpi.value}
                       </span>
                       {kpi.subValue && (
@@ -306,7 +320,7 @@ export function ProjectHeaderSection({
               </dl>
 
               <details className="group border-t border-tlc-border bg-tlc-elevated/60">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-surface/70 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-xs font-medium text-tlc-pine transition-colors hover:bg-tlc-surface/70 [&::-webkit-details-marker]:hidden">
                   <span>Xem diễn giải giá, pháp lý &amp; vận hành</span>
                   <ChevronDown
                     className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
@@ -316,7 +330,7 @@ export function ProjectHeaderSection({
                 <dl className="space-y-2.5 border-t border-tlc-border px-3.5 py-3 text-xs">
                   {kpiCards.map((kpi) => (
                     <div key={kpi.label}>
-                      <dt className="font-semibold text-tlc-ink">
+                      <dt className="font-medium text-tlc-ink">
                         {kpi.label}
                       </dt>
                       <dd className="mt-0.5 leading-relaxed text-tlc-body">
@@ -332,8 +346,8 @@ export function ProjectHeaderSection({
               aria-label="Tóm tắt quyết định 10 giây"
               className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
             >
-              <div className="rounded-[8px] border border-tlc-safe-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-safe">
+              <div className="rounded-[4px] border border-tlc-safe-border border-l-2 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-tlc-safe">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   Phù hợp nếu…
                 </p>
@@ -341,8 +355,8 @@ export function ProjectHeaderSection({
                   {fitSummary}
                 </p>
               </div>
-              <div className="rounded-[8px] border border-tlc-risk-border border-l-4 border-l-tlc-risk bg-tlc-risk-bg px-3.5 py-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-risk">
+              <div className="rounded-[4px] border border-tlc-risk-border border-l-2 border-l-tlc-risk bg-tlc-risk-bg px-3.5 py-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-tlc-risk">
                   <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   Cân nhắc / Tránh nếu…
                 </p>
@@ -375,7 +389,7 @@ export function ProjectHeaderSection({
                 )}
                 <Link
                   href={buildCompareProjectsHref([project.slug])}
-                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap text-xs font-semibold text-tlc-pine underline-offset-4 transition-colors hover:underline sm:h-10"
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap text-xs font-medium text-tlc-pine underline-offset-4 transition-colors hover:underline sm:h-10"
                 >
                   Xem bảng →
                 </Link>
@@ -384,7 +398,7 @@ export function ProjectHeaderSection({
               {(project.analystName || project.updatedAt) && (
                 <MetaList
                   showDotFrom="sm"
-                  className="text-[11px] text-tlc-muted"
+                  className="text-xs text-tlc-muted"
                   items={[
                     project.analystName ? (
                       <>
@@ -395,7 +409,7 @@ export function ProjectHeaderSection({
                       </>
                     ) : null,
                     project.updatedAt ? (
-                      <span className="tabular-nums">
+                      <span className="font-heading italic tabular-nums">
                         Cập nhật{" "}
                         {formatViDate(project.updatedAt, "Chưa xác minh")}
                       </span>

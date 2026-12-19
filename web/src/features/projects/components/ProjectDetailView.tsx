@@ -109,7 +109,7 @@ export function ProjectDetailView({
           </p>
           <Link
             href={`/admin/projects/${project.id}/edit`}
-            className="shrink-0 rounded-[6px] bg-tlc-on-scrim px-3 py-1.5 font-semibold text-tlc-scrim transition-opacity hover:opacity-90"
+            className="shrink-0 rounded-[4px] bg-tlc-on-scrim px-3 py-1.5 font-medium text-tlc-scrim transition-opacity hover:opacity-90"
           >
             Quay lại chỉnh sửa
           </Link>
@@ -128,20 +128,20 @@ export function ProjectDetailView({
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <nav
           aria-label="Điều hướng nhanh các phần thẩm định"
-          className="mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none rounded-[8px] border border-tlc-border bg-tlc-surface p-2.5 text-xs sm:mb-8 sm:gap-2.5 sm:p-3"
+          className="mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none border-y border-tlc-border py-2.5 text-xs sm:mb-8 sm:gap-2.5 sm:py-3"
         >
-          <span className="mr-1 shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.06em] text-tlc-muted">
-            Đi tới:
+          <span className="mr-1 shrink-0 whitespace-nowrap font-medium text-tlc-muted">
+            Đi tới
           </span>
           {quickNavItems.map((item, index) => (
             <a
               key={item.href}
               href={item.href}
               className={cn(
-                "shrink-0 whitespace-nowrap rounded-[6px] border px-3 py-1.5 transition-colors",
+                "shrink-0 whitespace-nowrap rounded-[4px] border px-3 py-1.5 transition-colors",
                 item.highlight
-                  ? "border-tlc-pine-border bg-tlc-pine-tint font-semibold text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
-                  : "border-tlc-border bg-tlc-elevated font-medium text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+                  ? "border-tlc-pine-border bg-tlc-pine-tint font-medium text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
+                  : "border-tlc-border bg-tlc-elevated font-normal text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface",
               )}
             >
               {index + 1}. {item.label}

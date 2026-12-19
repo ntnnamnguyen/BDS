@@ -60,7 +60,7 @@ export default function AnalysisLayout({
           {BENCHMARK_STANDARDS.map((item) => (
             <div
               key={item.label}
-              className="inline-flex items-baseline gap-1.5 rounded-full border border-tlc-border bg-tlc-surface px-3 py-1 text-xs"
+              className="inline-flex items-baseline gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-3 py-1 text-xs"
             >
               <dt className="text-tlc-muted">{item.label}:</dt>
               <dd className="metric-value font-mono font-semibold text-tlc-ink">
@@ -85,9 +85,9 @@ export default function AnalysisLayout({
             {EXPLAINER_CARDS.map((card) => (
               <div
                 key={card.title}
-                className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
+                className="rounded-[4px] border border-tlc-border bg-tlc-surface p-4"
               >
-                <h2 className="font-heading text-base font-semibold text-tlc-ink">
+                <h2 className="font-heading text-base font-medium text-tlc-ink">
                   {card.title}
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">

@@ -183,7 +183,7 @@ export function SummaryImageButton({
 
           {previewDataUrl && (
             <div className="space-y-3">
-              <div className="overflow-hidden rounded-[8px] border border-tlc-border bg-tlc-surface">
+              <div className="overflow-hidden rounded-none border border-tlc-border bg-tlc-surface">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewDataUrl}
@@ -194,7 +194,7 @@ export function SummaryImageButton({
               <a
                 href={previewDataUrl}
                 download={safeFileName}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Tải ảnh về máy (.png)</span>

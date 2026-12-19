@@ -34,12 +34,12 @@ export function SectionHeading({
 
   const headingClasses = isHero
     ? cn(
-        "font-heading font-bold leading-tight tracking-tight text-tlc-ink whitespace-nowrap",
+        "font-heading font-normal leading-[1.15] tracking-[-0.015em] text-tlc-ink whitespace-nowrap",
         size === "compact"
           ? "text-[length:var(--text-fluid-hero-compact)]"
           : "text-[length:var(--text-fluid-hero)]",
       )
-    : "font-heading text-[length:var(--text-fluid-h2)] font-semibold tracking-tight text-tlc-ink";
+    : "font-heading text-[length:var(--text-fluid-h2)] font-medium leading-[1.25] tracking-[-0.01em] text-tlc-ink";
 
   const content = (
     <div
@@ -49,13 +49,13 @@ export function SectionHeading({
       )}
     >
       <Heading className={headingClasses}>{title}</Heading>
-      <div className="h-0.5 w-10 rounded-full bg-tlc-brand-gold" />
+      <div className="h-[1.5px] w-9 rounded-none bg-tlc-brand-gold" />
       {badge ? <div className="pt-0.5">{badge}</div> : null}
       {description ? (
         <p
           className={cn(
             "text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body",
-            isHero && "max-w-3xl",
+            isHero && "max-w-3xl font-heading italic",
             descriptionClassName,
           )}
         >

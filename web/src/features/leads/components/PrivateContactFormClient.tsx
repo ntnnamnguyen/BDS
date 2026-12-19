@@ -103,9 +103,9 @@ export function PrivateContactFormClient({
           {triggerLabel}
         </LuxuryButton>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[480px] sm:p-8">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[480px] sm:p-8 dark:bg-tlc-surface">
         <DialogHeader className="space-y-1.5 sm:space-y-2">
-          <DialogTitle className="font-heading text-xl font-bold text-tlc-ink sm:text-2xl">
+          <DialogTitle className="font-heading text-xl font-medium text-tlc-ink sm:text-2xl">
             Yêu cầu thẩm định 1-1
           </DialogTitle>
           <p className="text-xs leading-relaxed text-tlc-muted">
@@ -115,8 +115,8 @@ export function PrivateContactFormClient({
         </DialogHeader>
 
         {scenarioSummary && (
-          <div className="mt-3 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-bronze-tint p-3 text-xs leading-relaxed text-tlc-ink">
-            <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-bronze">
+          <div className="mt-3 rounded-[4px] border border-tlc-bronze-border border-l-2 border-l-tlc-brand-gold bg-tlc-bronze-tint p-3 text-xs leading-relaxed text-tlc-ink">
+            <p className="mb-0.5 font-sans text-xs font-semibold text-tlc-bronze">
               Kịch bản đính kèm
             </p>
             <p>{scenarioSummary}</p>
@@ -153,7 +153,7 @@ export function PrivateContactFormClient({
           <div className="space-y-1.5">
             <label
               htmlFor="private-contact-name"
-              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+              className="block font-sans text-xs font-medium text-tlc-muted"
             >
               Danh xưng &amp; Họ tên *
             </label>
@@ -161,7 +161,7 @@ export function PrivateContactFormClient({
               name="fullName"
               id="private-contact-name"
               required
-              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               placeholder="Anh/Chị..."
             />
           </div>
@@ -169,7 +169,7 @@ export function PrivateContactFormClient({
           <div className="space-y-1.5">
             <label
               htmlFor="private-contact-phone"
-              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+              className="block font-sans text-xs font-medium text-tlc-muted"
             >
               Số Zalo / Điện thoại *
             </label>
@@ -178,7 +178,7 @@ export function PrivateContactFormClient({
               id="private-contact-phone"
               type="tel"
               required
-              className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               placeholder="090..."
             />
           </div>
@@ -186,7 +186,7 @@ export function PrivateContactFormClient({
           <div className="space-y-1.5">
             <label
               htmlFor="private-contact-message"
-              className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+              className="block font-sans text-xs font-medium text-tlc-muted"
             >
               Nhu cầu cụ thể
             </label>
@@ -198,7 +198,7 @@ export function PrivateContactFormClient({
                 setMessageValue(event.target.value);
                 setMessageEdited(true);
               }}
-              className="min-h-[72px] w-full resize-none rounded-[6px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:min-h-[90px] sm:text-sm"
+              className="min-h-[72px] w-full resize-none rounded-[4px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:min-h-[90px] sm:text-sm"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
           </div>

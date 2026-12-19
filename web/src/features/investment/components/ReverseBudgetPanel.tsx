@@ -78,7 +78,7 @@ export function ReverseBudgetControls({
       <div className="border-b border-tlc-border pb-3.5">
         <h2
           id="calculator-controls-heading"
-          className="font-heading text-lg font-semibold text-tlc-ink sm:text-xl"
+          className="font-heading text-lg font-medium text-tlc-ink sm:text-xl"
         >
           Xác định khung giá mua an toàn
         </h2>
@@ -112,7 +112,7 @@ export function ReverseBudgetControls({
                     onEquityChange(preset.equity);
                   }}
                   className={cn(
-                    "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[6px] border px-2.5 text-xs font-semibold tabular-nums transition-colors",
+                    "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 text-xs font-medium tabular-nums transition-colors",
                     isActive
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -159,7 +159,7 @@ export function ReverseBudgetControls({
           />
         </div>
 
-        <div className="space-y-3 rounded-[8px] border border-tlc-border bg-tlc-surface p-4">
+        <div className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
           <MetricRow
             label={
               <Label className="text-xs font-semibold text-tlc-ink">
@@ -181,7 +181,7 @@ export function ReverseBudgetControls({
                     onStressRateChange(option.rate);
                   }}
                   className={cn(
-                    "min-w-0 cursor-pointer rounded-[6px] border px-1.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:px-2",
+                    "min-w-0 cursor-pointer rounded-[4px] border px-1.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:px-2",
                     isActive
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-elevated text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -329,18 +329,18 @@ export function ReverseBudgetResults({
 
   return (
     <>
-      <div className="rounded-[10px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on sm:p-7">
+      <div className="rounded-[4px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <MetaList
             showDotFrom="sm"
             dotClassName="text-tlc-brand-panel-on/60"
-            className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85"
+            className="font-sans text-xs font-medium opacity-85"
             items={[
               "Khung giá mua an toàn",
               `Stress-Test ${stressRate.toFixed(1)}%/năm`,
             ]}
           />
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-current/25 px-2.5 py-0.5 text-[10px] font-bold uppercase">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-current/25 px-2.5 py-0.5 font-sans text-[11px] font-medium">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             LTV khuyến nghị ≤ 50%
           </span>
@@ -370,7 +370,7 @@ export function ReverseBudgetResults({
 
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-current/20 pt-4 sm:grid-cols-2">
           <div className="min-w-0">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] opacity-80">
+            <span className="block font-sans text-xs font-medium opacity-80">
               Mức vay khuyến nghị (LTV ≤ 50%)
             </span>
             <span className="metric-value mt-1 block font-mono text-xl font-bold">
@@ -378,7 +378,7 @@ export function ReverseBudgetResults({
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.05em] opacity-80">
+            <span className="block font-sans text-xs font-medium opacity-80">
               Mức vay tối đa theo dòng tiền
             </span>
             <span className="metric-value mt-1 block font-mono text-xl font-bold">
@@ -391,11 +391,11 @@ export function ReverseBudgetResults({
       <AnalysisKpiGrid items={kpiItems} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="min-w-0 rounded-[10px] border border-tlc-safe-border bg-tlc-safe-bg p-5">
+        <div className="min-w-0 rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg p-5">
           <MetaList
             showDotFrom="sm"
             dotClassName="text-tlc-safe/60"
-            className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-safe"
+            className="font-sans text-xs font-semibold text-tlc-safe"
             items={["Mức 1", "Ngưỡng thận trọng (LTV ≤ 50%)"]}
           />
           <p className="metric-value mt-2 font-mono text-2xl font-bold text-tlc-ink">
@@ -411,10 +411,10 @@ export function ReverseBudgetResults({
           </p>
         </div>
 
-        <div className="min-w-0 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
+        <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 dark:bg-tlc-surface">
           <MetaList
             showDotFrom="sm"
-            className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            className="font-sans text-xs font-semibold text-tlc-muted"
             items={["Mức 2", "Trần năng lực dòng tiền"]}
           />
           <p className="metric-value mt-2 font-mono text-2xl font-bold text-tlc-ink">
@@ -431,7 +431,7 @@ export function ReverseBudgetResults({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-5 sm:p-6">
+      <div className="space-y-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
@@ -441,7 +441,7 @@ export function ReverseBudgetResults({
                 reverseResult.recommendedLoan,
               )
             }
-            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
           >
             <span>
               Xem Stress-Test chi tiết ở mức{" "}
@@ -459,7 +459,7 @@ export function ReverseBudgetResults({
                   reverseResult.maxSafeLoan,
                 )
               }
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
             >
               <span>
                 Thử mức trần {formatCompactVnd(reverseResult.safeBudgetMax)}

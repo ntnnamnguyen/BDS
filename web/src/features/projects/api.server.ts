@@ -7,6 +7,7 @@ import {
   isProjectComplete,
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import {
@@ -75,6 +76,9 @@ function normalizeMockMetadata(
     ...(input.photoTakenAt !== undefined
       ? { photoTakenAt: normalizeNullableText(input.photoTakenAt) }
       : {}),
+    ...(input.handoverTime !== undefined
+      ? { handoverTime: normalizeNullableText(input.handoverTime) }
+      : {}),
     ...(input.legalStatus !== undefined
       ? { legalStatus: normalizeNullableText(input.legalStatus) }
       : {}),
@@ -116,7 +120,15 @@ function getMockProjectWithOverride(project: ProjectDetail): ProjectDetail {
     blocks: resolved.page?.blocks,
     location: resolved.location,
   });
-  return coordinates ? { ...resolved, coordinates } : resolved;
+  const previewImages = collectProjectPreviewImages({
+    thumbnailUrl: resolved.thumbnailUrl,
+    blocks: resolved.page?.blocks,
+  });
+  return {
+    ...resolved,
+    ...(coordinates ? { coordinates } : {}),
+    previewImages,
+  };
 }
 
 function getMockProjects(

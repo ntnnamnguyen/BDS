@@ -31,6 +31,7 @@ export interface ProjectQualityDraft {
   photoTakenAt: string;
   priceAsOf: string;
   salesStatus: SalesStatus;
+  handoverTime: string;
   legalStatus: string;
   legalSourceUrl: string;
   legalCheckedAt: string;
@@ -222,6 +223,20 @@ export function ProjectQualityEditor({
               <option value="COMING_SOON">Sắp ra mắt</option>
               <option value="HANDED_OVER">Đã bàn giao</option>
             </select>
+          </div>
+          <div>
+            <label htmlFor="project-handover-time" className={labelClass}>
+              Thời điểm bàn giao (tuỳ chọn)
+            </label>
+            <input
+              id="project-handover-time"
+              value={value.handoverTime}
+              placeholder="VD: T8/2028, Q4/2027"
+              onChange={(event) =>
+                onChange({ handoverTime: event.target.value })
+              }
+              className={inputClass}
+            />
           </div>
           <div>
             <label htmlFor="project-photo-taken-at" className={labelClass}>

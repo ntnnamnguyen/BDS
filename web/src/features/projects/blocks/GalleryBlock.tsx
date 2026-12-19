@@ -36,30 +36,38 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
       <div className="max-w-7xl mx-auto">
         
         {/* Header & Filter */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
+        <div className="mb-14 flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            {heading && <h2 className="text-4xl font-serif text-tlc-ink mb-4">{heading}</h2>}
-            {subHeading && <p className="text-tlc-body font-light">{subHeading}</p>}
+            {heading && (
+              <h2 className="mb-3 font-heading text-3xl font-normal text-tlc-ink md:text-4xl">
+                {heading}
+              </h2>
+            )}
+            {subHeading && (
+              <p className="font-heading text-base italic text-tlc-body">
+                {subHeading}
+              </p>
+            )}
           </div>
 
           {categories.length > 1 && (
-            <div className="flex flex-wrap gap-4 border-b border-tlc-border pb-2">
+            <div className="flex flex-wrap gap-5 border-b border-tlc-border">
               {categories.map((category) => (
                 <button
                   key={category}
                   type="button"
                   onClick={() => setFilter(category)}
-                  className={`relative cursor-pointer pb-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-all ${
+                  className={`relative cursor-pointer rounded-none pb-2.5 font-sans text-xs font-medium transition-colors ${
                     filter === category
-                      ? 'text-tlc-bronze'
+                      ? 'text-tlc-pine'
                       : 'text-tlc-muted hover:text-tlc-ink'
                   }`}
                 >
                   {category === 'all' ? 'Tất cả' : category}
                   {filter === category && (
                     <motion.div
-                      layoutId="underline"
-                      className="absolute right-0 bottom-0 left-0 h-[2px] bg-tlc-brand-gold"
+                      layoutId="gallery-underline"
+                      className="absolute right-0 bottom-[-1px] left-0 h-[1.5px] bg-tlc-pine"
                     />
                   )}
                 </button>
@@ -71,9 +79,9 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
         {/* Layout Engine */}
         <motion.div 
           layout
-          className={`grid gap-4 ${
+          className={`grid gap-5 ${
             layout === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 
-            layout === 'masonry' ? 'columns-1 md:columns-2 lg:columns-3 space-y-4 gap-4' : 
+            layout === 'masonry' ? 'columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3' : 
             'grid-cols-1'
           }`}
         >
@@ -82,40 +90,44 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
               <motion.div
                 key={img.id}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.4 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35 }}
                 className={`${layout === 'masonry' ? 'break-inside-avoid' : ''}`}
               >
-                <div className="group relative overflow-hidden bg-tlc-surface">
-                  <Zoom>
-                    <div className={`relative w-full ${layout === 'masonry' ? 'h-auto' : ratioClass}`}>
-                      <Image
-                        src={getProjectImageSource(img.url)}
-                        alt={img.alt}
-                        width={layout === 'masonry' ? 800 : undefined}
-                        height={layout === 'masonry' ? 600 : undefined}
-                        fill={layout !== 'masonry'}
-                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-1000 group-hover:scale-110"
-                      />
-                    </div>
-                  </Zoom>
-
-                  <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-tlc-scrim/85 via-transparent to-transparent p-6 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-                    {img.category && (
-                      <span className="mb-2 text-[9px] font-bold uppercase tracking-[0.3em] text-tlc-bronze">
-                        {img.category}
-                      </span>
-                    )}
-                    {img.caption && (
-                      <p className="text-sm font-light tracking-wide text-tlc-on-scrim italic">
-                        {img.caption}
-                      </p>
-                    )}
+                <figure className="group">
+                  <div className="overflow-hidden rounded-none bg-tlc-surface">
+                    <Zoom>
+                      <div className={`relative w-full ${layout === 'masonry' ? 'h-auto' : ratioClass}`}>
+                        <Image
+                          src={getProjectImageSource(img.url)}
+                          alt={img.alt}
+                          width={layout === 'masonry' ? 800 : undefined}
+                          height={layout === 'masonry' ? 600 : undefined}
+                          fill={layout !== 'masonry'}
+                          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                          className="rounded-none object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      </div>
+                    </Zoom>
                   </div>
-                </div>
+
+                  {(img.category || img.caption) && (
+                    <figcaption className="mt-2.5 flex flex-col gap-0.5">
+                      {img.category && (
+                        <span className="font-sans text-[11px] font-medium text-tlc-muted">
+                          {img.category}
+                        </span>
+                      )}
+                      {img.caption && (
+                        <p className="font-heading text-sm italic text-tlc-body">
+                          {img.caption}
+                        </p>
+                      )}
+                    </figcaption>
+                  )}
+                </figure>
               </motion.div>
             ))}
           </AnimatePresence>

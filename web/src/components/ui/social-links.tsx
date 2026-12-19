@@ -49,7 +49,7 @@ export function SocialLinks({
           rel="noopener noreferrer"
           aria-label={item.ariaLabel}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas font-sans text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+            "inline-flex items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
             variant === "compact" ? "h-9 px-3" : "h-10 px-3.5 sm:h-11 sm:px-4",
           )}
         >

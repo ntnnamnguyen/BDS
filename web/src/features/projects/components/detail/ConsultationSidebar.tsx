@@ -26,8 +26,8 @@ export function ConsultationSidebar({
       className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:col-start-4 lg:row-start-1 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-10"
     >
       <div className="space-y-6 lg:sticky lg:top-24">
-        <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
-          <h2 className="text-center font-heading text-lg font-semibold text-tlc-ink sm:text-xl">
+        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 dark:bg-tlc-surface">
+          <h2 className="text-center font-heading text-lg font-medium text-tlc-ink sm:text-xl">
             Nhận bảng giá &amp; dòng tiền dự án này
           </h2>
           {preview ? (

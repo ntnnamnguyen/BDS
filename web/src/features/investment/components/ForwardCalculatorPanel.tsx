@@ -91,12 +91,12 @@ export function ForwardCalculatorControls({
       className="space-y-5 sm:space-y-6"
     >
       <div className="border-b border-tlc-border pb-4">
-        <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine sm:block">
+        <p className="hidden font-sans text-xs font-medium text-tlc-pine sm:block">
           Thông số khoản vay &amp; tài sản
         </p>
         <h2
           id="calculator-controls-heading"
-          className="font-heading text-lg font-semibold text-tlc-ink sm:mt-1 sm:text-xl"
+          className="font-heading text-lg font-medium text-tlc-ink sm:mt-1 sm:text-xl"
         >
           Chọn nhanh tầm tài chính
         </h2>
@@ -115,7 +115,7 @@ export function ForwardCalculatorControls({
                 type="button"
                 onClick={() => onApplyPreset(preset.price, preset.rent)}
                 className={cn(
-                  "h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-[6px] border px-3 text-xs font-semibold tabular-nums transition-colors",
+                  "h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 text-xs font-medium tabular-nums transition-colors",
                   isActive
                     ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                     : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -181,7 +181,7 @@ export function ForwardCalculatorControls({
         </div>
 
         {input.loanPcnt > 0 && (
-          <div className="grid grid-cols-1 gap-5 rounded-[8px] border border-tlc-border bg-tlc-surface p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:grid-cols-2">
             <div className="space-y-2.5">
               <MetricRow
                 label={
@@ -269,7 +269,7 @@ export function ForwardCalculatorControls({
             aria-expanded={isAdvancedOpen}
             aria-controls="analysis-advanced-assumptions"
             onClick={() => setIsAdvancedOpen((open) => !open)}
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-3.5 py-2.5 text-left transition-colors hover:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:hidden"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 py-2.5 text-left transition-colors hover:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:hidden"
           >
             <div className="min-w-0">
               <span className="block text-xs font-semibold text-tlc-ink">
@@ -301,7 +301,7 @@ export function ForwardCalculatorControls({
               isAdvancedOpen ? "block" : "hidden lg:block",
             )}
           >
-            <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted lg:block">
+            <p className="hidden font-sans text-xs font-medium text-tlc-muted lg:block">
               Giả định nâng cao
             </p>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -447,13 +447,13 @@ export function ForwardCalculatorResults({
 
   return (
     <>
-      <div className="rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
+      <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 dark:bg-tlc-surface">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-tlc-border pb-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+            <p className="font-sans text-xs font-medium text-tlc-pine">
               Kết quả Stress-Test lãi suất sau ân hạn
             </p>
-            <h3 className="mt-1 font-heading text-lg font-semibold text-tlc-ink">
+            <h3 className="mt-1 font-heading text-lg font-medium text-tlc-ink">
               Khoản vay{" "}
               <span className="metric-value">
                 {formatVND(results.loanAmount)}
@@ -478,7 +478,7 @@ export function ForwardCalculatorResults({
           {stressScenarios.map((scenario) => (
             <div
               key={scenario.key}
-              className="row-span-4 grid grid-cols-1 grid-rows-subgrid gap-y-2 rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
+              className="row-span-4 grid grid-cols-1 grid-rows-subgrid gap-y-2 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 dark:bg-tlc-canvas"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-tlc-body">
@@ -486,7 +486,7 @@ export function ForwardCalculatorResults({
                 </span>
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase",
+                    "rounded-[4px] border px-2 py-0.5 font-sans text-[11px] font-medium",
                     SAFETY_BADGE_CLASSES[scenario.safetyLevel],
                   )}
                 >
@@ -525,8 +525,8 @@ export function ForwardCalculatorResults({
       <AnalysisKpiGrid items={kpiItems} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-[10px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85">
+        <div className="rounded-[4px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on">
+          <p className="font-sans text-xs font-medium opacity-85">
             ROE trung bình hàng năm ({input.forecastYears} năm)
           </p>
           <p className="mt-2 font-mono text-4xl font-bold tabular-nums sm:text-5xl">
@@ -539,13 +539,13 @@ export function ForwardCalculatorResults({
 
         <div
           className={cn(
-            "flex flex-col justify-center rounded-[10px] border p-6",
+            "flex flex-col justify-center rounded-[4px] border p-6",
             results.netCashflow >= 0
               ? "border-tlc-safe-border bg-tlc-safe-bg"
               : "border-tlc-risk-border bg-tlc-risk-bg",
           )}
         >
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+          <p className="font-sans text-xs font-medium text-tlc-muted">
             Dòng tiền ròng tại mức {input.interest.toFixed(1)}%
           </p>
           <p
@@ -566,8 +566,8 @@ export function ForwardCalculatorResults({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-5 sm:p-6">
-        <details className="group rounded-[8px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-4">
+      <div className="space-y-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:space-y-5 sm:p-6">
+        <details className="group rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-4 dark:bg-tlc-canvas">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-tlc-ink [&::-webkit-details-marker]:hidden">
             <div className="min-w-0">
               <span className="block">
@@ -623,7 +623,7 @@ export function ForwardCalculatorResults({
           </div>
         </details>
 
-        <div className="flex items-start gap-2.5 rounded-[8px] border border-tlc-border bg-tlc-elevated p-4 text-xs leading-relaxed text-tlc-body">
+        <div className="flex items-start gap-2.5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 text-xs leading-relaxed text-tlc-body dark:bg-tlc-canvas">
           <AlertTriangle
             className="mt-0.5 h-4 w-4 shrink-0 text-tlc-warn"
             aria-hidden="true"
@@ -660,7 +660,7 @@ export function ForwardCalculatorResults({
         </ActionBar>
 
         <div className="flex flex-col gap-2 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-tlc-muted">
+          <span className="font-sans text-xs font-medium text-tlc-muted">
             Chia sẻ kịch bản qua Zalo
           </span>
           <ScenarioShareBar
@@ -673,8 +673,8 @@ export function ForwardCalculatorResults({
 
       {isStress11HighPressure && (
         <div className="space-y-4">
-          <div className="rounded-[10px] border border-tlc-warn-border bg-tlc-warn-bg p-4 sm:p-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-warn">
+          <div className="rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg p-4 sm:p-5">
+            <p className="font-sans text-xs font-semibold text-tlc-warn">
               Gợi ý giữ biên an toàn tài chính
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-tlc-ink">
@@ -690,7 +690,7 @@ export function ForwardCalculatorResults({
               <button
                 type="button"
                 onClick={onSwitchToReverse}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] bg-tlc-pine px-3.5 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] bg-tlc-pine px-3.5 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
               >
                 <span>Tính ngược tầm giá an toàn</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -699,7 +699,7 @@ export function ForwardCalculatorResults({
                 type="button"
                 aria-expanded={isStressBudgetAlertOpen}
                 onClick={() => setIsStressBudgetAlertOpen((open) => !open)}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
               >
                 <span>
                   {isStressBudgetAlertOpen

@@ -95,12 +95,14 @@ import {
 import {
   financialLabBlockDataSchema,
   floorPlanBlockDataSchema,
+  formatProjectHandoverLabel,
   legalDossierInputSchema,
   locationBlockDataSchema,
   projectAnalysisSchema,
   projectBlockSchema,
   projectListQuerySchema,
   projectOverviewBlockDataSchema,
+  updateProjectMetadataInputSchema,
   type ProjectDetail,
   type ProjectSummary,
 } from "@/features/projects/schemas";
@@ -2953,4 +2955,57 @@ test("Projects multi-area OR filter: normalizeQueryAreaList, schema areas, OR+AN
     value: "Tây Hồ Tây",
     label: "Tây Hồ Tây",
   });
+});
+
+test("Project handoverTime schema & formatProjectHandoverLabel handle explicit, handed-over, milestone-extracted, and fallback cases", () => {
+  const parsed = updateProjectMetadataInputSchema.parse({
+    handoverTime: "  T8/2028  ",
+  });
+  assert.equal(parsed.handoverTime, "T8/2028");
+
+  assert.equal(
+    formatProjectHandoverLabel({
+      handoverTime: "T8/2028",
+      salesStatus: "OPEN_FOR_SALE",
+    }),
+    "Bàn giao T8/2028",
+  );
+  assert.equal(
+    formatProjectHandoverLabel({
+      handoverTime: "Ở ngay",
+      salesStatus: "HANDED_OVER",
+    }),
+    "Ở ngay",
+  );
+  assert.equal(
+    formatProjectHandoverLabel({
+      handoverTime: null,
+      salesStatus: "HANDED_OVER",
+    }),
+    "Đã bàn giao",
+  );
+  assert.equal(
+    formatProjectHandoverLabel({
+      handoverTime: null,
+      salesStatus: "OPEN_FOR_SALE",
+      legalDossier: {
+        milestones: [
+          {
+            key: "HANDOVER_AND_TITLE",
+            label: "Nghiệm thu & cấp sổ",
+            status: "PENDING",
+            note: "Dự kiến bàn giao Q3/2028 theo tiến độ.",
+          },
+        ],
+      },
+    }),
+    "Bàn giao Q3/2028",
+  );
+  assert.equal(
+    formatProjectHandoverLabel({
+      handoverTime: null,
+      salesStatus: "COMING_SOON",
+    }),
+    "Sắp ra mắt",
+  );
 });

@@ -18,10 +18,10 @@ export function FloorPlanZoneSelector({
   return (
     <div className="mb-8 border-b border-tlc-border">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.24em] text-tlc-muted">
-          Chọn Phân khu / Khu quy hoạch
+        <span className="font-sans text-xs font-medium text-tlc-muted">
+          Chọn phân khu / khu quy hoạch
         </span>
-        <span className="font-sans text-[11px] text-tlc-muted">
+        <span className="font-sans text-xs text-tlc-muted">
           {zones.length} phân khu
         </span>
       </div>
@@ -46,9 +46,9 @@ export function FloorPlanZoneSelector({
               aria-selected={isActive}
               onClick={() => onSelectZone(zoneIndex)}
               className={cn(
-                "group relative shrink-0 cursor-pointer border-b-2 px-5 py-3.5 text-left transition-colors",
+                "group relative shrink-0 cursor-pointer rounded-none border-b-2 px-5 py-3.5 text-left transition-colors",
                 isActive
-                  ? "border-tlc-brand-gold bg-tlc-elevated"
+                  ? "border-tlc-brand-gold bg-tlc-elevated dark:bg-tlc-surface"
                   : "border-transparent bg-transparent hover:bg-tlc-elevated/60",
               )}
             >
@@ -56,7 +56,7 @@ export function FloorPlanZoneSelector({
                 {zone.zoneType?.trim() && (
                   <span
                     className={cn(
-                      "border px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.18em]",
+                      "rounded-[4px] border px-1.5 py-0.5 font-sans text-[11px] font-medium",
                       isActive
                         ? "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine"
                         : "border-tlc-border text-tlc-muted",
@@ -65,13 +65,13 @@ export function FloorPlanZoneSelector({
                     {zone.zoneType.trim()}
                   </span>
                 )}
-                <span className="font-sans text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
-                  {zone.towers.length} tòa/khu • {zonePlanCount} mẫu căn
+                <span className="font-sans text-[11px] text-tlc-muted">
+                  {zone.towers.length} tòa/khu · {zonePlanCount} mẫu căn
                 </span>
               </div>
               <p
                 className={cn(
-                  "mt-1 font-serif text-xl transition-colors",
+                  "mt-1 font-heading text-xl font-medium transition-colors",
                   isActive
                     ? "text-tlc-ink"
                     : "text-tlc-muted group-hover:text-tlc-ink",

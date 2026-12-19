@@ -54,14 +54,14 @@ export const DataTable = ({
       {(title || description) && (
         <div className="mb-8 text-center">
           {title && (
-            <h4 className="mb-2 font-heading text-lg font-semibold text-tlc-ink">
+            <h4 className="mb-2 font-heading text-lg font-medium text-tlc-ink">
               {title}
             </h4>
           )}
           {description && (
             <div className="flex items-center justify-center gap-4">
               <div className="h-px w-10 bg-tlc-brand-gold/45" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              <span className="font-sans text-xs font-medium text-tlc-muted">
                 {description}
               </span>
               <div className="h-px w-10 bg-tlc-brand-gold/45" />
@@ -70,15 +70,15 @@ export const DataTable = ({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-[10px] border border-tlc-border bg-tlc-elevated">
+      <div className="overflow-x-auto rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
         <Table>
-          <TableHeader className="bg-tlc-surface">
+          <TableHeader className="bg-tlc-surface dark:bg-tlc-canvas">
             <TableRow className="border-b border-tlc-border hover:bg-transparent">
               {safeColumns.map((col) => (
                 <TableHead
                   key={col.key}
                   className={cn(
-                    "h-11 px-5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted",
+                    "h-11 px-5 font-sans text-xs font-semibold text-tlc-muted",
                     col.align === "center" && "text-center",
                     col.align === "right" && "text-right",
                   )}

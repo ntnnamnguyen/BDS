@@ -94,7 +94,7 @@ export function ProjectWatchlistWidget({
   };
 
   const formBody = subscribed ? (
-    <div className="space-y-3 rounded-[8px] border border-tlc-safe-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
+    <div className="space-y-3 rounded-[4px] border border-tlc-safe-border border-l-2 border-l-tlc-safe bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
       <div className="flex items-center gap-2 font-semibold text-tlc-safe">
         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
         <span>Đã kích hoạt theo dõi cho {towerName || projectName}</span>
@@ -106,7 +106,7 @@ export function ProjectWatchlistWidget({
       <button
         type="button"
         onClick={() => setSubscribed(false)}
-        className="cursor-pointer font-semibold text-tlc-pine underline underline-offset-4"
+        className="cursor-pointer font-medium text-tlc-pine underline underline-offset-4"
       >
         Đăng ký thêm kênh khác
       </button>
@@ -129,7 +129,7 @@ export function ProjectWatchlistWidget({
       {towerName && <input type="hidden" name="towerName" value={towerName} />}
 
       <fieldset className="space-y-2">
-        <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+        <legend className="text-xs font-medium text-tlc-muted">
           Chọn cập nhật muốn nhận
         </legend>
         <div className="space-y-1.5">
@@ -138,7 +138,7 @@ export function ProjectWatchlistWidget({
             return (
               <label
                 key={topic}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs text-tlc-ink transition-colors hover:border-tlc-pine"
+                className="flex cursor-pointer items-center gap-2.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs text-tlc-ink transition-colors hover:border-tlc-pine"
               >
                 <input
                   type="checkbox"
@@ -157,7 +157,7 @@ export function ProjectWatchlistWidget({
         <div>
           <label
             htmlFor={`${controlUid}-email`}
-            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            className="block text-xs font-medium text-tlc-muted"
           >
             Email nhận bản tin (hoặc nhập Zalo bên dưới)
           </label>
@@ -166,14 +166,14 @@ export function ProjectWatchlistWidget({
             name="email"
             type="email"
             placeholder="ten@example.com"
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+            className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${controlUid}-phone`}
-            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            className="block text-xs font-medium text-tlc-muted"
           >
             Số Zalo / Điện thoại (tùy chọn nếu đã nhập Email)
           </label>
@@ -182,14 +182,14 @@ export function ProjectWatchlistWidget({
             name="phone"
             type="tel"
             placeholder="09xx xxx xxx"
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+            className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${controlUid}-name`}
-            className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+            className="block text-xs font-medium text-tlc-muted"
           >
             Danh xưng (tùy chọn)
           </label>
@@ -198,7 +198,7 @@ export function ProjectWatchlistWidget({
             name="fullName"
             type="text"
             placeholder="Anh / Chị..."
-            className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+            className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
           />
         </div>
       </div>
@@ -219,7 +219,7 @@ export function ProjectWatchlistWidget({
       <button
         type="submit"
         disabled={isSubmitDisabled}
-        className="h-11 w-full cursor-pointer rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-50"
+        className="h-11 w-full cursor-pointer rounded-[4px] border border-tlc-pine bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-50"
       >
         {isPending ? "Đang lưu đăng ký..." : "Đăng ký theo dõi dự án"}
       </button>
@@ -233,7 +233,7 @@ export function ProjectWatchlistWidget({
           Cam kết không gọi điện sales khi anh/chị chỉ đăng ký theo dõi. Xem{" "}
           <Link
             href="/privacy"
-            className="font-semibold text-tlc-pine underline underline-offset-4"
+            className="font-medium text-tlc-pine underline underline-offset-4"
           >
             Chính sách bảo mật
           </Link>
@@ -249,7 +249,7 @@ export function ProjectWatchlistWidget({
         <DialogTrigger asChild>
           <button
             type="button"
-            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-tlc-border bg-tlc-surface px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-tlc-border bg-tlc-surface px-4 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
           >
             <Bell className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
             <span>
@@ -258,9 +258,9 @@ export function ProjectWatchlistWidget({
             </span>
           </button>
         </DialogTrigger>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[460px] sm:p-7">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 text-tlc-ink sm:max-w-[460px] sm:p-7">
           <DialogHeader className="space-y-2">
-            <DialogTitle className="font-heading text-xl font-bold text-tlc-ink">
+            <DialogTitle className="font-heading text-xl font-medium text-tlc-ink">
               Theo dõi {towerName ? `${towerName} · ` : ""}
               {projectName}
             </DialogTitle>
@@ -277,14 +277,14 @@ export function ProjectWatchlistWidget({
   return (
     <section
       aria-labelledby={`${controlUid}-heading`}
-      className="space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+      className="space-y-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-6"
     >
       <div className="flex items-start gap-2.5">
         <Bell className="mt-0.5 h-4 w-4 shrink-0 text-tlc-pine" aria-hidden="true" />
         <div>
           <h2
             id={`${controlUid}-heading`}
-            className="font-heading text-lg font-semibold text-tlc-ink"
+            className="font-heading text-lg font-medium text-tlc-ink"
           >
             Theo dõi biến động dự án
           </h2>

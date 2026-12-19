@@ -44,7 +44,7 @@ export function AnalysisStickyFooter({
         {mode === "reverse" ? (
           <>
             <div className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              <span className="block font-sans text-xs font-medium text-tlc-muted">
                 Khung giá an toàn ({stressRate.toFixed(1)}%)
               </span>
               <span className="block truncate font-mono text-sm font-bold tabular-nums text-tlc-pine">
@@ -52,7 +52,7 @@ export function AnalysisStickyFooter({
               </span>
             </div>
             <div className="shrink-0 text-right">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              <span className="block font-sans text-xs font-medium text-tlc-muted">
                 Vay khuyến nghị
               </span>
               <span className="block font-mono text-sm font-bold tabular-nums text-tlc-ink">
@@ -63,7 +63,7 @@ export function AnalysisStickyFooter({
         ) : (
           <>
             <div className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              <span className="block font-sans text-xs font-medium text-tlc-muted">
                 Dòng tiền ròng ({interest.toFixed(1)}%)
               </span>
               <span
@@ -76,7 +76,7 @@ export function AnalysisStickyFooter({
               </span>
             </div>
             <div className="shrink-0 text-right">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+              <span className="block font-sans text-xs font-medium text-tlc-muted">
                 ROE ({forecastYears} năm)
               </span>
               <span className="block font-mono text-sm font-bold tabular-nums text-tlc-pine">

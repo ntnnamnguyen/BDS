@@ -5,6 +5,7 @@ import {
   isProjectComplete,
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import {
@@ -52,6 +53,7 @@ const projectSummarySelect = {
   contentVersion: true,
   productType: true,
   salesStatus: true,
+  handoverTime: true,
   location: true,
   priceRange: true,
   minPriceBillion: true,
@@ -121,6 +123,7 @@ const NULLABLE_TEXT_METADATA_KEYS = [
   "location",
   "priceRange",
   "photoTakenAt",
+  "handoverTime",
   "legalStatus",
   "legalSourceUrl",
   "expectedYield",
@@ -159,9 +162,14 @@ function serializeProjectSummary(
     blocks: row.page?.blocks,
     location: row.location,
   });
+  const previewImages = collectProjectPreviewImages({
+    thumbnailUrl: row.thumbnailUrl,
+    blocks: row.page?.blocks,
+  });
 
   return projectSummarySchema.parse({
     ...row,
+    previewImages,
     features: toStringArray(row.features),
     tags: normalizeProjectTags(toStringArray(row.tags)),
     coordinates,
@@ -179,9 +187,14 @@ function serializeProjectDetail(
     blocks: row.page?.blocks,
     location: row.location,
   });
+  const previewImages = collectProjectPreviewImages({
+    thumbnailUrl: row.thumbnailUrl,
+    blocks: row.page?.blocks,
+  });
 
   return projectDetailSchema.parse({
     ...row,
+    previewImages,
     features: toStringArray(row.features),
     tags: normalizeProjectTags(toStringArray(row.tags)),
     coordinates,

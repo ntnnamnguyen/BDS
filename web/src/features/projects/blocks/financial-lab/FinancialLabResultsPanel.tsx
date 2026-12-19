@@ -85,19 +85,19 @@ export function FinancialLabResultsPanel({
 
   return (
     <div className="min-w-0 space-y-8 lg:col-span-7">
-      <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
+      <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
         <div className="flex flex-col gap-3 border-b border-tlc-border pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <div className="min-w-0">
-            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
+            <p className="font-sans text-xs font-medium text-tlc-pine">
               Stress-test bước nhảy dòng tiền
             </p>
-            <h3 className="mt-1 font-serif text-2xl leading-tight text-tlc-ink">
+            <h3 className="mt-1 font-heading text-2xl font-medium leading-tight text-tlc-ink">
               Trước &amp; Sau khi hết ân hạn {result.htlsLoan.gracePeriodMonths}{" "}
               tháng
             </h3>
           </div>
           <div className="shrink-0 text-left sm:text-right">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-tlc-muted">
+            <span className="block font-sans text-xs text-tlc-muted">
               Bước nhảy ở tháng {result.htlsLoan.gracePeriodMonths + 1}
             </span>
             <span className="metric-value mt-0.5 inline-block font-mono text-xl font-semibold text-tlc-ink sm:text-2xl">
@@ -159,7 +159,7 @@ export function FinancialLabResultsPanel({
         {result.htlsLoan.warningMessage && (
           <div
             className={cn(
-              "mt-6 flex items-start gap-3 rounded-[8px] border p-4 text-xs leading-relaxed text-tlc-ink",
+              "mt-6 flex items-start gap-3 rounded-[4px] border p-4 text-xs leading-relaxed text-tlc-ink",
               result.htlsLoan.hasHighStressWarning
                 ? "border-tlc-risk-border bg-tlc-risk-bg"
                 : "border-tlc-warn-border bg-tlc-warn-bg",
@@ -180,7 +180,7 @@ export function FinancialLabResultsPanel({
 
         {sharePath && zaloText && (
           <div className="mt-6 flex flex-col gap-2.5 border-t border-tlc-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-tlc-muted">
+            <span className="font-sans text-xs font-medium text-tlc-muted">
               Chia sẻ kịch bản qua Zalo
             </span>
             <ScenarioShareBar
@@ -194,18 +194,18 @@ export function FinancialLabResultsPanel({
         )}
       </div>
 
-      <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
-        <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
+      <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
+        <p className="font-sans text-xs font-medium text-tlc-pine">
           Đối chiếu 3 phương án thanh toán
         </p>
-        <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
+        <h3 className="mt-1 font-heading text-2xl font-medium text-tlc-ink">
           Bảng so sánh cấu trúc vốn &amp; nghĩa vụ định kỳ
         </h3>
 
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-xs">
             <thead>
-              <tr className="border-b border-tlc-border text-[10px] uppercase tracking-[0.14em] text-tlc-muted">
+              <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
                 <th className="py-3 pr-4 text-left font-semibold">Chỉ tiêu</th>
                 <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">
                   Thanh toán sớm
@@ -330,8 +330,8 @@ export function FinancialLabResultsPanel({
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="border border-tlc-border bg-tlc-elevated p-6">
-          <h4 className="font-serif text-lg text-tlc-ink">
+        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
+          <h4 className="font-heading text-lg font-medium text-tlc-ink">
             Lộ trình xuất vốn theo tiến độ
           </h4>
           <ul className="mt-4 space-y-2.5 text-xs">
@@ -356,10 +356,10 @@ export function FinancialLabResultsPanel({
           </ul>
         </div>
 
-        <div className="border border-tlc-border bg-tlc-elevated p-6">
+        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
           <div className="flex items-center gap-2">
             <Info className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
-            <h4 className="font-serif text-lg text-tlc-ink">
+            <h4 className="font-heading text-lg font-medium text-tlc-ink">
               Lưu ý giả định &amp; Rủi ro
             </h4>
           </div>
@@ -368,7 +368,7 @@ export function FinancialLabResultsPanel({
               <li key={note} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
-                  className="mt-1.5 h-1 w-2 shrink-0 rounded-full bg-tlc-brand-gold"
+                  className="mt-2 h-px w-2.5 shrink-0 bg-tlc-brand-gold"
                 />
                 <span>{note}</span>
               </li>

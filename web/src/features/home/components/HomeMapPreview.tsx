@@ -64,7 +64,7 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
         <div className="mb-4 flex flex-col gap-2 sm:mb-5 md:flex-row md:items-end md:justify-between">
           <h2
             id="home-map-heading"
-            className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink"
+            className="font-heading text-[length:var(--text-fluid-h2)] font-medium leading-[1.25] tracking-[-0.01em] text-tlc-ink"
           >
             Bản đồ giá &amp; pháp lý thực địa
           </h2>
@@ -72,13 +72,13 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
           <div className="flex items-center justify-between gap-3 md:justify-end md:gap-4">
             <Link
               href={expandMapHref}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-tlc-pine hover:underline md:order-2"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-tlc-pine hover:underline md:order-2"
             >
               <span>Bản đồ đầy đủ &amp; bộ lọc</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
 
-            <span className="metric-value font-mono text-xs font-medium text-tlc-muted md:order-1">
+            <span className="metric-value font-sans text-xs font-normal text-tlc-muted md:order-1">
               {filteredProjects.length} dự án hiển thị
             </span>
           </div>
@@ -102,10 +102,10 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
                 onClick={() => handleChipClick(chip.query)}
                 aria-pressed={isActive}
                 className={cn(
-                  "-mb-px inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
+                  "-mb-px inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-[1.5px] text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
                   isActive
                     ? "border-tlc-pine font-semibold text-tlc-pine"
-                    : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
+                    : "border-transparent font-normal text-tlc-muted hover:text-tlc-ink",
                 )}
               >
                 {chip.label}
@@ -125,7 +125,7 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
             setSelectedArea("");
             setFocusViewport(null);
           }}
-          className="h-[340px] rounded-[12px] sm:h-[440px] lg:h-[500px]"
+          className="h-[340px] rounded-none sm:h-[440px] lg:h-[500px]"
         />
       </div>
     </section>

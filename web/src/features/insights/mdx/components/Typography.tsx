@@ -6,7 +6,7 @@ export const Typography = {
   h2: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h2
       className={cn(
-        "mt-12 scroll-mt-24 border-b border-tlc-border pb-3 font-heading text-2xl font-semibold tracking-tight text-tlc-ink first:mt-0 sm:text-3xl",
+        "mt-12 scroll-mt-24 border-b border-tlc-border pb-3 font-heading text-2xl font-medium tracking-tight text-tlc-ink first:mt-0 sm:text-3xl",
         className,
       )}
       {...props}
@@ -16,7 +16,7 @@ export const Typography = {
   h3: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h3
       className={cn(
-        "mt-8 scroll-mt-24 font-heading text-lg font-semibold tracking-tight text-tlc-ink sm:text-xl",
+        "mt-8 scroll-mt-24 font-heading text-lg font-medium tracking-tight text-tlc-ink sm:text-xl",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export const Typography = {
   }: React.HTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
       className={cn(
-        "mt-8 rounded-[8px] border border-tlc-border border-l-4 border-l-tlc-pine bg-tlc-surface px-6 py-5 text-base text-tlc-ink",
+        "mt-8 rounded-none border-l-2 border-tlc-brand-gold py-1 pl-5 font-heading text-base italic text-tlc-ink",
         className,
       )}
       {...props}

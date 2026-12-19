@@ -11,12 +11,12 @@ export function ArticleSourcesSection({
 }: ArticleSourcesSectionProps) {
   return (
     <section
-      className="mt-12 rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+      className="mt-12 rounded-[4px] border border-tlc-border bg-tlc-surface p-6"
       aria-labelledby="methodology-sources-heading"
     >
       <h2
         id="methodology-sources-heading"
-        className="font-heading text-xl font-semibold text-tlc-ink"
+        className="font-heading text-xl font-medium text-tlc-ink"
       >
         Phương pháp và nguồn kiểm chứng
       </h2>

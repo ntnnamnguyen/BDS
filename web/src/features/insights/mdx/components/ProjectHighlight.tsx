@@ -18,7 +18,7 @@ export const ProjectHighlight = ({ items }: ProjectHighlightProps) => {
   const desktopLastRowStart = Math.floor(Math.max(0, total - 1) / 4) * 4;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-0 my-8 overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated">
+    <div className="my-8 grid grid-cols-2 gap-0 overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated md:grid-cols-4 dark:bg-tlc-surface">
       {safeItems.map((item, index) => {
         const hasMobileBottomBorder = index < mobileLastRowStart;
         const hasMobileRightBorder = index % 2 === 0 && index !== total - 1;
@@ -37,10 +37,10 @@ export const ProjectHighlight = ({ items }: ProjectHighlightProps) => {
               hasDesktopRightBorder ? "md:border-r" : "md:border-r-0",
             )}
           >
-            <span className="text-[11px] uppercase tracking-[0.05em] text-tlc-muted mb-1.5">
+            <span className="mb-1.5 font-sans text-xs text-tlc-muted">
               {item.label}
             </span>
-            <span className="font-heading text-sm font-bold text-tlc-ink">
+            <span className="metric-value font-sans text-sm font-semibold text-tlc-ink">
               {item.value}
             </span>
           </div>

@@ -121,8 +121,12 @@ function MobileFilterChecklist({
   );
   const activeChipClass =
     tone === "bronze"
-      ? "border-tlc-bronze-border bg-tlc-bronze-tint font-semibold text-tlc-bronze"
+      ? "border-tlc-bronze-active-border bg-tlc-bronze-active-bg font-medium text-tlc-bronze"
       : "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine";
+  const inactiveChipClass =
+    tone === "bronze"
+      ? "border-tlc-border bg-tlc-elevated text-tlc-body hover:border-tlc-bronze-active-border hover:bg-tlc-bronze-active-bg hover:text-tlc-bronze dark:bg-tlc-surface dark:hover:border-tlc-bronze-active-border dark:hover:bg-tlc-bronze-active-bg dark:hover:text-tlc-bronze"
+      : "border-tlc-border bg-tlc-elevated text-tlc-body hover:border-tlc-pine hover:bg-tlc-pine-tint hover:text-tlc-pine dark:bg-tlc-surface dark:hover:border-tlc-pine dark:hover:bg-tlc-pine-tint dark:hover:text-tlc-pine";
 
   return (
     <fieldset className="space-y-2">
@@ -146,10 +150,10 @@ function MobileFilterChecklist({
         )}
       </div>
 
-      <div className="space-y-2.5 rounded-[8px] border border-tlc-border bg-tlc-surface/60 p-2.5">
+      <div className="space-y-2.5 rounded-[4px] border border-tlc-border bg-tlc-surface/60 p-2.5">
         {customSelectedValues.length > 0 && (
           <div>
-            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <p className="mb-1.5 text-[11px] font-medium text-tlc-muted">
               Đang lọc khác
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -160,7 +164,7 @@ function MobileFilterChecklist({
                   aria-pressed="true"
                   onClick={() => onToggle(item)}
                   className={cn(
-                    "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                    "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 py-1 text-xs transition-colors",
                     activeChipClass,
                   )}
                 >
@@ -175,7 +179,7 @@ function MobileFilterChecklist({
         {groups.map((group) => (
           <div key={group.id}>
             {group.label && (
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+              <p className="mb-1.5 text-[11px] font-medium text-tlc-muted">
                 {group.label}
               </p>
             )}
@@ -189,10 +193,10 @@ function MobileFilterChecklist({
                     aria-pressed={isSelected}
                     onClick={() => onToggle(optionValue)}
                     className={cn(
-                      "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                      "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 py-1 text-xs font-normal transition-colors",
                       isSelected
                         ? activeChipClass
-                        : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                        : inactiveChipClass,
                     )}
                   >
                     {isSelected && (
@@ -315,7 +319,7 @@ function ProjectsFilterFormInner({
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder="Tìm Starlake K8, Ciputra..."
-            className="h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-8 pr-2.5 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
+            className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-elevated pl-8 pr-2.5 font-sans text-xs font-normal text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20 dark:bg-tlc-surface"
           />
         </div>
 
@@ -326,16 +330,16 @@ function ProjectsFilterFormInner({
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
           className={cn(
-            "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 font-sans text-xs font-semibold transition-colors",
+            "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 font-sans text-xs font-medium transition-colors",
             sheetOpen || activeSheetFilterCount > 0
               ? "border-tlc-pine bg-tlc-pine-tint text-tlc-pine"
-              : "border-tlc-border bg-tlc-canvas text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+              : "border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface",
           )}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>Lọc</span>
           {activeSheetFilterCount > 0 && (
-            <span className="inline-flex size-4 items-center justify-center rounded-full bg-tlc-pine text-[10px] font-bold tabular-nums text-tlc-pine-on">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-tlc-pine px-1 text-[10px] font-semibold tabular-nums text-tlc-pine-on">
               {activeSheetFilterCount}
             </span>
           )}
@@ -343,16 +347,16 @@ function ProjectsFilterFormInner({
 
         <button
           type="submit"
-          className="h-10 shrink-0 cursor-pointer rounded-[6px] bg-tlc-pine px-3.5 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+          className="h-10 shrink-0 cursor-pointer rounded-[4px] border border-tlc-pine bg-tlc-pine px-3.5 font-sans text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover dark:border-tlc-pine-border dark:bg-tlc-surface dark:text-tlc-pine dark:hover:border-tlc-pine dark:hover:bg-tlc-pine-tint"
         >
           Tìm
         </button>
       </form>
 
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent className="inset-x-0 bottom-0 top-auto left-0 max-h-[85vh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-t-[16px] rounded-b-none border-t border-tlc-border bg-tlc-canvas p-5 pb-6 ring-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px] sm:border">
+        <DialogContent className="inset-x-0 bottom-0 top-auto left-0 max-h-[85vh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-t-[4px] rounded-b-none border-t border-tlc-border bg-tlc-canvas p-5 pb-6 ring-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[4px] sm:border">
           <DialogHeader>
-            <DialogTitle className="font-heading text-base font-bold text-tlc-ink">
+            <DialogTitle className="font-heading text-lg font-medium text-tlc-ink">
               Lọc hồ sơ dự án
             </DialogTitle>
             <DialogDescription className="text-xs text-tlc-muted">
@@ -469,14 +473,14 @@ function ProjectsFilterFormInner({
               <Link
                 href={resetHref}
                 onClick={handleResetFilters}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-3 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-3 text-xs font-medium text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Đặt lại
               </Link>
               <button
                 type="submit"
-                className="inline-flex h-11 flex-[1.5] cursor-pointer items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                className="inline-flex h-11 flex-[1.5] cursor-pointer items-center justify-center rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
               >
                 Áp dụng bộ lọc
               </button>

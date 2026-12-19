@@ -187,14 +187,14 @@ export function FloorPlanBlock({
       <div className="mx-auto max-w-7xl px-6">
         <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl space-y-3">
-            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.28em] text-tlc-pine">
+            <p className="font-sans text-xs font-medium text-tlc-pine">
               {data.tagline?.trim() || "Quy hoạch phân khu & Mặt bằng kiến trúc"}
             </p>
-            <h2 className="font-serif text-4xl leading-tight text-tlc-ink md:text-5xl">
+            <h2 className="font-heading text-3xl font-normal leading-tight text-tlc-ink md:text-5xl">
               {data.heading}
             </h2>
             {data.description && (
-              <p className="font-sans text-sm leading-relaxed text-tlc-muted md:text-base">
+              <p className="font-sans text-sm leading-relaxed text-tlc-body md:text-base">
                 {data.description}
               </p>
             )}
@@ -210,7 +210,7 @@ export function FloorPlanBlock({
                   )
                 }
                 className={cn(
-                  "inline-flex h-11 cursor-pointer items-center gap-2 border px-5 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors",
+                  "inline-flex h-11 cursor-pointer items-center gap-2 rounded-[4px] border px-5 font-sans text-xs font-medium transition-colors",
                   effectiveViewMode === "masterPlan"
                     ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                     : "border-tlc-border-strong bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
@@ -226,7 +226,7 @@ export function FloorPlanBlock({
             <Button
               asChild
               variant="outline"
-              className="h-11 rounded-[6px] border-tlc-border-strong bg-transparent px-5 font-sans text-[11px] font-semibold text-tlc-ink hover:border-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
+              className="h-11 rounded-[4px] border-tlc-border-strong bg-transparent px-5 font-sans text-xs font-medium text-tlc-ink hover:border-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
             >
               <Link href="/contact">
                 Tải bộ bản vẽ chi tiết

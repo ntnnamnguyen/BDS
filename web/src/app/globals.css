@@ -89,11 +89,12 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* --- RADII --- */
+  /* --- RADII (Editorial v4: 0px / 4px) --- */
+  --radius-none: 0px;
   --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
 
   /* --- LETTER SPACING --- */
   --letter-spacing-luxury: 0.08em;
@@ -165,14 +166,14 @@
   --input: var(--tlc-border);
   --ring: var(--tlc-pine);
 
-  --radius: 0.375rem;
+  --radius: 0.25rem;
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Thế Nam Advisory — Gallery Pine & Bronze Dark Mode (#101211 canvas / #1E2220 elevated / #63A68D pine / #D4AE76 bronze) */
+  /* Thế Nam Advisory — Gallery Pine & Bronze Dark Mode (#101211 canvas / #1E2220 elevated / #242927 soft border / #63A68D pine / #D4AE76 bronze) */
   --tlc-canvas: var(--bg-canvas);
   --tlc-surface: #171A19;
   --tlc-elevated: var(--bg-surface);
@@ -182,7 +183,7 @@
   --tlc-on-scrim: #F3F2EE;
 
   --tlc-border: var(--border-default);
-  --tlc-border-strong: #3C4441;
+  --tlc-border-strong: #363D3B;
 
   --tlc-ink: var(--text-primary);
   --tlc-body: var(--text-secondary);
@@ -229,7 +230,7 @@
 .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib {
   background-color: color-mix(in srgb, var(--tlc-elevated) 82%, transparent);
   color: var(--tlc-muted);
-  border-radius: 6px 0 0 0;
+  border-radius: 4px 0 0 0;
   font-size: 10px;
 }
 
@@ -241,12 +242,12 @@
   background-color: var(--tlc-elevated);
   color: var(--tlc-ink);
   border: 1px solid var(--tlc-border);
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 10px 30px 10px 12px;
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 1.45;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 
 .mapboxgl-map .mapboxgl-popup-close-button {
@@ -291,8 +292,8 @@
 .mapboxgl-map .mapboxgl-ctrl-group {
   background-color: var(--tlc-elevated);
   border: 1px solid var(--tlc-border);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 
 .mapboxgl-map .mapboxgl-ctrl-group button + button {
@@ -378,7 +379,7 @@
 
 /* Sonner Toast */
 [data-sonner-toast] {
-  --radius: 6px !important;
+  --radius: 4px !important;
   font-family: var(--font-sans);
 }
 
@@ -399,7 +400,7 @@
 [data-rmz-btn-unzoom] {
   background-color: var(--tlc-pine) !important;
   color: var(--tlc-pine-on) !important;
-  border-radius: 6px !important;
+  border-radius: 4px !important;
   cursor: pointer;
 }
 
@@ -426,18 +427,18 @@
 }
 
 .cursor-zoom-in:hover::after {
-  content: "PHÓNG TO ẢNH";
+  content: "Phóng to ảnh";
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   background: var(--tlc-pine);
   color: var(--tlc-pine-on);
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   pointer-events: none;
   z-index: 10;
   font-family: var(--font-sans);

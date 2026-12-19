@@ -82,11 +82,11 @@ export const PostLayout = ({
         </div>
 
         <header className="mb-10 max-w-4xl print:mb-8">
-          <span className="inline-flex items-center rounded-full border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+          <span className="inline-flex items-center rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-2.5 py-0.5 font-sans text-xs font-medium text-tlc-pine">
             {metadata.category}
           </span>
 
-          <h1 className="mt-4 font-heading text-3xl font-bold leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
+          <h1 className="mt-4 font-heading text-3xl font-normal leading-tight text-tlc-ink sm:text-4xl lg:text-[40px]">
             {metadata.title}
           </h1>
 
@@ -151,7 +151,7 @@ export const PostLayout = ({
         </header>
 
         {indexabilityIssues.length > 0 && (
-          <aside className="mb-8 rounded-[8px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-sm text-tlc-ink">
+          <aside className="mb-8 rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-sm text-tlc-ink">
             <p className="font-semibold text-tlc-warn">
               Bài viết đang chờ kiểm duyệt nội dung và nguồn.
             </p>
@@ -166,12 +166,12 @@ export const PostLayout = ({
           <div className="min-w-0 lg:col-span-8">
             {metadata.summary && (
               <section
-                className="mb-8 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-bronze-tint p-5 sm:p-6"
+                className="mb-8 rounded-[4px] border border-tlc-bronze-border border-l-2 border-l-tlc-brand-gold bg-tlc-bronze-tint p-5 sm:p-6"
                 aria-labelledby="article-summary-heading"
               >
                 <h2
                   id="article-summary-heading"
-                  className="font-heading text-lg font-semibold text-tlc-ink"
+                  className="font-heading text-lg font-medium text-tlc-ink"
                 >
                   Kết luận trọng tâm
                 </h2>
@@ -202,14 +202,14 @@ export const PostLayout = ({
             <div className="space-y-5 lg:sticky lg:top-24">
               <ArticleToc headings={headings} variant="desktop" />
 
-              <div className="space-y-3 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5">
-                <h2 className="font-heading text-lg font-semibold text-tlc-ink">
+              <div className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 dark:bg-tlc-surface">
+                <h2 className="font-heading text-lg font-medium text-tlc-ink">
                   Kiểm chứng lại bằng số liệu riêng của anh/chị
                 </h2>
                 <div className="space-y-2 pt-1">
                   <Link
                     href="/projects/compare"
-                    className="flex h-10 w-full items-center justify-between rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    className="flex h-10 w-full items-center justify-between rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-elevated"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Scale className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
@@ -219,7 +219,7 @@ export const PostLayout = ({
                   </Link>
                   <Link
                     href="/analysis"
-                    className="flex h-10 w-full items-center justify-between rounded-[6px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    className="flex h-10 w-full items-center justify-between rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-elevated"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Calculator className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
@@ -229,7 +229,7 @@ export const PostLayout = ({
                   </Link>
                   <Link
                     href="/contact"
-                    className="flex h-10 w-full items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                    className="flex h-10 w-full items-center justify-center rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                   >
                     Trao đổi 1-1 về bài toán này
                   </Link>

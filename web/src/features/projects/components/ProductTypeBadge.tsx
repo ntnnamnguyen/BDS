@@ -10,7 +10,7 @@ interface ProductTypeBadgeProps {
   className?: string;
 }
 
-/** Displays the semantic product-type pill (Apartment in Pine, Low-Rise in Bronze). */
+/** Displays the semantic product-type tag (Apartment in Pine, Low-Rise in Bronze). */
 export function ProductTypeBadge({
   productType,
   size = "default",
@@ -22,10 +22,10 @@ export function ProductTypeBadge({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center truncate rounded-full border font-bold uppercase",
+        "inline-flex max-w-full items-center truncate rounded-[4px] border font-sans font-medium",
         size === "compact"
-          ? "px-1.5 py-0.5 text-[9px] tracking-[0.04em]"
-          : "px-2.5 py-1 text-[10px] tracking-[0.06em]",
+          ? "px-1.5 py-0.5 text-[10px] leading-tight"
+          : "px-2 py-0.5 text-[11px] leading-tight",
         isLowRise
           ? "border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze"
           : "border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine",

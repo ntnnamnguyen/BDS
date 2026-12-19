@@ -14,9 +14,9 @@ export function AnalysisKpiGrid({ items }: { items: readonly AnalysisKpiItem[] }
       {items.map((item) => (
         <div
           key={item.label}
-          className="min-w-0 rounded-[8px] border border-tlc-border bg-tlc-surface p-3.5"
+          className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-surface p-3.5"
         >
-          <p className="text-[10px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+          <p className="font-sans text-xs font-medium text-tlc-muted">
             {item.label}
           </p>
           <p

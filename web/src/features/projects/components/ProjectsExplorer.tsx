@@ -277,33 +277,38 @@ export function ProjectsExplorer({
               isSplitView && "lg:col-span-5",
             )}
           >
-            <div className="min-w-0 rounded-[10px] border border-tlc-border bg-tlc-surface p-3 sm:p-4">
-                <div className="mb-2 hidden items-center justify-between gap-2 md:flex">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    Lọc nhanh trên bản đồ &amp; hồ sơ
+            <div className="min-w-0 border-y border-tlc-border py-3.5 sm:py-4">
+                <div className="mb-2.5 hidden min-h-7 items-center justify-between gap-2 md:flex">
+                  <p className="text-xs font-medium text-tlc-muted">
+                    Tra cứu hồ sơ &amp; lọc bổ trợ
                   </p>
-                  {hasFilters && (
-                    <Link
-                      href={buildProjectsHref({ view: activeView })}
-                      className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-[11px] font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-                    >
-                      <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      Đặt lại
-                    </Link>
-                  )}
+                  <Link
+                    href={buildProjectsHref({ view: activeView })}
+                    aria-hidden={!hasFilters}
+                    tabIndex={hasFilters ? undefined : -1}
+                    className={cn(
+                      "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-2.5 text-xs font-medium text-tlc-body transition-[color,border-color,opacity] hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface",
+                      hasFilters
+                        ? "opacity-100"
+                        : "pointer-events-none invisible opacity-0",
+                    )}
+                  >
+                    <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    Đặt lại
+                  </Link>
                 </div>
 
                 {hasFilters && (
                   <div className="mb-2 flex items-center justify-between gap-2 md:hidden">
                     <p className="text-xs text-tlc-muted">
-                      <strong className="font-mono tabular-nums text-tlc-ink">
+                      <strong className="font-semibold tabular-nums text-tlc-ink">
                         {visibleProjects.length}
                       </strong>{" "}
                       hồ sơ phù hợp
                     </p>
                     <Link
                       href={buildProjectsHref({ view: activeView })}
-                      className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-[11px] font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                      className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-2.5 text-xs font-medium text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface"
                     >
                       <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
                       Đặt lại
@@ -351,7 +356,7 @@ export function ProjectsExplorer({
                       aria-label="Tìm dự án theo tên, khu vực hoặc tuyến đường"
                       defaultValue={activeSearch ?? ""}
                       placeholder="Tìm Starlake K8, Ciputra, quận..."
-                      className="h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-9 pr-3 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
+                      className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-elevated pl-9 pr-3 font-sans text-xs font-normal text-tlc-ink placeholder:text-tlc-muted transition-colors hover:border-tlc-border-strong focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20 dark:bg-tlc-surface"
                     />
                   </div>
 
@@ -445,7 +450,7 @@ export function ProjectsExplorer({
                   >
                     <button
                       type="submit"
-                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-tlc-pine px-3 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-pine bg-tlc-pine px-3.5 font-sans text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover dark:border-tlc-pine-border dark:bg-tlc-surface dark:text-tlc-pine dark:hover:border-tlc-pine dark:hover:bg-tlc-pine-tint"
                     >
                       <span>{isSplitView ? "Tìm hồ sơ" : "Lọc"}</span>
                       {isSplitView && (
@@ -463,14 +468,14 @@ export function ProjectsExplorer({
               )}
             >
               {/* Hàng 1: Gợi ý Khu vực — Editorial Tabs gạch chân Pine, 1 hàng cuộn ngang trên <lg, thẳng trục cột 2 trên lg+ */}
-              <div className="grid min-w-0 grid-cols-[54px_minmax(0,1fr)] items-center gap-x-2.5 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
-                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted lg:pt-1.5">
+              <div className="grid min-w-0 grid-cols-[58px_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
+                <span className="shrink-0 whitespace-nowrap font-sans text-xs font-medium text-tlc-muted lg:pt-1.5">
                   Khu vực
                 </span>
                 <div className="relative min-w-0">
                   <nav
                     aria-label="Lọc nhanh theo khu vực"
-                    className="flex min-w-0 flex-nowrap items-center gap-x-3.5 overflow-x-auto border-b border-tlc-border pr-8 lg:flex-wrap lg:gap-y-1 lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-tlc-border pr-8 lg:max-h-[69px] lg:flex-wrap lg:content-start lg:gap-y-1 lg:overflow-hidden lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     <Link
                       href={buildProjectsHref({
@@ -489,10 +494,10 @@ export function ProjectsExplorer({
                           : undefined
                       }
                       className={cn(
-                        "-mb-px inline-flex h-7 shrink-0 items-center whitespace-nowrap border-b-2 text-[11px] transition-colors",
+                        "-mb-px inline-flex h-8 shrink-0 items-center whitespace-nowrap border-b-[1.5px] text-xs transition-colors",
                         activeAreas.length === 0
                           ? "border-tlc-pine font-semibold text-tlc-pine"
-                          : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
+                          : "border-transparent font-normal text-tlc-muted hover:text-tlc-ink",
                       )}
                     >
                       Tất cả
@@ -525,10 +530,10 @@ export function ProjectsExplorer({
                               : undefined
                           }
                           className={cn(
-                            "-mb-px inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 text-[11px] transition-colors",
+                            "-mb-px inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-b-[1.5px] text-xs transition-colors",
                             isActive
                               ? "border-tlc-pine font-semibold text-tlc-pine"
-                              : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
+                              : "border-transparent font-normal text-tlc-muted hover:text-tlc-ink",
                           )}
                         >
                           <span>{chip.label}</span>
@@ -546,15 +551,15 @@ export function ProjectsExplorer({
                 </div>
               </div>
 
-              {/* Hàng 2: Gợi ý Nhu cầu — Thẻ vuông 24px chấm đồng + Bronze viền, 1 hàng cuộn ngang trên <lg, thẳng trục cột 2 trên lg+ */}
-              <div className="grid min-w-0 grid-cols-[54px_minmax(0,1fr)] items-center gap-x-2.5 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
-                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted lg:pt-1">
+              {/* Hàng 2: Gợi ý Nhu cầu — Thẻ thoáng 4px, chữ thường Hanken Grotesk (không chấm vuông kỹ thuật) */}
+              <div className="grid min-w-0 grid-cols-[58px_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
+                <span className="shrink-0 whitespace-nowrap font-sans text-xs font-medium text-tlc-muted lg:pt-1.5">
                   Nhu cầu
                 </span>
                 <div className="relative min-w-0">
                   <nav
                     aria-label="Lọc nhanh theo phong cách sống"
-                    className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:max-h-[62px] lg:flex-wrap lg:content-start lg:overflow-hidden lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {orderedLifestyleTags.map((tagValue, index) => {
                       const tagKey = normalizeProjectTagKey(tagValue);
@@ -583,26 +588,17 @@ export function ProjectsExplorer({
                             isTagActive ? `Bỏ lọc nhu cầu ${tagValue}` : undefined
                           }
                           className={cn(
-                            "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border text-[11px] leading-none transition-colors",
+                            "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 text-xs leading-none transition-colors",
                             hideOnDesktop && "lg:hidden",
                             isTagActive
-                              ? "border-tlc-bronze-active-border border-l-[2.5px] border-l-tlc-bronze bg-tlc-bronze-active-bg pl-1.5 pr-1.5 font-semibold text-tlc-bronze"
-                              : "border-tlc-border bg-tlc-elevated pl-1.5 pr-2 font-medium text-tlc-body hover:border-tlc-bronze-active-border hover:text-tlc-ink",
+                              ? "border-tlc-bronze-active-border bg-tlc-bronze-active-bg font-medium text-tlc-bronze"
+                              : "border-tlc-border bg-tlc-elevated font-normal text-tlc-body hover:border-tlc-bronze-active-border hover:bg-tlc-bronze-active-bg hover:text-tlc-bronze dark:bg-tlc-surface dark:hover:border-tlc-bronze-active-border dark:hover:bg-tlc-bronze-active-bg dark:hover:text-tlc-bronze",
                           )}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "h-[5px] w-[5px] shrink-0 rounded-[1px]",
-                              isTagActive
-                                ? "bg-tlc-bronze"
-                                : "bg-tlc-brand-gold opacity-60",
-                            )}
-                          />
                           <span>{tagValue}</span>
                           {isTagActive && (
                             <X
-                              className="h-2.5 w-2.5 shrink-0"
+                              className="h-3 w-3 shrink-0"
                               aria-hidden="true"
                             />
                           )}
@@ -638,14 +634,14 @@ export function ProjectsExplorer({
                 onClearAllFilters={() => setBoundsFilter(null)}
                 className="lg:flex-1"
               />
-              <p className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-tlc-muted">
-                <span>
+              <p className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-tlc-muted">
+                <span className="font-heading italic">
                   Chạm ghim giá để xem nhanh hoặc kéo bản đồ để lọc theo vùng.
                 </span>
                 <button
                   type="button"
                   onClick={() => handleSwitchViewFromMap("map")}
-                  className="cursor-pointer font-semibold text-tlc-pine hover:underline"
+                  className="cursor-pointer font-medium text-tlc-pine hover:underline"
                 >
                   Mở bản đồ toàn màn hình →
                 </button>
@@ -705,7 +701,7 @@ export function ProjectsExplorer({
                     view: activeView,
                     page: meta.page - 1,
                   })}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4 dark:bg-tlc-surface"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -713,7 +709,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   Trang trước
@@ -733,7 +729,7 @@ export function ProjectsExplorer({
                     view: activeView,
                     page: meta.page + 1,
                   })}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:px-4 dark:bg-tlc-surface"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />
@@ -741,7 +737,7 @@ export function ProjectsExplorer({
               ) : (
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border/60 px-3 text-xs text-tlc-muted/50 sm:px-4"
                 >
                   Trang sau
                   <ChevronRight size={14} aria-hidden="true" />

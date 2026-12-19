@@ -27,11 +27,11 @@ export default function AboutPage() {
         <div className="grid gap-6 border-t border-tlc-border pt-10 md:grid-cols-2">
           <section
             aria-labelledby="responsibility-heading"
-            className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+            className="rounded-[4px] border border-tlc-border bg-tlc-surface p-6"
           >
             <h2
               id="responsibility-heading"
-              className="font-heading text-xl font-semibold text-tlc-ink"
+              className="font-heading text-xl font-medium text-tlc-ink"
             >
               Phạm vi trách nhiệm
             </h2>
@@ -43,11 +43,11 @@ export default function AboutPage() {
           </section>
           <section
             aria-labelledby="principles-heading"
-            className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6"
+            className="rounded-[4px] border border-tlc-border bg-tlc-surface p-6"
           >
             <h2
               id="principles-heading"
-              className="font-heading text-xl font-semibold text-tlc-ink"
+              className="font-heading text-xl font-medium text-tlc-ink"
             >
               Nguyên tắc công bố
             </h2>
@@ -62,14 +62,14 @@ export default function AboutPage() {
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <Link
             href="/methodology"
-            className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+            className="inline-flex h-11 items-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
           >
             <span>Xem phương pháp thẩm định 5 tiêu chí</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
           <Link
             href="/contact"
-            className="inline-flex h-11 items-center rounded-[6px] border border-tlc-border bg-tlc-surface px-5 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+            className="inline-flex h-11 items-center rounded-[4px] border border-tlc-border bg-tlc-surface px-5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
           >
             Trao đổi 1-1
           </Link>

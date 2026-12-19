@@ -19,8 +19,8 @@ export default function DisclaimerPage() {
         />
 
         <div className="space-y-8 text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body">
-          <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 space-y-3">
-            <h2 className="font-heading text-xl font-semibold text-tlc-ink">
+          <section className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-6">
+            <h2 className="font-heading text-xl font-medium text-tlc-ink">
               1. Bản chất của thông tin
             </h2>
             <p>
@@ -32,8 +32,8 @@ export default function DisclaimerPage() {
             </p>
           </section>
 
-          <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 space-y-3">
-            <h2 className="font-heading text-xl font-semibold text-tlc-ink">
+          <section className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-6">
+            <h2 className="font-heading text-xl font-medium text-tlc-ink">
               2. Rủi ro đầu tư &amp; Độc lập quyết định
             </h2>
             <p>
@@ -44,8 +44,8 @@ export default function DisclaimerPage() {
             </p>
           </section>
 
-          <section className="rounded-[10px] border border-tlc-border bg-tlc-surface p-6 space-y-3">
-            <h2 className="font-heading text-xl font-semibold text-tlc-ink">
+          <section className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-6">
+            <h2 className="font-heading text-xl font-medium text-tlc-ink">
               3. Độ chính xác của dữ liệu theo thời điểm
             </h2>
             <p>

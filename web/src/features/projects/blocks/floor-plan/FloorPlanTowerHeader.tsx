@@ -49,11 +49,11 @@ export function FloorPlanTowerHeader({
   const towerSummary = currentTower.summary?.trim();
 
   return (
-    <div className="mb-10 border border-tlc-border bg-tlc-elevated">
+    <div className="mb-10 rounded-[4px] border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
       <div className="flex flex-col justify-between gap-4 border-b border-tlc-border p-4 lg:flex-row lg:items-center lg:px-6">
         {hasMultipleTowers ? (
           <div className="min-w-0 flex-1 space-y-2">
-            <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-tlc-muted">
+            <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-tlc-muted">
               <Building2 className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
               Tòa / Tiểu khu:
             </span>
@@ -72,16 +72,16 @@ export function FloorPlanTowerHeader({
                     aria-pressed={isSelected}
                     onClick={() => onSelectTower(towerIndex)}
                     className={cn(
-                      "inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap border px-4 py-2.5 text-left transition-all",
+                      "inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[4px] border px-4 py-2 text-left transition-colors",
                       isSelected
                         ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                        : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
+                        : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine dark:bg-tlc-elevated",
                     )}
                   >
                     {tower.shortCode?.trim() && (
                       <span
                         className={cn(
-                          "font-sans text-[10px] font-bold uppercase tracking-[0.2em]",
+                          "font-sans text-[11px] font-semibold",
                           isSelected ? "text-tlc-pine-on/80" : "text-tlc-pine",
                         )}
                       >
@@ -93,7 +93,7 @@ export function FloorPlanTowerHeader({
                     </span>
                     <span
                       className={cn(
-                        "metric-value font-sans text-[10px]",
+                        "metric-value font-sans text-[11px]",
                         isSelected ? "text-tlc-pine-on/80" : "text-tlc-muted",
                       )}
                     >
@@ -108,7 +108,7 @@ export function FloorPlanTowerHeader({
           <div className="flex min-w-0 items-center gap-2.5">
             <Building2 className="h-4 w-4 shrink-0 text-tlc-pine" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="font-serif text-xl text-tlc-ink">
+              <p className="font-heading text-xl font-medium text-tlc-ink">
                 {currentTower.name}
               </p>
               {currentZone.summary && (
@@ -126,7 +126,7 @@ export function FloorPlanTowerHeader({
             fadeBgClassName="from-tlc-surface"
             role="tablist"
             aria-label="Chế độ xem mặt bằng"
-            className="border border-tlc-border bg-tlc-surface p-1 lg:shrink-0"
+            className="rounded-[4px] border border-tlc-border bg-tlc-surface p-1 lg:shrink-0 dark:bg-tlc-canvas"
             railClassName="gap-1.5 pb-0"
           >
             {currentTower.plans.length > 0 && (
@@ -136,9 +136,9 @@ export function FloorPlanTowerHeader({
                 aria-selected={effectiveViewMode === "unit"}
                 onClick={() => onSelectViewMode("unit")}
                 className={cn(
-                  "shrink-0 cursor-pointer whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] px-3.5 py-2 font-sans text-xs font-medium transition-colors",
                   effectiveViewMode === "unit"
-                    ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                    ? "bg-tlc-elevated text-tlc-ink"
                     : "text-tlc-muted hover:text-tlc-ink",
                 )}
               >
@@ -152,9 +152,9 @@ export function FloorPlanTowerHeader({
                 aria-selected={effectiveViewMode === "floorPlate"}
                 onClick={() => onSelectViewMode("floorPlate")}
                 className={cn(
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] px-3.5 py-2 font-sans text-xs font-medium transition-colors",
                   effectiveViewMode === "floorPlate"
-                    ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                    ? "bg-tlc-elevated text-tlc-ink"
                     : "text-tlc-muted hover:text-tlc-ink",
                 )}
               >
@@ -169,9 +169,9 @@ export function FloorPlanTowerHeader({
                 aria-selected={effectiveViewMode === "masterPlan"}
                 onClick={() => onSelectViewMode("masterPlan")}
                 className={cn(
-                  "shrink-0 cursor-pointer whitespace-nowrap px-3.5 py-2 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] px-3.5 py-2 font-sans text-xs font-medium transition-colors",
                   effectiveViewMode === "masterPlan"
-                    ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
+                    ? "bg-tlc-elevated text-tlc-ink"
                     : "text-tlc-muted hover:text-tlc-ink",
                 )}
               >
@@ -191,10 +191,10 @@ export function FloorPlanTowerHeader({
                 towerSpecItems.length > 0 ? "lg:col-span-5" : "lg:col-span-12",
               )}
             >
-              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
+              <p className="font-sans text-xs font-medium text-tlc-pine">
                 Đặc trưng {towerShort || currentTower.name}
               </p>
-              <p className="mt-1 font-sans text-xs leading-relaxed text-tlc-muted">
+              <p className="mt-1 font-sans text-xs leading-relaxed text-tlc-body">
                 {towerSummary}
               </p>
             </div>
@@ -209,10 +209,10 @@ export function FloorPlanTowerHeader({
             >
               {towerSpecItems.map((spec) => (
                 <div key={spec.label} className="p-4 lg:px-5">
-                  <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-tlc-muted">
+                  <p className="font-sans text-xs text-tlc-muted">
                     {spec.label}
                   </p>
-                  <p className="mt-1 font-serif text-lg font-medium text-tlc-ink">
+                  <p className="metric-value mt-1 font-heading text-lg font-medium text-tlc-ink">
                     {spec.value}
                   </p>
                 </div>

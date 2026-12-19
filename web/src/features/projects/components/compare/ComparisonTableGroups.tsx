@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
+import { ChevronDown, ShieldAlert } from "lucide-react";
 
 import type {
   ProjectComparisonBenchmark,
@@ -49,7 +49,7 @@ export function ComparisonTableGroups({
     items.length === 1 ? "grid-cols-1" : "grid-cols-2";
 
   return (
-    <div className="overflow-x-clip rounded-[10px] border border-tlc-border bg-tlc-elevated">
+    <div className="overflow-x-clip rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
       <table
         role="table"
         className="block w-full border-collapse text-left md:table md:table-fixed"
@@ -67,7 +67,7 @@ export function ComparisonTableGroups({
               scope="col"
               className="hidden w-36 border-r border-tlc-border bg-tlc-surface/95 p-3.5 align-bottom md:table-cell md:w-44 lg:w-52"
             >
-              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+              <span className="font-sans text-xs font-semibold text-tlc-pine">
                 Tiêu chí thẩm định
               </span>
             </th>
@@ -90,28 +90,28 @@ export function ComparisonTableGroups({
                 >
                   <div className="space-y-1.5 md:space-y-2.5">
                     <div className="flex items-start gap-2.5">
-                      <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-[6px] bg-tlc-media sm:block">
+                      <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-none bg-tlc-media sm:block">
                         <Image
                           src={getProjectImageSource(item.thumbnailUrl)}
                           alt={item.name}
                           fill
                           sizes="44px"
-                          className="object-cover"
+                          className="rounded-none object-cover"
                         />
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <ProductTypeBadge
                             productType={item.productType}
-                            className="px-2 py-0.5 tracking-[0.05em]"
+                            className="px-2 py-0.5"
                           />
-                          <span className="truncate text-[10px] text-tlc-muted">
+                          <span className="truncate text-[11px] text-tlc-muted">
                             {item.salesStatusLabel}
                           </span>
                         </div>
                         <Link
                           href={`/projects/${item.slug}`}
-                          className="block break-words font-heading text-sm font-semibold text-tlc-ink hover:text-tlc-pine sm:text-base"
+                          className="block break-words font-heading text-sm font-medium text-tlc-ink hover:text-tlc-pine sm:text-base"
                         >
                           {item.name}
                         </Link>
@@ -119,22 +119,28 @@ export function ComparisonTableGroups({
                     </div>
 
                     {switchOptions.length > 1 && (
-                      <select
-                        aria-label={`Đổi dự án ở cột ${item.name}`}
-                        value={item.slug}
-                        onChange={(event) =>
-                          onReplaceSlug(item.slug, event.target.value)
-                        }
-                        className="min-h-8 w-full min-w-0 rounded-[6px] border border-tlc-border bg-tlc-canvas px-2 py-1.5 text-[11px] font-medium leading-4 text-tlc-body focus:border-tlc-pine focus:outline-none"
-                      >
-                        {switchOptions.map((option) => (
-                          <option key={option.slug} value={option.slug}>
-                            {option.slug === item.slug
-                              ? `Đổi dự án: ${option.name}`
-                              : `→ Chuyển sang: ${option.name}`}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative min-w-0">
+                        <select
+                          aria-label={`Đổi dự án ở cột ${item.name}`}
+                          value={item.slug}
+                          onChange={(event) =>
+                            onReplaceSlug(item.slug, event.target.value)
+                          }
+                          className="min-h-8 w-full min-w-0 appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-1.5 pl-2 pr-8 text-[11px] font-medium leading-4 text-tlc-body focus:border-tlc-pine focus:outline-none"
+                        >
+                          {switchOptions.map((option) => (
+                            <option key={option.slug} value={option.slug}>
+                              {option.slug === item.slug
+                                ? `Đổi dự án: ${option.name}`
+                                : `→ Chuyển sang: ${option.name}`}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tlc-muted"
+                          aria-hidden="true"
+                        />
+                      </div>
                     )}
                   </div>
                 </th>
@@ -229,9 +235,9 @@ export function ComparisonTableGroups({
                             </span>
                           )}
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
+                        <div className="h-[3px] w-full overflow-hidden rounded-none bg-tlc-subtle">
                           <div
-                            className="h-full rounded-full bg-tlc-pine"
+                            className="h-full rounded-none bg-tlc-pine"
                             style={{ width: `${barWidth}%` }}
                           />
                         </div>
@@ -305,9 +311,9 @@ export function ComparisonTableGroups({
                             {item.legalVerifiedCount}/
                             {item.legalApplicableCount} cột mốc đã xác minh
                           </p>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-tlc-subtle">
+                          <div className="h-[3px] w-full overflow-hidden rounded-none bg-tlc-subtle">
                             <div
-                              className="h-full rounded-full bg-tlc-safe"
+                              className="h-full rounded-none bg-tlc-safe"
                               style={{
                                 width: `${item.legalCompletionPercent ?? 0}%`,
                               }}
@@ -315,7 +321,7 @@ export function ComparisonTableGroups({
                           </div>
                         </div>
                       ) : (
-                        <span className="inline-block rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[10px] font-semibold text-tlc-muted">
+                        <span className="inline-block rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
                           Đang chuẩn hóa 6 mốc
                         </span>
                       )}

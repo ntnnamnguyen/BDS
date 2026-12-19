@@ -35,7 +35,7 @@ export function RouteStatusView({
 }: RouteStatusViewProps) {
   return (
     <main className="flex min-h-[calc(100svh-8rem)] items-center justify-center bg-tlc-canvas px-4 py-12 text-tlc-ink sm:px-6 sm:py-20">
-      <section className="w-full max-w-xl rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 shadow-sm sm:p-8">
+      <section className="w-full max-w-xl rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 shadow-sm sm:p-8 dark:bg-tlc-surface">
         <div className="flex items-center justify-between gap-3 border-b border-tlc-border pb-4">
           <Link
             href="/"
@@ -60,7 +60,7 @@ export function RouteStatusView({
 
           <span
             className={cn(
-              "metric-value inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold",
+              "metric-value inline-flex items-center rounded-[4px] border px-2.5 py-0.5 font-sans text-xs font-medium",
               BADGE_TONE_CLASSES[tone],
             )}
           >
@@ -68,7 +68,7 @@ export function RouteStatusView({
           </span>
         </div>
 
-        <h1 className="mt-6 font-heading text-[length:var(--text-fluid-hero-compact)] font-semibold leading-tight tracking-tight text-tlc-ink text-balance">
+        <h1 className="mt-6 font-heading text-[length:var(--text-fluid-hero-compact)] font-normal leading-tight tracking-tight text-tlc-ink text-balance">
           {title}
         </h1>
 

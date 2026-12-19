@@ -54,10 +54,10 @@ export function CompareProjectQuickButton({
           : "Thêm dự án vào bảng so sánh"
       }
       className={cn(
-        "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 text-xs font-semibold transition-colors sm:h-10 sm:px-3.5",
+        "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3.5",
         isSelected
           ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover"
-          : "border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+          : "border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface",
         className,
       )}
     >

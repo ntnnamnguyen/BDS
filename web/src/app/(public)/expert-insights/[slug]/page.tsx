@@ -117,7 +117,7 @@ export default async function PostPage({ params }: PageProps) {
         />
       )}
       {isMock && isPublicMockBadgeEnabled() && (
-        <div className="fixed bottom-6 left-6 z-50 rounded-[8px] border border-tlc-border bg-tlc-elevated p-2 shadow-lg">
+        <div className="fixed bottom-6 left-6 z-50 rounded-[4px] border border-tlc-border bg-tlc-elevated p-2 shadow-sm">
           <MockDataBadge />
         </div>
       )}

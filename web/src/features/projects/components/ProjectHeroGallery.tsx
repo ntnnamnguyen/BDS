@@ -71,7 +71,7 @@ export function ProjectHeroGallery({
         }
       }}
     >
-      <div className="group relative overflow-hidden rounded-[12px] border border-tlc-border bg-tlc-elevated">
+      <div className="group relative overflow-hidden rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
@@ -95,33 +95,13 @@ export function ProjectHeroGallery({
           ))}
         </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
-        />
-
-        <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-tlc-scrim/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-on-scrim">
-            {productLabel}
-          </span>
-          {photoTakenAt && (
-            <span className="rounded-full bg-tlc-pine px-2.5 py-1 text-[10px] font-semibold text-tlc-pine-on">
-              Chụp: {photoTakenAt}
-            </span>
-          )}
-        </div>
-
         {total > 1 && (
           <>
-            <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-tlc-scrim/80 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-tlc-on-scrim backdrop-blur-sm">
-              {clampedIndex + 1} / {total}
-            </span>
-
             <button
               type="button"
               onClick={() => scrollToIndex(clampedIndex - 1)}
               aria-label="Ảnh trước"
-              className="absolute top-1/2 left-3 z-20 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-tlc-scrim/75 text-tlc-on-scrim opacity-85 backdrop-blur-sm transition-all hover:bg-tlc-scrim hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:inline-flex"
+              className="absolute top-1/2 left-3 z-20 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] bg-tlc-scrim/75 text-tlc-on-scrim opacity-85 backdrop-blur-sm transition-all hover:bg-tlc-scrim hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:inline-flex"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -130,43 +110,51 @@ export function ProjectHeroGallery({
               type="button"
               onClick={() => scrollToIndex(clampedIndex + 1)}
               aria-label="Ảnh tiếp theo"
-              className="absolute top-1/2 right-3 z-20 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-tlc-scrim/75 text-tlc-on-scrim opacity-85 backdrop-blur-sm transition-all hover:bg-tlc-scrim hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:inline-flex"
+              className="absolute top-1/2 right-3 z-20 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] bg-tlc-scrim/75 text-tlc-on-scrim opacity-85 backdrop-blur-sm transition-all hover:bg-tlc-scrim hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:inline-flex"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </>
         )}
 
-        <div className="pointer-events-none absolute inset-x-3.5 bottom-3 z-20 flex items-end justify-between gap-3">
-          <p className="min-w-0 truncate text-xs font-medium text-white/95 drop-shadow-sm">
+        {/* Gallery Caption Bar beneath clean 0px photo — zero corner stickers on image */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-tlc-border bg-tlc-elevated px-3.5 py-2.5 dark:bg-tlc-surface">
+          <p className="min-w-0 flex-1 truncate font-heading text-xs italic text-tlc-body">
             {currentSlide?.caption || fallbackCaption}
+            {photoTakenAt ? ` · Ảnh thực địa ${photoTakenAt}` : ""}
+            {!photoTakenAt && productLabel ? ` · ${productLabel}` : ""}
           </p>
 
           {total > 1 && (
-            <div
-              className="pointer-events-auto flex shrink-0 items-center gap-1.5"
-              role="tablist"
-              aria-label="Chọn ảnh trong bộ sưu tập"
-            >
-              {safeImages.map((item, index) => {
-                const isActive = index === clampedIndex;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Xem ảnh ${index + 1}`}
-                    onClick={() => scrollToIndex(index)}
-                    className={cn(
-                      "h-1.5 cursor-pointer rounded-full transition-all",
-                      isActive
-                        ? "w-5 bg-tlc-brand-panel-gold"
-                        : "w-1.5 bg-white/50 hover:bg-white/80",
-                    )}
-                  />
-                );
-              })}
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div
+                className="flex items-center gap-1"
+                role="tablist"
+                aria-label="Chọn ảnh trong bộ sưu tập"
+              >
+                {safeImages.map((item, index) => {
+                  const isActive = index === clampedIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`Xem ảnh ${index + 1}`}
+                      onClick={() => scrollToIndex(index)}
+                      className={cn(
+                        "h-[2px] cursor-pointer rounded-none transition-all",
+                        isActive
+                          ? "w-5 bg-tlc-pine"
+                          : "w-2 bg-tlc-border-strong hover:bg-tlc-muted",
+                      )}
+                    />
+                  );
+                })}
+              </div>
+              <span className="font-sans text-[11px] font-medium tabular-nums text-tlc-muted">
+                {clampedIndex + 1}/{total}
+              </span>
             </div>
           )}
         </div>
@@ -187,9 +175,9 @@ export function ProjectHeroGallery({
                 aria-label={`Chuyển đến ảnh ${index + 1}: ${item.alt}`}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "relative h-12 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-[6px] border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                  "relative h-12 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-none border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                   isActive
-                    ? "border-tlc-brand-gold ring-2 ring-tlc-brand-gold/40"
+                    ? "border-tlc-brand-gold ring-1 ring-tlc-brand-gold"
                     : "border-tlc-border opacity-70 hover:opacity-100",
                 )}
               >

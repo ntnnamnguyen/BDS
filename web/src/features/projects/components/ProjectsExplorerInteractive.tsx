@@ -63,7 +63,7 @@ function ViewModeButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors lg:min-h-8",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors lg:min-h-8",
         active
           ? "bg-tlc-pine text-tlc-pine-on"
           : "text-tlc-body hover:text-tlc-ink",
@@ -197,7 +197,7 @@ export function ProjectsExplorerInteractive({
           )}
         >
           <p>
-            <strong className="font-mono tabular-nums text-tlc-ink">
+            <strong className="font-semibold tabular-nums text-tlc-ink">
               {visibleProjects.length}
             </strong>{" "}
             {boundsFilter
@@ -210,7 +210,7 @@ export function ProjectsExplorerInteractive({
             <button
               type="button"
               onClick={clearBoundsFilter}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-0.5 text-[11px] font-semibold text-tlc-bronze hover:border-tlc-bronze"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-0.5 text-xs font-medium text-tlc-bronze hover:border-tlc-bronze"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Bỏ giới hạn vùng
@@ -222,7 +222,7 @@ export function ProjectsExplorerInteractive({
         <div
           role="group"
           aria-label="Chế độ xem danh mục trên thiết bị di động"
-          className="grid w-full grid-cols-2 rounded-[8px] border border-tlc-border bg-tlc-surface p-0.5 lg:hidden"
+          className="grid w-full grid-cols-2 rounded-[4px] border border-tlc-border bg-tlc-surface p-0.5 lg:hidden"
         >
           <ViewModeButton
             active={viewMode !== "map"}
@@ -244,7 +244,7 @@ export function ProjectsExplorerInteractive({
         <div
           role="group"
           aria-label="Chế độ hiển thị bản đồ và danh sách"
-          className="hidden rounded-[8px] border border-tlc-border bg-tlc-surface p-0.5 lg:inline-flex"
+          className="hidden rounded-[4px] border border-tlc-border bg-tlc-surface p-0.5 lg:inline-flex"
         >
           <ViewModeButton
             active={viewMode === "split"}
@@ -315,10 +315,13 @@ export function ProjectsExplorerInteractive({
                     location={project.location || "Hà Nội"}
                     price={project.priceRange || "Đang cập nhật giá thực tế"}
                     image={project.thumbnailUrl || "/images/project-fallback.svg"}
+                    images={project.previewImages}
+                    tags={project.tags}
                     slug={project.slug}
                     productType={project.productType}
                     photoTakenAt={project.photoTakenAt}
                     salesStatus={project.salesStatus}
+                    handoverTime={project.handoverTime}
                     legalSummaryLabel={formatLegalDossierProgressLabel(
                       project.legalDossier,
                     )}
@@ -340,8 +343,8 @@ export function ProjectsExplorerInteractive({
                 ))}
               </div>
             ) : (
-              <div className="my-6 space-y-4 rounded-[10px] border border-tlc-border bg-tlc-surface px-6 py-16 text-center">
-                <p className="font-heading text-xl font-semibold text-tlc-ink">
+              <div className="my-6 space-y-4 rounded-[4px] border border-tlc-border bg-tlc-surface px-6 py-16 text-center">
+                <p className="font-heading text-xl font-medium text-tlc-ink">
                   {boundsFilter
                     ? "Không có dự án nào nằm trong vùng bản đồ vừa chọn."
                     : "Chưa có dự án phù hợp với tổ hợp tiêu chí đang chọn."}
@@ -356,7 +359,7 @@ export function ProjectsExplorerInteractive({
                     <button
                       type="button"
                       onClick={clearBoundsFilter}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                      className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
                       Xóa giới hạn vùng bản đồ
                     </button>
@@ -364,7 +367,7 @@ export function ProjectsExplorerInteractive({
                   {hasFilters && (
                     <Link
                       href={resolvedClearFiltersHref}
-                      className="inline-flex h-10 items-center justify-center rounded-[6px] border border-tlc-border bg-tlc-canvas px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                      className="inline-flex h-10 items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-elevated px-4 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-surface"
                     >
                       Quay lại danh sách đầy đủ
                     </Link>

@@ -44,12 +44,12 @@ export function MapHoverTooltipCard({
         top: `${placeBelow ? screenPos.y + 14 : screenPos.y - 44}px`,
       }}
       className={cn(
-        "pointer-events-none absolute z-30 hidden w-[272px] -translate-x-1/2 overflow-hidden rounded-[10px] border border-tlc-border bg-tlc-elevated shadow-xl sm:block",
+        "pointer-events-none absolute z-30 hidden w-[272px] -translate-x-1/2 overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated shadow-md sm:block",
         placeBelow ? "translate-y-0" : "-translate-y-full",
       )}
     >
       <div className="flex gap-3 p-3">
-        <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-[6px] bg-tlc-media">
+        <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-none bg-tlc-media">
           <Image
             src={getProjectImageSource(
               item.project.thumbnailUrl || "/images/project-fallback.svg",
@@ -64,12 +64,12 @@ export function MapHoverTooltipCard({
           <div className="flex items-center gap-1.5">
             <ProductTypeBadge productType={item.project.productType} size="compact" />
             {item.project.salesStatus && (
-              <span className="truncate text-[10px] font-medium text-tlc-muted">
+              <span className="truncate text-[11px] font-normal text-tlc-muted">
                 {getSalesStatusLabel(item.project.salesStatus)}
               </span>
             )}
           </div>
-          <p className="line-clamp-1 font-heading text-xs font-bold text-tlc-ink">
+          <p className="line-clamp-1 font-heading text-sm font-medium text-tlc-ink">
             {item.project.name}
           </p>
           <p className="line-clamp-1 text-[11px] text-tlc-muted">
@@ -81,13 +81,13 @@ export function MapHoverTooltipCard({
       <div className="space-y-1.5 border-t border-tlc-border bg-tlc-surface/80 px-3 py-2 text-[11px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-tlc-muted">Giá thực tế</span>
-          <span className="font-bold tabular-nums text-tlc-ink">
+          <span className="metric-value font-semibold text-tlc-pine">
             {item.project.priceRange || item.pricePill}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-tlc-muted">Pháp lý</span>
-          <span className="font-semibold text-tlc-safe">{legalLabel}</span>
+          <span className="font-medium text-tlc-safe">{legalLabel}</span>
         </div>
         {item.project.expectedYield && (
           <div className="flex items-center justify-between gap-2">
@@ -97,7 +97,7 @@ export function MapHoverTooltipCard({
             </span>
           </div>
         )}
-        <p className="pt-0.5 text-[10px] font-medium text-tlc-pine">
+        <p className="pt-0.5 text-[11px] font-medium text-tlc-pine">
           Nhấn vào ghim để xem hồ sơ hoặc so sánh →
         </p>
       </div>
@@ -118,18 +118,18 @@ export function MapSelectedProjectCard({
   const isCompared = tray ? tray.isSelected(item.project.slug) : false;
 
   return (
-    <div className="absolute right-2 bottom-2 left-2 z-30 rounded-[10px] border border-tlc-border bg-tlc-elevated/98 p-2.5 shadow-xl backdrop-blur-md sm:right-auto sm:bottom-3 sm:left-3 sm:w-[356px] sm:p-3.5">
+    <div className="absolute right-2 bottom-2 left-2 z-30 rounded-[4px] border border-tlc-border bg-tlc-elevated/98 p-2.5 shadow-md backdrop-blur-md sm:right-auto sm:bottom-3 sm:left-3 sm:w-[356px] sm:p-3.5">
       <button
         type="button"
         onClick={onClose}
         aria-label="Đóng thông tin dự án đang ghim"
-        className="absolute top-2.5 right-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-tlc-border bg-tlc-surface text-tlc-muted transition-colors hover:border-tlc-pine hover:text-tlc-ink"
+        className="absolute top-2.5 right-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-surface text-tlc-muted transition-colors hover:border-tlc-pine hover:text-tlc-ink"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
 
       <div className="flex gap-3 pr-7">
-        <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-[6px] bg-tlc-media">
+        <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-none bg-tlc-media">
           <Image
             src={getProjectImageSource(
               item.project.thumbnailUrl || "/images/project-fallback.svg",
@@ -142,23 +142,20 @@ export function MapSelectedProjectCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <ProductTypeBadge
-              productType={item.project.productType}
-              className="px-2 py-0.5 tracking-[0.05em]"
-            />
+            <ProductTypeBadge productType={item.project.productType} size="compact" />
             {item.project.salesStatus && (
-              <span className="text-[10px] font-semibold text-tlc-muted">
+              <span className="text-[11px] font-normal text-tlc-muted">
                 {getSalesStatusLabel(item.project.salesStatus)}
               </span>
             )}
           </div>
-          <h3 className="line-clamp-1 font-heading text-sm font-bold text-tlc-ink">
+          <h3 className="line-clamp-1 font-heading text-sm font-medium text-tlc-ink">
             {item.project.name}
           </h3>
           <p className="line-clamp-1 text-[11px] text-tlc-muted">
             {item.coords.address || item.project.location || "Hà Nội"}
           </p>
-          <p className="text-xs font-bold tabular-nums text-tlc-ink">
+          <p className="metric-value text-xs font-semibold text-tlc-pine">
             {item.project.priceRange || item.pricePill}
           </p>
         </div>
@@ -179,7 +176,7 @@ export function MapSelectedProjectCard({
         {item.project.expectedYield && (
           <p className="line-clamp-1 text-[11px] text-tlc-body">
             <span className="text-tlc-muted">Lợi suất dự kiến: </span>
-            <span className="font-semibold text-tlc-ink">
+            <span className="font-medium text-tlc-ink">
               {item.project.expectedYield}
             </span>
           </p>
@@ -188,7 +185,7 @@ export function MapSelectedProjectCard({
         <div className="flex items-center gap-2 pt-0.5">
           <Link
             href={`/projects/${item.project.slug}`}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-tlc-pine px-3 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
           >
             Xem hồ sơ
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -210,7 +207,7 @@ export function MapSelectedProjectCard({
                 )
               }
               className={cn(
-                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors",
+                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 text-xs font-medium transition-colors",
                 isCompared
                   ? "border-tlc-pine bg-tlc-pine-tint text-tlc-pine"
                   : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",

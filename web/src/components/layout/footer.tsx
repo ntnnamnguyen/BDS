@@ -31,7 +31,7 @@ export default function Footer() {
                 aria-hidden="true"
                 className="hidden h-7 w-auto shrink-0 dark:block"
               />
-              <span className="font-heading text-lg font-bold tracking-tight text-tlc-ink">
+              <span className="font-heading text-lg font-medium tracking-tight text-tlc-ink">
                 {siteConfig.name}
               </span>
             </div>
@@ -42,7 +42,7 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3 lg:col-span-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <h3 className="font-sans text-xs font-semibold text-tlc-muted">
               Hồ sơ &amp; Công cụ
             </h3>
             <ul className="space-y-2.5 text-sm text-tlc-body">
@@ -82,7 +82,7 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3 lg:col-span-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <h3 className="font-sans text-xs font-semibold text-tlc-muted">
               Chuẩn thẩm định
             </h3>
             <ul className="space-y-2.5 text-sm text-tlc-body">
@@ -122,7 +122,7 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3 lg:col-span-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <h3 className="font-sans text-xs font-semibold text-tlc-muted">
               Cập nhật thực địa
             </h3>
             <p className="text-sm leading-relaxed text-tlc-body">

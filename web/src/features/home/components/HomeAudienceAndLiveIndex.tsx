@@ -25,18 +25,18 @@ export function HomeAudienceAndLiveIndex({
         {/* Part A: 2 Audience Tracks */}
         <div className="space-y-6">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div
-                className="h-0.5 w-10 rounded-full bg-tlc-brand-gold"
+                className="h-[1.5px] w-9 rounded-none bg-tlc-brand-gold"
                 aria-hidden="true"
               />
-              <h2 className="pt-1 font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink">
+              <h2 className="pt-0.5 font-heading text-[length:var(--text-fluid-h2)] font-medium leading-[1.25] tracking-[-0.01em] text-tlc-ink">
                 Mua ở thực hay đầu tư dòng tiền?
               </h2>
             </div>
             <Link
               href="/methodology"
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-tlc-pine hover:underline"
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-tlc-pine hover:underline"
             >
               <span>Phương pháp thẩm định 5 bước</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -45,13 +45,13 @@ export function HomeAudienceAndLiveIndex({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
             {/* Persona 1: Homebuyer */}
-            <article className="flex flex-col justify-between gap-5 rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
+            <article className="flex flex-col justify-between gap-5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 dark:bg-tlc-surface">
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex size-9 items-center justify-center rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine">
+                  <span className="inline-flex size-9 items-center justify-center rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint text-tlc-pine">
                     <Home className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <h3 className="font-heading text-[length:var(--text-fluid-h3)] font-semibold text-tlc-ink">
+                  <h3 className="font-heading text-[length:var(--text-fluid-h3)] font-medium text-tlc-ink">
                     Người mua ở thực
                   </h3>
                 </div>
@@ -82,14 +82,14 @@ export function HomeAudienceAndLiveIndex({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
                 <Link
                   href="/projects"
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-tlc-pine hover:underline"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-tlc-pine hover:underline"
                 >
                   <span>Mở danh mục hồ sơ</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/projects/compare"
-                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-bronze"
+                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-bronze"
                 >
                   So sánh song song
                 </Link>
@@ -97,13 +97,13 @@ export function HomeAudienceAndLiveIndex({
             </article>
 
             {/* Persona 2: Financial Investor */}
-            <article className="flex flex-col justify-between gap-5 rounded-[12px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6">
+            <article className="flex flex-col justify-between gap-5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 dark:bg-tlc-surface">
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex size-9 items-center justify-center rounded-[8px] border border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze">
+                  <span className="inline-flex size-9 items-center justify-center rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze">
                     <TrendingUp className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <h3 className="font-heading text-[length:var(--text-fluid-h3)] font-semibold text-tlc-ink">
+                  <h3 className="font-heading text-[length:var(--text-fluid-h3)] font-medium text-tlc-ink">
                     Nhà đầu tư tài chính
                   </h3>
                 </div>
@@ -134,14 +134,14 @@ export function HomeAudienceAndLiveIndex({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
                 <Link
                   href="/analysis"
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-tlc-pine hover:underline"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-tlc-pine hover:underline"
                 >
                   <span>Chạy Stress-Test dòng tiền</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/analysis?mode=reverse"
-                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-bronze"
+                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-bronze"
                 >
                   Tính ngược tầm giá
                 </Link>
@@ -154,12 +154,12 @@ export function HomeAudienceAndLiveIndex({
         {recentProjects.length > 0 && (
           <div className="space-y-4">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-              <h2 className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink">
+              <h2 className="font-heading text-[length:var(--text-fluid-h2)] font-medium leading-[1.25] tracking-[-0.01em] text-tlc-ink">
                 Hồ sơ cập nhật gần nhất
               </h2>
               <Link
                 href="/projects"
-                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-tlc-pine hover:underline"
+                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-tlc-pine hover:underline"
               >
                 <span>Xem toàn bộ danh mục</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -168,7 +168,7 @@ export function HomeAudienceAndLiveIndex({
 
             {showMockData && <MockDataBadge />}
 
-            <ul className="divide-y divide-tlc-border overflow-hidden rounded-[12px] border border-tlc-border bg-tlc-elevated">
+            <ul className="divide-y divide-tlc-border overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
               {recentProjects.map((project) => {
                 const legalLabel =
                   formatLegalDossierProgressLabel(project.legalDossier) ||
@@ -178,11 +178,11 @@ export function HomeAudienceAndLiveIndex({
                   <li key={project.id}>
                     <Link
                       href={`/projects/${project.slug}`}
-                      className="group flex flex-col gap-2.5 px-4 py-4 transition-colors hover:bg-tlc-surface/70 sm:px-5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(150px,auto)_minmax(130px,auto)_auto] md:items-center md:gap-5"
+                      className="group flex flex-col gap-2.5 px-4 py-4 transition-colors hover:bg-tlc-surface/70 sm:px-5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(150px,auto)_minmax(130px,auto)_auto] md:items-center md:gap-5 dark:hover:bg-tlc-elevated/60"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-heading text-base font-semibold text-tlc-ink transition-colors group-hover:text-tlc-bronze">
+                          <span className="font-heading text-base font-medium text-tlc-ink transition-colors group-hover:text-tlc-pine sm:text-[17px]">
                             {project.name}
                           </span>
                           <ProductTypeBadge
@@ -195,23 +195,25 @@ export function HomeAudienceAndLiveIndex({
                           className="text-xs text-tlc-muted"
                           items={[
                             project.location || "Hà Nội",
-                            project.photoTakenAt
-                              ? `Thực địa ${project.photoTakenAt}`
-                              : null,
+                            project.photoTakenAt ? (
+                              <span key="photo-date" className="font-heading italic">
+                                Thực địa {project.photoTakenAt}
+                              </span>
+                            ) : null,
                           ]}
                         />
                       </div>
 
                       <div className="flex items-center justify-between gap-3 md:contents">
-                        <span className="metric-value font-mono text-xs font-semibold text-tlc-ink sm:text-[13px] md:text-right">
+                        <span className="metric-value font-sans text-xs font-semibold text-tlc-pine sm:text-[13px] md:text-right">
                           {project.priceRange || "Đang cập nhật"}
                         </span>
 
                         <div className="flex items-center gap-3 md:contents">
-                          <span className="metric-value font-mono text-xs text-tlc-pine md:text-right">
+                          <span className="metric-value font-sans text-xs font-medium text-tlc-body md:text-right">
                             {legalLabel}
                           </span>
-                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-tlc-pine md:justify-end">
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-tlc-pine md:justify-end">
                             <span>Xem</span>
                             <ArrowRight
                               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"

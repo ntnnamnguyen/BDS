@@ -57,7 +57,7 @@ export default function PublicLayout({
         <div className="flex min-h-screen flex-col bg-tlc-canvas text-tlc-ink">
           <a
             href="#main-content"
-            className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-[6px] bg-tlc-pine px-4 py-3 text-sm font-medium text-tlc-pine-on transition-transform focus:translate-y-0"
+            className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-[4px] bg-tlc-pine px-4 py-3 text-sm font-medium text-tlc-pine-on transition-transform focus:translate-y-0"
           >
             Bỏ qua điều hướng
           </a>
@@ -75,13 +75,13 @@ export default function PublicLayout({
               unstyled: false,
               classNames: {
                 toast:
-                  "group !rounded-[8px] !border !border-tlc-border !bg-tlc-elevated !p-4 !text-tlc-ink !shadow-lg",
-                title: "font-heading text-sm font-semibold !text-tlc-ink",
+                  "group !rounded-[4px] !border !border-tlc-border !bg-tlc-elevated !p-4 !text-tlc-ink !shadow-sm",
+                title: "font-heading text-sm font-medium !text-tlc-ink",
                 description: "mt-0.5 text-xs !text-tlc-muted",
                 actionButton:
-                  "rounded-[6px] !bg-tlc-pine !text-tlc-pine-on",
+                  "rounded-[4px] !bg-tlc-pine !text-tlc-pine-on",
                 cancelButton:
-                  "rounded-[6px] !bg-tlc-surface !text-tlc-ink",
+                  "rounded-[4px] !bg-tlc-surface !text-tlc-ink",
                 success: "!border-tlc-pine-border",
                 error: "!border-tlc-risk-border",
               },

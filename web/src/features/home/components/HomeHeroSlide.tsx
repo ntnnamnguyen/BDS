@@ -71,7 +71,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
       aria-label="Giới thiệu Thế Nam Advisory và ảnh thực địa"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative isolate flex min-h-[430px] flex-col justify-between overflow-hidden rounded-[12px] border border-tlc-border bg-tlc-scrim sm:min-h-[490px] lg:min-h-[540px]">
+        <div className="relative isolate flex min-h-[430px] flex-col justify-between overflow-hidden rounded-none border border-tlc-border bg-tlc-scrim sm:min-h-[490px] lg:min-h-[540px]">
           {/* Background Crossfade Field Photos */}
           <div className="pointer-events-none absolute inset-0 -z-20">
             {safeSlides.map((slide, index) => {
@@ -106,10 +106,10 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
 
           {/* Centered Editorial Copy (No CTA Box Buttons) */}
           <div className="flex flex-1 flex-col items-center justify-center px-4 pb-8 pt-12 text-center sm:px-10 sm:pb-10 sm:pt-16 lg:px-16">
-            <h1 className="max-w-3xl font-heading text-[length:var(--text-fluid-hero)] font-semibold leading-[1.12] tracking-tight text-tlc-on-scrim">
+            <h1 className="max-w-3xl font-heading text-[length:var(--text-fluid-hero)] font-normal leading-[1.14] tracking-[-0.015em] text-tlc-on-scrim">
               Nhìn rõ rủi ro &amp; dòng tiền, trước khi xuống tiền.
             </h1>
-            <p className="mt-4 max-w-[34ch] text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-on-scrim/85 sm:mt-5 sm:max-w-xl">
+            <p className="mt-4 max-w-[36ch] font-heading text-[length:var(--text-fluid-body)] italic leading-relaxed text-tlc-on-scrim/88 sm:mt-5 sm:max-w-xl sm:text-base">
               Thẩm định độc lập BĐS Hà Nội — 6 mốc pháp lý gốc &amp;{" "}
               <span className="whitespace-nowrap">Stress-Test dòng tiền.</span>
             </p>
@@ -117,7 +117,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
               align="center"
               showDotFrom="sm"
               dotClassName="text-tlc-on-scrim/45"
-              className="mt-5 font-sans text-[11px] font-medium text-tlc-on-scrim/75 sm:mt-6 sm:text-xs sm:tracking-[0.01em]"
+              className="mt-5 font-sans text-xs font-normal text-tlc-on-scrim/80 sm:mt-6"
               items={[
                 <span key="showcase-count" className="tabular-nums">
                   {showcaseCount} hồ sơ thực địa
@@ -129,12 +129,12 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
           </div>
 
           {/* Bottom Bar: Minimal Progress Indicators + Field Photo Caption */}
-          <div className="flex items-center justify-between gap-2 border-t border-tlc-on-scrim/12 bg-tlc-scrim/35 px-3 py-2.5 backdrop-blur-sm sm:gap-4 sm:px-6 sm:py-3.5">
+          <div className="flex items-center justify-between gap-2 border-t border-tlc-on-scrim/15 bg-tlc-scrim/45 px-3 py-2.5 backdrop-blur-sm sm:gap-4 sm:px-6 sm:py-3">
             {/* Left: Slide progress bars & pause/play */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {slideCount > 1 && (
                 <>
-                  <span className="metric-value font-mono text-[10px] font-medium text-tlc-on-scrim/80 sm:text-[11px]">
+                  <span className="metric-value font-sans text-[11px] font-medium text-tlc-on-scrim/85">
                     {String(currentIndex + 1).padStart(2, "0")}
                     <span className="mx-0.5 sm:mx-1">/</span>
                     {String(slideCount).padStart(2, "0")}
@@ -158,7 +158,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                         >
                           <span
                             className={cn(
-                              "block h-[2px] rounded-full transition-all duration-300",
+                              "block h-[2px] rounded-none transition-all duration-300",
                               isActive
                                 ? "w-4 bg-tlc-brand-panel-gold sm:w-8"
                                 : "w-1.5 bg-tlc-on-scrim/35 group-hover:bg-tlc-on-scrim/65 sm:w-4",
@@ -176,7 +176,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                         ? "Tiếp tục chuyển ảnh nền"
                         : "Tạm dừng chuyển ảnh nền"
                     }
-                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-tlc-on-scrim/25 bg-tlc-scrim/40 text-tlc-on-scrim/85 transition-colors hover:border-tlc-on-scrim/60 hover:text-tlc-on-scrim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-on-scrim sm:size-7"
+                    className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-on-scrim/25 bg-tlc-scrim/40 text-tlc-on-scrim/85 transition-colors hover:border-tlc-on-scrim/60 hover:text-tlc-on-scrim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-on-scrim sm:size-7"
                   >
                     {isPaused || prefersReducedMotion ? (
                       <Play className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
@@ -188,11 +188,11 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
               )}
             </div>
 
-            {/* Right: Live Field Location Pill */}
+            {/* Right: Live Field Location Caption */}
             {activeSlide.slug ? (
               <Link
                 href={`/projects/${activeSlide.slug}`}
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/90 transition-colors hover:border-tlc-on-scrim/50 hover:bg-tlc-scrim/75 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-[4px] border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/90 transition-colors hover:border-tlc-on-scrim/50 hover:bg-tlc-scrim/75 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs"
               >
                 <MapPin
                   className="h-3 w-3 shrink-0 text-tlc-brand-panel-gold sm:h-3.5 sm:w-3.5"
@@ -200,12 +200,12 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                 />
                 <span className="truncate font-medium">{activeSlide.name}</span>
                 {activeSlide.photoTakenAt && (
-                  <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-tlc-on-scrim/70 md:inline">
+                  <span className="hidden shrink-0 font-heading text-xs italic text-tlc-on-scrim/75 md:inline">
                     · Thực địa {activeSlide.photoTakenAt}
                   </span>
                 )}
                 {activeSlide.legalLabel && (
-                  <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-tlc-on-scrim/75 sm:inline">
+                  <span className="hidden shrink-0 font-sans text-[11px] tabular-nums text-tlc-on-scrim/80 sm:inline">
                     · {activeSlide.legalLabel}
                   </span>
                 )}
@@ -215,7 +215,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                 />
               </Link>
             ) : (
-              <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/85 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">
+              <div className="inline-flex min-w-0 items-center gap-1.5 rounded-[4px] border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/85 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">
                 <MapPin
                   className="h-3 w-3 shrink-0 text-tlc-brand-panel-gold sm:h-3.5 sm:w-3.5"
                   aria-hidden="true"

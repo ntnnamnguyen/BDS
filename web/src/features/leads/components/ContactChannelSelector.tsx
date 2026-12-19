@@ -33,7 +33,7 @@ export function ContactChannelSelector({
             onClick={() => onContactChannelChange("ZALO_PDF_ONLY")}
             aria-pressed={contactChannel === "ZALO_PDF_ONLY"}
             className={cn(
-              "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
+              "cursor-pointer rounded-[4px] border px-2.5 py-2 text-center text-[11px] font-medium transition-colors",
               contactChannel === "ZALO_PDF_ONLY"
                 ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                 : "border-tlc-border bg-tlc-surface text-tlc-body",
@@ -46,7 +46,7 @@ export function ContactChannelSelector({
             onClick={() => onContactChannelChange("CALL_SCHEDULED")}
             aria-pressed={contactChannel === "CALL_SCHEDULED"}
             className={cn(
-              "cursor-pointer rounded-[6px] border px-2.5 py-2 text-center text-[11px] font-semibold transition-colors",
+              "cursor-pointer rounded-[4px] border px-2.5 py-2 text-center text-[11px] font-medium transition-colors",
               contactChannel === "CALL_SCHEDULED"
                 ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                 : "border-tlc-border bg-tlc-surface text-tlc-body",
@@ -75,7 +75,7 @@ export function ContactChannelSelector({
                   onClick={() => onCallWindowChange(slot)}
                   aria-pressed={callWindow === slot}
                   className={cn(
-                    "shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 py-1 text-[11px] font-medium transition-colors",
                     callWindow === slot
                       ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                       : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
@@ -93,7 +93,7 @@ export function ContactChannelSelector({
 
   return (
     <fieldset className="space-y-2.5">
-      <legend className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+      <legend className="font-sans text-xs font-medium text-tlc-muted">
         Hình thức phản hồi mong muốn *
       </legend>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -102,7 +102,7 @@ export function ContactChannelSelector({
           onClick={() => onContactChannelChange("ZALO_PDF_ONLY")}
           aria-pressed={contactChannel === "ZALO_PDF_ONLY"}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors",
+            "flex cursor-pointer items-start gap-3 rounded-[4px] border p-3.5 text-left transition-colors",
             contactChannel === "ZALO_PDF_ONLY"
               ? "border-tlc-pine bg-tlc-pine-tint text-tlc-ink"
               : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
@@ -132,7 +132,7 @@ export function ContactChannelSelector({
           onClick={() => onContactChannelChange("CALL_SCHEDULED")}
           aria-pressed={contactChannel === "CALL_SCHEDULED"}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-[8px] border p-3.5 text-left transition-colors",
+            "flex cursor-pointer items-start gap-3 rounded-[4px] border p-3.5 text-left transition-colors",
             contactChannel === "CALL_SCHEDULED"
               ? "border-tlc-pine bg-tlc-pine-tint text-tlc-ink"
               : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",
@@ -174,7 +174,7 @@ export function ContactChannelSelector({
                 onClick={() => onCallWindowChange(slot)}
                 aria-pressed={callWindow === slot}
                 className={cn(
-                  "shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 py-1 text-xs font-medium transition-colors",
                   callWindow === slot
                     ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                     : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine",

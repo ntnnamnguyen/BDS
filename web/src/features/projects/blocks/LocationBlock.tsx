@@ -791,13 +791,13 @@ export function LocationBlock({ data }: LocationBlockProps) {
         <div className="space-y-8 lg:col-span-5">
           <header className="space-y-4">
             {location.tagline && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+              <p className="font-sans text-xs font-medium text-tlc-pine">
                 {location.tagline}
               </p>
             )}
             <h2
               id={headingId}
-              className="font-heading text-3xl font-semibold leading-tight text-tlc-ink"
+              className="font-heading text-3xl font-normal leading-tight text-tlc-ink md:text-4xl"
             >
               {location.heading || 'Vị trí dự án'}
             </h2>
@@ -809,11 +809,11 @@ export function LocationBlock({ data }: LocationBlockProps) {
           </header>
 
           {address && (
-            <div className="rounded-[8px] border border-tlc-border border-l-4 border-l-tlc-pine bg-tlc-surface px-5 py-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <div className="rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-pine bg-tlc-surface px-5 py-4">
+              <p className="font-sans text-xs font-medium text-tlc-muted">
                 Địa chỉ thực địa
               </p>
-              <p className="mt-1.5 font-heading text-base font-semibold text-tlc-ink">{address}</p>
+              <p className="mt-1.5 font-heading text-base font-medium text-tlc-ink">{address}</p>
             </div>
           )}
 
@@ -821,7 +821,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
             <div className="space-y-6" aria-label="Kết nối khu vực">
               {location.poiGroups.map((group, groupIndex) => (
                 <div key={`${group.groupName}-${groupIndex}`}>
-                  <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                  <h3 className="flex items-center gap-2 font-sans text-xs font-semibold text-tlc-muted">
                     <Route aria-hidden="true" className="size-4 text-tlc-pine" />
                     {group.groupName}
                   </h3>
@@ -872,7 +872,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                               }
                               aria-pressed={isActivePoi}
                               className={cn(
-                                'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[6px] px-2 py-3 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-80',
+                                'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[4px] px-2 py-3 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-80',
                                 isActivePoi
                                   ? 'bg-tlc-pine-tint text-tlc-pine'
                                   : 'hover:bg-tlc-surface',
@@ -900,7 +900,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                                 <span className="truncate">{item.name}</span>
                               </span>
                               {distanceLabel && (
-                                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
+                                <span className="metric-value font-sans text-sm font-semibold text-tlc-pine">
                                   {distanceLabel}
                                 </span>
                               )}
@@ -917,7 +917,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                                 {item.name}
                               </span>
                               {distanceLabel && (
-                                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-tlc-pine">
+                                <span className="metric-value font-sans text-sm font-semibold text-tlc-pine">
                                   {distanceLabel}
                                 </span>
                               )}
@@ -937,11 +937,11 @@ export function LocationBlock({ data }: LocationBlockProps) {
               {location.highlights.map((highlight, index) => (
                 <div
                   key={`${highlight.title}-${index}`}
-                  className="rounded-[8px] border border-tlc-border bg-tlc-surface p-4"
+                  className="rounded-[4px] border border-tlc-border bg-tlc-surface p-4"
                 >
                   <Sparkles aria-hidden="true" className="size-4 text-tlc-pine" />
                   {highlight.title && (
-                    <h3 className="mt-2.5 font-heading text-base font-semibold text-tlc-ink">
+                    <h3 className="mt-2.5 font-heading text-base font-medium text-tlc-ink">
                       {highlight.title}
                     </h3>
                   )}
@@ -1030,7 +1030,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
               mapboxModuleRef.current = null;
               mapRef.current = null;
             }}
-            className="h-full min-h-[28rem] rounded-[10px] border border-tlc-border bg-tlc-scrim"
+            className="h-full min-h-[28rem] rounded-none border border-tlc-border bg-tlc-scrim"
             canvasClassName="absolute inset-0"
           >
             {mapStatus === 'ready' && (
@@ -1043,7 +1043,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   aria-pressed={isSatellite}
                   title="Chuyển nền bản đồ tiêu chuẩn / vệ tinh"
                   className={cn(
-                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-[11px] font-semibold shadow-sm backdrop-blur-sm transition-colors',
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[11px] font-medium backdrop-blur-sm transition-colors',
                     isSatellite
                       ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
                       : 'border-tlc-border bg-tlc-elevated/95 text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine',
@@ -1057,7 +1057,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   type="button"
                   onClick={handleRecenterProject}
                   title="Đưa bản đồ về vị trí dự án"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated/95 px-2.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 text-[11px] font-medium text-tlc-ink backdrop-blur-sm transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <Compass className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
                   <span>Về tâm dự án</span>
@@ -1066,12 +1066,12 @@ export function LocationBlock({ data }: LocationBlockProps) {
             )}
 
             {mapStatus === 'ready' && activeCrowFlies && (
-              <div className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex max-w-[calc(100%-9rem)] items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-medium text-tlc-ink shadow-sm backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex max-w-[calc(100%-9rem)] items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-medium text-tlc-ink backdrop-blur-sm">
                 <Route className="h-3.5 w-3.5 shrink-0 text-tlc-bronze" aria-hidden="true" />
                 <span className="truncate">
                   Chim bay tới {activeCrowFlies.name}:
                 </span>
-                <span className="shrink-0 font-mono font-semibold tabular-nums text-tlc-bronze">
+                <span className="metric-value font-sans font-semibold text-tlc-bronze">
                   {activeCrowFlies.distanceLabel}
                 </span>
               </div>
@@ -1083,7 +1083,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
               className="absolute inset-0 z-10 flex items-center justify-center bg-tlc-surface px-6 py-8 text-tlc-ink sm:px-8"
               role="status"
             >
-              <div className="w-full max-w-md space-y-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 text-center shadow-sm">
+              <div className="w-full max-w-md space-y-5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 text-center dark:bg-tlc-surface">
                 {mapStatus === 'loading' ? (
                   <LoaderCircle
                     aria-hidden="true"
@@ -1096,12 +1096,12 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   />
                 )}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+                  <p className="font-sans text-xs font-medium text-tlc-pine">
                     {mapStatus === 'loading'
                       ? 'Đang kết nối bản đồ'
                       : 'Sơ đồ tọa độ & Liên kết vùng thực địa'}
                   </p>
-                  <p className="mt-1.5 font-heading text-xl font-semibold text-tlc-ink">
+                  <p className="mt-1.5 font-heading text-xl font-medium text-tlc-ink">
                     {location.address || location.heading || 'Vị trí dự án tại Hà Nội'}
                   </p>
                   {location.mapConfig ? (
@@ -1124,7 +1124,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                       .map((poi, idx) => (
                         <span
                           key={`${poi.name}-${idx}`}
-                          className="rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-1 text-[11px] font-medium text-tlc-body"
+                          className="rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 text-[11px] font-medium text-tlc-body dark:bg-tlc-elevated"
                         >
                           {poi.name}
                           {poi.value ? ` · ${poi.value} ${poi.unit}` : ''}
@@ -1135,7 +1135,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
 
                 {externalMapUrl && mapStatus !== 'loading' && (
                   <a
-                    className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                    className="inline-flex h-10 items-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     href={externalMapUrl}
                     rel="noopener noreferrer"
                     target="_blank"

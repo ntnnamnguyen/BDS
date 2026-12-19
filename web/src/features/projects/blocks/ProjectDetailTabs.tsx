@@ -219,10 +219,10 @@ export default function ProjectDetailTabs({
                     })
                   }
                   className={cn(
-                    'border-b-2 pb-1.5 text-xs whitespace-nowrap transition-colors',
+                    'rounded-none border-b-[1.5px] pb-1.5 text-xs whitespace-nowrap transition-colors',
                     selected
-                      ? 'border-tlc-brand-gold font-semibold text-tlc-ink'
-                      : 'border-transparent font-medium text-tlc-body hover:text-tlc-ink',
+                      ? 'border-tlc-pine font-semibold text-tlc-pine'
+                      : 'border-transparent font-normal text-tlc-muted hover:text-tlc-ink',
                   )}
                   href={hrefFor(group.slug)}
                   key={group.slug}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
@@ -272,7 +272,7 @@ export function AnalysisClient({
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {refLabel && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-tlc-pine-border bg-tlc-pine-tint px-4 py-2.5 text-xs text-tlc-ink">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-4 py-2.5 text-xs text-tlc-ink">
             <p className="flex min-w-0 items-center gap-2 font-medium">
               <Sparkles
                 className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
@@ -292,7 +292,7 @@ export function AnalysisClient({
         )}
 
         {mockModeEnabled && (
-          <div className="mb-6 flex flex-col gap-4 rounded-[10px] border border-dashed border-tlc-pine-border bg-tlc-surface p-3.5 sm:p-4 md:flex-row md:items-center md:justify-between">
+          <div className="mb-6 flex flex-col gap-4 rounded-[4px] border border-tlc-pine-border bg-tlc-surface p-3.5 sm:p-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1.5">
               {showMockBadge && <MockDataBadge />}
               <p className="max-w-xl text-xs leading-relaxed text-tlc-body">
@@ -303,28 +303,34 @@ export function AnalysisClient({
             <div className="w-full space-y-1.5 md:w-80">
               <Label
                 htmlFor="mock-investment-scenario"
-                className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                className="font-sans text-xs font-medium text-tlc-muted"
               >
                 Kịch bản kiểm thử
               </Label>
-              <select
-                id="mock-investment-scenario"
-                value={activeMockScenario?.id ?? ""}
-                onChange={(event) => {
-                  const scenario = mockInvestmentScenarios.find(
-                    (candidate) => candidate.id === event.target.value,
-                  );
-                  if (scenario) applyMockScenario(scenario.input);
-                }}
-                className="min-h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 text-xs font-medium leading-5 text-tlc-ink outline-none focus:border-tlc-pine"
-              >
-                <option value="">Thông số tùy chỉnh hiện tại</option>
-                {mockInvestmentScenarios.map((scenario) => (
-                  <option key={scenario.id} value={scenario.id}>
-                    {scenario.label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative min-w-0">
+                <select
+                  id="mock-investment-scenario"
+                  value={activeMockScenario?.id ?? ""}
+                  onChange={(event) => {
+                    const scenario = mockInvestmentScenarios.find(
+                      (candidate) => candidate.id === event.target.value,
+                    );
+                    if (scenario) applyMockScenario(scenario.input);
+                  }}
+                  className="min-h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-xs font-medium leading-5 text-tlc-ink outline-none focus:border-tlc-pine"
+                >
+                  <option value="">Thông số tùy chỉnh hiện tại</option>
+                  {mockInvestmentScenarios.map((scenario) => (
+                    <option key={scenario.id} value={scenario.id}>
+                      {scenario.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -332,12 +338,12 @@ export function AnalysisClient({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div
             ref={calculatorControlsRef}
-            className="space-y-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 sm:space-y-6 sm:p-7 lg:col-span-5"
+            className="space-y-5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:space-y-6 sm:p-7 lg:col-span-5 dark:bg-tlc-surface"
           >
             <div
               role="tablist"
               aria-label="Chế độ tính toán tài chính"
-              className="grid grid-cols-2 gap-1.5 rounded-[8px] border border-tlc-border bg-tlc-surface p-1"
+              className="grid grid-cols-2 gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface p-1 dark:bg-tlc-canvas"
             >
               <button
                 type="button"
@@ -350,7 +356,7 @@ export function AnalysisClient({
                   setMode("forward");
                 }}
                 className={cn(
-                  "cursor-pointer rounded-[6px] px-2.5 py-2 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                  "cursor-pointer rounded-[4px] px-2.5 py-2 text-center text-xs font-medium leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                   mode === "forward"
                     ? "bg-tlc-pine text-tlc-pine-on"
                     : "text-tlc-body hover:text-tlc-ink",
@@ -369,7 +375,7 @@ export function AnalysisClient({
                   setMode("reverse");
                 }}
                 className={cn(
-                  "cursor-pointer rounded-[6px] px-2.5 py-2 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                  "cursor-pointer rounded-[4px] px-2.5 py-2 text-center text-xs font-medium leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                   mode === "reverse"
                     ? "bg-tlc-pine text-tlc-pine-on"
                     : "text-tlc-body hover:text-tlc-ink",
@@ -458,7 +464,7 @@ export function AnalysisClient({
         >
           <h2
             id="calculator-next-heading"
-            className="font-heading text-xl font-semibold text-tlc-ink"
+            className="font-heading text-xl font-medium text-tlc-ink"
           >
             Kiểm tra giả định trước khi quyết định xuống tiền
           </h2>

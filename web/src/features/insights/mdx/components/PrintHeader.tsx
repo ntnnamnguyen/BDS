@@ -5,10 +5,10 @@ export const PrintHeader = () => {
   return (
     <div className="mb-8 hidden items-center justify-between border-b border-tlc-brand-gold pb-4 print:flex">
       <div>
-        <p className="font-heading text-xl font-bold text-tlc-ink">
+        <p className="font-heading text-xl font-medium text-tlc-ink">
           {siteConfig.name}
         </p>
-        <p className="text-[10px] uppercase tracking-widest text-tlc-muted">
+        <p className="font-sans text-xs text-tlc-muted">
           Báo cáo phân tích chuyên sâu
         </p>
       </div>

@@ -36,7 +36,7 @@ export function CompareTrayBar() {
     return (
       <div
         className={cn(
-          "fixed z-50 flex items-center gap-2 rounded-[8px] border border-tlc-pine-border bg-tlc-scrim/95 px-3 py-2 text-tlc-on-scrim shadow-xl backdrop-blur-md md:gap-2.5 md:px-3.5 md:py-2.5",
+          "fixed z-50 flex items-center gap-2 rounded-[4px] border border-tlc-pine-border bg-tlc-scrim/95 px-3 py-2 text-tlc-on-scrim shadow-md backdrop-blur-md md:gap-2.5 md:px-3.5 md:py-2.5",
           hasBottomStickyBar
             ? "right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:right-4 lg:bottom-4"
             : "right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]",
@@ -45,7 +45,7 @@ export function CompareTrayBar() {
         <Scale className="h-4 w-4 text-tlc-on-scrim/85" aria-hidden="true" />
         <Link
           href={ready ? compareHref : "/projects"}
-          className="text-xs font-semibold text-tlc-on-scrim transition-colors hover:text-tlc-on-scrim/80"
+          className="text-xs font-medium text-tlc-on-scrim transition-colors hover:text-tlc-on-scrim/80"
         >
           {ready
             ? `Đối chiếu (${tray.items.length}/${MAX_COMPARE_PROJECTS})`
@@ -55,7 +55,7 @@ export function CompareTrayBar() {
           type="button"
           onClick={tray.clearAll}
           aria-label="Xóa danh sách so sánh"
-          className="cursor-pointer rounded p-1 text-tlc-on-scrim/75 transition-colors hover:text-tlc-on-scrim"
+          className="cursor-pointer rounded-[4px] p-1 text-tlc-on-scrim/75 transition-colors hover:text-tlc-on-scrim"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -66,7 +66,7 @@ export function CompareTrayBar() {
   return (
     <aside
       aria-label="Khay chọn dự án so sánh"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-5xl rounded-[10px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-2xl backdrop-blur-md sm:inset-x-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-5xl rounded-[4px] border border-tlc-pine-border bg-tlc-scrim/95 px-3.5 py-2.5 text-tlc-on-scrim shadow-lg backdrop-blur-md sm:inset-x-4 sm:bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-4"
     >
       {/* Thanh rút gọn 1 dòng trên Mobile (< lg) */}
       <div className="flex items-center justify-between gap-2 lg:hidden">
@@ -74,7 +74,7 @@ export function CompareTrayBar() {
           type="button"
           onClick={() => setMobileExpanded((prev) => !prev)}
           aria-expanded={mobileExpanded}
-          className="flex min-w-0 cursor-pointer items-center gap-1.5 text-xs font-semibold text-tlc-on-scrim"
+          className="flex min-w-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-tlc-on-scrim"
         >
           <Scale className="h-4 w-4 shrink-0 text-tlc-on-scrim/85" aria-hidden="true" />
           <span className="truncate">
@@ -91,13 +91,13 @@ export function CompareTrayBar() {
           {ready ? (
             <Link
               href={compareHref}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-tlc-on-scrim px-3 text-xs font-semibold text-tlc-scrim transition-colors hover:bg-tlc-on-scrim/90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-tlc-on-scrim px-3 text-xs font-medium text-tlc-scrim transition-colors hover:bg-tlc-on-scrim/90"
             >
               <span>Đối chiếu</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           ) : (
-            <span className="inline-flex h-8 items-center rounded-[6px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-2.5 text-[11px] text-tlc-on-scrim/80">
+            <span className="inline-flex h-8 items-center rounded-[4px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-2.5 text-[11px] text-tlc-on-scrim/80">
               +1 dự án nữa
             </span>
           )}
@@ -105,7 +105,7 @@ export function CompareTrayBar() {
             type="button"
             onClick={tray.clearAll}
             aria-label="Xóa danh sách so sánh"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border border-tlc-on-scrim/20 text-tlc-on-scrim/75 transition-colors hover:border-tlc-on-scrim/50 hover:text-tlc-on-scrim"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-on-scrim/20 text-tlc-on-scrim/75 transition-colors hover:border-tlc-on-scrim/50 hover:text-tlc-on-scrim"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -121,7 +121,7 @@ export function CompareTrayBar() {
         }
       >
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="mr-1 hidden items-center gap-2 text-xs font-semibold text-tlc-on-scrim lg:flex">
+          <div className="mr-1 hidden items-center gap-2 text-xs font-medium text-tlc-on-scrim lg:flex">
             <Scale className="h-4 w-4 text-tlc-on-scrim/85" aria-hidden="true" />
             <span>
               So sánh ({tray.items.length}/{MAX_COMPARE_PROJECTS})
@@ -131,7 +131,7 @@ export function CompareTrayBar() {
           {tray.items.map((item) => (
             <div
               key={item.slug}
-              className="flex items-center gap-2 rounded-[6px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-2.5 py-1 text-xs sm:px-3 sm:py-1.5"
+              className="flex items-center gap-2 rounded-[4px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-2.5 py-1 text-xs sm:px-3 sm:py-1.5"
             >
               <span className="max-w-[140px] truncate font-medium text-tlc-on-scrim sm:max-w-[160px]">
                 {item.name}
@@ -150,7 +150,7 @@ export function CompareTrayBar() {
           {Array.from({ length: emptySlotCount }).map((_, idx) => (
             <span
               key={`empty-${idx}`}
-              className="hidden rounded-[6px] border border-dashed border-tlc-on-scrim/25 px-3 py-1.5 text-xs text-tlc-on-scrim/65 sm:inline-block"
+              className="hidden rounded-[4px] border border-dashed border-tlc-on-scrim/25 px-3 py-1.5 text-xs text-tlc-on-scrim/65 sm:inline-block"
             >
               + Thêm dự án
             </span>
@@ -161,7 +161,7 @@ export function CompareTrayBar() {
           <button
             type="button"
             onClick={tray.clearAll}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[6px] border border-tlc-on-scrim/25 px-3 text-xs font-medium text-tlc-on-scrim/85 transition-colors hover:border-tlc-on-scrim/60 hover:text-tlc-on-scrim"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-on-scrim/25 px-3 text-xs font-medium text-tlc-on-scrim/85 transition-colors hover:border-tlc-on-scrim/60 hover:text-tlc-on-scrim"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Xóa chọn
@@ -170,7 +170,7 @@ export function CompareTrayBar() {
           {ready ? (
             <Link
               href={compareHref}
-              className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-tlc-on-scrim px-4 text-xs font-semibold text-tlc-scrim transition-colors hover:bg-tlc-on-scrim/90"
+              className="inline-flex h-10 items-center gap-2 rounded-[4px] bg-tlc-on-scrim px-4 text-xs font-medium text-tlc-scrim transition-colors hover:bg-tlc-on-scrim/90"
             >
               <span>
                 Đối chiếu ngay ({tray.items.length}/{MAX_COMPARE_PROJECTS})
@@ -178,7 +178,7 @@ export function CompareTrayBar() {
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           ) : (
-            <span className="inline-flex h-10 items-center rounded-[6px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-4 text-xs text-tlc-on-scrim/80">
+            <span className="inline-flex h-10 items-center rounded-[4px] border border-tlc-on-scrim/20 bg-tlc-on-scrim/10 px-4 text-xs text-tlc-on-scrim/80">
               Chọn thêm ít nhất 1 dự án ({tray.items.length}/{MAX_COMPARE_PROJECTS})
             </span>
           )}

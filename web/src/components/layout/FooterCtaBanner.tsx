@@ -15,9 +15,9 @@ export function FooterCtaBanner() {
   }
 
   return (
-    <div className="mb-10 flex flex-col items-start justify-between gap-5 rounded-[10px] border border-tlc-border bg-tlc-elevated p-5 sm:mb-12 sm:p-8 lg:flex-row lg:items-center">
+    <div className="mb-10 flex flex-col items-start justify-between gap-5 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:mb-12 sm:p-8 lg:flex-row lg:items-center dark:bg-tlc-surface">
       <div className="max-w-2xl space-y-1.5">
-        <h2 className="font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink">
+        <h2 className="font-heading text-[length:var(--text-fluid-h2)] font-medium text-tlc-ink">
           Cần thẩm định riêng một dự án anh/chị đang cân nhắc?
         </h2>
         <p className="text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body">
@@ -26,7 +26,7 @@ export function FooterCtaBanner() {
       </div>
       <Link
         href="/contact"
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-sm font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine"
       >
         <span>Trao đổi 1-1 ngay</span>
         <ArrowRight className="h-4 w-4" aria-hidden="true" />

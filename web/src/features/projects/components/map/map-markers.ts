@@ -18,7 +18,7 @@ export type MapStatus = "loading" | "ready" | "error" | "unavailable";
 export type MapStyleMode = "theme" | "satellite";
 
 const BASE_MARKER_CLASS =
-  "tlc-map-marker relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border font-sans text-[11px] font-bold tabular-nums transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2";
+  "tlc-map-marker relative inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border font-sans text-xs font-semibold tabular-nums transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export function getMapStyleUrl(
   styleMode: MapStyleMode,
@@ -132,13 +132,13 @@ export function applyMarkerVisualState(
 
   const stateClass = active
     ? isLowRise
-      ? "border-tlc-bronze bg-tlc-bronze-tint px-3 py-1.5 text-tlc-ink shadow-lg ring-2 ring-tlc-bronze/35 scale-105 focus-visible:outline-tlc-bronze"
-      : "border-tlc-pine bg-tlc-pine px-3 py-1.5 text-tlc-pine-on shadow-lg ring-2 ring-tlc-pine/30 scale-105 focus-visible:outline-tlc-pine"
+      ? "border-tlc-bronze bg-tlc-bronze-tint px-2.5 py-1.5 text-tlc-ink shadow-md ring-1 ring-tlc-bronze/40 scale-[1.03] focus-visible:outline-tlc-bronze"
+      : "border-tlc-pine bg-tlc-pine px-2.5 py-1.5 text-tlc-pine-on shadow-md ring-1 ring-tlc-pine/30 scale-[1.03] focus-visible:outline-tlc-pine"
     : cn(
-        "bg-tlc-elevated px-2.5 py-1 text-tlc-ink shadow-md hover:scale-105 focus-visible:outline-tlc-pine",
+        "bg-tlc-elevated px-2.5 py-1 text-tlc-ink shadow-sm hover:scale-[1.02] focus-visible:outline-tlc-pine",
         isLowRise
           ? "border-tlc-bronze-border hover:border-tlc-bronze"
-          : "border-tlc-pine-border hover:border-tlc-pine",
+          : "border-tlc-border hover:border-tlc-pine",
       );
 
   button.className = cn(BASE_MARKER_CLASS, stateClass);
@@ -146,11 +146,11 @@ export function applyMarkerVisualState(
   const dot = button.firstElementChild;
   if (dot instanceof HTMLElement) {
     dot.className = cn(
-      "h-2 w-2 shrink-0 rounded-full",
+      "h-[5px] w-[5px] shrink-0 rounded-full",
       active && !isLowRise
         ? "bg-tlc-pine-on"
         : isLowRise
-          ? "bg-tlc-bronze"
+          ? "bg-tlc-brand-gold"
           : "bg-tlc-pine",
     );
   }

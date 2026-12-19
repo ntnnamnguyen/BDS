@@ -149,7 +149,7 @@ export const SafeImage = ({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Đóng"
-              className="absolute top-6 right-6 z-50 cursor-pointer rounded-full p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="absolute top-6 right-6 z-50 cursor-pointer rounded-[4px] p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               <X size={28} aria-hidden="true" />
             </button>
@@ -165,12 +165,12 @@ export const SafeImage = ({
               {({ zoomIn, zoomOut, resetTransform }) => (
                 <>
                   <div className="absolute bottom-6 left-1/2 z-50 -translate-x-1/2 pb-[env(safe-area-inset-bottom)]">
-                    <div className="flex gap-4 rounded-full border border-white/20 bg-white/10 p-2 backdrop-blur-xl">
+                    <div className="flex gap-2 rounded-[4px] border border-white/20 bg-white/10 p-1.5 backdrop-blur-xl">
                       <button
                         type="button"
                         onClick={() => zoomIn()}
                         aria-label="Phóng to"
-                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                        className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
                       >
                         <Plus size={18} aria-hidden="true" />
                       </button>
@@ -179,7 +179,7 @@ export const SafeImage = ({
                         type="button"
                         onClick={() => zoomOut()}
                         aria-label="Thu nhỏ"
-                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                        className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
                       >
                         <Minus size={18} aria-hidden="true" />
                       </button>
@@ -188,7 +188,7 @@ export const SafeImage = ({
                         type="button"
                         onClick={() => resetTransform()}
                         aria-label="Đặt lại"
-                        className="cursor-pointer rounded-full p-2 text-white transition-colors hover:bg-white/10"
+                        className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
                       >
                         <RotateCcw size={18} aria-hidden="true" />
                       </button>

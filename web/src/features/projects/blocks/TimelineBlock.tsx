@@ -1,9 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { Camera, CheckCircle2, Clock, Construction } from 'lucide-react';
+import { CheckCircle2, Clock, Construction } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { TimelineBlockData } from '@/features/projects/schemas';
 
@@ -13,30 +12,29 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
   return (
     <section className="overflow-hidden bg-tlc-canvas px-6 py-24">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-20 text-center">
-          <h2 className="mb-6 font-serif text-4xl text-tlc-ink md:text-5xl">
+        <div className="mb-16 text-center">
+          <h2 className="mb-5 font-heading text-3xl font-normal text-tlc-ink md:text-5xl">
             {heading}
           </h2>
           <div className="flex items-center justify-center gap-3">
-            <div className="h-px w-12 bg-tlc-brand-gold/45" />
-            <Badge
-              variant="outline"
-              className="border-tlc-bronze-border bg-tlc-bronze-tint px-4 py-1 text-[10px] uppercase tracking-widest text-tlc-bronze"
-            >
-              <Construction className="mr-2 h-3 w-3 animate-pulse" aria-hidden="true" />
+            <div className="h-px w-10 bg-tlc-brand-gold/45" />
+            <span className="inline-flex items-center gap-2 rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-3.5 py-1 font-sans text-xs font-medium text-tlc-bronze">
+              <Construction className="h-3.5 w-3.5" aria-hidden="true" />
               {currentStatus}
-            </Badge>
-            <div className="h-px w-12 bg-tlc-brand-gold/45" />
+            </span>
+            <div className="h-px w-10 bg-tlc-brand-gold/45" />
           </div>
-          <p className="mt-6 font-light tracking-wide text-tlc-body">
-            {subHeading}
-          </p>
+          {subHeading && (
+            <p className="mt-5 font-heading text-base italic text-tlc-body">
+              {subHeading}
+            </p>
+          )}
         </div>
 
         <div className="relative">
           <div className="absolute left-4 h-full w-px bg-tlc-border md:left-1/2 md:-translate-x-1/2" />
 
-          <div className="space-y-16">
+          <div className="space-y-12">
             {steps.map((step, index) => {
               const isCompleted = step.status === 'completed';
               const isOngoing = step.status === 'ongoing';
@@ -51,50 +49,47 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                 >
                   <div className="absolute left-4 z-10 flex -translate-x-1/2 items-center justify-center md:left-1/2">
                     <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-full border-4 border-tlc-canvas shadow-sm ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-[4px] border ${
                         isCompleted
-                          ? 'bg-tlc-pine text-tlc-pine-on'
+                          ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
                           : isOngoing
-                            ? 'border-tlc-brand-gold bg-tlc-elevated text-tlc-bronze'
+                            ? 'border-tlc-pine bg-tlc-elevated text-tlc-pine'
                             : 'border-tlc-border bg-tlc-surface text-tlc-muted'
                       }`}
                     >
                       {isCompleted ? (
-                        <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       ) : isOngoing ? (
-                        <Clock className="h-5 w-5 animate-spin-slow" aria-hidden="true" />
+                        <Clock className="h-4 w-4" aria-hidden="true" />
                       ) : (
-                        <div className="h-2 w-2 rounded-full bg-current" />
+                        <div className="h-1.5 w-1.5 rounded-full bg-current" />
                       )}
                     </div>
                   </div>
 
-                  <div className="w-full pl-12 md:w-1/2 md:px-12">
+                  <div className="w-full pl-12 md:w-1/2 md:px-10">
                     <div
-                      className={`border p-8 transition-all duration-500 ${
+                      className={`p-6 transition-colors ${
                         isOngoing
-                          ? 'rounded-[10px] border-tlc-pine-border bg-tlc-elevated'
-                          : 'border-transparent bg-transparent'
+                          ? 'rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-pine bg-tlc-elevated dark:bg-tlc-surface'
+                          : 'border border-transparent bg-transparent'
                       }`}
                     >
                       <div
-                        className={`mb-2 flex items-center gap-3 ${
+                        className={`mb-2 flex items-center gap-2.5 ${
                           isReversed ? 'md:flex-row-reverse' : ''
                         }`}
                       >
-                        <span className="font-mono text-xs font-bold uppercase tracking-tighter text-tlc-bronze">
+                        <span className="metric-value font-sans text-xs font-semibold text-tlc-bronze">
                           {step.date}
                         </span>
                         {isOngoing && (
-                          <span className="flex h-2 w-2">
-                            <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-tlc-brand-gold opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-tlc-brand-gold" />
-                          </span>
+                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-tlc-pine" aria-hidden="true" />
                         )}
                       </div>
 
                       <h3
-                        className={`mb-3 font-serif text-xl text-tlc-ink ${
+                        className={`mb-2.5 font-heading text-xl font-medium text-tlc-ink ${
                           isReversed ? 'md:text-right' : ''
                         }`}
                       >
@@ -103,7 +98,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
 
                       {step.description && (
                         <p
-                          className={`mb-6 text-sm font-light leading-relaxed text-tlc-body ${
+                          className={`mb-5 font-sans text-sm leading-relaxed text-tlc-body ${
                             isReversed ? 'md:text-right' : ''
                           }`}
                         >
@@ -112,21 +107,24 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                       )}
 
                       {step.image && (
-                        <div className="group relative aspect-video overflow-hidden bg-tlc-surface md:aspect-[16/10]">
-                          <Image
-                            src={getProjectImageSource(step.image)}
-                            alt={step.title}
-                            fill
-                            sizes="(min-width: 768px) 50vw, 100vw"
-                            className="object-cover grayscale-[0.5] transition-transform duration-1000 group-hover:scale-110 group-hover:grayscale-0"
-                          />
-                          <div className="absolute top-4 right-4">
-                            <Badge className="border-none bg-tlc-scrim/75 text-[10px] text-tlc-on-scrim backdrop-blur-md">
-                              <Camera className="mr-1 h-3 w-3" aria-hidden="true" />
-                              Thực tế
-                            </Badge>
+                        <figure className="group">
+                          <div className="relative aspect-video overflow-hidden rounded-none bg-tlc-surface md:aspect-[16/10]">
+                            <Image
+                              src={getProjectImageSource(step.image)}
+                              alt={step.title}
+                              fill
+                              sizes="(min-width: 768px) 50vw, 100vw"
+                              className="rounded-none object-cover transition-transform duration-700 group-hover:scale-105"
+                            />
                           </div>
-                        </div>
+                          <figcaption
+                            className={`mt-2 font-heading text-xs italic text-tlc-muted ${
+                              isReversed ? 'md:text-right' : ''
+                            }`}
+                          >
+                            Ảnh thực tế tại công trường · {step.date}
+                          </figcaption>
+                        </figure>
                       )}
                     </div>
                   </div>

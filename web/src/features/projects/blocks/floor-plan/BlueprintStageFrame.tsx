@@ -34,7 +34,7 @@ export function BlueprintStageFrame({
   footer,
 }: BlueprintStageFrameProps) {
   return (
-    <div className="border border-tlc-border bg-tlc-elevated">
+    <div className="rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
       {header}
       <div id={stageId} className="p-4 md:p-10" style={BLUEPRINT_GRID_STYLE}>
         <SafeImage
@@ -42,7 +42,7 @@ export function BlueprintStageFrame({
           src={getProjectImageSource(src)}
           alt={alt}
           caption={caption}
-          className="my-0"
+          className="my-0 rounded-none"
           imageClassName={imageClassName}
         />
       </div>

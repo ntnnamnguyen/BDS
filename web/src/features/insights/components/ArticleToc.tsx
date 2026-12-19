@@ -29,8 +29,8 @@ export function ArticleToc({ headings, variant }: ArticleTocProps) {
 
   if (variant === "mobile") {
     return (
-      <details className="group mb-8 rounded-[10px] border border-tlc-border bg-tlc-surface p-4 lg:hidden print:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.06em] text-tlc-ink [&::-webkit-details-marker]:hidden">
+      <details className="group mb-8 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 lg:hidden print:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-sans text-xs font-semibold text-tlc-ink [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <ListOrdered
               className="h-3.5 w-3.5 text-tlc-pine"
@@ -51,9 +51,9 @@ export function ArticleToc({ headings, variant }: ArticleTocProps) {
   return (
     <nav
       aria-label="Mục lục bài viết"
-      className="hidden rounded-[10px] border border-tlc-border bg-tlc-surface p-5 lg:block"
+      className="hidden rounded-[4px] border border-tlc-border bg-tlc-surface p-5 lg:block"
     >
-      <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+      <p className="flex items-center gap-2 font-sans text-xs font-semibold text-tlc-muted">
         <ListOrdered className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
         Mục lục báo cáo
       </p>

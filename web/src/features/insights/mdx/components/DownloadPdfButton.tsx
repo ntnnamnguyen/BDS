@@ -56,7 +56,7 @@ export const DownloadPdfButton = ({
       type="button"
       disabled={isGenerating}
       onClick={handleDownload}
-      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[6px] border border-tlc-pine bg-tlc-elevated px-4 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on disabled:cursor-wait disabled:opacity-70 print:hidden"
+      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] border border-tlc-pine bg-tlc-elevated px-4 text-xs font-medium text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on disabled:cursor-wait disabled:opacity-70 print:hidden"
     >
       {isGenerating ? (
         <>

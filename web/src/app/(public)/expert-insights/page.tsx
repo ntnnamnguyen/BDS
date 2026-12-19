@@ -83,7 +83,7 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <div className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-[8px] border border-tlc-border bg-tlc-elevated/95 p-3 text-tlc-ink shadow-lg backdrop-blur-sm sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-[calc(100vw-3rem)]">
+      <div className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 p-3 text-tlc-ink shadow-sm backdrop-blur-sm sm:bottom-6 sm:left-6 sm:right-auto sm:max-w-[calc(100vw-3rem)]">
         {isPublicMockBadgeEnabled() && <MockDataBadge />}
         <nav
           aria-label="Chọn trạng thái mock của bài viết"
@@ -94,7 +94,7 @@ export default async function ExpertInsightsPage({ searchParams }: PageProps) {
               key={state}
               href={{ pathname: "/expert-insights", query: { mockState: state } }}
               aria-current={state === mockState ? "page" : undefined}
-              className={`rounded-[4px] px-2 py-1 text-[9px] font-semibold uppercase tracking-wider transition-colors ${
+              className={`rounded-[4px] px-2 py-1 text-[10px] font-medium transition-colors ${
                 state === mockState
                   ? "bg-tlc-pine text-tlc-pine-on"
                   : "bg-tlc-surface text-tlc-muted hover:text-tlc-ink"

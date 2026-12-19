@@ -54,7 +54,7 @@ export function ComparisonPdfButton({
       type="button"
       disabled={isGenerating}
       onClick={() => void handleDownload()}
-      className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-tlc-pine bg-tlc-pine-tint px-4 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on disabled:cursor-wait disabled:opacity-70"
+      className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-tlc-pine bg-tlc-pine-tint px-4 text-xs font-medium text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on disabled:cursor-wait disabled:opacity-70"
     >
       {isGenerating ? (
         <>

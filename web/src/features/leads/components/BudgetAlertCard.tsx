@@ -131,17 +131,17 @@ export function BudgetAlertCard({
   return (
     <div
       className={cn(
-        "rounded-[10px] border border-tlc-pine-border bg-tlc-elevated p-4 sm:p-6",
+        "rounded-[4px] border border-tlc-pine-border bg-tlc-elevated p-4 sm:p-6 dark:bg-tlc-surface",
         className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-tlc-border pb-3.5">
         <div className="min-w-0 space-y-1">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine">
+          <p className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-tlc-pine">
             <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Theo dõi quỹ căn không áp lực</span>
           </p>
-          <h3 className="font-heading text-lg font-semibold text-tlc-ink">
+          <h3 className="font-heading text-lg font-medium text-tlc-ink">
             {title}
           </h3>
           <p className="text-xs leading-relaxed text-tlc-body">{description}</p>
@@ -156,7 +156,7 @@ export function BudgetAlertCard({
       </div>
 
       {subscribedTier ? (
-        <div className="mt-4 space-y-3 rounded-[8px] border border-tlc-safe-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
+        <div className="mt-4 space-y-3 rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
           <div className="flex items-center gap-2 font-semibold text-tlc-safe">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Đã đăng ký nhận quỹ căn tầm tiền {subscribedTier}</span>
@@ -196,7 +196,7 @@ export function BudgetAlertCard({
           }
         >
           <div className="space-y-2">
-            <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+            <span className="block font-sans text-xs font-medium text-tlc-muted">
               Chọn tầm tài chính muốn theo dõi
             </span>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -209,7 +209,7 @@ export function BudgetAlertCard({
                     aria-pressed={isSelected}
                     onClick={() => setManualTier(tier.label)}
                     className={cn(
-                      "h-9 cursor-pointer rounded-[6px] border px-2.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                      "h-9 cursor-pointer rounded-[4px] border px-2.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                       isSelected
                         ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                         : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -226,7 +226,7 @@ export function BudgetAlertCard({
             <div>
               <label
                 htmlFor={`${controlUid}-phone`}
-                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                className="block font-sans text-xs font-medium text-tlc-muted"
               >
                 Số Zalo nhận báo cáo
               </label>
@@ -237,14 +237,14 @@ export function BudgetAlertCard({
                 inputMode="tel"
                 autoComplete="tel"
                 placeholder="09xx xxx xxx"
-                className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor={`${controlUid}-name`}
-                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                className="block font-sans text-xs font-medium text-tlc-muted"
               >
                 Danh xưng (tùy chọn)
               </label>
@@ -254,7 +254,7 @@ export function BudgetAlertCard({
                 type="text"
                 autoComplete="name"
                 placeholder="Anh / Chị..."
-                className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               />
             </div>
           </div>
@@ -263,7 +263,7 @@ export function BudgetAlertCard({
             <div>
               <label
                 htmlFor={`${controlUid}-email`}
-                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted"
+                className="block font-sans text-xs font-medium text-tlc-muted"
               >
                 Email nhận bản tin (tùy chọn thay thế Zalo)
               </label>
@@ -273,7 +273,7 @@ export function BudgetAlertCard({
                 type="email"
                 autoComplete="email"
                 placeholder="ten@example.com"
-                className="mt-1 h-10 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
               />
             </div>
           ) : (
@@ -303,7 +303,7 @@ export function BudgetAlertCard({
             <button
               type="submit"
               disabled={isSubmitDisabled}
-              className="h-11 flex-1 cursor-pointer rounded-[6px] bg-tlc-pine px-4 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:opacity-50"
+              className="h-11 flex-1 cursor-pointer rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine disabled:opacity-50"
             >
               {isPending
                 ? "Đang lưu đăng ký..."
@@ -311,7 +311,7 @@ export function BudgetAlertCard({
             </button>
             <Link
               href={projectsHref}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-surface px-4 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-4 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
             >
               <span>Xem dự án trong tầm giá này →</span>
             </Link>

@@ -29,10 +29,10 @@ export const PAYMENT_OPTION_LABELS: Record<ProjectPaymentOptionKey, string> = {
 };
 
 const FIELD_LABEL_CLASS =
-  "block font-sans text-[10px] font-semibold uppercase leading-snug tracking-[0.14em] text-tlc-muted";
+  "block font-sans text-xs font-medium leading-snug text-tlc-muted";
 const FIELD_LABEL_ROW_CLASS = "flex items-end sm:min-h-[1.75rem]";
 const NUMBER_INPUT_CLASS =
-  "mt-1.5 h-[38px] w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 font-sans text-sm tabular-nums text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none";
+  "mt-1.5 h-[38px] w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 py-2 font-sans text-sm tabular-nums text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none";
 
 interface FinancialLabControlsPanelProps {
   data: FinancialLabBlockData;
@@ -100,10 +100,10 @@ export function FinancialLabControlsPanel({
   const isExceedingProjectLtv = ltvPercent > defaultMaxLtv;
 
   return (
-    <div className="min-w-0 space-y-6 border border-tlc-border bg-tlc-elevated p-6 md:p-8 lg:col-span-5">
+    <div className="min-w-0 space-y-6 rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 lg:col-span-5 dark:bg-tlc-canvas">
       <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
         <Calculator className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
-        <h3 className="font-serif text-xl text-tlc-ink">
+        <h3 className="font-heading text-xl font-medium text-tlc-ink">
           Tham số bài toán dòng tiền
         </h3>
       </div>
@@ -144,17 +144,17 @@ export function FinancialLabControlsPanel({
             >
               <MetaList
                 showDotFrom="sm"
-                className="shrink-0 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1"
+                className="shrink-0 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1"
                 items={[activeUnit.zoneName, activeUnit.towerName]}
               />
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1">
                 <span>DT thông thủy:</span>
                 <span className="metric-value font-mono font-medium text-tlc-ink">
                   {activeUnit.areaNet}
                 </span>
               </span>
               {typeof activeUnit.pricePerSqm === "number" && (
-                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border border-tlc-border bg-tlc-surface px-2.5 py-1">
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1">
                   <span>Đơn giá tham khảo:</span>
                   <span className="metric-value font-mono font-medium text-tlc-ink">
                     {formatVND(activeUnit.pricePerSqm)}/m²
@@ -382,7 +382,7 @@ export function FinancialLabControlsPanel({
                   aria-pressed={isSelected}
                   onClick={() => onSelectPaymentOption(optionKey)}
                   className={cn(
-                    "flex cursor-pointer items-center justify-between gap-2 rounded-[6px] border px-3.5 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                    "flex cursor-pointer items-center justify-between gap-2 rounded-[4px] border px-3.5 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                     isSelected
                       ? "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine"
                       : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-ink",
@@ -404,7 +404,7 @@ export function FinancialLabControlsPanel({
 
       <div className="pt-2">
         {leadContext?.preview ? (
-          <p className="border border-tlc-border bg-tlc-surface p-3 text-center text-xs text-tlc-muted">
+          <p className="rounded-[4px] border border-tlc-border bg-tlc-surface p-3 text-center text-xs text-tlc-muted">
             Biểu mẫu gửi kịch bản bị tắt trong chế độ xem trước.
           </p>
         ) : (
