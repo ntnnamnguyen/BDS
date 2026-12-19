@@ -8,6 +8,7 @@ import {
   jsonValueSchema,
   type ListEnvelope,
 } from "@/lib/api/schemas";
+import { MAX_PROJECT_TAG_LENGTH } from "@/features/projects/tags";
 
 export const PROJECT_BLOCK_TYPES = [
   "HERO",
@@ -61,6 +62,7 @@ export const locationBlockDataSchema = z
           items: z.array(
             z
               .object({
+                poiId: z.string().min(1).max(120).optional(),
                 name: z.string(),
                 value: z.string(),
                 unit: z.enum(["min", "km", "m"]),
@@ -379,7 +381,7 @@ export const financialLabPaymentOptionsSchema = z
   .object({
     earlyDiscountPercent: z.number().min(0).max(50).default(10),
     gracePeriodMonths: z.number().int().min(0).max(120).default(24),
-    maxLtvPercent: z.number().min(0).max(95).default(70),
+    maxLtvPercent: z.number().min(0).max(100).default(70),
     promoInterestRate: z.number().min(0).max(30).default(0),
     floatingInterestRate: z.number().min(0).max(30).default(10.5),
     loanTermYears: z.number().int().min(1).max(40).default(20),
@@ -761,12 +763,18 @@ export const projectListQuerySchema = z
     page: z.number().int().min(1).optional(),
     limit: z.number().int().min(1).max(100).optional(),
     search: z.string().optional(),
+    area: z.string().trim().min(1).max(80).optional(),
+    areas: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
     featured: z.boolean().optional(),
     salesStatus: salesStatusSchema.optional(),
     productType: projectProductTypeSchema.optional(),
     budget: projectBudgetBucketSchema.optional(),
     minLegalMilestones: z.number().int().min(1).max(6).optional(),
-    tag: z.string().trim().min(1).max(48).optional(),
+    tag: z.string().trim().min(1).max(MAX_PROJECT_TAG_LENGTH).optional(),
+    tags: z
+      .array(z.string().trim().min(1).max(MAX_PROJECT_TAG_LENGTH))
+      .max(12)
+      .optional(),
   })
   .strict();
 

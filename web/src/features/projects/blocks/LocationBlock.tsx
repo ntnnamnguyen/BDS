@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { getMotionDuration } from '@/features/projects/components/map/map-markers';
 import { MapboxViewport } from '@/features/projects/components/map/MapboxViewport';
@@ -20,7 +20,11 @@ import {
   type MapboxModule,
 } from '@/features/projects/components/map/useMapboxMap';
 import {
+  areCoordinatesDistinct,
   boundedCoord,
+  buildCrowFliesLineFeature,
+  calculateCrowFliesMeters,
+  formatCrowFliesDistance,
   MAPBOX_STYLE_URLS,
   unwrapBlockData,
   type MapboxStyleKey,
@@ -70,6 +74,152 @@ type MapStatus = 'error' | 'loading' | 'ready';
 const PROJECT_MARKER_COLOR = '#8C7355';
 const HIGHLIGHT_POI_MARKER_COLOR = '#B8860B';
 const DEFAULT_POI_MARKER_COLOR = '#64748B';
+const CROW_FLIES_SOURCE_ID = 'location-crow-flies-source';
+const CROW_FLIES_CASING_LAYER_ID = 'location-crow-flies-casing';
+const CROW_FLIES_LINE_LAYER_ID = 'location-crow-flies-line';
+
+interface CrowFliesRoute {
+  project: Coordinates;
+  poi: Coordinates;
+}
+
+interface CrowFliesLineColors {
+  casing: string;
+  line: string;
+}
+
+function getCrowFliesLineColors(
+  isDarkTheme: boolean,
+  isSatellite: boolean,
+): CrowFliesLineColors {
+  if (isDarkTheme || isSatellite) {
+    return {
+      casing: 'rgba(17, 19, 18, 0.8)',
+      line: '#D4A373',
+    };
+  }
+  return {
+    casing: 'rgba(255, 255, 255, 0.9)',
+    line: '#1F3A32',
+  };
+}
+
+function syncCrowFliesLine(
+  map: MapboxMap,
+  route: CrowFliesRoute | null,
+  colors: CrowFliesLineColors,
+  fromStyleLoad = false,
+) {
+  const data = route
+    ? buildCrowFliesLineFeature(route.project, route.poi)
+    : buildCrowFliesLineFeature(null, null);
+
+  const existingSource = map.getSource(CROW_FLIES_SOURCE_ID);
+  if (existingSource && 'setData' in existingSource) {
+    (existingSource as import('mapbox-gl').GeoJSONSource).setData(data);
+    if (map.getLayer(CROW_FLIES_CASING_LAYER_ID)) {
+      map.setPaintProperty(CROW_FLIES_CASING_LAYER_ID, 'line-color', colors.casing);
+    }
+    if (map.getLayer(CROW_FLIES_LINE_LAYER_ID)) {
+      map.setPaintProperty(CROW_FLIES_LINE_LAYER_ID, 'line-color', colors.line);
+    }
+    return;
+  }
+
+  if (!fromStyleLoad && !map.isStyleLoaded()) {
+    return;
+  }
+
+  map.addSource(CROW_FLIES_SOURCE_ID, {
+    type: 'geojson',
+    data,
+  });
+
+  map.addLayer({
+    id: CROW_FLIES_CASING_LAYER_ID,
+    type: 'line',
+    source: CROW_FLIES_SOURCE_ID,
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': colors.casing,
+      'line-width': 4.5,
+    },
+  });
+
+  map.addLayer({
+    id: CROW_FLIES_LINE_LAYER_ID,
+    type: 'line',
+    source: CROW_FLIES_SOURCE_ID,
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': colors.line,
+      'line-width': 2.5,
+      'line-dasharray': [2, 2],
+    },
+  });
+}
+
+function focusProjectToPoi(
+  map: MapboxMap,
+  mapboxgl: MapboxModule | null,
+  projectCoords: Coordinates,
+  poiCoords: Coordinates,
+  defaultZoom: number,
+) {
+  const duration = getMotionDuration(750);
+  const container = map.getContainer();
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  if (
+    mapboxgl &&
+    width > 0 &&
+    height > 0 &&
+    areCoordinatesDistinct(projectCoords, poiCoords)
+  ) {
+    const bounds = new mapboxgl.LngLatBounds();
+    bounds.extend([projectCoords.lng, projectCoords.lat]);
+    bounds.extend([poiCoords.lng, poiCoords.lat]);
+    const padding = {
+      top: Math.min(88, Math.floor(height * 0.24)),
+      right: Math.min(60, Math.floor(width * 0.16)),
+      bottom: Math.min(72, Math.floor(height * 0.2)),
+      left: Math.min(60, Math.floor(width * 0.16)),
+    };
+    const maxZoom = Math.max(defaultZoom, 15.5);
+    const camera = map.cameraForBounds(bounds, { padding, maxZoom });
+
+    if (camera && Number.isFinite(camera.zoom)) {
+      map.flyTo({
+        ...camera,
+        curve: 1.15,
+        duration,
+        essential: true,
+      });
+      return;
+    }
+
+    map.fitBounds(bounds, {
+      padding,
+      maxZoom,
+      duration,
+    });
+    return;
+  }
+
+  map.flyTo({
+    center: [poiCoords.lng, poiCoords.lat],
+    zoom: Math.max(map.getZoom(), 15),
+    duration: getMotionDuration(600),
+    essential: true,
+  });
+}
 
 function textValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -205,13 +355,22 @@ function addLocationMarkers(
   map: MapboxMap,
   mapboxgl: MapboxModule,
   location: NormalizedLocation,
+  callbacks: {
+    onProjectMarkerClick: (marker: MapboxMarker) => void;
+    onPoiMarkerClick: (poiKey: string, coords: Coordinates, marker: MapboxMarker) => void;
+    onPoiMarkerHover: (poiKey: string | null) => void;
+  },
 ): {
   projectMarker: MapboxMarker | null;
   poiMarkers: Map<string, MapboxMarker>;
+  removeListeners: () => void;
 } {
   const { mapConfig, heading: locationHeading, poiGroups } = location;
   const poiMarkers = new Map<string, MapboxMarker>();
-  if (!mapConfig) return { projectMarker: null, poiMarkers };
+  const cleanups: Array<() => void> = [];
+  if (!mapConfig) {
+    return { projectMarker: null, poiMarkers, removeListeners: () => {} };
+  }
 
   map.addControl(
     new mapboxgl.NavigationControl({ showCompass: false }),
@@ -221,51 +380,83 @@ function addLocationMarkers(
   const projectMarker = new mapboxgl.Marker({ color: PROJECT_MARKER_COLOR })
     .setLngLat([mapConfig.lng, mapConfig.lat])
     .addTo(map);
-  projectMarker
-    .getElement()
-    .setAttribute(
-      'aria-label',
-      locationHeading || mapConfig.address || 'Vị trí dự án',
-    );
+  const projectEl = projectMarker.getElement();
+  projectEl.setAttribute(
+    'aria-label',
+    locationHeading || mapConfig.address || 'Vị trí dự án',
+  );
+  projectEl.style.cursor = 'pointer';
 
   const projectLabel = mapConfig.address || locationHeading || 'Vị trí dự án';
   projectMarker.setPopup(
-    new mapboxgl.Popup({ offset: 24 }).setText(projectLabel),
+    new mapboxgl.Popup({ offset: 24, focusAfterOpen: false }).setText(
+      projectLabel,
+    ),
   );
+
+  const handleProjectClick = () => callbacks.onProjectMarkerClick(projectMarker);
+  projectEl.addEventListener('click', handleProjectClick);
+  cleanups.push(() => projectEl.removeEventListener('click', handleProjectClick));
 
   poiGroups.forEach((group, groupIndex) => {
     group.items.forEach((item, itemIndex) => {
-      if (!item.coordinates) return;
+      const coords = item.coordinates;
+      if (!coords) return;
 
+      const poiKey = buildPoiKey(groupIndex, itemIndex);
       const marker = new mapboxgl.Marker({
         color: item.highlight
           ? HIGHLIGHT_POI_MARKER_COLOR
           : DEFAULT_POI_MARKER_COLOR,
         scale: item.highlight ? 0.8 : 0.65,
       })
-        .setLngLat([item.coordinates.lng, item.coordinates.lat])
+        .setLngLat([coords.lng, coords.lat])
         .setPopup(
-          new mapboxgl.Popup({ offset: 18 }).setText(
+          new mapboxgl.Popup({ offset: 18, focusAfterOpen: false }).setText(
             [item.name, [item.value, item.unit].filter(Boolean).join(' ')]
               .filter(Boolean)
               .join(' — '),
           ),
         )
         .addTo(map);
-      marker.getElement().setAttribute('aria-label', item.name);
-      poiMarkers.set(buildPoiKey(groupIndex, itemIndex), marker);
+      const markerEl = marker.getElement();
+      markerEl.setAttribute('aria-label', item.name);
+      markerEl.style.cursor = 'pointer';
+      const handlePoiClick = () =>
+        callbacks.onPoiMarkerClick(poiKey, coords, marker);
+      const handlePoiEnter = () => callbacks.onPoiMarkerHover(poiKey);
+      const handlePoiLeave = () => callbacks.onPoiMarkerHover(null);
+      markerEl.addEventListener('click', handlePoiClick);
+      markerEl.addEventListener('mouseenter', handlePoiEnter);
+      markerEl.addEventListener('mouseleave', handlePoiLeave);
+      cleanups.push(() => {
+        markerEl.removeEventListener('click', handlePoiClick);
+        markerEl.removeEventListener('mouseenter', handlePoiEnter);
+        markerEl.removeEventListener('mouseleave', handlePoiLeave);
+      });
+      poiMarkers.set(poiKey, marker);
     });
   });
 
-  return { projectMarker, poiMarkers };
+  return {
+    projectMarker,
+    poiMarkers,
+    removeListeners: () => {
+      for (const cleanup of cleanups) cleanup();
+    },
+  };
 }
 
 export function LocationBlock({ data }: LocationBlockProps) {
   const headingId = useId();
   const mapRef = useRef<MapboxMap | null>(null);
+  const mapboxModuleRef = useRef<MapboxModule | null>(null);
   const mapWrapperRef = useRef<HTMLDivElement>(null);
   const projectMarkerRef = useRef<MapboxMarker | null>(null);
   const poiMarkersRef = useRef<Map<string, MapboxMarker>>(new Map());
+  const markerListenersCleanupRef = useRef<(() => void) | null>(null);
+  const styleLoadCleanupRef = useRef<(() => void) | null>(null);
+  const hoverLeaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
   const isDarkTheme = hasMounted && resolvedTheme === 'dark';
@@ -275,6 +466,8 @@ export function LocationBlock({ data }: LocationBlockProps) {
     null,
   );
   const [activePoiKey, setActivePoiKey] = useState<string | null>(null);
+  const [hoveredPoiKey, setHoveredPoiKey] = useState<string | null>(null);
+  const displayedPoiKey = hoveredPoiKey ?? activePoiKey;
   const isSatellite =
     styleOverride !== null
       ? styleOverride === 'satellite'
@@ -310,6 +503,131 @@ export function LocationBlock({ data }: LocationBlockProps) {
   const activeStyle =
     effectiveMapStyle ?? location?.mapConfig?.style ?? 'luxury-dark';
 
+  const activePoiItem = useMemo(() => {
+    if (!displayedPoiKey || !location) return null;
+    for (let groupIndex = 0; groupIndex < location.poiGroups.length; groupIndex += 1) {
+      const group = location.poiGroups[groupIndex];
+      if (!group) continue;
+      for (let itemIndex = 0; itemIndex < group.items.length; itemIndex += 1) {
+        if (buildPoiKey(groupIndex, itemIndex) === displayedPoiKey) {
+          return group.items[itemIndex] ?? null;
+        }
+      }
+    }
+    return null;
+  }, [displayedPoiKey, location]);
+
+  const activeRoute = useMemo<CrowFliesRoute | null>(() => {
+    if (!location?.mapConfig || !activePoiItem?.coordinates) return null;
+    return {
+      project: { lat: location.mapConfig.lat, lng: location.mapConfig.lng },
+      poi: activePoiItem.coordinates,
+    };
+  }, [location, activePoiItem]);
+
+  const routeColors = useMemo(
+    () => getCrowFliesLineColors(isDarkTheme, isSatellite),
+    [isDarkTheme, isSatellite],
+  );
+
+  const activeRouteRef = useRef<CrowFliesRoute | null>(activeRoute);
+  const routeColorsRef = useRef<CrowFliesLineColors>(routeColors);
+  const activePoiKeyRef = useRef<string | null>(activePoiKey);
+
+  useEffect(() => {
+    activeRouteRef.current = activeRoute;
+  }, [activeRoute]);
+
+  useEffect(() => {
+    routeColorsRef.current = routeColors;
+  }, [routeColors]);
+
+  useEffect(() => {
+    activePoiKeyRef.current = activePoiKey;
+  }, [activePoiKey]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverLeaveTimeoutRef.current) {
+        clearTimeout(hoverLeaveTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mapStatus !== 'ready') return;
+    syncCrowFliesLine(map, activeRoute, routeColors);
+  }, [activeRoute, routeColors, mapStatus]);
+
+  const closeAllPopups = (exceptMarker?: MapboxMarker | null) => {
+    if (projectMarkerRef.current !== exceptMarker) {
+      setMarkerPopupOpen(projectMarkerRef.current, false);
+    }
+    for (const marker of poiMarkersRef.current.values()) {
+      if (marker !== exceptMarker) {
+        setMarkerPopupOpen(marker, false);
+      }
+    }
+  };
+
+  const markerCallbacksRef = useRef<{
+    onProjectMarkerClick: (marker: MapboxMarker) => void;
+    onPoiMarkerClick: (
+      poiKey: string,
+      coords: Coordinates,
+      marker: MapboxMarker,
+    ) => void;
+    onPoiMarkerHover: (poiKey: string | null) => void;
+  }>({
+    onProjectMarkerClick: () => {},
+    onPoiMarkerClick: () => {},
+    onPoiMarkerHover: () => {},
+  });
+
+  useEffect(() => {
+    markerCallbacksRef.current = {
+      onProjectMarkerClick: (marker: MapboxMarker) => {
+        if (hoverLeaveTimeoutRef.current) {
+          clearTimeout(hoverLeaveTimeoutRef.current);
+          hoverLeaveTimeoutRef.current = null;
+        }
+        closeAllPopups(marker);
+        setHoveredPoiKey(null);
+        activePoiKeyRef.current = null;
+        setActivePoiKey(null);
+      },
+      onPoiMarkerClick: (
+        poiKey: string,
+        coords: Coordinates,
+        marker: MapboxMarker,
+      ) => {
+        if (hoverLeaveTimeoutRef.current) {
+          clearTimeout(hoverLeaveTimeoutRef.current);
+          hoverLeaveTimeoutRef.current = null;
+        }
+        const map = mapRef.current;
+        const config = location?.mapConfig;
+        closeAllPopups(marker);
+        setHoveredPoiKey(null);
+        activePoiKeyRef.current = poiKey;
+        setActivePoiKey(poiKey);
+        if (map && config) {
+          focusProjectToPoi(
+            map,
+            mapboxModuleRef.current,
+            config,
+            coords,
+            config.zoom,
+          );
+        }
+      },
+      onPoiMarkerHover: (poiKey: string | null) => {
+        setHoveredPoiKey(poiKey);
+      },
+    };
+  });
+
   if (!location) {
     return (
       <section
@@ -329,11 +647,33 @@ export function LocationBlock({ data }: LocationBlockProps) {
 
   const externalMapUrl = buildExternalMapUrl(location);
   const address = location.address;
+  const activeCrowFlies =
+    activeRoute && activePoiItem && areCoordinatesDistinct(activeRoute.project, activeRoute.poi)
+      ? {
+          name: activePoiItem.name,
+          distanceLabel: formatCrowFliesDistance(
+            calculateCrowFliesMeters(activeRoute.project, activeRoute.poi),
+          ),
+        }
+      : null;
 
-  const closeAllPopups = () => {
-    setMarkerPopupOpen(projectMarkerRef.current, false);
-    for (const marker of poiMarkersRef.current.values()) {
-      setMarkerPopupOpen(marker, false);
+  const findPoiCoordsByKey = (poiKey: string): Coordinates | null => {
+    for (let groupIndex = 0; groupIndex < location.poiGroups.length; groupIndex += 1) {
+      const group = location.poiGroups[groupIndex];
+      if (!group) continue;
+      for (let itemIndex = 0; itemIndex < group.items.length; itemIndex += 1) {
+        if (buildPoiKey(groupIndex, itemIndex) === poiKey) {
+          return group.items[itemIndex]?.coordinates ?? null;
+        }
+      }
+    }
+    return null;
+  };
+
+  const clearHoverLeaveTimeout = () => {
+    if (hoverLeaveTimeoutRef.current) {
+      clearTimeout(hoverLeaveTimeoutRef.current);
+      hoverLeaveTimeoutRef.current = null;
     }
   };
 
@@ -342,7 +682,12 @@ export function LocationBlock({ data }: LocationBlockProps) {
     const config = location.mapConfig;
     if (!map || !config) return;
 
+    clearHoverLeaveTimeout();
+    setHoveredPoiKey(null);
+    activePoiKeyRef.current = null;
     setActivePoiKey(null);
+    activeRouteRef.current = null;
+    syncCrowFliesLine(map, null, routeColorsRef.current);
     closeAllPopups();
     setMarkerPopupOpen(projectMarkerRef.current, true);
     map.flyTo({
@@ -352,18 +697,85 @@ export function LocationBlock({ data }: LocationBlockProps) {
     });
   };
 
-  const handleSelectPoi = (poiKey: string, coords: Coordinates) => {
-    const map = mapRef.current;
-    setActivePoiKey(poiKey);
-    if (!map) return;
+  const handleHoverPoiEnter = (poiKey: string, coords: Coordinates) => {
+    clearHoverLeaveTimeout();
+    setHoveredPoiKey(poiKey);
 
+    const map = mapRef.current;
+    const config = location.mapConfig;
+    if (!map || !config || mapStatus !== 'ready') return;
+
+    const nextRoute: CrowFliesRoute = {
+      project: { lat: config.lat, lng: config.lng },
+      poi: coords,
+    };
+    activeRouteRef.current = nextRoute;
+    syncCrowFliesLine(map, nextRoute, routeColorsRef.current);
     closeAllPopups();
     setMarkerPopupOpen(poiMarkersRef.current.get(poiKey), true);
-    map.flyTo({
-      center: [coords.lng, coords.lat],
-      zoom: Math.max(map.getZoom(), 15),
-      duration: getMotionDuration(600),
-    });
+    focusProjectToPoi(map, mapboxModuleRef.current, config, coords, config.zoom);
+  };
+
+  const handleHoverPoiLeave = (poiKey: string) => {
+    clearHoverLeaveTimeout();
+    hoverLeaveTimeoutRef.current = setTimeout(() => {
+      hoverLeaveTimeoutRef.current = null;
+      setHoveredPoiKey((current) => (current === poiKey ? null : current));
+
+      const map = mapRef.current;
+      const config = location.mapConfig;
+      if (!map || !config || mapStatus !== 'ready') return;
+
+      const pinnedKey = activePoiKeyRef.current;
+      const pinnedCoords = pinnedKey ? findPoiCoordsByKey(pinnedKey) : null;
+      if (pinnedKey && pinnedCoords) {
+        const pinnedRoute: CrowFliesRoute = {
+          project: { lat: config.lat, lng: config.lng },
+          poi: pinnedCoords,
+        };
+        activeRouteRef.current = pinnedRoute;
+        syncCrowFliesLine(map, pinnedRoute, routeColorsRef.current);
+        closeAllPopups();
+        setMarkerPopupOpen(poiMarkersRef.current.get(pinnedKey), true);
+        focusProjectToPoi(
+          map,
+          mapboxModuleRef.current,
+          config,
+          pinnedCoords,
+          config.zoom,
+        );
+        return;
+      }
+
+      activeRouteRef.current = null;
+      syncCrowFliesLine(map, null, routeColorsRef.current);
+      closeAllPopups();
+      map.flyTo({
+        center: [config.lng, config.lat],
+        zoom: config.zoom,
+        duration: getMotionDuration(550),
+      });
+    }, 160);
+  };
+
+  const handleSelectPoi = (poiKey: string, coords: Coordinates) => {
+    const map = mapRef.current;
+    const config = location.mapConfig;
+    clearHoverLeaveTimeout();
+    setHoveredPoiKey(null);
+    activePoiKeyRef.current = poiKey;
+    setActivePoiKey(poiKey);
+    if (!map || !config) return;
+
+    const nextRoute: CrowFliesRoute = {
+      project: { lat: config.lat, lng: config.lng },
+      poi: coords,
+    };
+    activeRouteRef.current = nextRoute;
+    syncCrowFliesLine(map, nextRoute, routeColorsRef.current);
+    closeAllPopups();
+    setMarkerPopupOpen(poiMarkersRef.current.get(poiKey), true);
+    focusProjectToPoi(map, mapboxModuleRef.current, config, coords, config.zoom);
 
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       mapWrapperRef.current?.scrollIntoView({
@@ -430,6 +842,30 @@ export function LocationBlock({ data }: LocationBlockProps) {
                             <button
                               type="button"
                               disabled={!canFlyToPoi}
+                              onPointerEnter={(event) => {
+                                if (
+                                  event.pointerType === 'mouse' &&
+                                  canFlyToPoi &&
+                                  item.coordinates
+                                ) {
+                                  handleHoverPoiEnter(poiKey, item.coordinates);
+                                }
+                              }}
+                              onPointerLeave={(event) => {
+                                if (event.pointerType === 'mouse') {
+                                  handleHoverPoiLeave(poiKey);
+                                }
+                              }}
+                              onFocus={() => {
+                                if (canFlyToPoi && item.coordinates) {
+                                  setHoveredPoiKey(poiKey);
+                                }
+                              }}
+                              onBlur={() => {
+                                setHoveredPoiKey((current) =>
+                                  current === poiKey ? null : current,
+                                );
+                              }}
                               onClick={() =>
                                 item.coordinates &&
                                 handleSelectPoi(poiKey, item.coordinates)
@@ -529,29 +965,69 @@ export function LocationBlock({ data }: LocationBlockProps) {
               location.mapConfig?.lat ?? 21.064,
             ]}
             zoom={location.mapConfig?.zoom ?? 14}
+            minZoom={5}
             scrollZoom="pinch-only"
             cooperativeGestures={false}
             ariaLabel={`Bản đồ vị trí ${location.heading || location.mapConfig?.address || 'dự án'}`}
             initKey={mapIdentity}
             onMapCreated={(map, mapboxgl) => {
               mapRef.current = map;
-              const { projectMarker, poiMarkers } = addLocationMarkers(
-                map,
-                mapboxgl,
-                location,
-              );
+              mapboxModuleRef.current = mapboxgl;
+              const { projectMarker, poiMarkers, removeListeners } =
+                addLocationMarkers(map, mapboxgl, location, {
+                  onProjectMarkerClick: (marker) =>
+                    markerCallbacksRef.current.onProjectMarkerClick(marker),
+                  onPoiMarkerClick: (poiKey, coords, marker) =>
+                    markerCallbacksRef.current.onPoiMarkerClick(
+                      poiKey,
+                      coords,
+                      marker,
+                    ),
+                  onPoiMarkerHover: (poiKey) =>
+                    markerCallbacksRef.current.onPoiMarkerHover(poiKey),
+                });
               projectMarkerRef.current = projectMarker;
               poiMarkersRef.current = poiMarkers;
+              markerListenersCleanupRef.current = removeListeners;
+
+              const handleStyleLoad = () => {
+                syncCrowFliesLine(
+                  map,
+                  activeRouteRef.current,
+                  routeColorsRef.current,
+                  true,
+                );
+              };
+              map.on('style.load', handleStyleLoad);
+              styleLoadCleanupRef.current = () => {
+                map.off('style.load', handleStyleLoad);
+              };
             }}
-            onMapLoad={() => setMapState({ identity: mapIdentity, status: 'ready' })}
+            onMapLoad={() => {
+              const map = mapRef.current;
+              if (map) {
+                syncCrowFliesLine(
+                  map,
+                  activeRouteRef.current,
+                  routeColorsRef.current,
+                  true,
+                );
+              }
+              setMapState({ identity: mapIdentity, status: 'ready' });
+            }}
             onMapError={() => setMapState({ identity: mapIdentity, status: 'error' })}
             onCleanup={() => {
+              styleLoadCleanupRef.current?.();
+              styleLoadCleanupRef.current = null;
+              markerListenersCleanupRef.current?.();
+              markerListenersCleanupRef.current = null;
               projectMarkerRef.current?.remove();
               projectMarkerRef.current = null;
               for (const marker of poiMarkersRef.current.values()) {
                 marker.remove();
               }
               poiMarkersRef.current.clear();
+              mapboxModuleRef.current = null;
               mapRef.current = null;
             }}
             className="h-full min-h-[28rem] rounded-[10px] border border-tlc-border bg-tlc-scrim"
@@ -586,6 +1062,18 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   <Compass className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
                   <span>Về tâm dự án</span>
                 </button>
+              </div>
+            )}
+
+            {mapStatus === 'ready' && activeCrowFlies && (
+              <div className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex max-w-[calc(100%-9rem)] items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-medium text-tlc-ink shadow-sm backdrop-blur-sm">
+                <Route className="h-3.5 w-3.5 shrink-0 text-tlc-bronze" aria-hidden="true" />
+                <span className="truncate">
+                  Chim bay tới {activeCrowFlies.name}:
+                </span>
+                <span className="shrink-0 font-mono font-semibold tabular-nums text-tlc-bronze">
+                  {activeCrowFlies.distanceLabel}
+                </span>
               </div>
             )}
 

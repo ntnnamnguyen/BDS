@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Info } from "lucide-react";
 
+import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import {
   formatVND,
   type ProjectPaymentComparisonResult,
@@ -21,6 +22,8 @@ interface FinancialLabResultsPanelProps {
   floatingInterestRate: number;
   earlyDiscountPercent: number;
   riskNotes?: readonly string[];
+  sharePath?: string;
+  zaloText?: string | ((absoluteUrl: string) => string);
 }
 
 /** Stress-test bars, 3-option comparison table, installment schedule, and risk notes. */
@@ -30,6 +33,8 @@ export function FinancialLabResultsPanel({
   floatingInterestRate,
   earlyDiscountPercent,
   riskNotes,
+  sharePath,
+  zaloText,
 }: FinancialLabResultsPanelProps) {
   const maxBarPayment = Math.max(
     1,
@@ -81,22 +86,25 @@ export function FinancialLabResultsPanel({
   return (
     <div className="min-w-0 space-y-8 lg:col-span-7">
       <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-tlc-border pb-5">
-          <div>
+        <div className="flex flex-col gap-3 border-b border-tlc-border pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="min-w-0">
             <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-tlc-pine">
               Stress-test bước nhảy dòng tiền
             </p>
-            <h3 className="mt-1 font-serif text-2xl text-tlc-ink">
+            <h3 className="mt-1 font-serif text-2xl leading-tight text-tlc-ink">
               Trước &amp; Sau khi hết ân hạn {result.htlsLoan.gracePeriodMonths}{" "}
               tháng
             </h3>
           </div>
-          <div className="text-right">
-            <span className="block text-[10px] uppercase tracking-widest text-tlc-muted">
+          <div className="shrink-0 text-left sm:text-right">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-tlc-muted">
               Bước nhảy ở tháng {result.htlsLoan.gracePeriodMonths + 1}
             </span>
-            <span className="font-serif text-2xl text-tlc-ink">
-              +{formatVND(Math.round(result.htlsLoan.paymentJumpAmount))}/tháng
+            <span className="metric-value mt-0.5 inline-block font-mono text-xl font-semibold text-tlc-ink sm:text-2xl">
+              +{formatVND(Math.round(result.htlsLoan.paymentJumpAmount))}
+              <span className="font-sans text-xs font-normal text-tlc-muted">
+                /tháng
+              </span>
             </span>
           </div>
         </div>
@@ -112,8 +120,8 @@ export function FinancialLabResultsPanel({
             );
             return (
               <div key={stage.key} className="space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                  <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                  <div className="min-w-0">
                     <span className="font-medium text-tlc-ink">
                       {stage.title}
                     </span>
@@ -121,7 +129,7 @@ export function FinancialLabResultsPanel({
                       ({stage.rateLabel})
                     </span>
                   </div>
-                  <div className="font-sans font-semibold text-tlc-ink">
+                  <div className="metric-value font-mono font-semibold text-tlc-ink">
                     {formatVND(Math.round(stage.monthlyPayment))}/tháng
                   </div>
                 </div>
@@ -134,9 +142,10 @@ export function FinancialLabResultsPanel({
                 <p className="text-[11px] text-tlc-muted">
                   Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
                   <strong
-                    className={
-                      stage.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk"
-                    }
+                    className={cn(
+                      "metric-value font-mono",
+                      stage.netCashflow >= 0 ? "text-tlc-safe" : "text-tlc-risk",
+                    )}
                   >
                     {stage.netCashflow >= 0 ? "+" : ""}
                     {formatVND(Math.round(stage.netCashflow))}/tháng
@@ -168,6 +177,21 @@ export function FinancialLabResultsPanel({
             <p>{result.htlsLoan.warningMessage}</p>
           </div>
         )}
+
+        {sharePath && zaloText && (
+          <div className="mt-6 flex flex-col gap-2.5 border-t border-tlc-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-tlc-muted">
+              Chia sẻ kịch bản qua Zalo
+            </span>
+            <ScenarioShareBar
+              sharePath={sharePath}
+              zaloText={zaloText}
+              copyVariant="subtle"
+              copyToastMessage="Đã copy link kịch bản tài chính để gửi Zalo."
+              zaloToastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
+            />
+          </div>
+        )}
       </div>
 
       <div className="border border-tlc-border bg-tlc-elevated p-6 md:p-8">
@@ -179,88 +203,104 @@ export function FinancialLabResultsPanel({
         </h3>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[560px] border-collapse text-xs">
             <thead>
-              <tr className="border-b border-tlc-border text-[10px] uppercase tracking-[0.16em] text-tlc-muted">
-                <th className="py-3 pr-4 font-semibold">Chỉ tiêu</th>
-                <th className="px-3 py-3 font-semibold">Thanh toán sớm</th>
-                <th className="px-3 py-3 font-semibold">Theo tiến độ</th>
-                <th className="py-3 pl-3 font-semibold text-tlc-ink">
+              <tr className="border-b border-tlc-border text-[10px] uppercase tracking-[0.14em] text-tlc-muted">
+                <th className="py-3 pr-4 text-left font-semibold">Chỉ tiêu</th>
+                <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">
+                  Thanh toán sớm
+                </th>
+                <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">
+                  Theo tiến độ
+                </th>
+                <th className="whitespace-nowrap py-3 pl-3 text-right font-semibold text-tlc-pine">
                   Vay HTLS ({ltvPercent}%)
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-tlc-border text-tlc-ink">
               <tr>
-                <td className="py-3.5 pr-4 text-tlc-muted">
+                <td className="py-3.5 pr-4 text-left text-tlc-muted">
                   Tổng giá trị thanh toán
                 </td>
-                <td className="px-3 py-3.5 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
                   {formatVND(Math.round(result.earlyPayment.effectivePrice))}
-                  <span className="block text-[10px] font-normal text-tlc-safe">
+                  <span className="block font-sans text-[10px] font-normal text-tlc-safe">
                     Giảm {earlyDiscountPercent}% (
                     {formatCompactVnd(result.earlyPayment.discountAmount)})
                   </span>
                 </td>
-                <td className="px-3 py-3.5 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
                   {formatVND(Math.round(result.propertyPrice))}
                 </td>
-                <td className="py-3.5 pl-3 font-semibold">
+                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
                   {formatVND(Math.round(result.propertyPrice))}
                 </td>
               </tr>
               <tr>
-                <td className="py-3.5 pr-4 text-tlc-muted">
+                <td className="py-3.5 pr-4 text-left text-tlc-muted">
                   Vốn tự có đến khi nhận nhà
                 </td>
-                <td className="px-3 py-3.5 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
                   {formatVND(Math.round(result.earlyPayment.capitalRequired))}
                 </td>
-                <td className="px-3 py-3.5 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
                   {formatVND(
                     Math.round(result.installment.capitalRequiredUntilHandover),
                   )}
-                  <span className="block text-[10px] font-normal text-tlc-muted">
+                  <span className="block font-sans text-[10px] font-normal text-tlc-muted">
                     Rải {result.installment.milestones.length} đợt /{" "}
                     {result.installment.handoverMonthOffset} tháng
                   </span>
                 </td>
-                <td className="py-3.5 pl-3 font-semibold text-tlc-pine">
+                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums text-tlc-pine">
                   {formatVND(Math.round(result.htlsLoan.equityRequired))}
                 </td>
               </tr>
               <tr>
-                <td className="py-3.5 pr-4 text-tlc-muted">
+                <td className="py-3.5 pr-4 text-left text-tlc-muted">
                   Trả ngân hàng trong HTLS
                 </td>
-                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
-                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
-                <td className="py-3.5 pl-3 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
+                  0 đ
+                </td>
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
+                  0 đ
+                </td>
+                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
                   {formatVND(Math.round(result.htlsLoan.promoMonthlyPayment))}
-                  /tháng
+                  <span className="font-sans text-[11px] font-normal text-tlc-muted">
+                    /tháng
+                  </span>
                 </td>
               </tr>
               <tr>
-                <td className="py-3.5 pr-4 text-tlc-muted">
+                <td className="py-3.5 pr-4 text-left text-tlc-muted">
                   Trả ngân hàng sau ân hạn ({floatingInterestRate}%)
                 </td>
-                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
-                <td className="px-3 py-3.5 text-tlc-muted">0 đ</td>
-                <td className="py-3.5 pl-3 font-semibold">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
+                  0 đ
+                </td>
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
+                  0 đ
+                </td>
+                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
                   {formatVND(
                     Math.round(result.htlsLoan.postGraceBase.monthlyPayment),
                   )}
-                  /tháng
+                  <span className="font-sans text-[11px] font-normal text-tlc-muted">
+                    /tháng
+                  </span>
                 </td>
               </tr>
               <tr>
-                <td className="py-3.5 pr-4 text-tlc-muted">
+                <td className="py-3.5 pr-4 text-left text-tlc-muted">
                   Dòng tiền ròng/tháng (sau thuê)
                 </td>
-                <td className="px-3 py-3.5 font-semibold text-tlc-safe">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-tlc-safe">
                   +{formatVND(Math.round(result.earlyPayment.netMonthlyCashflow))}
                 </td>
-                <td className="px-3 py-3.5 font-semibold text-tlc-safe">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-tlc-safe">
                   +
                   {formatVND(
                     Math.round(
@@ -270,7 +310,7 @@ export function FinancialLabResultsPanel({
                 </td>
                 <td
                   className={cn(
-                    "py-3.5 pl-3 font-semibold",
+                    "whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums",
                     result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
                       ? "text-tlc-safe"
                       : "text-tlc-risk",
@@ -300,7 +340,7 @@ export function FinancialLabResultsPanel({
                 key={`${item.label}-${item.monthOffset}-${item.percent}`}
                 className="flex items-baseline justify-between gap-2 border-b border-tlc-border pb-2 last:border-none"
               >
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-tlc-ink">
                     {item.label}
                   </span>
@@ -308,7 +348,7 @@ export function FinancialLabResultsPanel({
                     (Tháng {item.monthOffset} · {item.percent}%)
                   </span>
                 </div>
-                <span className="shrink-0 font-semibold text-tlc-ink">
+                <span className="metric-value font-mono font-semibold text-tlc-ink">
                   {formatCompactVnd(item.amount)}
                 </span>
               </li>

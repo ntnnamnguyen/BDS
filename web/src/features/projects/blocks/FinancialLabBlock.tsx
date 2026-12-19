@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import {
@@ -7,6 +8,12 @@ import {
   formatVND,
   type ProjectPaymentOptionKey,
 } from "@/features/investment/calculator";
+import {
+  buildFinancialLabSharePath,
+  buildFinancialLabZaloSummary,
+  parseFinancialLabSearchParams,
+  type FinancialLabShareScenario,
+} from "@/features/investment/share-params";
 import type { LeadInterestPrimitive } from "@/features/leads/components/PrivateContactFormClient";
 import {
   FinancialLabControlsPanel,
@@ -30,39 +37,69 @@ export function FinancialLabBlock({
   initialUnitId,
   leadContext,
 }: FinancialLabBlockProps) {
-  const initialUnit =
-    (initialUnitId
-      ? units.find((unit) => unit.id === initialUnitId)
-      : undefined) ?? null;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialScenario = useMemo<FinancialLabShareScenario>(() => {
+    const urlParams = new URLSearchParams(searchParams?.toString() ?? "");
+    const candidateUnitId = initialUnitId || urlParams.get("unitId") || "";
+    const matchedUnit =
+      (candidateUnitId
+        ? units.find((unit) => unit.id === candidateUnitId)
+        : undefined) ?? null;
+
+    const defaults: FinancialLabShareScenario = {
+      propertyPrice: matchedUnit?.estimatedPrice ?? data.defaultPropertyPrice,
+      monthlyRent: matchedUnit?.estimatedRentMonthly ?? data.defaultMonthlyRent,
+      ltvPercent: data.paymentOptions.maxLtvPercent,
+      gracePeriodMonths: data.paymentOptions.gracePeriodMonths,
+      floatingInterestRate: data.paymentOptions.floatingInterestRate,
+      loanTermYears: data.paymentOptions.loanTermYears,
+      earlyDiscountPercent: data.paymentOptions.earlyDiscountPercent,
+      operatingCostPercent: 10,
+      selectedOption: "htls_loan",
+      ...(matchedUnit ? { unitId: matchedUnit.id } : {}),
+    };
+
+    return parseFinancialLabSearchParams(urlParams, defaults);
+  }, [data, initialUnitId, searchParams, units]);
+
+  const resolvedInitialUnitId =
+    initialScenario.unitId &&
+    units.some((unit) => unit.id === initialScenario.unitId)
+      ? initialScenario.unitId
+      : "";
 
   const [prevInitialUnitId, setPrevInitialUnitId] = useState(initialUnitId);
   const [selectedUnitId, setSelectedUnitId] = useState<string>(
-    initialUnit?.id ?? "",
+    resolvedInitialUnitId,
   );
   const [propertyPrice, setPropertyPrice] = useState<number>(
-    initialUnit?.estimatedPrice ?? data.defaultPropertyPrice,
+    initialScenario.propertyPrice,
   );
   const [monthlyRent, setMonthlyRent] = useState<number>(
-    initialUnit?.estimatedRentMonthly ?? data.defaultMonthlyRent,
+    initialScenario.monthlyRent,
   );
-  const [opexPercent, setOpexPercent] = useState<number>(10);
+  const [opexPercent, setOpexPercent] = useState<number>(
+    initialScenario.operatingCostPercent,
+  );
   const [ltvPercent, setLtvPercent] = useState<number>(
-    data.paymentOptions.maxLtvPercent,
+    initialScenario.ltvPercent,
   );
   const [gracePeriodMonths, setGracePeriodMonths] = useState<number>(
-    data.paymentOptions.gracePeriodMonths,
+    initialScenario.gracePeriodMonths,
   );
   const [floatingInterestRate, setFloatingInterestRate] = useState<number>(
-    data.paymentOptions.floatingInterestRate,
+    initialScenario.floatingInterestRate,
   );
   const [loanTermYears, setLoanTermYears] = useState<number>(
-    data.paymentOptions.loanTermYears,
+    initialScenario.loanTermYears,
   );
   const [earlyDiscountPercent, setEarlyDiscountPercent] = useState<number>(
-    data.paymentOptions.earlyDiscountPercent,
+    initialScenario.earlyDiscountPercent,
   );
   const [selectedPaymentOption, setSelectedPaymentOption] =
-    useState<ProjectPaymentOptionKey>("htls_loan");
+    useState<ProjectPaymentOptionKey>(initialScenario.selectedOption);
 
   const applySelectedUnit = (nextUnitId: string) => {
     setSelectedUnitId(nextUnitId);
@@ -151,6 +188,50 @@ export function FinancialLabBlock({
 
   const scenarioSummary = `${unitDescriptor} · Phương án: ${PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có vay HTLS ${formatVND(result.htlsLoan.equityRequired)} · Trả sau ân hạn ${formatVND(Math.round(result.htlsLoan.postGraceBase.monthlyPayment))}/tháng`;
 
+  const shareBasePath = pathname || leadContext?.sourcePath || "/";
+  const sharePath = useMemo(
+    () =>
+      buildFinancialLabSharePath(shareBasePath, {
+        propertyPrice,
+        monthlyRent,
+        ltvPercent,
+        gracePeriodMonths,
+        floatingInterestRate,
+        loanTermYears,
+        earlyDiscountPercent,
+        operatingCostPercent: opexPercent,
+        selectedOption: selectedPaymentOption,
+        ...(selectedUnitId ? { unitId: selectedUnitId } : {}),
+      }),
+    [
+      shareBasePath,
+      propertyPrice,
+      monthlyRent,
+      ltvPercent,
+      gracePeriodMonths,
+      floatingInterestRate,
+      loanTermYears,
+      earlyDiscountPercent,
+      opexPercent,
+      selectedPaymentOption,
+      selectedUnitId,
+    ],
+  );
+
+  const buildZaloText = (absoluteUrl: string) =>
+    buildFinancialLabZaloSummary({
+      projectName: leadContext?.projectName,
+      unitLabel: activeUnit ? unitDescriptor : undefined,
+      propertyPrice,
+      ltvPercent,
+      gracePeriodMonths,
+      floatingInterestRate,
+      loanTermYears,
+      postGraceMonthlyPayment: result.htlsLoan.postGraceBase.monthlyPayment,
+      stress2MonthlyNet: result.htlsLoan.postGracePlus2.netMonthlyCashflow,
+      shareUrl: absoluteUrl,
+    });
+
   return (
     <section
       aria-labelledby="financial-lab-heading"
@@ -212,6 +293,8 @@ export function FinancialLabBlock({
             floatingInterestRate={floatingInterestRate}
             earlyDiscountPercent={earlyDiscountPercent}
             riskNotes={data.riskNotes}
+            sharePath={sharePath}
+            zaloText={buildZaloText}
           />
         </div>
       </div>

@@ -69,7 +69,7 @@ const CONTAINER_HEIGHT_BY_MODE: Record<ProjectMapLocatorProps["mode"], string> =
   {
     hero: "h-[360px] sm:h-[480px] lg:h-[540px]",
     full: "h-[calc(100dvh-13rem)] min-h-[420px] sm:h-[620px] lg:h-[680px]",
-    split: "h-[360px] lg:h-full lg:min-h-[360px] lg:max-h-[460px]",
+    split: "h-[360px] lg:h-full lg:min-h-[340px]",
   };
 
 export function ProjectMapLocator({
@@ -481,6 +481,7 @@ export function ProjectMapLocator({
         onZoomOut={() => handleStepZoom(-1)}
         expandMapHref={expandMapHref}
         hideExpandButton={hideExpandButton}
+        hideCountBadge={mode !== "hero"}
         hideMobileZoom={false}
         showSearchInBounds={Boolean(
           onApplyBoundsFilter && viewportDirty && pendingBounds,

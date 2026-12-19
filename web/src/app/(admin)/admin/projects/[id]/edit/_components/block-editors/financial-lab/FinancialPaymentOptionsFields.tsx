@@ -28,7 +28,7 @@ interface NumericFieldSpec {
 const PAYMENT_OPTION_FIELDS: readonly NumericFieldSpec[] = [
   { key: "earlyDiscountPercent", label: "CK TT sớm (%)", min: 0, max: 50, step: 0.5 },
   { key: "gracePeriodMonths", label: "Ân hạn / HTLS (tháng)", min: 0, max: 120 },
-  { key: "maxLtvPercent", label: "Vay tối đa (%)", min: 0, max: 95 },
+  { key: "maxLtvPercent", label: "Vay tối đa (%)", min: 0, max: 100 },
   { key: "promoInterestRate", label: "LS trong HTLS (%/năm)", min: 0, max: 30, step: 0.1 },
   { key: "floatingInterestRate", label: "LS thả nổi cơ sở (%/năm)", min: 0, max: 30, step: 0.1 },
   { key: "loanTermYears", label: "Kỳ hạn vay (năm)", min: 1, max: 40, minFallback: 1 },

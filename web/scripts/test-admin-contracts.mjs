@@ -532,7 +532,265 @@ test("Project lifestyle tags: migration 0006, admin selector, deduplicated detai
     "utf8",
   );
   assert.ok(
-    explorer.includes("activeTag") && explorer.includes("Bỏ lọc tag"),
-    "ProjectsExplorer must display and clear active lifestyle tag filter",
+    explorer.includes("activeTags") &&
+      explorer.includes("activeAreas") &&
+      explorer.includes("ProjectAreaMultiSelect") &&
+      explorer.includes("ProjectTagMultiSelect") &&
+      explorer.includes("orderAreaChipsWithActiveFirst") &&
+      explorer.includes("orderLifestyleTagsWithActiveFirst") &&
+      explorer.includes("Bỏ lọc khu vực") &&
+      explorer.includes("Bỏ lọc nhu cầu") &&
+      !explorer.includes("Tiểu khu") &&
+      !explorer.includes("tiểu khu"),
+    "ProjectsExplorer must support multi-area OR + multi-tag AND filters using 'Khu vực' labels",
+  );
+
+  const filterFields = await readFile(
+    path.join(root, "src/features/projects/components/ProjectFilterFields.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    filterFields.includes("function FilterMultiSelect(") &&
+      filterFields.includes("export function ProjectAreaMultiSelect(") &&
+      filterFields.includes("export function ProjectTagMultiSelect(") &&
+      !filterFields.includes("Tiểu khu") &&
+      !filterFields.includes("tiểu khu"),
+    "ProjectFilterFields must share FilterMultiSelect between area and tag selectors",
+  );
+
+  const filterForm = await readFile(
+    path.join(root, "src/features/projects/components/ProjectsFilterForm.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    filterForm.includes("MobileFilterChecklist") &&
+      filterForm.includes('legend="Khu vực"') &&
+      filterForm.includes('legend="Nhu cầu"') &&
+      !filterForm.includes("Tiểu khu") &&
+      !filterForm.includes("tiểu khu"),
+    "ProjectsFilterForm mobile sheet must support multi-select for Khu vực and Nhu cầu",
+  );
+
+  const mapLocator = await readFile(
+    path.join(root, "src/features/projects/components/ProjectMapLocator.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    mapLocator.includes('split: "h-[360px] lg:h-full lg:min-h-[340px]"'),
+    "ProjectMapLocator split mode must use auto-fit lg:h-full lg:min-h-[340px]",
+  );
+});
+
+test("Shared POI Catalog & Auto-Distance contracts: migration 0007, Prisma model, RBAC/audit, /admin/pois, and LocationFields picker", async () => {
+  const migration0007 = await readFile(
+    path.join(root, "prisma/migrations/0007_poi_landmarks.sql"),
+    "utf8",
+  );
+  assert.ok(
+    migration0007.includes('CREATE TABLE IF NOT EXISTS "poi_landmarks"') &&
+      migration0007.includes('"poi_landmarks_slug_key"') &&
+      migration0007.includes('"poi_landmarks_category_idx"') &&
+      migration0007.includes('INSERT OR IGNORE INTO "poi_landmarks"'),
+    "Migration 0007 must create poi_landmarks table, slug/category indexes, and idempotent seed rows",
+  );
+
+  const prismaSchema = await readFile(
+    path.join(root, "prisma/schema.prisma"),
+    "utf8",
+  );
+  assert.ok(
+    prismaSchema.includes("model PoiLandmark") &&
+      prismaSchema.includes('@@map("poi_landmarks")') &&
+      prismaSchema.includes('@@index([category])') &&
+      prismaSchema.includes('@map("is_regional")'),
+    "prisma/schema.prisma must declare PoiLandmark model mapped to poi_landmarks",
+  );
+
+  const adminShell = await readFile(
+    path.join(root, "src/components/admin/AdminShell.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    adminShell.includes('href: "/admin/pois"') &&
+      adminShell.includes("Kho địa điểm (POI)") &&
+      adminShell.includes('permission: "projects:read"'),
+    "AdminShell must expose /admin/pois nav entry guarded by projects:read",
+  );
+
+  const adminPoisPage = await readFile(
+    path.join(root, "src/app/(admin)/admin/pois/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    adminPoisPage.includes('requireAdminPermission("projects:read")') &&
+      adminPoisPage.includes('hasAdminPermission(actor.role, "projects:write")') &&
+      adminPoisPage.includes("listPoiLandmarks") &&
+      adminPoisPage.includes("PoisManagerClient"),
+    "/admin/pois page must enforce projects:read, compute canWrite via projects:write, and mount PoisManagerClient",
+  );
+
+  const poiActions = await readFile(
+    path.join(root, "src/features/pois/actions.ts"),
+    "utf8",
+  );
+  assert.ok(
+    poiActions.includes('"use server"') &&
+      poiActions.includes("listPoiLandmarksAction") &&
+      poiActions.includes("createPoiLandmarkAction") &&
+      poiActions.includes("updatePoiLandmarkAction") &&
+      poiActions.includes("deletePoiLandmarkAction") &&
+      poiActions.includes("suggestPoisForProjectAction") &&
+      poiActions.includes("recalculateProjectPoiDistancesAction") &&
+      poiActions.includes('requireAdminPermission("projects:read")') &&
+      poiActions.includes('requireAdminPermission("projects:write")'),
+    "POI Server Actions must enforce requireAdminPermission for read/write actions",
+  );
+
+  const poiService = await readFile(
+    path.join(root, "src/server/pois/pois.service.ts"),
+    "utf8",
+  );
+  assert.ok(
+    poiService.includes("recordAudit") &&
+      poiService.includes("POI_LANDMARK_CREATED") &&
+      poiService.includes("POI_LANDMARK_UPDATED") &&
+      poiService.includes("POI_LANDMARK_DELETED") &&
+      poiService.includes("withMockFallback") &&
+      poiService.includes("isApiMockFallbackEnabled") &&
+      poiService.includes("MAPBOX_ACCESS_TOKEN") &&
+      poiService.includes("AbortController"),
+    "pois.service.ts must log audit trails, guard dev-only mock fallback, and gracefully handle Mapbox timeout/fallback",
+  );
+
+  const pickerDialog = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/location/PoiCatalogPickerDialog.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    pickerDialog.includes("suggestPoisForProjectAction") &&
+      pickerDialog.includes("mergeSelectedCatalogPois") &&
+      pickerDialog.includes("useLiveRouting: true") &&
+      pickerDialog.includes("Tính giờ thực tế (Mapbox)") &&
+      pickerDialog.includes("Đã có trong dự án"),
+    "PoiCatalogPickerDialog must load suggestions, support live Mapbox routing, and deduplicate existing project POIs",
+  );
+
+  const locationFields = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/LocationFields.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    locationFields.includes("PoiCatalogPickerDialog") &&
+      locationFields.includes("Chọn từ kho địa điểm") &&
+      locationFields.includes("recalculateProjectPoiDistancesAction") &&
+      locationFields.includes("Tự tính thời gian di chuyển"),
+    "LocationFields must expose shared POI catalog picker and auto-distance recalculation actions",
+  );
+
+  const poiItemRow = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/location/PoiItemRow.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    poiItemRow.includes("item.poiId") && poiItemRow.includes("Từ kho POI"),
+    "PoiItemRow must indicate catalog-linked items while keeping fields editable per project",
+  );
+});
+
+test("FinancialLab 100% HTLS LTV, dual-theme alignment, and shared ScenarioShareBar contracts hold", async () => {
+  const adminPaymentFields = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/financial-lab/FinancialPaymentOptionsFields.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    adminPaymentFields.includes('key: "maxLtvPercent"') &&
+      adminPaymentFields.includes("max: 100"),
+    "Admin FinancialPaymentOptionsFields must allow configuring maxLtvPercent up to 100%",
+  );
+
+  const shareBar = await readFile(
+    path.join(root, "src/components/ui/scenario-share-bar.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    shareBar.includes("export function ScenarioShareBar") &&
+      shareBar.includes("ActionBar") &&
+      shareBar.includes("ZaloShareButton"),
+    "ScenarioShareBar must wrap ActionBar and ZaloShareButton as a reusable component",
+  );
+
+  const forwardPanel = await readFile(
+    path.join(
+      root,
+      "src/features/investment/components/ForwardCalculatorPanel.tsx",
+    ),
+    "utf8",
+  );
+  const reversePanel = await readFile(
+    path.join(
+      root,
+      "src/features/investment/components/ReverseBudgetPanel.tsx",
+    ),
+    "utf8",
+  );
+  const resultsPanel = await readFile(
+    path.join(
+      root,
+      "src/features/projects/blocks/financial-lab/FinancialLabResultsPanel.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    forwardPanel.includes("ScenarioShareBar") &&
+      !forwardPanel.includes("<ZaloShareButton"),
+    "ForwardCalculatorPanel must reuse ScenarioShareBar instead of duplicating ZaloShareButton",
+  );
+  assert.ok(
+    reversePanel.includes("ScenarioShareBar") &&
+      !reversePanel.includes("<ZaloShareButton"),
+    "ReverseBudgetPanel must reuse ScenarioShareBar instead of duplicating ZaloShareButton",
+  );
+  assert.ok(
+    resultsPanel.includes("ScenarioShareBar"),
+    "FinancialLabResultsPanel must integrate ScenarioShareBar",
+  );
+
+  const controlsPanel = await readFile(
+    path.join(
+      root,
+      "src/features/projects/blocks/financial-lab/FinancialLabControlsPanel.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    controlsPanel.includes("max={100}") &&
+      controlsPanel.includes("Vượt mức chuẩn dự án") &&
+      controlsPanel.includes("bg-tlc-pine-tint") &&
+      !controlsPanel.includes("text-white") &&
+      !controlsPanel.includes("bg-white"),
+    "FinancialLabControlsPanel must enable 100% LTV slider with project-cap badge and dual-theme TLC tokens",
+  );
+
+  const labBlock = await readFile(
+    path.join(root, "src/features/projects/blocks/FinancialLabBlock.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    labBlock.includes("parseFinancialLabSearchParams") &&
+      labBlock.includes("buildFinancialLabSharePath") &&
+      labBlock.includes("buildFinancialLabZaloSummary"),
+    "FinancialLabBlock must initialize from URL params and build shareable links + Zalo summary",
   );
 });

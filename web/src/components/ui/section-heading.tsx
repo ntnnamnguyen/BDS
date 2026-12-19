@@ -6,12 +6,13 @@ import {
 } from "@/components/ui/layout-primitives";
 import { cn } from "@/lib/utils";
 
-interface SectionHeadingProps {
+export interface SectionHeadingProps {
   title: string;
   subtitle?: string;
   description?: string;
   descriptionClassName?: string;
   as?: "h1" | "h2";
+  size?: "default" | "compact";
   badge?: ReactNode;
   actions?: ReactNode;
   actionsLayout?: ActionBarMobileLayout;
@@ -23,18 +24,30 @@ export function SectionHeading({
   description,
   descriptionClassName,
   as: Heading = "h2",
+  size = "default",
   badge,
   actions,
   actionsLayout = "grid-2",
   className,
 }: SectionHeadingProps) {
-  const headingClasses =
-    Heading === "h1"
-      ? "font-heading text-[length:var(--text-fluid-hero)] font-bold leading-tight tracking-tight text-tlc-ink"
-      : "font-heading text-[length:var(--text-fluid-h2)] font-semibold tracking-tight text-tlc-ink";
+  const isHero = Heading === "h1";
+
+  const headingClasses = isHero
+    ? cn(
+        "font-heading font-bold leading-tight tracking-tight text-tlc-ink whitespace-nowrap",
+        size === "compact"
+          ? "text-[length:var(--text-fluid-hero-compact)]"
+          : "text-[length:var(--text-fluid-hero)]",
+      )
+    : "font-heading text-[length:var(--text-fluid-h2)] font-semibold tracking-tight text-tlc-ink";
 
   const content = (
-    <div className="min-w-0 max-w-3xl space-y-2 sm:space-y-2.5">
+    <div
+      className={cn(
+        "min-w-0 space-y-2 sm:space-y-2.5",
+        isHero ? "w-full" : "max-w-3xl",
+      )}
+    >
       <Heading className={headingClasses}>{title}</Heading>
       <div className="h-0.5 w-10 rounded-full bg-tlc-bronze" />
       {badge ? <div className="pt-0.5">{badge}</div> : null}
@@ -42,6 +55,7 @@ export function SectionHeading({
         <p
           className={cn(
             "text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body",
+            isHero && "max-w-3xl",
             descriptionClassName,
           )}
         >
@@ -52,6 +66,20 @@ export function SectionHeading({
   );
 
   if (actions) {
+    if (isHero) {
+      return (
+        <div className={cn("mb-5 sm:mb-8", className)}>
+          {content}
+          <ActionBar
+            mobileLayout={actionsLayout}
+            className="mt-4 [&:has(>*:only-child)]:flex [&:has(>*:only-child)]:w-auto"
+          >
+            {actions}
+          </ActionBar>
+        </div>
+      );
+    }
+
     return (
       <div
         className={cn(

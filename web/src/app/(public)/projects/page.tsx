@@ -3,6 +3,10 @@ import type { Metadata } from "next";
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import { getProjects } from "@/features/projects/api.server";
+import {
+  normalizeQueryAreaList,
+  normalizeQueryTagList,
+} from "@/features/projects/filters";
 import { projectListQuerySchema } from "@/features/projects/schemas";
 import {
   isApiMockFallbackEnabled,
@@ -22,7 +26,8 @@ const PROJECTS_PAGE_DESCRIPTION =
 
 interface ProjectsSearchParams {
   search?: string;
-  tag?: string;
+  area?: string | string[];
+  tag?: string | string[];
   productType?: string;
   budget?: string;
   minLegalMilestones?: string;
@@ -50,10 +55,43 @@ function parseOptionalInt(raw: string | undefined): number | undefined {
   return Number.isInteger(parsed) ? parsed : undefined;
 }
 
+function parseMultiParam(
+  raw: string | string[] | undefined,
+  itemSchema: {
+    safeParse: (
+      value: unknown,
+    ) => { success: true; data: string | undefined } | { success: false };
+  },
+  arraySchema: {
+    safeParse: (
+      value: unknown,
+    ) => { success: true; data: string[] | undefined } | { success: false };
+  },
+  normalize: (values: string[]) => string[],
+): string[] {
+  const rawItems = Array.isArray(raw) ? raw : raw !== undefined ? [raw] : [];
+  const validated = rawItems
+    .map((value) => parseSchemaField(itemSchema, value))
+    .filter((value): value is string => Boolean(value));
+  const normalized = normalize(validated);
+  return parseSchemaField(arraySchema, normalized) ?? normalized.slice(0, 12);
+}
+
 function parseProjectsQuery(resolved: ProjectsSearchParams) {
   const { shape } = projectListQuerySchema;
   const searchQuery = resolved.search?.trim() || undefined;
-  const activeTag = parseSchemaField(shape.tag, resolved.tag);
+  const activeAreas = parseMultiParam(
+    resolved.area,
+    shape.area,
+    shape.areas,
+    (areas) => normalizeQueryAreaList({ areas }),
+  );
+  const activeTags = parseMultiParam(
+    resolved.tag,
+    shape.tag,
+    shape.tags,
+    (tags) => normalizeQueryTagList({ tags }),
+  );
   const activeProductType = parseSchemaField(
     shape.productType,
     resolved.productType,
@@ -79,7 +117,8 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
 
   const isFiltered = Boolean(
     searchQuery ||
-      activeTag ||
+      activeAreas.length > 0 ||
+      activeTags.length > 0 ||
       activeProductType ||
       activeBudget ||
       activeMinLegal ||
@@ -89,7 +128,8 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
 
   return {
     searchQuery,
-    activeTag,
+    activeAreas,
+    activeTags,
     activeProductType,
     activeBudget,
     activeMinLegal,
@@ -130,7 +170,8 @@ export default async function ProjectsPage({
   const resolved = (await searchParams) ?? {};
   const {
     searchQuery,
-    activeTag,
+    activeAreas,
+    activeTags,
     activeProductType,
     activeBudget,
     activeMinLegal,
@@ -145,7 +186,8 @@ export default async function ProjectsPage({
     page: activeView === "map" ? 1 : currentPage,
     limit: activeView === "map" ? 50 : 12,
     search: searchQuery,
-    tag: activeTag,
+    areas: activeAreas.length > 0 ? activeAreas : undefined,
+    tags: activeTags.length > 0 ? activeTags : undefined,
     productType: activeProductType,
     budget: activeBudget,
     minLegalMilestones: activeMinLegal,
@@ -186,7 +228,8 @@ export default async function ProjectsPage({
         initialView={activeView}
         filters={{
           search: searchQuery,
-          tag: activeTag,
+          areas: activeAreas,
+          tags: activeTags,
           productType: activeProductType,
           budget: activeBudget,
           minLegalMilestones: activeMinLegal,

@@ -29,9 +29,10 @@ export const PAYMENT_OPTION_LABELS: Record<ProjectPaymentOptionKey, string> = {
 };
 
 const FIELD_LABEL_CLASS =
-  "block font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-tlc-muted";
+  "block font-sans text-[10px] font-semibold uppercase leading-snug tracking-[0.14em] text-tlc-muted";
+const FIELD_LABEL_ROW_CLASS = "flex items-end sm:min-h-[1.75rem]";
 const NUMBER_INPUT_CLASS =
-  "mt-1.5 w-full border border-tlc-border bg-tlc-elevated px-3 py-2 font-sans text-sm text-tlc-ink focus:border-tlc-pine focus:outline-none";
+  "mt-1.5 h-[38px] w-full rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 py-2 font-sans text-sm tabular-nums text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none";
 
 interface FinancialLabControlsPanelProps {
   data: FinancialLabBlockData;
@@ -95,6 +96,9 @@ export function FinancialLabControlsPanel({
   onOpexPercentChange,
   onSelectPaymentOption,
 }: FinancialLabControlsPanelProps) {
+  const defaultMaxLtv = data.paymentOptions.maxLtvPercent;
+  const isExceedingProjectLtv = ltvPercent > defaultMaxLtv;
+
   return (
     <div className="min-w-0 space-y-6 border border-tlc-border bg-tlc-elevated p-6 md:p-8 lg:col-span-5">
       <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
@@ -162,10 +166,13 @@ export function FinancialLabControlsPanel({
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="min-w-0">
-          <label htmlFor="flab-price" className={FIELD_LABEL_CLASS}>
-            Giá trị căn ước tính (VNĐ)
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col">
+          <label
+            htmlFor="flab-price"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
+            Giá trị căn (VNĐ)
           </label>
           <input
             id="flab-price"
@@ -178,13 +185,16 @@ export function FinancialLabControlsPanel({
             }
             className={NUMBER_INPUT_CLASS}
           />
-          <p className="metric-value mt-1 font-mono text-[11px] text-tlc-muted">
+          <p className="metric-value mt-1.5 font-mono text-[11px] text-tlc-muted">
             {formatVND(propertyPrice)}
           </p>
         </div>
-        <div className="min-w-0">
-          <label htmlFor="flab-rent" className={FIELD_LABEL_CLASS}>
-            Giá thuê dự kiến / tháng (VNĐ)
+        <div className="flex min-w-0 flex-col">
+          <label
+            htmlFor="flab-rent"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
+            Giá thuê / tháng (VNĐ)
           </label>
           <input
             id="flab-rent"
@@ -198,18 +208,20 @@ export function FinancialLabControlsPanel({
             className={NUMBER_INPUT_CLASS}
           />
           <MetricRow
-            label={`Thuê ròng sau ${opexPercent}% vận hành`}
+            label={`Sau ${opexPercent}% vận hành`}
             value={formatVND(Math.round(result.netMonthlyRent))}
             labelClassName="text-[11px] text-tlc-muted"
             valueClassName="text-[11px] font-semibold text-tlc-ink"
-            className="mt-1"
+            className="mt-1.5"
           />
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col">
           <MetricRow
+            align="baseline"
+            className="sm:min-h-[1.75rem] sm:items-end"
             label={
               <label htmlFor="flab-ltv" className={FIELD_LABEL_CLASS}>
                 Tỷ lệ vay HTLS
@@ -218,29 +230,39 @@ export function FinancialLabControlsPanel({
             value={`${ltvPercent}%`}
             valueClassName="text-xs font-bold text-tlc-pine"
           />
-          <input
-            id="flab-ltv"
-            type="range"
-            min={0}
-            max={data.paymentOptions.maxLtvPercent}
-            step={5}
-            value={ltvPercent}
-            onChange={(event) =>
-              onLtvPercentChange(Number(event.target.value) || 0)
-            }
-            className="mt-2.5 w-full accent-tlc-pine"
-          />
+          <div className="mt-1.5 flex h-[38px] items-center">
+            <input
+              id="flab-ltv"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={ltvPercent}
+              onChange={(event) =>
+                onLtvPercentChange(Number(event.target.value) || 0)
+              }
+              className="w-full cursor-pointer accent-tlc-pine"
+            />
+          </div>
           <MetricRow
             label="Khoản vay"
             value={formatVND(Math.round(result.htlsLoan.loanAmount))}
             labelClassName="text-[11px] text-tlc-muted"
             valueClassName="text-[11px] font-semibold text-tlc-ink"
-            className="mt-1"
+            className="mt-1.5"
           />
+          {isExceedingProjectLtv && (
+            <p className="mt-1.5 inline-flex w-fit items-center rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-0.5 text-[10px] font-medium text-tlc-bronze">
+              Vượt mức chuẩn dự án ({defaultMaxLtv}%)
+            </p>
+          )}
         </div>
-        <div className="min-w-0">
-          <label htmlFor="flab-grace" className={FIELD_LABEL_CLASS}>
-            Thời gian ân hạn &amp; HTLS (tháng)
+        <div className="flex min-w-0 flex-col">
+          <label
+            htmlFor="flab-grace"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
+            Ân hạn &amp; HTLS (tháng)
           </label>
           <input
             id="flab-grace"
@@ -257,10 +279,13 @@ export function FinancialLabControlsPanel({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="min-w-0">
-          <label htmlFor="flab-float" className={FIELD_LABEL_CLASS}>
-            LS thả nổi (%/năm)
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="flex min-w-0 flex-col justify-between">
+          <label
+            htmlFor="flab-float"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
+            LS thả nổi (%)
           </label>
           <input
             id="flab-float"
@@ -277,9 +302,12 @@ export function FinancialLabControlsPanel({
             className={NUMBER_INPUT_CLASS}
           />
         </div>
-        <div className="min-w-0">
-          <label htmlFor="flab-term" className={FIELD_LABEL_CLASS}>
-            Kỳ hạn vay (năm)
+        <div className="flex min-w-0 flex-col justify-between">
+          <label
+            htmlFor="flab-term"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
+            Kỳ hạn (năm)
           </label>
           <input
             id="flab-term"
@@ -293,8 +321,11 @@ export function FinancialLabControlsPanel({
             className={NUMBER_INPUT_CLASS}
           />
         </div>
-        <div className="min-w-0">
-          <label htmlFor="flab-discount" className={FIELD_LABEL_CLASS}>
+        <div className="flex min-w-0 flex-col justify-between">
+          <label
+            htmlFor="flab-discount"
+            className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+          >
             CK TT sớm (%)
           </label>
           <input
@@ -342,24 +373,31 @@ export function FinancialLabControlsPanel({
         <p className={FIELD_LABEL_CLASS}>Phương án muốn thẩm định sâu</p>
         <div className="mt-2.5 grid gap-2">
           {(["htls_loan", "installment", "early_payment"] as const).map(
-            (optionKey) => (
-              <button
-                key={optionKey}
-                type="button"
-                onClick={() => onSelectPaymentOption(optionKey)}
-                className={cn(
-                  "flex cursor-pointer items-center justify-between border px-3.5 py-2.5 text-left text-xs transition-colors",
-                  selectedPaymentOption === optionKey
-                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                    : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine",
-                )}
-              >
-                <span>{PAYMENT_OPTION_LABELS[optionKey]}</span>
-                {selectedPaymentOption === optionKey && (
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-            ),
+            (optionKey) => {
+              const isSelected = selectedPaymentOption === optionKey;
+              return (
+                <button
+                  key={optionKey}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectPaymentOption(optionKey)}
+                  className={cn(
+                    "flex cursor-pointer items-center justify-between gap-2 rounded-[6px] border px-3.5 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                    isSelected
+                      ? "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine"
+                      : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-ink",
+                  )}
+                >
+                  <span className="min-w-0">{PAYMENT_OPTION_LABELS[optionKey]}</span>
+                  {isSelected && (
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            },
           )}
         </div>
       </div>

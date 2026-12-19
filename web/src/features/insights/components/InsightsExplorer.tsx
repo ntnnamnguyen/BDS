@@ -7,6 +7,7 @@ import { ArrowRight, Calendar, Clock, Search, X } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { ScrollRail } from '@/components/ui/layout-primitives';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { PostSummary } from '@/features/insights/schemas';
@@ -47,22 +48,47 @@ export function InsightsExplorer({ initialPosts }: Props) {
   const listPosts = filteredPosts.slice(1);
 
   return (
-    <main className="min-h-screen bg-tlc-canvas py-6 text-tlc-ink sm:py-14">
+    <main className="min-h-screen bg-tlc-canvas py-6 text-tlc-ink sm:py-10 lg:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header sáng chuẩn Dual-Theme */}
-        <header className="mb-5 border-b border-tlc-border pb-5 sm:mb-8 sm:pb-8">
+        <header className="mb-5 border-b border-tlc-border pb-4 sm:mb-7 sm:pb-6">
           <SectionHeading
             as="h1"
             subtitle="Báo cáo thực địa · Cập nhật định kỳ"
-            title="Ghi chép thực địa & Phân tích thị trường"
+            title="Báo cáo & Ghi chép thực địa"
             description="Khảo sát thực địa, bảng dữ liệu đối chiếu và tóm tắt nhanh 30 giây."
             descriptionClassName="hidden sm:block"
             className="mb-0 sm:mb-0"
           />
 
-          {/* Tìm kiếm (trên mobile đặt trước dải lọc chuyên mục) & Lọc chuyên mục */}
-          <div className="flex flex-col gap-3 pt-4 md:flex-row-reverse md:items-center md:justify-between md:gap-4 md:pt-5">
-            <div className="relative w-full md:w-72 md:shrink-0">
+          {/* Dải lọc chuyên mục & tìm kiếm */}
+          <div className="mt-4 flex flex-col gap-3 md:mt-5 md:flex-row md:items-center md:justify-between md:gap-4">
+            <ScrollRail
+              wrapFrom="md"
+              aria-label="Lọc theo chuyên mục"
+              className="min-w-0 flex-1"
+            >
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={cn(
+                      'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5',
+                      isActive
+                        ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
+                        : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
+                    )}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </ScrollRail>
+
+            <div className="relative w-full shrink-0 md:w-64 lg:w-72">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
                 aria-hidden="true"
@@ -84,33 +110,6 @@ export function InsightsExplorer({ initialPosts }: Props) {
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
-            </div>
-
-            <div className="relative min-w-0 md:static">
-              <div className="flex flex-nowrap gap-2 overflow-x-auto pr-8 pb-1 md:flex-wrap md:overflow-visible md:pr-0 md:pb-0">
-                {categories.map((cat) => {
-                  const isActive = activeCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setActiveCategory(cat)}
-                      className={cn(
-                        'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5',
-                        isActive
-                          ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
-                          : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
-                      )}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-tlc-canvas to-transparent md:hidden"
-              />
             </div>
           </div>
         </header>

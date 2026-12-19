@@ -1,4 +1,6 @@
 import { clampRounded } from "@/features/investment/amortization";
+import type { ProjectPaymentOptionKey } from "@/features/investment/payment-comparison";
+import { formatCompactVnd } from "@/lib/format";
 
 export type AnalysisMode = "forward" | "reverse";
 
@@ -219,4 +221,359 @@ export function buildAnalysisSharePath(
   }
 
   return `/analysis?${search.toString()}`;
+}
+
+export interface FinancialLabShareScenario {
+  propertyPrice: number;
+  monthlyRent: number;
+  ltvPercent: number;
+  gracePeriodMonths: number;
+  floatingInterestRate: number;
+  loanTermYears: number;
+  earlyDiscountPercent: number;
+  operatingCostPercent: number;
+  selectedOption: ProjectPaymentOptionKey;
+  unitId?: string;
+}
+
+export interface FinancialLabSharePathOptions {
+  tabSlug?: string;
+  queryParam?: string;
+}
+
+export interface FinancialLabZaloSummaryInput {
+  projectName?: string;
+  unitLabel?: string;
+  propertyPrice: number;
+  ltvPercent: number;
+  gracePeriodMonths: number;
+  floatingInterestRate: number;
+  loanTermYears: number;
+  postGraceMonthlyPayment: number;
+  stress2MonthlyNet: number;
+  shareUrl?: string;
+}
+
+export const FINANCIAL_LAB_QUERY_KEYS = {
+  propertyPrice: "flPrice",
+  monthlyRent: "flRent",
+  ltvPercent: "flLtv",
+  gracePeriodMonths: "flGrace",
+  floatingInterestRate: "flFloat",
+  loanTermYears: "flTerm",
+  earlyDiscountPercent: "flDisc",
+  operatingCostPercent: "flOp",
+  selectedOption: "flOpt",
+  unitId: "unitId",
+} as const;
+
+export const FINANCIAL_LAB_PARAM_BOUNDS = {
+  propertyPrice: { min: 0, max: 500_000_000_000 },
+  monthlyRent: { min: 0, max: 2_000_000_000 },
+  ltvPercent: { min: 0, max: 100 },
+  gracePeriodMonths: { min: 0, max: 120 },
+  floatingInterestRate: { min: 0, max: 30 },
+  loanTermYears: { min: 1, max: 40 },
+  earlyDiscountPercent: { min: 0, max: 50 },
+  operatingCostPercent: { min: 0, max: 80 },
+  unitIdMaxLength: 120,
+} as const;
+
+function sanitizeUnitId(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.trim();
+  if (!normalized) return undefined;
+  return normalized.slice(0, FINANCIAL_LAB_PARAM_BOUNDS.unitIdMaxLength);
+}
+
+function parseFinancialLabOption(
+  raw: string | undefined,
+  fallback: ProjectPaymentOptionKey,
+): ProjectPaymentOptionKey {
+  if (!raw) return fallback;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "htls_loan" || normalized === "htls") return "htls_loan";
+  if (normalized === "installment" || normalized === "progress") {
+    return "installment";
+  }
+  if (normalized === "early_payment" || normalized === "early") {
+    return "early_payment";
+  }
+  return fallback;
+}
+
+function clampFinancialLabScenario(
+  scenario: Readonly<FinancialLabShareScenario>,
+): FinancialLabShareScenario {
+  const loanTermYears = clampRounded(
+    scenario.loanTermYears,
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.max,
+  );
+  const maxGraceMonths = Math.min(
+    FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.max,
+    loanTermYears * 12,
+  );
+  const unitId = sanitizeUnitId(scenario.unitId);
+
+  return {
+    propertyPrice: clampRounded(
+      scenario.propertyPrice,
+      FINANCIAL_LAB_PARAM_BOUNDS.propertyPrice.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.propertyPrice.max,
+    ),
+    monthlyRent: clampRounded(
+      scenario.monthlyRent,
+      FINANCIAL_LAB_PARAM_BOUNDS.monthlyRent.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.monthlyRent.max,
+    ),
+    ltvPercent: clampRounded(
+      scenario.ltvPercent,
+      FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.max,
+    ),
+    gracePeriodMonths: clampRounded(
+      scenario.gracePeriodMonths,
+      FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.min,
+      maxGraceMonths,
+    ),
+    floatingInterestRate: clampRounded(
+      scenario.floatingInterestRate,
+      FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.max,
+      1,
+    ),
+    loanTermYears,
+    earlyDiscountPercent: clampRounded(
+      scenario.earlyDiscountPercent,
+      FINANCIAL_LAB_PARAM_BOUNDS.earlyDiscountPercent.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.earlyDiscountPercent.max,
+      1,
+    ),
+    operatingCostPercent: clampRounded(
+      scenario.operatingCostPercent,
+      FINANCIAL_LAB_PARAM_BOUNDS.operatingCostPercent.min,
+      FINANCIAL_LAB_PARAM_BOUNDS.operatingCostPercent.max,
+    ),
+    selectedOption: parseFinancialLabOption(
+      scenario.selectedOption,
+      "htls_loan",
+    ),
+    ...(unitId ? { unitId } : {}),
+  };
+}
+
+export function parseFinancialLabSearchParams(
+  searchParams: AnalysisSearchParamsInput,
+  defaults: Readonly<FinancialLabShareScenario>,
+): FinancialLabShareScenario {
+  const safeDefaults = clampFinancialLabScenario(defaults);
+
+  const loanTermYears = parseClampedParamNumber(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.loanTermYears),
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.max,
+    safeDefaults.loanTermYears,
+  );
+  const maxGraceMonths = Math.min(
+    FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.max,
+    loanTermYears * 12,
+  );
+
+  const propertyPrice = parseClampedParamNumber(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.propertyPrice),
+    FINANCIAL_LAB_PARAM_BOUNDS.propertyPrice.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.propertyPrice.max,
+    safeDefaults.propertyPrice,
+  );
+  const monthlyRent = parseClampedParamNumber(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.monthlyRent),
+    FINANCIAL_LAB_PARAM_BOUNDS.monthlyRent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.monthlyRent.max,
+    safeDefaults.monthlyRent,
+  );
+  const ltvPercent = parseClampedParamNumber(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.ltvPercent),
+    FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.max,
+    safeDefaults.ltvPercent,
+  );
+  const gracePeriodMonths = parseClampedParamNumber(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.gracePeriodMonths,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.min,
+    maxGraceMonths,
+    Math.min(safeDefaults.gracePeriodMonths, maxGraceMonths),
+  );
+  const floatingInterestRate = parseClampedParamNumber(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.floatingInterestRate,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.max,
+    safeDefaults.floatingInterestRate,
+    1,
+  );
+  const earlyDiscountPercent = parseClampedParamNumber(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.earlyDiscountPercent,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.earlyDiscountPercent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.earlyDiscountPercent.max,
+    safeDefaults.earlyDiscountPercent,
+    1,
+  );
+  const operatingCostPercent = parseClampedParamNumber(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.operatingCostPercent,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.operatingCostPercent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.operatingCostPercent.max,
+    safeDefaults.operatingCostPercent,
+  );
+  const selectedOption = parseFinancialLabOption(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.selectedOption),
+    safeDefaults.selectedOption,
+  );
+  const unitId =
+    sanitizeUnitId(
+      readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.unitId),
+    ) ?? safeDefaults.unitId;
+
+  return {
+    propertyPrice,
+    monthlyRent,
+    ltvPercent,
+    gracePeriodMonths,
+    floatingInterestRate,
+    loanTermYears,
+    earlyDiscountPercent,
+    operatingCostPercent,
+    selectedOption,
+    ...(unitId ? { unitId } : {}),
+  };
+}
+
+export function buildFinancialLabSharePath(
+  basePath: string,
+  scenario: Readonly<FinancialLabShareScenario>,
+  options?: FinancialLabSharePathOptions,
+): string {
+  const clamped = clampFinancialLabScenario(scenario);
+  const rawPath = basePath.split(/[?#]/)[0]?.trim() || "/";
+  const normalizedPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+
+  const queryParam = options?.queryParam?.trim() || "tab";
+  const tabSlug =
+    options?.tabSlug === undefined ? "financial-lab" : options.tabSlug.trim();
+
+  const search = new URLSearchParams();
+  if (tabSlug) {
+    search.set(queryParam, tabSlug);
+  }
+  if (clamped.unitId) {
+    search.set(FINANCIAL_LAB_QUERY_KEYS.unitId, clamped.unitId);
+  }
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.propertyPrice,
+    String(clamped.propertyPrice),
+  );
+  search.set(FINANCIAL_LAB_QUERY_KEYS.monthlyRent, String(clamped.monthlyRent));
+  search.set(FINANCIAL_LAB_QUERY_KEYS.ltvPercent, String(clamped.ltvPercent));
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.gracePeriodMonths,
+    String(clamped.gracePeriodMonths),
+  );
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.floatingInterestRate,
+    String(clamped.floatingInterestRate),
+  );
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.loanTermYears,
+    String(clamped.loanTermYears),
+  );
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.earlyDiscountPercent,
+    String(clamped.earlyDiscountPercent),
+  );
+  search.set(
+    FINANCIAL_LAB_QUERY_KEYS.operatingCostPercent,
+    String(clamped.operatingCostPercent),
+  );
+  search.set(FINANCIAL_LAB_QUERY_KEYS.selectedOption, clamped.selectedOption);
+
+  return `${normalizedPath}?${search.toString()}`;
+}
+
+export function buildFinancialLabZaloSummary(
+  input: Readonly<FinancialLabZaloSummaryInput>,
+): string {
+  const safePrice = Math.max(
+    0,
+    Number.isFinite(input.propertyPrice) ? input.propertyPrice : 0,
+  );
+  const safeLtv = clampRounded(
+    input.ltvPercent,
+    FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.ltvPercent.max,
+  );
+  const safeGrace = clampRounded(
+    input.gracePeriodMonths,
+    FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.gracePeriodMonths.max,
+  );
+  const safeFloat = clampRounded(
+    input.floatingInterestRate,
+    FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.floatingInterestRate.max,
+    1,
+  );
+  const safeTerm = clampRounded(
+    input.loanTermYears,
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.loanTermYears.max,
+  );
+  const safePostGracePayment = Math.max(
+    0,
+    Number.isFinite(input.postGraceMonthlyPayment)
+      ? input.postGraceMonthlyPayment
+      : 0,
+  );
+  const safeStress2Net = Number.isFinite(input.stress2MonthlyNet)
+    ? input.stress2MonthlyNet
+    : 0;
+
+  const projectName = input.projectName?.trim();
+  const unitLabel = input.unitLabel?.trim();
+  const subjectParts = [projectName, unitLabel].filter(Boolean);
+  const headerSuffix =
+    subjectParts.length > 0 ? ` — ${subjectParts.join(" · ")}` : "";
+
+  const equityAmount = Math.max(0, safePrice * (1 - safeLtv / 100));
+  const stress2Rate = (safeFloat + 2).toFixed(1);
+  const stress2Label =
+    safeStress2Net < 0
+      ? `bù ${formatCompactVnd(Math.abs(safeStress2Net))}/tháng`
+      : safeStress2Net > 0
+        ? `dương +${formatCompactVnd(safeStress2Net)}/tháng`
+        : "tự cân bằng";
+
+  const lines = [
+    `[Thế Nam Advisory] Bài toán dòng tiền dự án${headerSuffix}`,
+    `• Giá căn: ${formatCompactVnd(safePrice)} · Vay HTLS ${safeLtv}% (Vốn tự có ${formatCompactVnd(equityAmount)})`,
+    `• Ân hạn ${safeGrace} tháng · Thả nổi ${safeFloat.toFixed(1)}%/năm (${safeTerm} năm)`,
+    `• Sau ân hạn: trả ${formatCompactVnd(safePostGracePayment)}/tháng · Stress +2% (${stress2Rate}%): ${stress2Label}`,
+  ];
+
+  const trimmedUrl = input.shareUrl?.trim();
+  if (trimmedUrl) {
+    lines.push(`Xem kịch bản chi tiết: ${trimmedUrl}`);
+  }
+
+  return lines.join("\n");
 }

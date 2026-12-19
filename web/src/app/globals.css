@@ -13,7 +13,8 @@
   --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
 
   /* --- FLUID TYPOGRAPHY SCALE (rem + clamp) --- */
-  --text-fluid-hero: clamp(1.625rem, 1.15rem + 2.1vw, 2.875rem);
+  --text-fluid-hero: clamp(1.25rem, 0.85rem + 1.8vw, 2.375rem);
+  --text-fluid-hero-compact: clamp(1.5rem, 1.15rem + 1.1vw, 2.125rem);
   --text-fluid-h2: clamp(1.25rem, 1.08rem + 0.75vw, 1.625rem);
   --text-fluid-h3: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
   --text-fluid-body: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
@@ -203,16 +204,74 @@
   color: var(--tlc-body);
 }
 
-.mapboxgl-popup-content {
+.mapboxgl-map .mapboxgl-popup-content {
   background-color: var(--tlc-elevated);
   color: var(--tlc-ink);
   border: 1px solid var(--tlc-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  padding: 10px 30px 10px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
 }
 
-.mapboxgl-popup-tip {
-  border-top-color: var(--tlc-elevated) !important;
+.mapboxgl-map .mapboxgl-popup-close-button {
+  color: var(--tlc-muted);
+  width: 24px;
+  height: 24px;
+  top: 4px;
+  right: 4px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.mapboxgl-map .mapboxgl-popup-close-button:hover {
+  background-color: var(--tlc-surface-alt);
+  color: var(--tlc-ink);
+}
+
+.mapboxgl-map .mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
+.mapboxgl-map .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,
+.mapboxgl-map .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip {
+  border-bottom-color: var(--tlc-elevated);
+}
+
+.mapboxgl-map .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
+.mapboxgl-map .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,
+.mapboxgl-map .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip {
+  border-top-color: var(--tlc-elevated);
+}
+
+.mapboxgl-map .mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+  border-right-color: var(--tlc-elevated);
+}
+
+.mapboxgl-map .mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+  border-left-color: var(--tlc-elevated);
+}
+
+.mapboxgl-map .mapboxgl-ctrl-group {
+  background-color: var(--tlc-elevated);
+  border: 1px solid var(--tlc-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+
+.mapboxgl-map .mapboxgl-ctrl-group button + button {
+  border-top-color: var(--tlc-border);
+}
+
+.mapboxgl-map .mapboxgl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--tlc-surface-alt);
+}
+
+.dark .mapboxgl-map .mapboxgl-ctrl-group .mapboxgl-ctrl-icon {
+  filter: invert(0.92);
 }
 
 @layer base {

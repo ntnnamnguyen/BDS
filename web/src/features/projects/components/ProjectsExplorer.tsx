@@ -14,8 +14,10 @@ import {
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
+  ProjectAreaMultiSelect,
   ProjectFilterHiddenFields,
   ProjectFilterSelect,
+  ProjectTagMultiSelect,
   SALES_STATUS_FILTER_OPTIONS,
 } from "@/features/projects/components/ProjectFilterFields";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
@@ -31,6 +33,11 @@ import {
 import {
   BUDGET_FILTER_OPTIONS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
+  normalizeProjectAreaKey,
+  normalizeQueryAreaList,
+  normalizeQueryTagList,
+  orderAreaChipsWithActiveFirst,
+  orderLifestyleTagsWithActiveFirst,
   PRODUCT_TYPE_FILTER_OPTIONS,
   TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
@@ -43,7 +50,6 @@ import type {
   SalesStatus,
 } from "@/features/projects/schemas";
 import type { PaginationMeta } from "@/lib/api/schemas";
-import { buildQueryHref } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface ProjectsExplorerProps {
@@ -52,7 +58,10 @@ interface ProjectsExplorerProps {
   initialView?: ProjectsViewMode;
   filters?: {
     search?: string;
+    area?: string;
+    areas?: string[];
     tag?: string;
+    tags?: string[];
     productType?: ProjectProductType;
     budget?: ProjectBudgetBucket;
     minLegalMilestones?: number;
@@ -64,7 +73,10 @@ interface ProjectsExplorerProps {
 
 export function buildProjectsHref(params: {
   search?: string;
+  area?: string;
+  areas?: readonly string[];
   tag?: string;
+  tags?: readonly string[];
   productType?: ProjectProductType;
   budget?: ProjectBudgetBucket;
   minLegalMilestones?: number;
@@ -73,26 +85,73 @@ export function buildProjectsHref(params: {
   view?: ProjectsViewMode;
   page?: number;
 }): string {
-  return buildQueryHref("/projects", {
-    search: params.search,
-    tag: params.tag,
-    productType: params.productType,
-    budget: params.budget,
-    minLegalMilestones: params.minLegalMilestones,
-    salesStatus: params.salesStatus,
-    featured: params.featured ? "true" : undefined,
-    view: params.view && params.view !== "split" ? params.view : undefined,
-    page: params.page,
-  });
+  const query = new URLSearchParams();
+  const setIfPresent = (
+    key: string,
+    rawValue: string | number | boolean | null | undefined,
+  ) => {
+    if (rawValue === undefined || rawValue === null || rawValue === "") {
+      return;
+    }
+    if (key === "page" && Number(rawValue) <= 1) {
+      return;
+    }
+    query.set(key, String(rawValue));
+  };
+
+  setIfPresent("search", params.search);
+
+  const normalizedAreas =
+    params.areas !== undefined
+      ? normalizeQueryAreaList({ areas: params.areas })
+      : normalizeQueryAreaList({ area: params.area });
+  for (const areaItem of normalizedAreas) {
+    query.append("area", areaItem);
+  }
+
+  const normalizedTags =
+    params.tags !== undefined
+      ? normalizeQueryTagList({ tags: params.tags })
+      : normalizeQueryTagList({ tag: params.tag });
+  for (const tagItem of normalizedTags) {
+    query.append("tag", tagItem);
+  }
+
+  setIfPresent("productType", params.productType);
+  setIfPresent("budget", params.budget);
+  setIfPresent("minLegalMilestones", params.minLegalMilestones);
+  setIfPresent("salesStatus", params.salesStatus);
+  setIfPresent("featured", params.featured ? "true" : undefined);
+  setIfPresent(
+    "view",
+    params.view && params.view !== "split" ? params.view : undefined,
+  );
+  setIfPresent("page", params.page);
+
+  const qs = query.toString();
+  return qs ? `/projects?${qs}` : "/projects";
 }
+
+const DESKTOP_QUICK_AREA_LABELS: Readonly<Record<string, string>> = {
+  "Starlake Tây Hồ Tây": "Starlake",
+  Ciputra: "Ciputra",
+  "Ngoại Giao Đoàn": "Ngoại Giao Đoàn",
+};
+
+const QUICK_AREA_CHIPS = TAY_HO_AREA_CHIPS.map((area) => ({
+  value: area,
+  label: DESKTOP_QUICK_AREA_LABELS[area] ?? area,
+}));
 
 const QUICK_LIFESTYLE_TAGS = [
   "Ven hồ Tây",
-  "Không gian sống xanh",
   "Mật độ thấp",
-  "Compound khép kín",
   "Cộng đồng Expat",
+  "Không gian sống xanh",
+  "Compound khép kín",
   "Gần trường quốc tế",
+  "Hạng sang",
+  "Gần tuyến Metro",
 ] as const;
 
 export function ProjectsExplorer({
@@ -124,7 +183,18 @@ export function ProjectsExplorer({
   }
 
   const activeSearch = filters?.search;
-  const activeTag = filters?.tag;
+  const activeAreas =
+    filters?.areas !== undefined
+      ? normalizeQueryAreaList({ areas: filters.areas })
+      : normalizeQueryAreaList({ area: filters?.area });
+  const activeAreaKeySet = new Set(
+    activeAreas.map(normalizeProjectAreaKey),
+  );
+  const activeTags =
+    filters?.tags !== undefined
+      ? normalizeQueryTagList({ tags: filters.tags })
+      : normalizeQueryTagList({ tag: filters?.tag });
+  const activeTagKeySet = new Set(activeTags.map(normalizeProjectTagKey));
   const activeProductType = filters?.productType;
   const activeBudget = filters?.budget;
   const activeMinLegal = filters?.minLegalMilestones;
@@ -132,7 +202,8 @@ export function ProjectsExplorer({
   const activeFeatured = filters?.featured;
   const hasFilters = Boolean(
     activeSearch ||
-      activeTag ||
+      activeAreas.length > 0 ||
+      activeTags.length > 0 ||
       activeProductType ||
       activeBudget ||
       activeMinLegal ||
@@ -142,16 +213,28 @@ export function ProjectsExplorer({
   const isSplitView = activeView === "split";
   const desktopFormKey = [
     activeSearch ?? "",
+    activeAreas.join(","),
+    activeTags.join(","),
     activeProductType ?? "",
     activeBudget ?? "",
     activeMinLegal ?? "",
     activeSalesStatus ?? "",
   ].join("|");
+  const orderedAreaChips = orderAreaChipsWithActiveFirst(
+    QUICK_AREA_CHIPS,
+    activeAreas,
+  );
+  const orderedLifestyleTags = orderLifestyleTagsWithActiveFirst(
+    QUICK_LIFESTYLE_TAGS,
+    activeTags,
+  );
+  const visibleDesktopTagCount = Math.max(8, activeTags.length);
   const totalPages = Math.max(1, meta.totalPages);
+  const mapFocusQuery = activeAreas[0] ?? activeSearch;
 
   const { areaFocusViewport, visibleProjects } = useProjectsMapSync({
     projects,
-    activeSearch,
+    activeSearch: mapFocusQuery,
     boundsFilter,
   });
 
@@ -167,47 +250,71 @@ export function ProjectsExplorer({
   return (
     <main className="min-h-screen bg-tlc-canvas pt-3 pb-12 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading
+          as="h1"
+          subtitle="Thẩm định độc lập · Dữ liệu thực địa Hà Nội"
+          title="Dự án đã Kiểm chứng"
+          badge={
+            showMockData ? (
+              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+            ) : null
+          }
+          description="Dữ liệu thẩm định thực địa công khai giá thực tế, pháp lý và điểm trừ."
+          descriptionClassName="hidden sm:block"
+          className="mb-4 border-b border-tlc-border pb-4 sm:mb-5 sm:pb-5"
+        />
+
         <div
           className={cn(
             "mb-4 sm:mb-5 lg:mb-6",
             isSplitView &&
-              "lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-7",
+              "lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-6 xl:gap-8",
           )}
         >
           <div
             className={cn(
-              "min-w-0",
-              isSplitView && "lg:col-span-6 lg:flex lg:flex-col",
+              "flex min-w-0 flex-col gap-3 sm:gap-4",
+              isSplitView && "lg:col-span-5",
             )}
           >
-            <div>
-              <SectionHeading
-                as="h1"
-                subtitle="Thẩm định độc lập · Dữ liệu thực địa Hà Nội"
-                title="Danh mục Dự án đã Kiểm chứng"
-                badge={
-                  showMockData ? (
-                    <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
-                  ) : null
-                }
-                description="Dữ liệu thẩm định thực địa công khai giá thực tế, pháp lý và điểm trừ."
-                descriptionClassName="hidden sm:block"
-                className={cn("mb-2.5 sm:mb-4", !isSplitView && "lg:mb-5")}
-              />
-
-              <div className="mb-2.5 min-w-0 rounded-[10px] border border-tlc-border bg-tlc-surface p-2.5 sm:mb-3 sm:p-3.5">
+            <div className="min-w-0 rounded-[10px] border border-tlc-border bg-tlc-surface p-3 sm:p-4">
                 <div className="mb-2 hidden items-center justify-between gap-2 md:flex">
                   <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
                     Lọc nhanh trên bản đồ &amp; hồ sơ
                   </p>
-                  <span className="text-[11px] font-semibold tabular-nums text-tlc-pine">
-                    {meta.total} hồ sơ{hasFilters ? " khớp" : " đã kiểm chứng"}
-                  </span>
+                  {hasFilters && (
+                    <Link
+                      href={buildProjectsHref({ view: activeView })}
+                      className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-[11px] font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      Đặt lại
+                    </Link>
+                  )}
                 </div>
+
+                {hasFilters && (
+                  <div className="mb-2 flex items-center justify-between gap-2 md:hidden">
+                    <p className="text-xs text-tlc-muted">
+                      <strong className="font-mono tabular-nums text-tlc-ink">
+                        {visibleProjects.length}
+                      </strong>{" "}
+                      hồ sơ phù hợp
+                    </p>
+                    <Link
+                      href={buildProjectsHref({ view: activeView })}
+                      className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-canvas px-2.5 text-[11px] font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      Đặt lại
+                    </Link>
+                  </div>
+                )}
 
                 <ProjectsFilterForm
                   activeSearch={activeSearch}
-                  activeTag={activeTag}
+                  activeAreas={activeAreas}
+                  activeTags={activeTags}
                   activeProductType={activeProductType}
                   activeBudget={activeBudget}
                   activeMinLegal={activeMinLegal}
@@ -223,15 +330,14 @@ export function ProjectsExplorer({
                   className="hidden md:grid md:grid-cols-12 md:items-center md:gap-2.5"
                 >
                   <ProjectFilterHiddenFields
-                    tag={activeTag}
                     featured={activeFeatured}
                     view={activeView}
                   />
 
                   <div
                     className={cn(
-                      "relative md:col-span-4",
-                      isSplitView ? "lg:order-1 lg:col-span-8" : "lg:col-span-3",
+                      "relative md:order-1 md:col-span-9",
+                      isSplitView ? "lg:col-span-8" : "lg:col-span-10",
                     )}
                   >
                     <Search
@@ -242,7 +348,7 @@ export function ProjectsExplorer({
                     <input
                       type="search"
                       name="search"
-                      aria-label="Tìm dự án theo tên, tiểu khu hoặc tuyến đường"
+                      aria-label="Tìm dự án theo tên, khu vực hoặc tuyến đường"
                       defaultValue={activeSearch ?? ""}
                       placeholder="Tìm Starlake K8, Ciputra, quận..."
                       className="h-11 w-full rounded-[6px] border border-tlc-border bg-tlc-canvas pl-9 pr-3 font-sans text-xs font-medium text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine/20"
@@ -251,8 +357,34 @@ export function ProjectsExplorer({
 
                   <div
                     className={cn(
-                      "md:col-span-4",
-                      isSplitView ? "lg:order-3 lg:col-span-6" : "lg:col-span-2",
+                      "md:order-3 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
+                    )}
+                  >
+                    <ProjectAreaMultiSelect
+                      name="area"
+                      ariaLabel="Lọc theo khu vực"
+                      defaultValue={activeAreas}
+                    />
+                  </div>
+
+                  <div
+                    className={cn(
+                      "md:order-4 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
+                    )}
+                  >
+                    <ProjectTagMultiSelect
+                      name="tag"
+                      ariaLabel="Lọc theo nhu cầu"
+                      defaultValue={activeTags}
+                    />
+                  </div>
+
+                  <div
+                    className={cn(
+                      "md:order-5 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
                     <ProjectFilterSelect
@@ -265,8 +397,8 @@ export function ProjectsExplorer({
 
                   <div
                     className={cn(
-                      "md:col-span-4",
-                      isSplitView ? "lg:order-4 lg:col-span-6" : "lg:col-span-2",
+                      "md:order-6 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
                     <ProjectFilterSelect
@@ -279,8 +411,8 @@ export function ProjectsExplorer({
 
                   <div
                     className={cn(
-                      "md:col-span-5",
-                      isSplitView ? "lg:order-5 lg:col-span-6" : "lg:col-span-2",
+                      "md:order-7 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
                     <ProjectFilterSelect
@@ -293,8 +425,8 @@ export function ProjectsExplorer({
 
                   <div
                     className={cn(
-                      "md:col-span-5",
-                      isSplitView ? "lg:order-6 lg:col-span-6" : "lg:col-span-2",
+                      "md:order-8 md:col-span-4",
+                      isSplitView ? "lg:col-span-6" : "lg:col-span-2",
                     )}
                   >
                     <ProjectFilterSelect
@@ -307,154 +439,42 @@ export function ProjectsExplorer({
 
                   <div
                     className={cn(
-                      "flex items-center gap-2 md:col-span-2",
-                      isSplitView ? "lg:order-2 lg:col-span-4" : "lg:col-span-1",
+                      "flex items-center gap-2 md:order-2 md:col-span-3",
+                      isSplitView ? "lg:col-span-4" : "lg:col-span-2",
                     )}
                   >
                     <button
                       type="submit"
-                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-tlc-pine px-4 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-tlc-pine px-3 font-sans text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
                     >
                       <span>{isSplitView ? "Tìm hồ sơ" : "Lọc"}</span>
                       {isSplitView && (
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   </div>
                 </form>
-
-                {hasFilters && (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-tlc-border pt-2 text-xs text-tlc-muted sm:mt-3 sm:pt-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p>
-                        Tìm thấy{" "}
-                        <strong className="tabular-nums text-tlc-ink">
-                          {meta.total}
-                        </strong>{" "}
-                        hồ sơ phù hợp tiêu chí đang chọn.
-                      </p>
-                      {activeTag && (
-                        <Link
-                          href={buildProjectsHref({
-                            search: activeSearch,
-                            productType: activeProductType,
-                            budget: activeBudget,
-                            minLegalMilestones: activeMinLegal,
-                            salesStatus: activeSalesStatus,
-                            featured: activeFeatured,
-                            view: activeView,
-                          })}
-                          aria-label={`Bỏ lọc tag ${activeTag}`}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-3 text-xs font-semibold text-tlc-bronze transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:h-7 sm:px-2.5 sm:text-[11px]"
-                        >
-                          <span>#{activeTag}</span>
-                          <X
-                            className="h-3.5 w-3.5 sm:h-3 sm:w-3"
-                            aria-hidden="true"
-                          />
-                        </Link>
-                      )}
-                    </div>
-                    <Link
-                      href={buildProjectsHref({ view: activeView })}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-tlc-border bg-tlc-canvas px-3 text-xs font-semibold text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine sm:h-8"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Đặt lại bộ lọc
-                    </Link>
-                  </div>
-                )}
-              </div>
             </div>
 
-            {/* Chip tiểu khu Tây Hồ: cuộn ngang 1 dòng trên mobile kèm fade cue mép phải */}
             <div
               className={cn(
-                "relative min-w-0 border-b border-tlc-border pb-2.5 sm:pb-4",
+                "min-w-0 space-y-2.5 border-b border-tlc-border pt-0.5 pb-3.5 sm:pb-4",
                 isSplitView ? "lg:border-b-0 lg:pb-0" : "lg:pb-5",
               )}
             >
-              <nav
-                aria-label="Lọc nhanh theo khu vực"
-                className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pr-8 sm:flex-wrap sm:overflow-visible sm:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                  Tiểu khu:
-                </span>
-                <Link
-                  href={buildProjectsHref({
-                    tag: activeTag,
-                    productType: activeProductType,
-                    budget: activeBudget,
-                    minLegalMilestones: activeMinLegal,
-                    salesStatus: activeSalesStatus,
-                    featured: activeFeatured,
-                    view: activeView,
-                  })}
-                  className={cn(
-                    "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors sm:h-9 sm:px-3 lg:h-8",
-                    !activeSearch
-                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                      : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
-                  )}
+              {/* Hàng 1: Gợi ý Khu vực — multi-select OR, pin active lên đầu, 1 dòng cuộn ngang trên <lg, tối đa 2 hàng trên lg+ */}
+              <div className="relative min-w-0">
+                <nav
+                  aria-label="Lọc nhanh theo khu vực"
+                  className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
-                  Tất cả khu vực
-                </Link>
-                {TAY_HO_AREA_CHIPS.map((area) => {
-                  const isActive =
-                    activeSearch?.toLocaleLowerCase("vi") ===
-                    area.toLocaleLowerCase("vi");
-                  return (
-                    <Link
-                      key={area}
-                      href={buildProjectsHref({
-                        search: area,
-                        tag: activeTag,
-                        productType: activeProductType,
-                        budget: activeBudget,
-                        minLegalMilestones: activeMinLegal,
-                        salesStatus: activeSalesStatus,
-                        featured: activeFeatured,
-                        view: activeView,
-                      })}
-                      className={cn(
-                        "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors sm:h-9 sm:px-3 lg:h-8",
-                        isActive
-                          ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                          : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
-                      )}
-                    >
-                      {area}
-                    </Link>
-                  );
-                })}
-              </nav>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-0 bottom-2.5 w-10 bg-gradient-to-l from-tlc-canvas to-transparent sm:hidden"
-              />
-            </div>
-
-            {/* Gợi ý Tag phong cách sống trên lg+ để lấp nhịp cột trái đúng ngữ cảnh /projects */}
-            <nav
-              aria-label="Lọc nhanh theo phong cách sống"
-              className="mt-2.5 hidden flex-wrap items-center gap-1.5 lg:flex"
-            >
-              <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                Nhu cầu:
-              </span>
-              {QUICK_LIFESTYLE_TAGS.map((tag) => {
-                const isTagActive = Boolean(
-                  activeTag &&
-                    normalizeProjectTagKey(activeTag) ===
-                      normalizeProjectTagKey(tag),
-                );
-                return (
+                  <span className="mr-0.5 shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                    Khu vực:
+                  </span>
                   <Link
-                    key={tag}
                     href={buildProjectsHref({
                       search: activeSearch,
-                      tag: isTagActive ? undefined : tag,
+                      tags: activeTags,
                       productType: activeProductType,
                       budget: activeBudget,
                       minLegalMilestones: activeMinLegal,
@@ -462,22 +482,129 @@ export function ProjectsExplorer({
                       featured: activeFeatured,
                       view: activeView,
                     })}
+                    aria-label={
+                      activeAreas.length > 0
+                        ? "Xóa lọc khu vực, xem tất cả"
+                        : undefined
+                    }
                     className={cn(
-                      "inline-flex h-7 items-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
-                      isTagActive
-                        ? "border-tlc-bronze-border bg-tlc-bronze-tint font-semibold text-tlc-bronze"
+                      "inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
+                      activeAreas.length === 0
+                        ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                         : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
                     )}
                   >
-                    #{tag}
+                    Tất cả
                   </Link>
-                );
-              })}
-            </nav>
+                  {orderedAreaChips.map((chip) => {
+                    const areaKey = normalizeProjectAreaKey(chip.value);
+                    const isActive = activeAreaKeySet.has(areaKey);
+                    const nextAreas = isActive
+                      ? activeAreas.filter(
+                          (item) => normalizeProjectAreaKey(item) !== areaKey,
+                        )
+                      : [...activeAreas, chip.value];
+                    return (
+                      <Link
+                        key={chip.value}
+                        href={buildProjectsHref({
+                          search: activeSearch,
+                          areas: nextAreas,
+                          tags: activeTags,
+                          productType: activeProductType,
+                          budget: activeBudget,
+                          minLegalMilestones: activeMinLegal,
+                          salesStatus: activeSalesStatus,
+                          featured: activeFeatured,
+                          view: activeView,
+                        })}
+                        aria-label={
+                          isActive
+                            ? `Bỏ lọc khu vực ${chip.label}`
+                            : undefined
+                        }
+                        className={cn(
+                          "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
+                          isActive
+                            ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                            : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                        )}
+                      >
+                        <span>{chip.label}</span>
+                        {isActive && (
+                          <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </nav>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
+                />
+              </div>
+
+              {/* Hàng 2: Gợi ý Nhu cầu — multi-select AND, pin active lên đầu, 1 dòng cuộn ngang trên <lg, tối đa 2 hàng trên lg+ */}
+              <div className="relative min-w-0">
+                <nav
+                  aria-label="Lọc nhanh theo phong cách sống"
+                  className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  <span className="mr-0.5 shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
+                    Nhu cầu:
+                  </span>
+                  {orderedLifestyleTags.map((tagValue, index) => {
+                    const tagKey = normalizeProjectTagKey(tagValue);
+                    const isTagActive = activeTagKeySet.has(tagKey);
+                    const nextTags = isTagActive
+                      ? activeTags.filter(
+                          (item) => normalizeProjectTagKey(item) !== tagKey,
+                        )
+                      : [...activeTags, tagValue];
+                    const hideOnDesktop = index >= visibleDesktopTagCount;
+                    return (
+                      <Link
+                        key={tagValue}
+                        href={buildProjectsHref({
+                          search: activeSearch,
+                          areas: activeAreas,
+                          tags: nextTags,
+                          productType: activeProductType,
+                          budget: activeBudget,
+                          minLegalMilestones: activeMinLegal,
+                          salesStatus: activeSalesStatus,
+                          featured: activeFeatured,
+                          view: activeView,
+                        })}
+                        aria-label={
+                          isTagActive ? `Bỏ lọc nhu cầu ${tagValue}` : undefined
+                        }
+                        className={cn(
+                          "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
+                          hideOnDesktop && "lg:hidden",
+                          isTagActive
+                            ? "border-tlc-bronze-border bg-tlc-bronze-tint font-semibold text-tlc-bronze"
+                            : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                        )}
+                      >
+                        <span>#{tagValue}</span>
+                        {isTagActive && (
+                          <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </nav>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
+                />
+              </div>
+            </div>
           </div>
 
           {isSplitView && (
-            <div className="hidden min-w-0 lg:col-span-6 lg:flex lg:flex-col lg:gap-1.5">
+            <div className="hidden min-w-0 lg:col-span-7 lg:flex lg:flex-col lg:gap-1.5">
               <ProjectMapLocator
                 projects={projects}
                 visibleProjectCount={visibleProjects.length}
@@ -530,7 +657,7 @@ export function ProjectsExplorer({
             onApplyBoundsFilter={setBoundsFilter}
             onClearBoundsFilter={() => setBoundsFilter(null)}
             showInlineSplitMap={false}
-            activeSearch={activeSearch}
+            activeSearch={mapFocusQuery}
             hasFilters={hasFilters}
             clearFiltersHref={buildProjectsHref({ view: activeView })}
             enableCompare
@@ -552,7 +679,8 @@ export function ProjectsExplorer({
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
-                    tag: activeTag,
+                    areas: activeAreas,
+                    tags: activeTags,
                     productType: activeProductType,
                     budget: activeBudget,
                     minLegalMilestones: activeMinLegal,
@@ -579,7 +707,8 @@ export function ProjectsExplorer({
                 <Link
                   href={buildProjectsHref({
                     search: activeSearch,
-                    tag: activeTag,
+                    areas: activeAreas,
+                    tags: activeTags,
                     productType: activeProductType,
                     budget: activeBudget,
                     minLegalMilestones: activeMinLegal,

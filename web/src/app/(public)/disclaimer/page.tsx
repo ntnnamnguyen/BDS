@@ -15,7 +15,7 @@ export default function DisclaimerPage() {
         <SectionHeading
           as="h1"
           subtitle="Tuyên bố pháp lý"
-          title="Tuyên bố Miễn trừ Trách nhiệm"
+          title="Miễn trừ trách nhiệm"
         />
 
         <div className="space-y-8 text-[length:var(--text-fluid-body)] leading-relaxed text-tlc-body">

@@ -1,5 +1,9 @@
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
-import { matchesProjectTag } from "@/features/projects/tags";
+import {
+  matchesProjectTag,
+  normalizeProjectTagKey,
+  PRESET_PROJECT_LIFESTYLE_TAGS,
+} from "@/features/projects/tags";
 import type {
   LegalDossier,
   ProjectBudgetBucket,
@@ -46,6 +50,16 @@ export const TAY_HO_AREA_CHIPS = [
   "Quảng An",
   "Phú Thượng",
   "Tây Hồ",
+] as const;
+
+export const AREA_FILTER_OPTIONS = [
+  { value: "", label: "Tất cả khu vực" },
+  ...TAY_HO_AREA_CHIPS.map((area) => ({ value: area, label: area })),
+] as const;
+
+export const LIFESTYLE_TAG_FILTER_OPTIONS = [
+  { value: "", label: "Mọi nhu cầu" },
+  ...PRESET_PROJECT_LIFESTYLE_TAGS.map((tag) => ({ value: tag, label: tag })),
 ] as const;
 
 const BUDGET_BOUNDS: Record<
@@ -120,6 +134,32 @@ export interface ProjectFilterCandidate {
   legalDossier?: unknown;
 }
 
+export function normalizeProjectAreaKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+export function matchesProjectArea(
+  project: ProjectFilterCandidate,
+  area: string | undefined,
+): boolean {
+  const needle = area ? normalizeProjectAreaKey(area) : "";
+  if (!needle) return true;
+
+  const textFields = [project.location, project.name, project.slug];
+
+  return textFields
+    .filter((value): value is string => typeof value === "string")
+    .some((value) => normalizeProjectAreaKey(value).includes(needle));
+}
+
 export function matchesProjectSearch(
   project: ProjectFilterCandidate,
   query: string | undefined,
@@ -140,17 +180,167 @@ export function matchesProjectSearch(
     .some((value) => value.toLocaleLowerCase("vi").includes(needle));
 }
 
+function normalizeQueryFilterValues(
+  candidates: readonly unknown[],
+  getKey: (value: string) => string,
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of candidates) {
+    if (typeof raw !== "string") continue;
+    const cleaned = raw.trim().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    const key = getKey(cleaned);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+
+  return result;
+}
+
+export function normalizeQueryAreaList(input: {
+  area?: string;
+  areas?: readonly string[];
+}): string[] {
+  const candidates: unknown[] = [
+    ...(Array.isArray(input.areas) ? input.areas : []),
+    ...(typeof input.area === "string" ? [input.area] : []),
+  ];
+  return normalizeQueryFilterValues(candidates, normalizeProjectAreaKey);
+}
+
+export function normalizeQueryTagList(input: {
+  tag?: string;
+  tags?: readonly string[];
+}): string[] {
+  const candidates: unknown[] = [
+    ...(Array.isArray(input.tags) ? input.tags : []),
+    ...(typeof input.tag === "string" ? [input.tag] : []),
+  ];
+  return normalizeQueryFilterValues(candidates, normalizeProjectTagKey);
+}
+
+export function orderAreaChipsWithActiveFirst<T extends { value: string }>(
+  chips: readonly T[],
+  activeAreas: readonly string[] | string | undefined,
+): T[] {
+  const normalizedAreas = Array.isArray(activeAreas)
+    ? normalizeQueryAreaList({ areas: activeAreas })
+    : typeof activeAreas === "string"
+      ? normalizeQueryAreaList({ area: activeAreas })
+      : [];
+
+  if (normalizedAreas.length === 0) return [...chips];
+
+  const chipByKey = new Map<string, T>();
+  for (const chip of chips) {
+    const key = normalizeProjectAreaKey(chip.value);
+    if (key && !chipByKey.has(key)) {
+      chipByKey.set(key, chip);
+    }
+  }
+
+  const firstChip = chips[0];
+  const hasLabel = firstChip !== undefined && "label" in firstChip;
+  const seenKeys = new Set<string>();
+  const result: T[] = [];
+
+  for (const activeArea of normalizedAreas) {
+    const key = normalizeProjectAreaKey(activeArea);
+    if (!key || seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const matched = chipByKey.get(key);
+    if (matched) {
+      result.push(matched);
+    } else {
+      result.push(
+        hasLabel
+          ? ({ value: activeArea, label: activeArea } as unknown as T)
+          : ({ value: activeArea } as T),
+      );
+    }
+  }
+
+  for (const chip of chips) {
+    const key = normalizeProjectAreaKey(chip.value);
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      result.push(chip);
+    }
+  }
+
+  return result;
+}
+
+export function orderLifestyleTagsWithActiveFirst(
+  presetTags: readonly string[],
+  activeTags: readonly string[],
+): string[] {
+  const presetByKey = new Map<string, string>();
+  for (const preset of presetTags) {
+    const cleaned = preset.trim().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    const key = normalizeProjectTagKey(cleaned);
+    if (!presetByKey.has(key)) {
+      presetByKey.set(key, cleaned);
+    }
+  }
+
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of activeTags) {
+    const cleaned = raw.trim().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    const key = normalizeProjectTagKey(cleaned);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(presetByKey.get(key) ?? cleaned);
+  }
+
+  for (const preset of presetTags) {
+    const cleaned = preset.trim().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    const key = normalizeProjectTagKey(cleaned);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+
+  return result;
+}
+
 export function matchesProjectQueryFilters(
   project: ProjectFilterCandidate,
   query: Pick<
     ProjectListQuery,
-    "search" | "productType" | "budget" | "minLegalMilestones" | "tag"
+    | "search"
+    | "area"
+    | "areas"
+    | "productType"
+    | "budget"
+    | "minLegalMilestones"
+    | "tag"
+    | "tags"
   >,
 ): boolean {
   if (query.productType && project.productType !== query.productType) {
     return false;
   }
-  if (!matchesProjectTag(project.tags, query.tag)) {
+  const queryTags = normalizeQueryTagList(query);
+  if (
+    queryTags.length > 0 &&
+    !queryTags.every((tag) => matchesProjectTag(project.tags, tag))
+  ) {
+    return false;
+  }
+  const queryAreas = normalizeQueryAreaList(query);
+  if (
+    queryAreas.length > 0 &&
+    !queryAreas.some((area) => matchesProjectArea(project, area))
+  ) {
     return false;
   }
   if (!matchesProjectSearch(project, query.search)) {

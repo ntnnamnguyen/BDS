@@ -15,24 +15,45 @@ import {
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import {
   buildAnalysisSharePath,
+  buildFinancialLabSharePath,
+  buildFinancialLabZaloSummary,
   calculateInterestStressScenarios,
   calculateInvestment,
   calculateProjectPaymentComparison,
   calculateReverseSafeBudget,
   createInvestmentReportData,
+  FINANCIAL_LAB_QUERY_KEYS,
   parseAnalysisSearchParams,
+  parseFinancialLabSearchParams,
+  type FinancialLabShareScenario,
 } from "@/features/investment/calculator";
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
 import {
+  AREA_FILTER_OPTIONS,
   BUDGET_FILTER_OPTIONS,
   getBudgetBucketLabel,
+  LIFESTYLE_TAG_FILTER_OPTIONS,
+  matchesProjectArea,
   matchesProjectQueryFilters,
+  normalizeQueryAreaList,
+  normalizeQueryTagList,
+  orderAreaChipsWithActiveFirst,
+  orderLifestyleTagsWithActiveFirst,
   resolveBudgetBucketForPrice,
+  TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
-import { matchesProjectTag, normalizeProjectTags } from "@/features/projects/tags";
 import {
+  matchesProjectTag,
+  normalizeProjectTags,
+  PRESET_PROJECT_LIFESTYLE_TAGS,
+} from "@/features/projects/tags";
+import {
+  areCoordinatesDistinct,
+  buildCrowFliesLineFeature,
+  calculateCrowFliesMeters,
   extractCoordinatesFromBlocks,
   formatCompactPricePill,
+  formatCrowFliesDistance,
   isCoordinateInBounds,
   resolveProjectCoordinates,
 } from "@/features/projects/location";
@@ -60,11 +81,25 @@ import {
   normalizeLegalDossier,
 } from "@/features/projects/legal-dossier";
 import {
+  createPoiLandmarkInputSchema,
+  DEFAULT_SEED_POI_LANDMARKS,
+  estimateDrivingMinutesFromMeters,
+  POI_CATEGORIES,
+  poiCategorySchema,
+  poiLandmarkSchema,
+  rankPoiSuggestionsForProject,
+  recalculatePoiDistancesInputSchema,
+  suggestPoisInputSchema,
+  updatePoiLandmarkInputSchema,
+} from "@/features/pois/schemas";
+import {
   financialLabBlockDataSchema,
   floorPlanBlockDataSchema,
   legalDossierInputSchema,
+  locationBlockDataSchema,
   projectAnalysisSchema,
   projectBlockSchema,
+  projectListQuerySchema,
   projectOverviewBlockDataSchema,
   type ProjectDetail,
   type ProjectSummary,
@@ -1834,4 +1869,1088 @@ test("Budget alert watchlist schema: allows omitting projectId with budgetTier, 
     clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
   });
   assert.equal(invalidEquity.success, false);
+});
+
+test("Location crow-flies helpers: computes distance, formats units, and builds GeoJSON LineString", () => {
+  const project = { lat: 21.0772, lng: 105.8041 };
+  const unis = { lat: 21.0748, lng: 105.8075 };
+  const lotte = { lat: 21.0731, lng: 105.8124 };
+
+  assert.equal(areCoordinatesDistinct(project, project), false);
+  assert.equal(areCoordinatesDistinct(project, unis), true);
+  assert.equal(areCoordinatesDistinct(project, null), false);
+
+  const unisMeters = calculateCrowFliesMeters(project, unis);
+  assert.ok(unisMeters > 400 && unisMeters < 500);
+  assert.equal(formatCrowFliesDistance(unisMeters), "440 m");
+
+  const lotteMeters = calculateCrowFliesMeters(project, lotte);
+  assert.ok(lotteMeters >= 900 && lotteMeters <= 1100);
+  assert.equal(formatCrowFliesDistance(1460), "1,5 km");
+  assert.equal(formatCrowFliesDistance(18400), "18 km");
+
+  const emptyGeo = buildCrowFliesLineFeature(project, project);
+  assert.deepEqual(emptyGeo.features, []);
+
+  const lineGeo = buildCrowFliesLineFeature(project, lotte);
+  assert.equal(lineGeo.type, "FeatureCollection");
+  assert.equal(lineGeo.features.length, 1);
+  assert.deepEqual(lineGeo.features[0]?.geometry, {
+    type: "LineString",
+    coordinates: [
+      [project.lng, project.lat],
+      [lotte.lng, lotte.lat],
+    ],
+  });
+});
+
+test("POI catalog schemas validate seed data, inputs, coordinates, and update payloads", () => {
+  assert.equal(POI_CATEGORIES.length, 6);
+  for (const category of POI_CATEGORIES) {
+    assert.equal(poiCategorySchema.safeParse(category).success, true);
+  }
+  assert.equal(poiCategorySchema.safeParse("Danh mục không hợp lệ").success, false);
+
+  // All default seed landmarks conform to poiLandmarkSchema with unique slugs and regional hubs
+  assert.ok(DEFAULT_SEED_POI_LANDMARKS.length >= 20);
+  const slugs = new Set<string>();
+  let regionalCount = 0;
+  for (const landmark of DEFAULT_SEED_POI_LANDMARKS) {
+    const parsed = poiLandmarkSchema.parse(landmark);
+    assert.ok(!slugs.has(parsed.slug), `Duplicate seed slug: ${parsed.slug}`);
+    slugs.add(parsed.slug);
+    if (parsed.isRegional) regionalCount += 1;
+  }
+  assert.ok(regionalCount >= 2, "Seed catalog must include regional hubs (e.g., Nội Bài, Hồ Hoàn Kiếm)");
+
+  // Create schema accepts valid Vietnamese POI and rejects short name or out-of-range coords
+  const validCreate = createPoiLandmarkInputSchema.safeParse({
+    name: "Công viên Starlake",
+    category: "Công viên & Cảnh quan",
+    address: "KĐT Tây Hồ Tây, Bắc Từ Liêm, Hà Nội",
+    lat: 21.057,
+    lng: 105.793,
+    note: "Hồ điều hòa trung tâm",
+    isRegional: false,
+  });
+  assert.equal(validCreate.success, true);
+
+  assert.equal(
+    createPoiLandmarkInputSchema.safeParse({
+      name: "A",
+      category: "Hạ tầng kết nối",
+      lat: 21.05,
+      lng: 105.8,
+    }).success,
+    false,
+  );
+  assert.equal(
+    createPoiLandmarkInputSchema.safeParse({
+      name: "Invalid Lat POI",
+      category: "Hạ tầng kết nối",
+      lat: 95,
+      lng: 105.8,
+    }).success,
+    false,
+  );
+  assert.equal(
+    createPoiLandmarkInputSchema.safeParse({
+      name: "Invalid Lng POI",
+      category: "Hạ tầng kết nối",
+      lat: 21.05,
+      lng: 185,
+    }).success,
+    false,
+  );
+
+  // Update schema requires at least one field
+  assert.equal(updatePoiLandmarkInputSchema.safeParse({}).success, false);
+  assert.equal(
+    updatePoiLandmarkInputSchema.safeParse({ isRegional: true }).success,
+    true,
+  );
+
+  // Suggest & recalculate schemas validate coordinate bounds and limits
+  assert.equal(
+    suggestPoisInputSchema.safeParse({
+      lat: 21.0772,
+      lng: 105.8041,
+      maxRadiusKm: 5,
+      useLiveRouting: false,
+    }).success,
+    true,
+  );
+  assert.equal(
+    suggestPoisInputSchema.safeParse({
+      lat: 21.0772,
+      lng: 105.8041,
+      maxRadiusKm: -1,
+    }).success,
+    false,
+  );
+  assert.equal(
+    recalculatePoiDistancesInputSchema.safeParse({
+      projectCoords: { lat: 21.0772, lng: 105.8041 },
+      items: [{ key: "0:0", lat: 21.0757, lng: 105.8135 }],
+    }).success,
+    true,
+  );
+  assert.equal(
+    recalculatePoiDistancesInputSchema.safeParse({
+      projectCoords: { lat: 21.0772, lng: 105.8041 },
+      items: [{ key: "", lat: 21.0757, lng: 105.8135 }],
+    }).success,
+    false,
+  );
+});
+
+test("POI auto-distance estimation and ranking sort by proximity and always include regional hubs", () => {
+  // Boundary & edge inputs always return at least 1 minute
+  assert.equal(estimateDrivingMinutesFromMeters(0), 1);
+  assert.equal(estimateDrivingMinutesFromMeters(-500), 1);
+  assert.equal(estimateDrivingMinutesFromMeters(Number.NaN), 1);
+
+  // Realistic monotonic Hanoi driving times across urban/arterial/corridor legs
+  const shortMin = estimateDrivingMinutesFromMeters(450);
+  const mediumMin = estimateDrivingMinutesFromMeters(2_500);
+  const crossDistrictMin = estimateDrivingMinutesFromMeters(6_500);
+  const airportMin = estimateDrivingMinutesFromMeters(16_000);
+  assert.ok(shortMin >= 1 && shortMin <= 3, `Expected 1-3 min for 450m, got ${shortMin}`);
+  assert.ok(mediumMin > shortMin && mediumMin <= 12, `Unexpected 2.5km estimate: ${mediumMin}`);
+  assert.ok(
+    crossDistrictMin > mediumMin && crossDistrictMin <= 25,
+    `Unexpected 6.5km estimate: ${crossDistrictMin}`,
+  );
+  assert.ok(
+    airportMin > crossDistrictMin && airportMin >= 30 && airportMin <= 50,
+    `Unexpected 16km airport estimate: ${airportMin}`,
+  );
+
+  // Ciputra / Tay Ho project coordinate
+  const ciputraCoords = { lat: 21.0772, lng: 105.8041 };
+
+  // Tight 2 km radius excludes distant non-regional POIs (e.g., Bệnh viện E ~3.3 km)
+  // while STILL including regional hubs (Sân bay Nội Bài ~16 km, Hồ Hoàn Kiếm ~7.4 km)
+  const tightRanked = rankPoiSuggestionsForProject(
+    ciputraCoords,
+    DEFAULT_SEED_POI_LANDMARKS,
+    { maxRadiusKm: 2 },
+  );
+  assert.ok(tightRanked.length > 0);
+
+  // Strictly non-decreasing distanceMeters
+  for (let i = 1; i < tightRanked.length; i += 1) {
+    assert.ok(
+      tightRanked[i]!.distanceMeters >= tightRanked[i - 1]!.distanceMeters,
+      "Suggestions must be sorted by ascending distanceMeters",
+    );
+  }
+
+  // Nearest landmark from Ciputra should be UNIS Hanoi (~120m) or SIS Ciputra
+  assert.equal(tightRanked[0]?.landmark.slug, "unis-hanoi");
+  assert.equal(tightRanked[0]?.suggestedUnit, "min");
+  assert.ok(Number(tightRanked[0]?.suggestedValue) >= 1);
+  assert.ok(tightRanked[0]?.crowFliesLabel.length > 0);
+
+  const slugsInTight = new Set(tightRanked.map((entry) => entry.landmark.slug));
+  assert.equal(
+    slugsInTight.has("san-bay-quoc-te-noi-bai"),
+    true,
+    "Regional hub Nội Bài must be included even beyond maxRadiusKm",
+  );
+  assert.equal(
+    slugsInTight.has("ho-hoan-kiem"),
+    true,
+    "Regional hub Hồ Hoàn Kiếm must be included even beyond maxRadiusKm",
+  );
+  assert.equal(
+    slugsInTight.has("benh-vien-e"),
+    false,
+    "Non-regional POI outside maxRadiusKm must be filtered out",
+  );
+
+  // Limit option truncates results cleanly
+  const top3 = rankPoiSuggestionsForProject(
+    ciputraCoords,
+    DEFAULT_SEED_POI_LANDMARKS,
+    { maxRadiusKm: 10, limit: 3 },
+  );
+  assert.equal(top3.length, 3);
+});
+
+test("locationBlockDataSchema stays backward-compatible with legacy POIs and accepts catalog-linked poiId", () => {
+  const mixedLocationBlock = locationBlockDataSchema.parse({
+    tagline: "Vị trí chiến lược",
+    heading: "Tâm điểm kết nối Tây Hồ",
+    description: "Kết nối nhanh tới trường quốc tế và sân bay Nội Bài.",
+    mapConfig: {
+      lat: 21.0772,
+      lng: 105.8041,
+      zoom: 15,
+      style: "luxury-dark",
+      address: "KĐT Ciputra, Tây Hồ, Hà Nội",
+    },
+    poiGroups: [
+      {
+        groupName: "Giáo dục & Tiện ích",
+        items: [
+          {
+            // Legacy manual item without poiId
+            name: "Trường mầm non nội khu",
+            value: "2",
+            unit: "min",
+            coordinates: { lat: 21.0775, lng: 105.8045 },
+            highlight: true,
+          },
+          {
+            // Catalog-linked item with poiId and custom per-project override
+            poiId: "10000000-0000-4000-8000-000000000001",
+            name: "UNIS Hanoi (Cổng chính)",
+            value: "3",
+            unit: "min",
+            coordinates: { lat: 21.0762, lng: 105.8035 },
+            highlight: false,
+          },
+        ],
+      },
+    ],
+    highlights: [{ title: "Cận giang", content: "Cách bờ Hồ Tây 5 phút." }],
+  });
+
+  const legacyItem = mixedLocationBlock.poiGroups[0]?.items[0];
+  const catalogItem = mixedLocationBlock.poiGroups[0]?.items[1];
+  assert.equal(legacyItem?.poiId, undefined);
+  assert.equal(catalogItem?.poiId, "10000000-0000-4000-8000-000000000001");
+
+  // Empty string poiId must be rejected
+  const invalidPoiId = locationBlockDataSchema.safeParse({
+    tagline: "Vị trí",
+    heading: "Tiêu đề",
+    description: "Mô tả",
+    mapConfig: {
+      lat: 21.0772,
+      lng: 105.8041,
+      zoom: 15,
+      style: "minimal-light",
+      address: "Hà Nội",
+    },
+    poiGroups: [
+      {
+        groupName: "Nhóm 1",
+        items: [
+          {
+            poiId: "",
+            name: "Invalid",
+            value: "5",
+            unit: "min",
+            coordinates: { lat: 21.07, lng: 105.8 },
+          },
+        ],
+      },
+    ],
+    highlights: [],
+  });
+  assert.equal(invalidPoiId.success, false);
+});
+
+test("calculateProjectPaymentComparison supports 100% HTLS LTV with finite numbers while reverse budget keeps 50% LTV cap", () => {
+  const fullLtv = calculateProjectPaymentComparison({
+    propertyPrice: 12_000_000_000,
+    monthlyRent: 40_000_000,
+    opexPercent: 10,
+    earlyDiscountPercent: 10,
+    gracePeriodMonths: 24,
+    ltvPercent: 100,
+    promoInterestRate: 0,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+  });
+
+  assert.equal(fullLtv.htlsLoan.ltvPercent, 100);
+  assert.equal(fullLtv.htlsLoan.loanAmount, 12_000_000_000);
+  assert.equal(fullLtv.htlsLoan.equityRequired, 0);
+  assert.equal(fullLtv.htlsLoan.promoMonthlyPayment, 0);
+  assert.ok(Number.isFinite(fullLtv.htlsLoan.promoNetMonthlyCashflow));
+  assert.ok(
+    Number.isFinite(fullLtv.htlsLoan.postGraceBase.monthlyPayment) &&
+      fullLtv.htlsLoan.postGraceBase.monthlyPayment > 0,
+  );
+  assert.ok(
+    Number.isFinite(fullLtv.htlsLoan.postGracePlus2.monthlyPayment) &&
+      fullLtv.htlsLoan.postGracePlus2.monthlyPayment >
+        fullLtv.htlsLoan.postGraceBase.monthlyPayment,
+  );
+  assert.ok(
+    Number.isFinite(fullLtv.htlsLoan.postGracePlus4.monthlyPayment) &&
+      fullLtv.htlsLoan.postGracePlus4.monthlyPayment >
+        fullLtv.htlsLoan.postGracePlus2.monthlyPayment,
+  );
+  assert.ok(Number.isFinite(fullLtv.htlsLoan.postGraceBase.netMonthlyCashflow));
+  assert.ok(Number.isFinite(fullLtv.htlsLoan.postGracePlus2.netMonthlyCashflow));
+  assert.ok(Number.isFinite(fullLtv.htlsLoan.postGracePlus4.netMonthlyCashflow));
+  assert.ok(
+    Number.isFinite(fullLtv.htlsLoan.paymentJumpAmount) &&
+      fullLtv.htlsLoan.paymentJumpAmount > 0,
+  );
+
+  // Over-100% LTV input clamps cleanly to 100% with 0 equity
+  const clampedOverLtv = calculateProjectPaymentComparison({
+    propertyPrice: 8_000_000_000,
+    monthlyRent: 25_000_000,
+    earlyDiscountPercent: 5,
+    gracePeriodMonths: 12,
+    ltvPercent: 140,
+    promoInterestRate: 0,
+    floatingInterestRate: 10,
+    loanTermYears: 15,
+  });
+  assert.equal(clampedOverLtv.htlsLoan.ltvPercent, 100);
+  assert.equal(clampedOverLtv.htlsLoan.loanAmount, 8_000_000_000);
+  assert.equal(clampedOverLtv.htlsLoan.equityRequired, 0);
+
+  // Zero price + 100% LTV produces finite zero outputs
+  const zeroPriceFullLtv = calculateProjectPaymentComparison({
+    propertyPrice: 0,
+    monthlyRent: 0,
+    earlyDiscountPercent: 10,
+    gracePeriodMonths: 24,
+    ltvPercent: 100,
+    promoInterestRate: 0,
+    floatingInterestRate: 10,
+    loanTermYears: 20,
+  });
+  assert.equal(zeroPriceFullLtv.htlsLoan.loanAmount, 0);
+  assert.equal(zeroPriceFullLtv.htlsLoan.equityRequired, 0);
+  assert.equal(zeroPriceFullLtv.htlsLoan.postGraceBase.monthlyPayment, 0);
+  assert.equal(zeroPriceFullLtv.htlsLoan.paymentJumpAmount, 0);
+
+  // Reverse safe budget retains strict <= 50% recommended LTV safety cap (recommendedLoan <= equity)
+  const reverseSafe = calculateReverseSafeBudget({
+    equity: 5_000_000_000,
+    maxMonthlyPayment: 200_000_000,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+    estimatedRent: 50_000_000,
+  });
+  assert.equal(reverseSafe.recommendedLoan, reverseSafe.equity);
+  assert.equal(reverseSafe.safeBudgetMin, reverseSafe.equity * 2);
+  assert.ok(
+    reverseSafe.recommendedLoan / reverseSafe.safeBudgetMin <= 0.5,
+    "Expected reverse safe budget recommended LTV <= 50%",
+  );
+});
+
+test("financialLabBlockDataSchema accepts maxLtvPercent up to 100 and rejects values above 100", () => {
+  const validFullLtv = financialLabBlockDataSchema.safeParse({
+    heading: "Bài toán dòng tiền HTLS 100%",
+    paymentOptions: {
+      earlyDiscountPercent: 10,
+      gracePeriodMonths: 24,
+      maxLtvPercent: 100,
+      promoInterestRate: 0,
+      floatingInterestRate: 10.5,
+      loanTermYears: 20,
+      installmentMilestones: [],
+    },
+  });
+  assert.equal(validFullLtv.success, true);
+  if (validFullLtv.success) {
+    assert.equal(validFullLtv.data.paymentOptions.maxLtvPercent, 100);
+  }
+
+  const invalidOver100 = financialLabBlockDataSchema.safeParse({
+    heading: "Invalid LTV",
+    paymentOptions: {
+      maxLtvPercent: 101,
+    },
+  });
+  assert.equal(invalidOver100.success, false);
+});
+
+test("parseFinancialLabSearchParams, buildFinancialLabSharePath, and buildFinancialLabZaloSummary round-trip and clamp safely", () => {
+  const defaults: FinancialLabShareScenario = {
+    propertyPrice: 10_000_000_000,
+    monthlyRent: 35_000_000,
+    ltvPercent: 70,
+    gracePeriodMonths: 24,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    earlyDiscountPercent: 10,
+    operatingCostPercent: 10,
+    selectedOption: "htls_loan",
+  };
+
+  const scenario: FinancialLabShareScenario = {
+    propertyPrice: 14_500_000_000,
+    monthlyRent: 48_000_000,
+    ltvPercent: 100,
+    gracePeriodMonths: 36,
+    floatingInterestRate: 11.2,
+    loanTermYears: 25,
+    earlyDiscountPercent: 12.5,
+    operatingCostPercent: 8,
+    selectedOption: "htls_loan",
+    unitId: "T1-08",
+  };
+
+  const sharePath = buildFinancialLabSharePath(
+    "/projects/celestine-westlake",
+    scenario,
+  );
+  assert.ok(
+    sharePath.startsWith("/projects/celestine-westlake?"),
+    `Unexpected sharePath: ${sharePath}`,
+  );
+  const parsedUrl = new URL(sharePath, "https://thenamadvisory.vn");
+  assert.equal(parsedUrl.searchParams.get("tab"), "financial-lab");
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.ltvPercent),
+    "100",
+  );
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.unitId),
+    "T1-08",
+  );
+
+  const roundTripped = parseFinancialLabSearchParams(
+    parsedUrl.searchParams,
+    defaults,
+  );
+  assert.deepEqual(roundTripped, scenario);
+
+  // Out-of-range clamping and invalid param fallbacks
+  const clamped = parseFinancialLabSearchParams(
+    {
+      [FINANCIAL_LAB_QUERY_KEYS.propertyPrice]: "not-a-number",
+      [FINANCIAL_LAB_QUERY_KEYS.monthlyRent]: "-5000",
+      [FINANCIAL_LAB_QUERY_KEYS.ltvPercent]: "150",
+      [FINANCIAL_LAB_QUERY_KEYS.loanTermYears]: "0",
+      [FINANCIAL_LAB_QUERY_KEYS.gracePeriodMonths]: "999",
+      [FINANCIAL_LAB_QUERY_KEYS.floatingInterestRate]: "55.89",
+      [FINANCIAL_LAB_QUERY_KEYS.earlyDiscountPercent]: "80",
+      [FINANCIAL_LAB_QUERY_KEYS.operatingCostPercent]: "95",
+      [FINANCIAL_LAB_QUERY_KEYS.selectedOption]: "EARLY",
+    },
+    defaults,
+  );
+  assert.equal(clamped.propertyPrice, defaults.propertyPrice);
+  assert.equal(clamped.monthlyRent, 0);
+  assert.equal(clamped.ltvPercent, 100);
+  assert.equal(clamped.loanTermYears, 1);
+  assert.equal(clamped.gracePeriodMonths, 12); // capped by loanTermYears * 12
+  assert.equal(clamped.floatingInterestRate, 30);
+  assert.equal(clamped.earlyDiscountPercent, 50);
+  assert.equal(clamped.operatingCostPercent, 80);
+  assert.equal(clamped.selectedOption, "early_payment");
+
+  // Lower-bound LTV clamping and alias support
+  const lowLtv = parseFinancialLabSearchParams(
+    {
+      [FINANCIAL_LAB_QUERY_KEYS.ltvPercent]: "-25",
+      [FINANCIAL_LAB_QUERY_KEYS.selectedOption]: "PROGRESS",
+    },
+    defaults,
+  );
+  assert.equal(lowLtv.ltvPercent, 0);
+  assert.equal(lowLtv.selectedOption, "installment");
+
+  // Zalo summary formatting for 100% LTV scenario
+  const summary = buildFinancialLabZaloSummary({
+    projectName: "Celestine Westlake",
+    unitLabel: "T1-08 (92 m²)",
+    propertyPrice: 14_500_000_000,
+    ltvPercent: 100,
+    gracePeriodMonths: 36,
+    floatingInterestRate: 11.2,
+    loanTermYears: 25,
+    postGraceMonthlyPayment: 148_000_000,
+    stress2MonthlyNet: -125_000_000,
+    shareUrl: `https://thenamadvisory.vn${sharePath}`,
+  });
+  assert.ok(summary.includes("Celestine Westlake"));
+  assert.ok(summary.includes("Vay HTLS 100%"));
+  assert.ok(summary.includes("Xem kịch bản chi tiết: https://thenamadvisory.vn"));
+  assert.ok(!summary.includes("NaN") && !summary.includes("Infinity"));
+});
+
+test("Projects area & lifestyle filters: options, schema, and area + search + tag composition", () => {
+  // AREA_FILTER_OPTIONS contains default empty option + all 6 Tay Ho area chips
+  assert.equal(AREA_FILTER_OPTIONS.length, TAY_HO_AREA_CHIPS.length + 1);
+  assert.deepEqual(AREA_FILTER_OPTIONS[0], {
+    value: "",
+    label: "Tất cả khu vực",
+  });
+  assert.deepEqual(
+    AREA_FILTER_OPTIONS.slice(1).map((opt) => opt.value),
+    [...TAY_HO_AREA_CHIPS],
+  );
+
+  // LIFESTYLE_TAG_FILTER_OPTIONS contains default empty option + all 12 preset lifestyle tags
+  assert.equal(PRESET_PROJECT_LIFESTYLE_TAGS.length, 12);
+  assert.equal(
+    LIFESTYLE_TAG_FILTER_OPTIONS.length,
+    PRESET_PROJECT_LIFESTYLE_TAGS.length + 1,
+  );
+  assert.deepEqual(LIFESTYLE_TAG_FILTER_OPTIONS[0], {
+    value: "",
+    label: "Mọi nhu cầu",
+  });
+  assert.deepEqual(
+    LIFESTYLE_TAG_FILTER_OPTIONS.slice(1).map((opt) => opt.value),
+    [...PRESET_PROJECT_LIFESTYLE_TAGS],
+  );
+
+  // projectListQuerySchema validates and trims `area`
+  const parsedArea = projectListQuerySchema.parse({
+    area: "  Starlake Tây Hồ Tây  ",
+    search: "K8",
+    tag: "Mật độ thấp",
+  });
+  assert.equal(parsedArea.area, "Starlake Tây Hồ Tây");
+  assert.equal(projectListQuerySchema.safeParse({ area: "   " }).success, false);
+  assert.equal(
+    projectListQuerySchema.safeParse({ area: "a".repeat(81) }).success,
+    false,
+  );
+  assert.equal(projectListQuerySchema.parse({}).area, undefined);
+
+  const starlakeK8 = buildCompleteProject({
+    name: "Starlake The Prime K8CT1",
+    slug: "starlake-the-prime-k8ct1",
+    location: "Starlake Tây Hồ Tây, Tây Hồ, Hà Nội",
+    tags: ["Mật độ thấp", "Cộng đồng Expat"],
+  });
+
+  const starlakeVilla = buildCompleteProject({
+    name: "Biệt thự Starlake Giai đoạn 2",
+    slug: "biet-thu-starlake-giai-doan-2",
+    location: "Starlake Tây Hồ Tây, Tây Hồ, Hà Nội",
+    tags: ["Compound khép kín", "Biệt thự di sản"],
+  });
+
+  const ngoaiGiaoDoanBySlug = buildCompleteProject({
+    name: "Tháp căn hộ Horizon",
+    slug: "horizon-ngoai-giao-doan",
+    location: "Xuân Tảo, Bắc Từ Liêm, Hà Nội",
+    tags: ["Ven hồ Tây", "Gần trường quốc tế"],
+  });
+
+  const ciputraProject = buildCompleteProject({
+    name: "Noble Crystal Tay Ho",
+    slug: "noble-crystal-tay-ho",
+    location: "Ciputra, Phú Thượng, Tây Hồ, Hà Nội",
+    tags: ["Siêu sang", "Cộng đồng Expat"],
+  });
+
+  // `area` matching alone (Vietnamese diacritics, case, and hyphen normalization)
+  assert.equal(matchesProjectArea(starlakeK8, undefined), true);
+  assert.equal(matchesProjectArea(starlakeK8, "   "), true);
+  assert.equal(matchesProjectArea(starlakeK8, "Starlake Tây Hồ Tây"), true);
+  assert.equal(matchesProjectArea(starlakeK8, "starlake tay ho tay"), true);
+  assert.equal(matchesProjectArea(starlakeK8, "Ciputra"), false);
+  assert.equal(matchesProjectArea(ngoaiGiaoDoanBySlug, "Ngoại Giao Đoàn"), true);
+  assert.equal(matchesProjectArea(ciputraProject, "Phú Thượng"), true);
+  assert.equal(matchesProjectArea(ciputraProject, "phu thuong"), true);
+
+  // `matchesProjectQueryFilters` with `area` alone
+  assert.equal(
+    matchesProjectQueryFilters(starlakeK8, { area: "Starlake Tây Hồ Tây" }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(ciputraProject, { area: "Starlake Tây Hồ Tây" }),
+    false,
+  );
+
+  // `area` + `search` composition (AND)
+  assert.equal(
+    matchesProjectQueryFilters(starlakeK8, {
+      area: "Starlake Tây Hồ Tây",
+      search: "K8CT1",
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeVilla, {
+      area: "Starlake Tây Hồ Tây",
+      search: "K8CT1",
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeK8, {
+      area: "Ciputra",
+      search: "K8CT1",
+    }),
+    false,
+  );
+
+  // `area` + `search` + `tag` composition (AND across all three)
+  assert.equal(
+    matchesProjectQueryFilters(starlakeK8, {
+      area: "Starlake Tây Hồ Tây",
+      search: "Prime",
+      tag: "Cộng đồng Expat",
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeK8, {
+      area: "Starlake Tây Hồ Tây",
+      search: "Prime",
+      tag: "Ven hồ Tây",
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(ciputraProject, {
+      area: "Ciputra",
+      search: "Noble",
+      tag: "Cộng đồng Expat",
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(ciputraProject, {
+      area: "Quảng An",
+      search: "Noble",
+      tag: "Cộng đồng Expat",
+    }),
+    false,
+  );
+});
+
+test("Projects multi-tag AND filter: normalizeQueryTagList, schema tags, AND matching, and pin-to-front ordering", () => {
+  // 1. normalizeQueryTagList deduplication & backward compatibility (`tag` + `tags`)
+  assert.deepEqual(normalizeQueryTagList({}), []);
+  assert.deepEqual(normalizeQueryTagList({ tag: "   ", tags: ["", "   "] }), []);
+  assert.deepEqual(normalizeQueryTagList({ tag: "  Ven   hồ Tây " }), [
+    "Ven hồ Tây",
+  ]);
+  assert.deepEqual(
+    normalizeQueryTagList({
+      tags: ["Ven hồ Tây", "ven   hồ tây", "Mật độ thấp", "MẬT ĐỘ THẤP"],
+    }),
+    ["Ven hồ Tây", "Mật độ thấp"],
+  );
+  assert.deepEqual(
+    normalizeQueryTagList({
+      tags: ["Cộng đồng Expat", "Ven hồ Tây"],
+      tag: "cộng đồng expat",
+    }),
+    ["Cộng đồng Expat", "Ven hồ Tây"],
+  );
+  assert.deepEqual(
+    normalizeQueryTagList({
+      tags: ["Ven hồ Tây"],
+      tag: "Compound khép kín",
+    }),
+    ["Ven hồ Tây", "Compound khép kín"],
+  );
+
+  // projectListQuerySchema validates `tags` array (max 12, trimmed) & keeps `tag` backward-compatible
+  const parsedMultiTags = projectListQuerySchema.parse({
+    tag: "  Ven hồ Tây ",
+    tags: ["  Mật độ thấp ", "Cộng đồng Expat"],
+  });
+  assert.equal(parsedMultiTags.tag, "Ven hồ Tây");
+  assert.deepEqual(parsedMultiTags.tags, ["Mật độ thấp", "Cộng đồng Expat"]);
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      tags: [...PRESET_PROJECT_LIFESTYLE_TAGS],
+    }).success,
+    true,
+  );
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      tags: [...PRESET_PROJECT_LIFESTYLE_TAGS, "Extra Tag 13"],
+    }).success,
+    false,
+  );
+  assert.equal(
+    projectListQuerySchema.safeParse({ tags: ["   "] }).success,
+    false,
+  );
+
+  // 2. matchesProjectQueryFilters strict AND logic across multiple tags
+  const lakefrontExpatProject = buildCompleteProject({
+    name: "Starlake Lakefront",
+    slug: "starlake-lakefront",
+    location: "Starlake Tây Hồ Tây, Tây Hồ, Hà Nội",
+    tags: ["Ven hồ Tây", "Mật độ thấp", "Cộng đồng Expat", "Gần tuyến Metro"],
+  });
+  const lakefrontOnlyProject = buildCompleteProject({
+    name: "Westlake Residence",
+    slug: "westlake-residence",
+    location: "Quảng An, Tây Hồ, Hà Nội",
+    tags: ["Ven hồ Tây"],
+  });
+  const noTagsProject = buildCompleteProject({
+    name: "Plain Residence",
+    slug: "plain-residence",
+    location: "Ciputra, Tây Hồ, Hà Nội",
+    tags: [],
+  });
+
+  // Empty tags array does not exclude any project
+  assert.equal(matchesProjectQueryFilters(noTagsProject, { tags: [] }), true);
+
+  // Single tag via `tags` array
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontOnlyProject, { tags: ["Ven hồ Tây"] }),
+    true,
+  );
+
+  // Multi-tag AND: matches ONLY when project contains ALL selected tags
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      tags: ["Ven hồ Tây", "Mật độ thấp", "cộng đồng expat"],
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontOnlyProject, {
+      tags: ["Ven hồ Tây", "Mật độ thấp"],
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      tags: ["Ven hồ Tây", "Compound khép kín"],
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(noTagsProject, {
+      tags: ["Ven hồ Tây"],
+    }),
+    false,
+  );
+
+  // Backward-compatible combination of `tag` + `tags` applies strict AND across union
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      tag: "Gần tuyến Metro",
+      tags: ["Ven hồ Tây", "Mật độ thấp"],
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      tag: "Siêu sang",
+      tags: ["Ven hồ Tây"],
+    }),
+    false,
+  );
+
+  // Composition with area + search + multi-tag AND
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      area: "Starlake Tây Hồ Tây",
+      search: "Lakefront",
+      tags: ["Ven hồ Tây", "Gần tuyến Metro"],
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(lakefrontExpatProject, {
+      area: "Ciputra",
+      tags: ["Ven hồ Tây", "Gần tuyến Metro"],
+    }),
+    false,
+  );
+
+  // 3. orderAreaChipsWithActiveFirst pin-to-front ordering
+  const areaChips = [
+    { value: "Starlake Tây Hồ Tây", label: "Starlake" },
+    { value: "Ciputra", label: "Ciputra" },
+    { value: "Ngoại Giao Đoàn", label: "Ngoại Giao Đoàn" },
+    { value: "Quảng An", label: "Quảng An" },
+  ] as const;
+
+  const unchangedAreas = orderAreaChipsWithActiveFirst(areaChips, undefined);
+  assert.deepEqual(unchangedAreas, [...areaChips]);
+  assert.notEqual(unchangedAreas, areaChips);
+
+  // Pins matching chip (diacritic-insensitive) to index 0, keeping relative order of rest
+  const pinnedQuangAn = orderAreaChipsWithActiveFirst(areaChips, "quang an");
+  assert.deepEqual(
+    pinnedQuangAn.map((c) => c.value),
+    ["Quảng An", "Starlake Tây Hồ Tây", "Ciputra", "Ngoại Giao Đoàn"],
+  );
+  assert.equal(pinnedQuangAn[0]?.label, "Quảng An");
+
+  // Custom area not in preset chips is prepended with matching label/value shape
+  const pinnedCustomArea = orderAreaChipsWithActiveFirst(
+    areaChips,
+    "  Tây Hồ Tây  ",
+  );
+  assert.deepEqual(pinnedCustomArea[0], {
+    value: "Tây Hồ Tây",
+    label: "Tây Hồ Tây",
+  });
+  assert.equal(pinnedCustomArea.length, areaChips.length + 1);
+
+  // Value-only chip shape (without label) preserves shape when prepending custom area
+  const valueOnlyChips = [{ value: "Ciputra" }, { value: "Quảng An" }] as const;
+  const pinnedValueOnly = orderAreaChipsWithActiveFirst(
+    valueOnlyChips,
+    "Phú Thượng",
+  );
+  assert.deepEqual(pinnedValueOnly, [
+    { value: "Phú Thượng" },
+    { value: "Ciputra" },
+    { value: "Quảng An" },
+  ]);
+
+  // 4. orderLifestyleTagsWithActiveFirst pin-to-front ordering
+  const quickDefaults = [
+    "Ven hồ Tây",
+    "Mật độ thấp",
+    "Cộng đồng Expat",
+    "Không gian sống xanh",
+    "Compound khép kín",
+    "Gần trường quốc tế",
+  ] as const;
+
+  assert.deepEqual(
+    orderLifestyleTagsWithActiveFirst(quickDefaults, []),
+    [...quickDefaults],
+  );
+
+  // Pins active tags chosen from 12-tag popover (outside top 3 & outside quick defaults) first,
+  // canonicalizes preset casing, and deduplicates case-insensitively
+  const orderedWithPopoverTags = orderLifestyleTagsWithActiveFirst(
+    quickDefaults,
+    [
+      "Gần tuyến Metro",
+      "mật độ thấp",
+      "Siêu sang",
+      "GẦN TUYẾN METRO",
+      "Compound khép kín",
+    ],
+  );
+  assert.deepEqual(orderedWithPopoverTags, [
+    "Gần tuyến Metro",
+    "Mật độ thấp",
+    "Siêu sang",
+    "Compound khép kín",
+    "Ven hồ Tây",
+    "Cộng đồng Expat",
+    "Không gian sống xanh",
+    "Gần trường quốc tế",
+  ]);
+});
+
+test("Projects multi-area OR filter: normalizeQueryAreaList, schema areas, OR+AND matching, and multi-pin ordering", () => {
+  // 1. normalizeQueryAreaList deduplication & backward compatibility (`area` + `areas`)
+  assert.deepEqual(normalizeQueryAreaList({}), []);
+  assert.deepEqual(normalizeQueryAreaList({ area: "   ", areas: ["", "   "] }), []);
+  assert.deepEqual(normalizeQueryAreaList({ area: "  Starlake   Tây Hồ Tây " }), [
+    "Starlake Tây Hồ Tây",
+  ]);
+  assert.deepEqual(
+    normalizeQueryAreaList({
+      areas: ["Ciputra", "ciputra", "Starlake Tây Hồ Tây", "starlake tay ho tay"],
+    }),
+    ["Ciputra", "Starlake Tây Hồ Tây"],
+  );
+  assert.deepEqual(
+    normalizeQueryAreaList({
+      areas: ["Ciputra", "Quảng An"],
+      area: "quang-an",
+    }),
+    ["Ciputra", "Quảng An"],
+  );
+  assert.deepEqual(
+    normalizeQueryAreaList({
+      areas: ["Ciputra"],
+      area: "Ngoại Giao Đoàn",
+    }),
+    ["Ciputra", "Ngoại Giao Đoàn"],
+  );
+
+  // projectListQuerySchema validates `areas` array (max 12, trimmed) & keeps `area` backward-compatible
+  const parsedMultiAreas = projectListQuerySchema.parse({
+    area: "  Quảng An ",
+    areas: ["  Ciputra ", "Starlake Tây Hồ Tây"],
+  });
+  assert.equal(parsedMultiAreas.area, "Quảng An");
+  assert.deepEqual(parsedMultiAreas.areas, ["Ciputra", "Starlake Tây Hồ Tây"]);
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      areas: Array.from({ length: 12 }, (_, idx) => `Area ${idx + 1}`),
+    }).success,
+    true,
+  );
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      areas: Array.from({ length: 13 }, (_, idx) => `Area ${idx + 1}`),
+    }).success,
+    false,
+  );
+  assert.equal(
+    projectListQuerySchema.safeParse({ areas: ["   "] }).success,
+    false,
+  );
+
+  // 2. matchesProjectQueryFilters OR across `areas`, composed via AND with `tags`, `search`, and `budget`
+  const ciputraGreen = buildCompleteProject({
+    name: "Noble Crystal Ciputra",
+    slug: "noble-crystal-ciputra",
+    location: "Ciputra, Phú Thượng, Tây Hồ, Hà Nội",
+    tags: ["Ven hồ Tây", "Mật độ thấp", "Cộng đồng Expat"],
+    minPriceBillion: 18,
+    maxPriceBillion: 28,
+  });
+  const starlakeGreen = buildCompleteProject({
+    name: "Starlake K8CT1",
+    slug: "starlake-k8ct1",
+    location: "Starlake Tây Hồ Tây, Hà Nội",
+    tags: ["Ven hồ Tây", "Mật độ thấp"],
+    minPriceBillion: 16,
+    maxPriceBillion: 24,
+  });
+  const starlakeMissingTag = buildCompleteProject({
+    name: "Starlake Tower B",
+    slug: "starlake-tower-b",
+    location: "Starlake Tây Hồ Tây, Hà Nội",
+    tags: ["Ven hồ Tây"],
+    minPriceBillion: 16,
+    maxPriceBillion: 24,
+  });
+  const quangAnGreen = buildCompleteProject({
+    name: "Quang An Peninsula",
+    slug: "quang-an-peninsula",
+    location: "Quảng An, Tây Hồ, Hà Nội",
+    tags: ["Ven hồ Tây", "Mật độ thấp"],
+    minPriceBillion: 20,
+    maxPriceBillion: 29,
+  });
+
+  // Empty `areas` array matches all
+  assert.equal(matchesProjectQueryFilters(quangAnGreen, { areas: [] }), true);
+
+  // Multi-area OR matches either Ciputra or Starlake Tây Hồ Tây, excludes Quảng An
+  const twoAreas = ["Ciputra", "Starlake Tây Hồ Tây"];
+  assert.equal(
+    matchesProjectQueryFilters(ciputraGreen, { areas: twoAreas }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeGreen, { areas: twoAreas }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(quangAnGreen, { areas: twoAreas }),
+    false,
+  );
+
+  // Multi-area OR + multi-tag AND composition
+  const twoTags = ["Ven hồ Tây", "Mật độ thấp"];
+  assert.equal(
+    matchesProjectQueryFilters(ciputraGreen, { areas: twoAreas, tags: twoTags }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeGreen, { areas: twoAreas, tags: twoTags }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeMissingTag, {
+      areas: twoAreas,
+      tags: twoTags,
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(quangAnGreen, { areas: twoAreas, tags: twoTags }),
+    false,
+  );
+
+  // Composes with `search` and `budget` via AND
+  assert.equal(
+    matchesProjectQueryFilters(starlakeGreen, {
+      areas: twoAreas,
+      tags: twoTags,
+      search: "K8CT1",
+      budget: "15_30",
+    }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(ciputraGreen, {
+      areas: twoAreas,
+      tags: twoTags,
+      search: "K8CT1",
+      budget: "15_30",
+    }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starlakeGreen, {
+      areas: twoAreas,
+      tags: twoTags,
+      budget: "under_5",
+    }),
+    false,
+  );
+
+  // Backward-compatible union of `area` + `areas` matches OR across both
+  assert.equal(
+    matchesProjectQueryFilters(quangAnGreen, {
+      area: "Quảng An",
+      areas: ["Ciputra"],
+      tags: twoTags,
+    }),
+    true,
+  );
+
+  // 3. orderAreaChipsWithActiveFirst pins multiple active areas first in order
+  const areaChips = [
+    { value: "Starlake Tây Hồ Tây", label: "Starlake" },
+    { value: "Ciputra", label: "Ciputra" },
+    { value: "Ngoại Giao Đoàn", label: "Ngoại Giao Đoàn" },
+    { value: "Quảng An", label: "Quảng An" },
+    { value: "Phú Thượng", label: "Phú Thượng" },
+    { value: "Tây Hồ", label: "Tây Hồ" },
+  ] as const;
+
+  const pinnedMultiple = orderAreaChipsWithActiveFirst(areaChips, [
+    "Quảng An",
+    "ciputra",
+    "quang an",
+  ]);
+  assert.deepEqual(
+    pinnedMultiple.map((chip) => chip.value),
+    [
+      "Quảng An",
+      "Ciputra",
+      "Starlake Tây Hồ Tây",
+      "Ngoại Giao Đoàn",
+      "Phú Thượng",
+      "Tây Hồ",
+    ],
+  );
+
+  const pinnedMixedCustom = orderAreaChipsWithActiveFirst(areaChips, [
+    "  Tây Hồ Tây ",
+    "Ngoại Giao Đoàn",
+  ]);
+  assert.deepEqual(
+    pinnedMixedCustom.map((chip) => chip.value),
+    [
+      "Tây Hồ Tây",
+      "Ngoại Giao Đoàn",
+      "Starlake Tây Hồ Tây",
+      "Ciputra",
+      "Quảng An",
+      "Phú Thượng",
+      "Tây Hồ",
+    ],
+  );
+  assert.deepEqual(pinnedMixedCustom[0], {
+    value: "Tây Hồ Tây",
+    label: "Tây Hồ Tây",
+  });
 });

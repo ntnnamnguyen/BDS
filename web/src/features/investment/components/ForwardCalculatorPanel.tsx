@@ -10,8 +10,8 @@ import {
   MetricRow,
   ScrollRail,
 } from "@/components/ui/layout-primitives";
+import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
-import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import {
   ANALYSIS_PARAM_BOUNDS,
   formatVND,
@@ -663,24 +663,11 @@ export function ForwardCalculatorResults({
           <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-tlc-muted">
             Chia sẻ kịch bản qua Zalo
           </span>
-          <ActionBar mobileLayout="grid-2">
-            <ZaloShareButton
-              label="Copy link gửi Zalo"
-              path={sharePath}
-              toastMessage="Đã copy link kịch bản để gửi Zalo."
-              variant="subtle"
-              size="sm"
-            />
-            <ZaloShareButton
-              label="Copy kèm lời nhắn Zalo"
-              path={sharePath}
-              buildText={buildZaloText}
-              toastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
-              icon="message"
-              variant="outline"
-              size="sm"
-            />
-          </ActionBar>
+          <ScenarioShareBar
+            sharePath={sharePath}
+            zaloText={buildZaloText}
+            copyVariant="subtle"
+          />
         </div>
       </div>
 

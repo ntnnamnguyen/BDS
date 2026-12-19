@@ -255,6 +255,23 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model PoiLandmark {
+  id         String   @id @default(uuid())
+  name       String
+  slug       String   @unique
+  category   String
+  address    String?
+  lat        Float
+  lng        Float
+  note       String?
+  isRegional Boolean  @default(false) @map("is_regional")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("poi_landmarks")
+}
+
 enum AdminRole {
   ADMIN
   EDITOR

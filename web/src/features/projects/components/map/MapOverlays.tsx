@@ -71,6 +71,7 @@ interface MapToolbarProps {
   onZoomOut: () => void;
   expandMapHref?: string;
   hideExpandButton?: boolean;
+  hideCountBadge?: boolean;
   hideMobileZoom?: boolean;
   showSearchInBounds: boolean;
   onSearchInBounds?: () => void;
@@ -91,6 +92,7 @@ export function MapControlsAndLegend({
   onZoomOut,
   expandMapHref,
   hideExpandButton = false,
+  hideCountBadge = false,
   hideMobileZoom = false,
   showSearchInBounds,
   onSearchInBounds,
@@ -107,41 +109,51 @@ export function MapControlsAndLegend({
   const showExpandButton = Boolean(expandMapHref) && !hideExpandButton;
   const canClearFilters =
     hasActiveFilters && Boolean(clearFiltersHref || onClearAllFilters);
+  const hasTopLeftBar = !hideCountBadge || canClearFilters;
 
   return (
     <>
-      <div
-        className={cn(
-          "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 sm:max-w-[calc(100%-15rem)]",
-          showExpandButton
-            ? "max-w-[calc(100%-8.5rem)]"
-            : "max-w-[calc(100%-6.5rem)]",
-        )}
-      >
-        <div className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 rounded-full border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm sm:px-3">
-          <MapPin
-            className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
-            aria-hidden="true"
-          />
-          <span className="truncate tabular-nums">
-            {projectCount} dự án
-            <span className="hidden sm:inline"> trên bản đồ</span>
-          </span>
-        </div>
+      {hasTopLeftBar && (
+        <div
+          className={cn(
+            "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 sm:max-w-[calc(100%-15rem)]",
+            showExpandButton
+              ? "max-w-[calc(100%-8.5rem)]"
+              : "max-w-[calc(100%-6.5rem)]",
+          )}
+        >
+          {!hideCountBadge && (
+            <div className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 rounded-full border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-ink shadow-sm backdrop-blur-sm sm:px-3">
+              <MapPin
+                className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                aria-hidden="true"
+              />
+              <span className="truncate tabular-nums">
+                {projectCount} dự án
+                <span className="hidden sm:inline"> trên bản đồ</span>
+              </span>
+            </div>
+          )}
 
-        {canClearFilters && (
-          <ClearFiltersAction
-            clearFiltersHref={clearFiltersHref}
-            onClearAllFilters={onClearAllFilters}
-            label="Bỏ lọc"
-            className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-bronze hover:bg-tlc-bronze-tint"
-          />
-        )}
-      </div>
+          {canClearFilters && (
+            <ClearFiltersAction
+              clearFiltersHref={clearFiltersHref}
+              onClearAllFilters={onClearAllFilters}
+              label="Bỏ lọc"
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-tlc-bronze-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-semibold text-tlc-bronze shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-bronze hover:bg-tlc-bronze-tint"
+            />
+          )}
+        </div>
+      )}
 
       {((showSearchInBounds && onSearchInBounds) ||
         (hasActiveBounds && onClearBounds)) && (
-        <div className="pointer-events-none absolute top-12 left-3 right-13 z-10 flex flex-nowrap items-center gap-1 overflow-x-auto sm:top-13 sm:right-16 sm:flex-wrap sm:gap-1.5 sm:overflow-visible">
+        <div
+          className={cn(
+            "pointer-events-none absolute left-3 right-13 z-10 flex flex-nowrap items-center gap-1 overflow-x-auto sm:right-16 sm:flex-wrap sm:gap-1.5 sm:overflow-visible",
+            hasTopLeftBar ? "top-12 sm:top-13" : "top-3",
+          )}
+        >
           {showSearchInBounds && onSearchInBounds && (
             <button
               type="button"

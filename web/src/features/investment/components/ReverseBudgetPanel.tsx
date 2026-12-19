@@ -3,14 +3,9 @@
 import { ArrowRight, ShieldCheck } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
-import {
-  ActionBar,
-  MetaList,
-  MetricRow,
-  ScrollRail,
-} from "@/components/ui/layout-primitives";
+import { MetaList, MetricRow, ScrollRail } from "@/components/ui/layout-primitives";
+import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
-import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import {
   ANALYSIS_PARAM_BOUNDS,
   formatBudgetRangeLabel,
@@ -474,31 +469,23 @@ export function ReverseBudgetResults({
         </div>
 
         <div className="flex flex-col gap-3 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <ActionBar mobileLayout="grid-2" fullWidthFirst>
-            <SummaryImageButton
-              buildPayload={buildSummaryPayload}
-              fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
-              label="Lưu ảnh tóm tắt"
-              variant="subtle"
-              size="sm"
-            />
-            <ZaloShareButton
-              label="Copy link gửi Zalo"
-              path={sharePath}
-              toastMessage="Đã copy link bài toán tầm giá an toàn gửi Zalo."
-              variant="outline"
-              size="sm"
-            />
-            <ZaloShareButton
-              label="Copy kèm lời nhắn Zalo"
-              path={sharePath}
-              buildText={buildZaloText}
-              toastMessage="Đã copy lời nhắn kèm link tầm giá an toàn gửi Zalo."
-              icon="message"
-              variant="outline"
-              size="sm"
-            />
-          </ActionBar>
+          <ScenarioShareBar
+            sharePath={sharePath}
+            zaloText={buildZaloText}
+            copyVariant="outline"
+            copyToastMessage="Đã copy link bài toán tầm giá an toàn gửi Zalo."
+            zaloToastMessage="Đã copy lời nhắn kèm link tầm giá an toàn gửi Zalo."
+            fullWidthFirst
+            leadingAction={
+              <SummaryImageButton
+                buildPayload={buildSummaryPayload}
+                fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
+                label="Lưu ảnh tóm tắt"
+                variant="subtle"
+                size="sm"
+              />
+            }
+          />
           <PrivateContactFormClient
             mockConfig={leadMockConfig}
             sourcePath="/analysis"

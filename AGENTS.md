@@ -43,6 +43,7 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
   - **Không gõ cứng dấu `·` trong `flex-wrap`**: Bắt buộc dùng `<MetaList>` từ `@/components/ui/layout-primitives` để ẩn dấu `·` trên Mobile (chỉ hiển thị từ `sm:`/`md:` trở lên) và tránh treo dấu chấm cuối dòng.
   - **Dải chip & cụm nút hành động**: Dải chip/tab/bộ lọc trên Mobile bắt buộc dùng `<ScrollRail>` (hoặc lưới `grid-cols-*` đều cột); cụm 2–4 nút hành động dùng `<ActionBar>` (kèm `actionsLayout` trên `SectionHeading`).
   - **Cặp nhãn & số liệu**: Mọi hàng `Nhãn + Số liệu/Giá tiền` phải đặt `min-w-0` ở nhãn (hoặc dùng `<MetricRow>`) và `.metric-value` (`tabular-nums whitespace-nowrap shrink-0`) ở giá trị để chống đè chữ hoặc bẻ đôi số tiền.
+  - **Đề mục `<h1>` công khai**: Mọi đề mục `<h1>` công khai đứng độc lập trên 1 dòng riêng toàn chiều rộng (không chia sẻ hàng ngang với `aside`/`actions`) và ngắn gọn (≤ 28 ký tự) để luôn nằm trên đúng 1 hàng ở mọi thiết bị.
 - `shadcn/ui` dùng style `radix-nova` trên `radix-ui` (`web/components.json`); **không** tự ý migrate sang Base UI trừ khi được yêu cầu rõ ràng.
 
 ## 5. SEO, Chất lượng nội dung & Hợp đồng miền

@@ -250,3 +250,88 @@ export function filterProjectsInBounds(
     return Boolean(displayCoord && isCoordinateInBounds(displayCoord, bounds));
   });
 }
+
+export interface CrowFliesLineFeatureCollection {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    properties: Record<string, never>;
+    geometry: {
+      type: "LineString";
+      coordinates: [[number, number], [number, number]];
+    };
+  }>;
+}
+
+const EARTH_RADIUS_METERS = 6_371_000;
+
+/** Returns true when two coordinates are separated enough to form a non-degenerate map bounds. */
+export function areCoordinatesDistinct(
+  a: { lat: number; lng: number } | null | undefined,
+  b: { lat: number; lng: number } | null | undefined,
+): boolean {
+  if (!a || !b) return false;
+  return Math.abs(a.lat - b.lat) > 1e-6 || Math.abs(a.lng - b.lng) > 1e-6;
+}
+
+/** Computes Haversine crow-flies distance in meters between two WGS84 coordinates. */
+export function calculateCrowFliesMeters(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(to.lat - from.lat);
+  const dLng = toRad(to.lng - from.lng);
+  const lat1 = toRad(from.lat);
+  const lat2 = toRad(to.lat);
+
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
+  return Math.round(
+    2 * EARTH_RADIUS_METERS * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)),
+  );
+}
+
+/** Formats crow-flies distance concisely in Vietnamese units (`m` or `km`). */
+export function formatCrowFliesDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters <= 0) return "0 m";
+  if (meters < 1000) {
+    const rounded = Math.max(10, Math.round(meters / 10) * 10);
+    return `${rounded} m`;
+  }
+  const km = meters / 1000;
+  const formatted =
+    km >= 10
+      ? String(Math.round(km))
+      : km.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+  return `${formatted} km`;
+}
+
+/** Builds a GeoJSON LineString FeatureCollection for the crow-flies path between two points. */
+export function buildCrowFliesLineFeature(
+  from: { lat: number; lng: number } | null | undefined,
+  to: { lat: number; lng: number } | null | undefined,
+): CrowFliesLineFeatureCollection {
+  if (!areCoordinatesDistinct(from, to) || !from || !to) {
+    return { type: "FeatureCollection", features: [] };
+  }
+
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [from.lng, from.lat],
+            [to.lng, to.lat],
+          ],
+        },
+      },
+    ],
+  };
+}

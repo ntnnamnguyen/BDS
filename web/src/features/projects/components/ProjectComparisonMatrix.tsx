@@ -198,7 +198,7 @@ export function ProjectComparisonMatrix({
           <SectionHeading
             as="h1"
             subtitle={`Ma trận đối chiếu song song · Tối đa ${MAX_COMPARE_PROJECTS} dự án`}
-            title="Bảng So sánh Dự án & Định vị Giá"
+            title="So sánh Dự án & Định vị Giá"
             badge={
               showMockData ? (
                 <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />

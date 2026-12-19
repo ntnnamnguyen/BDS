@@ -516,6 +516,7 @@ export async function findPublishedProjects(
   query: ProjectListQuery = {},
 ): Promise<ProjectListResponse> {
   const search = query.search?.trim();
+  const area = query.area?.trim();
   const where: Prisma.ProjectWhereInput = {
     publicationStatus: PublicationStatus.PUBLISHED,
     ...(query.featured !== undefined ? { featured: query.featured } : {}),
@@ -531,7 +532,13 @@ export async function findPublishedProjects(
     page: query.page ?? 1,
     limit: query.limit ?? 12,
     needsInMemoryFilter: Boolean(
-      search || query.budget || query.minLegalMilestones || query.tag,
+      search ||
+        area ||
+        (query.areas && query.areas.length > 0) ||
+        query.budget ||
+        query.minLegalMilestones ||
+        query.tag ||
+        (query.tags && query.tags.length > 0),
     ),
     filterItem: (item) => matchesProjectQueryFilters(item, query),
   });
@@ -588,6 +595,7 @@ export async function findAdminProjects(
   query: AdminProjectListQuery = {},
 ): Promise<ProjectListResponse> {
   const search = query.search?.trim();
+  const area = query.area?.trim();
   const where: Prisma.ProjectWhereInput = {
     ...(query.publicationStatus
       ? { publicationStatus: query.publicationStatus }
@@ -608,9 +616,12 @@ export async function findAdminProjects(
     needsInMemoryFilter: Boolean(
       query.completeness ||
         search ||
+        area ||
+        (query.areas && query.areas.length > 0) ||
         query.budget ||
         query.minLegalMilestones ||
-        query.tag,
+        query.tag ||
+        (query.tags && query.tags.length > 0),
     ),
     filterItem: (item) =>
       matchesProjectQueryFilters(item, query) &&

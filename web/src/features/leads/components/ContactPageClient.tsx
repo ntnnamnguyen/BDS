@@ -182,7 +182,7 @@ export function ContactPageClient({
         <SectionHeading
           as="h1"
           subtitle="Trao đổi 1-1 · Không chào mời làm phiền"
-          title="Gửi bài toán tài chính của anh/chị"
+          title="Trao đổi bài toán tài chính"
           description="Tôi phản hồi trong 24 giờ làm việc bằng bảng tính Stress-Test dòng tiền và ghi chú 6 mốc pháp lý cho đúng dự án anh/chị đang cân nhắc."
           descriptionClassName="hidden sm:block"
           className="mb-0 sm:mb-0"

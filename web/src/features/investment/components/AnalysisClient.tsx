@@ -292,7 +292,7 @@ export function AnalysisClient({
         )}
 
         {mockModeEnabled && (
-          <div className="mb-8 flex flex-col gap-4 rounded-[10px] border border-dashed border-tlc-pine-border bg-tlc-surface p-5 md:flex-row md:items-end md:justify-between">
+          <div className="mb-6 flex flex-col gap-4 rounded-[10px] border border-dashed border-tlc-pine-border bg-tlc-surface p-3.5 sm:p-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1.5">
               {showMockBadge && <MockDataBadge />}
               <p className="max-w-xl text-xs leading-relaxed text-tlc-body">

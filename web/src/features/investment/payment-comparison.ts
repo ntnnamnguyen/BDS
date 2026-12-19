@@ -148,7 +148,7 @@ export function calculateProjectPaymentComparison(
   const netMonthlyRent = grossMonthlyRent * (1 - opexPercent / 100);
 
   const earlyDiscountPercent = clampFinite(input.earlyDiscountPercent, 0, 50);
-  const ltvPercent = clampFinite(input.ltvPercent, 0, 95);
+  const ltvPercent = clampFinite(input.ltvPercent, 0, 100);
   const loanTermYears = Math.round(clampFinite(input.loanTermYears, 1, 40));
   const totalLoanMonths = loanTermYears * 12;
   const gracePeriodMonths = Math.round(

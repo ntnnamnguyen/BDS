@@ -48,8 +48,8 @@ export default function MethodologyPage() {
           <SectionHeading
             as="h1"
             subtitle="Phương pháp làm việc & Chuẩn thẩm định"
-            title="Một nhận định chỉ hữu ích khi thấy đủ dữ kiện và điểm trừ"
-            description="Thông tin chưa kiểm chứng tuyệt đối không được thay bằng cam kết miệng."
+            title="Chuẩn thẩm định độc lập"
+            description="Một nhận định chỉ hữu ích khi thấy đủ dữ kiện và điểm trừ — thông tin chưa kiểm chứng tuyệt đối không được thay bằng cam kết miệng."
             descriptionClassName="hidden sm:block"
             className="mb-0 sm:mb-0"
           />

@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         <SectionHeading
           as="h1"
           subtitle="Cập nhật ngày 13/12/2026"
-          title="Chính sách bảo mật thông tin"
+          title="Chính sách bảo mật"
           description="Phạm vi dữ liệu anh/chị chủ động gửi và quyền kiểm soát kênh liên lạc."
           descriptionClassName="hidden sm:block"
           className="mb-6 sm:mb-8"

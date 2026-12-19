@@ -192,19 +192,19 @@ export function ProjectsExplorerInteractive({
         <div
           className={cn(
             "flex flex-wrap items-center gap-2 text-xs text-tlc-muted",
-            (viewMode === "map" || !hasFilters || boundsFilter === null) &&
-              !boundsFilter &&
-              "hidden lg:flex",
+            !boundsFilter && (hasFilters ? "hidden md:flex" : "hidden lg:flex"),
             viewMode === "map" && boundsFilter && "justify-between lg:justify-start",
           )}
         >
           <p>
-            Hiển thị{" "}
-            <strong className="tabular-nums text-tlc-ink">
+            <strong className="font-mono tabular-nums text-tlc-ink">
               {visibleProjects.length}
             </strong>{" "}
-            hồ sơ dự án
-            {boundsFilter ? " trong vùng bản đồ đang chọn" : ""}.
+            {boundsFilter
+              ? "hồ sơ trong vùng bản đồ"
+              : hasFilters
+                ? "hồ sơ phù hợp"
+                : "hồ sơ đã kiểm chứng"}
           </p>
           {boundsFilter && (
             <button
