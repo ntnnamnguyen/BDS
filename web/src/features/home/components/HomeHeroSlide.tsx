@@ -160,7 +160,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                             className={cn(
                               "block h-[2px] rounded-full transition-all duration-300",
                               isActive
-                                ? "w-4 bg-tlc-on-scrim sm:w-8"
+                                ? "w-4 bg-tlc-brand-panel-gold sm:w-8"
                                 : "w-1.5 bg-tlc-on-scrim/35 group-hover:bg-tlc-on-scrim/65 sm:w-4",
                             )}
                           />

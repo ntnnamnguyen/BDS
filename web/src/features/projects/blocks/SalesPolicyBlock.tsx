@@ -53,7 +53,7 @@ export function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
                 <div className="absolute inset-0 bg-tlc-scrim/10" />
               </div>
 
-              <div className="absolute -bottom-6 -left-6 -z-10 h-32 w-32 border-b-2 border-l-2 border-tlc-bronze-border" />
+              <div className="absolute -bottom-6 -left-6 -z-10 h-32 w-32 border-b-2 border-l-2 border-tlc-brand-gold/45" />
             </div>
           )}
 

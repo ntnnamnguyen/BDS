@@ -16,7 +16,7 @@ export function HomeBentoTools() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 max-w-2xl space-y-1.5 sm:mb-8">
           <div
-            className="h-0.5 w-10 rounded-full bg-tlc-bronze"
+            className="h-0.5 w-10 rounded-full bg-tlc-brand-gold"
             aria-hidden="true"
           />
           <h2
@@ -40,7 +40,7 @@ export function HomeBentoTools() {
                   Hồ sơ thực địa &amp; 6 mốc pháp lý
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
                   aria-hidden="true"
                 />
               </div>
@@ -89,7 +89,7 @@ export function HomeBentoTools() {
                   So sánh song song &amp; Xuất PDF
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
                   aria-hidden="true"
                 />
               </div>
@@ -144,7 +144,7 @@ export function HomeBentoTools() {
                   Stress-Test dòng tiền sau ân hạn 0%
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
                   aria-hidden="true"
                 />
               </div>
@@ -188,7 +188,7 @@ export function HomeBentoTools() {
                   Báo cáo thực địa &amp; Nhật ký công trường
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
                   aria-hidden="true"
                 />
               </div>

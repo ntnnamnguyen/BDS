@@ -27,7 +27,7 @@ export function HomeAudienceAndLiveIndex({
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="space-y-1.5">
               <div
-                className="h-0.5 w-10 rounded-full bg-tlc-bronze"
+                className="h-0.5 w-10 rounded-full bg-tlc-brand-gold"
                 aria-hidden="true"
               />
               <h2 className="pt-1 font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink">
@@ -89,7 +89,7 @@ export function HomeAudienceAndLiveIndex({
                 </Link>
                 <Link
                   href="/projects/compare"
-                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-pine"
+                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-bronze"
                 >
                   So sánh song song
                 </Link>
@@ -141,7 +141,7 @@ export function HomeAudienceAndLiveIndex({
                 </Link>
                 <Link
                   href="/analysis?mode=reverse"
-                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-pine"
+                  className="whitespace-nowrap text-sm font-medium text-tlc-muted transition-colors hover:text-tlc-bronze"
                 >
                   Tính ngược tầm giá
                 </Link>
@@ -182,7 +182,7 @@ export function HomeAudienceAndLiveIndex({
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-heading text-base font-semibold text-tlc-ink transition-colors group-hover:text-tlc-pine">
+                          <span className="font-heading text-base font-semibold text-tlc-ink transition-colors group-hover:text-tlc-bronze">
                             {project.name}
                           </span>
                           <ProductTypeBadge

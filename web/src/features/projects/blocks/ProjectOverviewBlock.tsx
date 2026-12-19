@@ -77,7 +77,7 @@ export function ProjectOverviewBlock({
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1 w-2.5 shrink-0 bg-tlc-pine"
+                        className="mt-2 h-1 w-2.5 shrink-0 rounded-full bg-tlc-brand-gold"
                       />
                       <span>{item}</span>
                     </li>

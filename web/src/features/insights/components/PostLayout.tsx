@@ -48,7 +48,7 @@ export const PostLayout = ({
           >
             <ol className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <li className="shrink-0 whitespace-nowrap">
-                <Link href="/" className="hover:text-tlc-pine">
+                <Link href="/" className="hover:text-tlc-bronze">
                   Trang chủ
                 </Link>
               </li>
@@ -56,7 +56,7 @@ export const PostLayout = ({
                 /
               </li>
               <li className="shrink-0 whitespace-nowrap">
-                <Link href="/expert-insights" className="hover:text-tlc-pine">
+                <Link href="/expert-insights" className="hover:text-tlc-bronze">
                   Báo cáo thực địa
                 </Link>
               </li>
@@ -99,7 +99,7 @@ export const PostLayout = ({
                 {metadata.author && metadata.authorUrl ? (
                   <Link
                     href={metadata.authorUrl}
-                    className="font-semibold text-tlc-ink underline decoration-tlc-pine/40 underline-offset-4 hover:text-tlc-pine"
+                    className="font-semibold text-tlc-ink underline decoration-tlc-brand-gold/60 underline-offset-4 hover:text-tlc-bronze"
                   >
                     {metadata.author}
                   </Link>
@@ -166,7 +166,7 @@ export const PostLayout = ({
           <div className="min-w-0 lg:col-span-8">
             {metadata.summary && (
               <section
-                className="mb-8 rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-pine bg-tlc-pine-tint p-5 sm:p-6"
+                className="mb-8 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-pine-tint p-5 sm:p-6"
                 aria-labelledby="article-summary-heading"
               >
                 <h2

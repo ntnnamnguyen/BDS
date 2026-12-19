@@ -161,7 +161,7 @@ export function ProjectHeroGallery({
                     className={cn(
                       "h-1.5 cursor-pointer rounded-full transition-all",
                       isActive
-                        ? "w-5 bg-white"
+                        ? "w-5 bg-tlc-brand-panel-gold"
                         : "w-1.5 bg-white/50 hover:bg-white/80",
                     )}
                   />
@@ -189,7 +189,7 @@ export function ProjectHeroGallery({
                 className={cn(
                   "relative h-12 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-[6px] border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                   isActive
-                    ? "border-tlc-pine ring-2 ring-tlc-pine/35"
+                    ? "border-tlc-brand-gold ring-2 ring-tlc-brand-gold/40"
                     : "border-tlc-border opacity-70 hover:opacity-100",
                 )}
               >

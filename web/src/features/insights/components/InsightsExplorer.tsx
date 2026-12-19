@@ -153,7 +153,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
                     </span>
                   </div>
 
-                  <h2 className="font-heading text-2xl font-bold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine sm:text-3xl">
+                  <h2 className="font-heading text-2xl font-bold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-bronze sm:text-3xl">
                     {featuredPost.title}
                   </h2>
 
@@ -226,7 +226,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
                       <span className="shrink-0">{post.readTime}</span>
                     </div>
 
-                    <h3 className="line-clamp-2 font-heading text-sm font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine md:line-clamp-none md:px-5 md:text-lg">
+                    <h3 className="line-clamp-2 font-heading text-sm font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-bronze md:line-clamp-none md:px-5 md:text-lg">
                       {post.title}
                     </h3>
 

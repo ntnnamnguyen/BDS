@@ -3,7 +3,7 @@ import { siteConfig } from "@/config/site";
 export const PrintHeader = () => {
   const hostLabel = siteConfig.url.replace(/^https?:\/\//, "");
   return (
-    <div className="mb-8 hidden items-center justify-between border-b border-tlc-bronze pb-4 print:flex">
+    <div className="mb-8 hidden items-center justify-between border-b border-tlc-brand-gold pb-4 print:flex">
       <div>
         <p className="font-heading text-xl font-bold text-tlc-ink">
           {siteConfig.name}

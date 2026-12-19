@@ -452,7 +452,7 @@ export function FloorPlanUnitSidebar({
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-1.5 h-1 w-2.5 shrink-0 bg-tlc-pine"
+                    className="mt-1.5 h-1 w-2.5 shrink-0 rounded-full bg-tlc-brand-gold"
                   />
                   <span>{highlight}</span>
                 </li>
@@ -585,10 +585,10 @@ export function FloorPlanUnitStage({
                       aria-selected={imageIndex === activeImageIdx}
                       onClick={() => onSelectImage(imageIndex)}
                       className={cn(
-                        "shrink-0 cursor-pointer whitespace-nowrap px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
+                        "shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 py-1 font-sans text-[10px] font-semibold uppercase tracking-[0.15em] transition-colors",
                         imageIndex === activeImageIdx
-                          ? "bg-tlc-elevated text-tlc-ink shadow-2xs"
-                          : "text-tlc-muted hover:text-tlc-ink",
+                          ? "border-tlc-brand-gold bg-tlc-elevated text-tlc-ink shadow-2xs"
+                          : "border-transparent text-tlc-muted hover:text-tlc-ink",
                       )}
                     >
                       {imageItem.caption?.trim() || `Bản vẽ ${imageIndex + 1}`}

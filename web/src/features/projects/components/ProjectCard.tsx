@@ -175,7 +175,7 @@ export function ProjectCard({
         </div>
 
         {/* Lớp 3 (Track 3): Tên dự án */}
-        <h3 className="min-w-0 line-clamp-2 px-4 font-heading text-base font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine sm:px-5 sm:text-lg">
+        <h3 className="min-w-0 line-clamp-2 px-4 font-heading text-base font-semibold leading-snug text-tlc-ink transition-colors group-hover:text-tlc-bronze sm:px-5 sm:text-lg">
           {title}
         </h3>
 

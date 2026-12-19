@@ -177,13 +177,13 @@ export function ProjectComparisonMatrix({
         <nav aria-label="Breadcrumb" className="mb-6 text-xs text-tlc-muted">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/" className="hover:text-tlc-pine">
+              <Link href="/" className="hover:text-tlc-bronze">
                 Trang chủ
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href="/projects" className="hover:text-tlc-pine">
+              <Link href="/projects" className="hover:text-tlc-bronze">
                 Dự án
               </Link>
             </li>

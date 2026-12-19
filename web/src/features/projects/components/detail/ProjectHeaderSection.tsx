@@ -194,7 +194,7 @@ export function ProjectHeaderSection({
         >
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/" className="transition-colors hover:text-tlc-pine">
+              <Link href="/" className="transition-colors hover:text-tlc-bronze">
                 Trang chủ
               </Link>
             </li>
@@ -202,7 +202,7 @@ export function ProjectHeaderSection({
             <li>
               <Link
                 href="/projects"
-                className="transition-colors hover:text-tlc-pine"
+                className="transition-colors hover:text-tlc-bronze"
               >
                 Danh mục Dự án
               </Link>

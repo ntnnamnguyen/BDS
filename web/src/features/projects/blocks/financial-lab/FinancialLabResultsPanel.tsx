@@ -368,7 +368,7 @@ export function FinancialLabResultsPanel({
               <li key={note} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
-                  className="mt-1.5 h-1 w-2 shrink-0 bg-tlc-pine"
+                  className="mt-1.5 h-1 w-2 shrink-0 rounded-full bg-tlc-brand-gold"
                 />
                 <span>{note}</span>
               </li>

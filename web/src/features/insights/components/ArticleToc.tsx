@@ -14,7 +14,7 @@ function ArticleTocList({ headings }: { headings: readonly ArticleHeadingItem[] 
         <li key={heading.id}>
           <a
             href={`#${heading.id}`}
-            className="block leading-snug text-tlc-body transition-colors hover:text-tlc-pine"
+            className="block leading-snug text-tlc-body transition-colors hover:text-tlc-bronze"
           >
             {idx + 1}. {heading.text}
           </a>

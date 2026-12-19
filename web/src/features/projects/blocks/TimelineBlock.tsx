@@ -18,7 +18,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
             {heading}
           </h2>
           <div className="flex items-center justify-center gap-3">
-            <div className="h-px w-12 bg-tlc-bronze-border" />
+            <div className="h-px w-12 bg-tlc-brand-gold/45" />
             <Badge
               variant="outline"
               className="border-tlc-bronze-border bg-tlc-bronze-tint px-4 py-1 text-[10px] uppercase tracking-widest text-tlc-bronze"
@@ -26,7 +26,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
               <Construction className="mr-2 h-3 w-3 animate-pulse" aria-hidden="true" />
               {currentStatus}
             </Badge>
-            <div className="h-px w-12 bg-tlc-bronze-border" />
+            <div className="h-px w-12 bg-tlc-brand-gold/45" />
           </div>
           <p className="mt-6 font-light tracking-wide text-tlc-body">
             {subHeading}
@@ -55,7 +55,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                         isCompleted
                           ? 'bg-tlc-pine text-tlc-pine-on'
                           : isOngoing
-                            ? 'border-tlc-pine bg-tlc-elevated text-tlc-pine'
+                            ? 'border-tlc-brand-gold bg-tlc-elevated text-tlc-bronze'
                             : 'border-tlc-border bg-tlc-surface text-tlc-muted'
                       }`}
                     >
@@ -87,8 +87,8 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                         </span>
                         {isOngoing && (
                           <span className="flex h-2 w-2">
-                            <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-tlc-bronze opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-tlc-bronze" />
+                            <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-tlc-brand-gold opacity-75" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-tlc-brand-gold" />
                           </span>
                         )}
                       </div>

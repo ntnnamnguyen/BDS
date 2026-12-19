@@ -8,7 +8,7 @@ import { FooterCtaBanner } from "./FooterCtaBanner";
 
 export default function Footer() {
   return (
-    <footer className="site-footer border-t border-tlc-border bg-tlc-surface text-tlc-ink">
+    <footer className="site-footer border-t border-tlc-brand-gold/40 bg-tlc-surface text-tlc-ink">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         {/* Callout chuyển đổi nhẹ nhàng trước footer links (tự ẩn ở /contact) */}
         <FooterCtaBanner />
@@ -49,7 +49,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/projects?productType=APARTMENT"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Căn hộ chung cư
                 </Link>
@@ -57,7 +57,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/projects?productType=LOW_RISE"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Biệt thự &amp; Thấp tầng
                 </Link>
@@ -65,7 +65,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/projects/compare"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   So sánh dự án song song
                 </Link>
@@ -73,7 +73,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/analysis"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Tính dòng tiền Stress-Test
                 </Link>
@@ -89,7 +89,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/methodology"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Phương pháp thẩm định 5 tiêu chí
                 </Link>
@@ -97,7 +97,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/about"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Về Nguyễn Thế Nam &amp; Thế Nam Advisory
                 </Link>
@@ -105,7 +105,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/disclaimer"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Tuyên bố miễn trừ trách nhiệm
                 </Link>
@@ -113,7 +113,7 @@ export default function Footer() {
               <li>
                 <Link
                   href="/privacy"
-                  className="transition-colors hover:text-tlc-pine"
+                  className="transition-colors hover:text-tlc-bronze"
                 >
                   Chính sách bảo mật
                 </Link>
