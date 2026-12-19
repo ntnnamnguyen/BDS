@@ -26,14 +26,14 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
 - **Media upload**: Tuyệt đối chặn `image/svg+xml` ở cả UI (`MediaLibraryClient`, `MediaPickerInput`) lẫn server (`media-validation.ts`).
 - **Analytics & Mock**: Analytics mặc định tắt (`NEXT_PUBLIC_ANALYTICS_ENABLED=false`), chỉ gửi event trong allowlist và không chứa PII (`src/lib/analytics/events.ts`). Mock fallback chỉ chạy khi dev/D1 trống và luôn tự tắt ở production.
 
-## 4. Thiết kế UI (Tay Ho Luxury Clarity — Dual-Theme)
+## 4. Thiết kế UI (Gallery Pine & Bronze — Dual-Theme)
 
-- **Nguồn sự thật duy nhất**: `web/src/app/globals.css` (28 token ngữ nghĩa `--tlc-*` đồng bộ hai chế độ Light-First `:root` & Dark `.dark` theo Penpot v3).
+- **Nguồn sự thật duy nhất**: `web/src/app/brand-tokens.css` ánh xạ sang 28 token ngữ nghĩa `--tlc-*` trong `web/src/app/globals.css` (đồng bộ Light-First `:root` & Dark `.dark` / `[data-theme="dark"]`, kèm OG Zalo `social-image.tsx`, ảnh PNG `summary-card.ts` và 3 mẫu PDF A4).
 - **Bảng màu & Typography**:
-  - **Light-First mặc định**: canvas `#FFFFFF`, surface `#F7F6F3` / `#EFECE6`, text `#1A1A1A` / `#5C5852`, Brand Pine `#1F3A32` (text on Pine `#FFFFFF`), Antique Bronze `#8C6239`.
-  - **Dark Mode (`.dark`)**: canvas Obsidian Pine `#111312` (không dùng đen thuần `#000000`), surface `#181B1A` / `#202422`, text `#F4F3EF` / `#A7ACA8`, Jade Pine `#63A68B` (text on Pine `text-tlc-pine-on` `#0E1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Bright Bronze `#D4A373`.
+  - **Light-First mặc định (Gallery Warm Alabaster)**: canvas `#F5F3EE`, surface `#ECE9E2`, elevated card `#FFFFFF`, border `#DED9CE`, text `#161817` / `#4F4C46` / `#66625B`, Brand Pine `#183930` (trục thẩm định/số liệu/CTA; text on Pine `#FFFFFF`), Architectural Bronze `#8E6338` / text `#6B4723` (trục trải nghiệm không gian/điểm nhấn), trạng thái tài chính trầm `#1D6E42` / `#A15C18` / `#A62639`.
+  - **Dark Mode (`.dark` — Gallery Obsidian)**: canvas `#101211` (trung tính sâu, khớp bản đồ Mapbox `dark-v11`; không dùng đen thuần `#000000` và không nhuộm xanh toàn nền), surface `#171A19`, elevated card `#1E2220`, border `#2A2F2D`, text `#F3F2EE` / `#A5AAA7` / `#848A87`, Jade Pine `#63A68D` (text on Pine `text-tlc-pine-on` `#0D1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Champagne Bronze `#D4AE76`, trạng thái `#57C488` / `#E2A84B` / `#E67384`.
   - **Typography & Radius**: `Newsreader` (display/heading `--font-heading`) + `Hanken Grotesk` (body/UI `--font-hanken-grotesk`) + `IBM Plex Mono` (số liệu giá/tabular data `--font-ibm-plex-mono` `.font-mono .tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
-- **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode cố định).
+- **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode nền `#FFFFFF` cố định).
 - **Nguyên tắc ngôn từ & mật độ chữ (Copy Minimalism — Bắt buộc mọi màn hình Public)**:
   - Giao diện phải **thoáng, dễ quét, không giải thích dài dòng**; khách mua BĐS tự hiểu thao tác cơ bản nên tuyệt đối không viết câu hướng dẫn hiển nhiên (*"Nhập X và Y để tính Z..."*) hay lặp lại ý đã rõ ở tiêu đề/nhãn.
   - Hạn chế tối đa nhãn dẫn (`eyebrow/kicker`) thừa trên giao diện công khai (mặc định ẩn trên Mobile); chú thích phụ nếu thật sự cần thì nén gọn tối đa 1 dòng ngắn (≤ 12 từ) hoặc gộp trực tiếp vào nhãn (ví dụ `Trả góp / tháng (≤ 40% thu nhập)`).

@@ -44,6 +44,8 @@
   --color-tlc-bronze: var(--tlc-bronze);
   --color-tlc-bronze-tint: var(--tlc-bronze-tint);
   --color-tlc-bronze-border: var(--tlc-bronze-border);
+  --color-tlc-bronze-active-bg: var(--tlc-bronze-active-bg);
+  --color-tlc-bronze-active-border: var(--tlc-bronze-active-border);
   --color-tlc-brand-gold: var(--tlc-brand-gold);
 
   --color-tlc-brand-panel: var(--tlc-brand-panel);
@@ -53,8 +55,10 @@
 
   --color-tlc-safe: var(--tlc-safe);
   --color-tlc-safe-bg: var(--tlc-safe-bg);
+  --color-tlc-safe-border: var(--tlc-safe-border);
   --color-tlc-warn: var(--tlc-warn);
   --color-tlc-warn-bg: var(--tlc-warn-bg);
+  --color-tlc-warn-border: var(--tlc-warn-border);
   --color-tlc-risk: var(--tlc-risk);
   --color-tlc-risk-bg: var(--tlc-risk-bg);
   --color-tlc-risk-border: var(--tlc-risk-border);
@@ -107,21 +111,23 @@
   --tlc-on-scrim: var(--tna-neutral-50);
 
   --tlc-border: var(--border-default);
-  --tlc-border-strong: #C4BFB4;
+  --tlc-border-strong: #C6C0B4;
 
   --tlc-ink: var(--text-primary);
   --tlc-body: var(--text-secondary);
-  --tlc-muted: #556962;
+  --tlc-muted: #66625B;
 
   --tlc-pine: var(--brand-primary);
-  --tlc-pine-hover: var(--tna-pine-900);
+  --tlc-pine-hover: #122C25;
   --tlc-pine-on: var(--tna-neutral-0);
   --tlc-pine-tint: var(--tna-pine-100);
-  --tlc-pine-border: #C0D2CB;
+  --tlc-pine-border: #C4D6CE;
 
   --tlc-bronze: var(--brand-accent-text);
-  --tlc-bronze-tint: #FBF6F0;
+  --tlc-bronze-tint: #FBF6EE;
   --tlc-bronze-border: #E5D4BD;
+  --tlc-bronze-active-bg: #F2E4CE;
+  --tlc-bronze-active-border: #B58550;
   --tlc-brand-gold: var(--brand-accent);
 
   --tlc-brand-panel: var(--tna-pine-800);
@@ -129,13 +135,15 @@
   --tlc-brand-panel-on: var(--tna-neutral-50);
   --tlc-brand-panel-gold: var(--tna-bronze-300);
 
-  --tlc-safe: #15803D;
-  --tlc-safe-bg: #F0FDF4;
-  --tlc-warn: #B45309;
-  --tlc-warn-bg: #FFFBEB;
-  --tlc-risk: #BE123C;
-  --tlc-risk-bg: #FFF1F2;
-  --tlc-risk-border: #FECDD3;
+  --tlc-safe: #1D6E42;
+  --tlc-safe-bg: #EEF7F2;
+  --tlc-safe-border: #C3DFD0;
+  --tlc-warn: #A15C18;
+  --tlc-warn-bg: #FCF6EC;
+  --tlc-warn-border: #E8D4B2;
+  --tlc-risk: #A62639;
+  --tlc-risk-bg: #FDF0F2;
+  --tlc-risk-border: #F5C7CE;
 
   --background: var(--tlc-canvas);
   --foreground: var(--tlc-ink);
@@ -151,7 +159,7 @@
   --muted-foreground: var(--tlc-muted);
   --accent: var(--tlc-pine-tint);
   --accent-foreground: var(--tlc-pine);
-  --destructive: #BE123C;
+  --destructive: var(--tlc-risk);
   --destructive-foreground: #FFFFFF;
   --border: var(--tlc-border);
   --input: var(--tlc-border);
@@ -164,45 +172,52 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Thế Nam Advisory Deep Pine Dark Mode (#111D1A canvas / #1F3A32 elevated / #D4B483 bronze) */
+  /* Thế Nam Advisory — Gallery Pine & Bronze Dark Mode (#101211 canvas / #1E2220 elevated / #63A68D pine / #D4AE76 bronze) */
   --tlc-canvas: var(--bg-canvas);
-  --tlc-surface: var(--tna-pine-900);
+  --tlc-surface: #171A19;
   --tlc-elevated: var(--bg-surface);
-  --tlc-subtle: #25433A;
-  --tlc-media: #193029;
-  --tlc-scrim: #0B1412;
-  --tlc-on-scrim: var(--tna-neutral-50);
+  --tlc-subtle: #242927;
+  --tlc-media: #161918;
+  --tlc-scrim: #0A0C0B;
+  --tlc-on-scrim: #F3F2EE;
 
   --tlc-border: var(--border-default);
-  --tlc-border-strong: #3C6A5D;
+  --tlc-border-strong: #3C4441;
 
   --tlc-ink: var(--text-primary);
   --tlc-body: var(--text-secondary);
-  --tlc-muted: #A9BCB6;
+  --tlc-muted: #848A87;
 
   --tlc-pine: var(--brand-primary);
-  --tlc-pine-hover: var(--tna-pine-100);
-  --tlc-pine-on: var(--tna-pine-950);
-  --tlc-pine-tint: #193029;
-  --tlc-pine-border: var(--tna-pine-700);
+  --tlc-pine-hover: #75B59D;
+  --tlc-pine-on: #0D1412;
+  --tlc-pine-tint: #172722;
+  --tlc-pine-border: #2C4A40;
 
   --tlc-bronze: var(--brand-accent);
-  --tlc-bronze-tint: #2B241B;
-  --tlc-bronze-border: #5E4A32;
+  --tlc-bronze-tint: #262018;
+  --tlc-bronze-border: #55432D;
+  --tlc-bronze-active-bg: #262018;
+  --tlc-bronze-active-border: #D4AE76;
   --tlc-brand-gold: var(--brand-accent);
 
-  --tlc-brand-panel: var(--tna-pine-800);
-  --tlc-brand-panel-border: var(--tna-pine-700);
-  --tlc-brand-panel-on: var(--tna-neutral-50);
+  --tlc-brand-panel: #162B24;
+  --tlc-brand-panel-border: #24453A;
+  --tlc-brand-panel-on: #F3F2EE;
   --tlc-brand-panel-gold: var(--tna-bronze-300);
 
-  --tlc-safe: #4ADE80;
-  --tlc-safe-bg: #102B1F;
-  --tlc-warn: #FBBF24;
-  --tlc-warn-bg: #2D2314;
-  --tlc-risk: #FB7185;
-  --tlc-risk-bg: #321821;
-  --tlc-risk-border: #682B3D;
+  --tlc-safe: #57C488;
+  --tlc-safe-bg: #12261C;
+  --tlc-safe-border: #254F38;
+  --tlc-warn: #E2A84B;
+  --tlc-warn-bg: #292012;
+  --tlc-warn-border: #594420;
+  --tlc-risk: #E67384;
+  --tlc-risk-bg: #2B161B;
+  --tlc-risk-border: #5C2834;
+
+  --destructive-foreground: #0D1412;
+  --input: var(--tlc-border-strong);
 }
 
 .mapboxgl-map {
@@ -249,7 +264,7 @@
 }
 
 .mapboxgl-map .mapboxgl-popup-close-button:hover {
-  background-color: var(--tlc-surface-alt);
+  background-color: var(--tlc-subtle);
   color: var(--tlc-ink);
 }
 
@@ -285,7 +300,7 @@
 }
 
 .mapboxgl-map .mapboxgl-ctrl-group button:not(:disabled):hover {
-  background-color: var(--tlc-surface-alt);
+  background-color: var(--tlc-subtle);
 }
 
 .dark .mapboxgl-map .mapboxgl-ctrl-group .mapboxgl-ctrl-icon {
@@ -349,7 +364,7 @@
 
   body {
     background-color: white !important;
-    color: #142621 !important;
+    color: #161817 !important;
   }
 
   h2, h3, img, .recharts-responsive-container, table {
@@ -378,7 +393,7 @@
 
 /* react-medium-zoom */
 [data-rmz-overlay] {
-  background-color: rgba(11, 20, 18, 0.9) !important;
+  background-color: color-mix(in srgb, var(--tlc-scrim) 90%, transparent) !important;
 }
 
 [data-rmz-btn-unzoom] {

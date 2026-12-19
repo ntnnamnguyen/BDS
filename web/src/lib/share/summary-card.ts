@@ -57,28 +57,30 @@ const CARD_HEIGHT = 1350;
 const PAD_X = 64;
 const CONTENT_WIDTH = CARD_WIDTH - PAD_X * 2;
 
+// Thế Nam Advisory — Gallery Pine & Bronze Summary Card Palette
 const PALETTE = {
-  bg: "#F8F7F4",
-  pine: "#1F3A32",
-  pineMuted: "#2D5146",
-  bronze: "#8C6239",
-  ink: "#142621",
-  body: "#4A5954",
-  muted: "#6E7974",
-  border: "#DDD8CE",
+  bg: "#F5F3EE",
+  pine: "#183930",
+  pineMuted: "#234E42",
+  bronze: "#8E6338",
+  bronzeText: "#6B4723",
+  ink: "#161817",
+  body: "#4F4C46",
+  muted: "#66625B",
+  border: "#DED9CE",
   surface: "#FFFFFF",
-  subtle: "#EFECE6",
+  subtle: "#ECE9E2",
   onPine: "#FFFFFF",
-  onPineSoft: "#DCE4E0",
-  safeBg: "#EDF6F1",
-  safeText: "#1E5B3E",
-  safeBar: "#25704D",
-  warnBg: "#FDF6E7",
-  warnText: "#8C5410",
-  warnBar: "#B8751A",
-  riskBg: "#FCEEEB",
-  riskText: "#9E2A2B",
-  riskBar: "#B83232",
+  onPineSoft: "#DDE6E2",
+  safeBg: "#EEF7F2",
+  safeText: "#1D6E42",
+  safeBar: "#1D6E42",
+  warnBg: "#FCF6EC",
+  warnText: "#A15C18",
+  warnBar: "#A15C18",
+  riskBg: "#FDF0F2",
+  riskText: "#A62639",
+  riskBar: "#A62639",
 } as const;
 
 const FONT_HEADING = '"Newsreader", Georgia, "Times New Roman", serif';
@@ -101,19 +103,19 @@ const TONE_STYLES: Record<Tone, ToneStyle> = {
     bg: PALETTE.safeBg,
     valueColor: PALETTE.safeText,
     bar: PALETTE.safeBar,
-    border: "#C3DEC9",
+    border: "#C3DFD0",
   },
   warn: {
     bg: PALETTE.warnBg,
     valueColor: PALETTE.warnText,
     bar: PALETTE.warnBar,
-    border: "#E9D2A6",
+    border: "#E8D4B2",
   },
   risk: {
     bg: PALETTE.riskBg,
     valueColor: PALETTE.riskText,
     bar: PALETTE.riskBar,
-    border: "#E9C0BB",
+    border: "#F5C7CE",
   },
   neutral: {
     bg: PALETTE.surface,
@@ -299,7 +301,7 @@ function drawWarningBox(
   drawRoundedRect(ctx, PAD_X, boxY, CONTENT_WIDTH, boxHeight, 12);
   ctx.fillStyle = PALETTE.warnBg;
   ctx.fill();
-  ctx.strokeStyle = "#E7D0A4";
+  ctx.strokeStyle = "#E8D4B2";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
@@ -524,7 +526,7 @@ function drawCompareProjectCard(
   const bodyY = y + headerH + 18;
   const halfW = (CONTENT_WIDTH - 56) / 2;
 
-  ctx.fillStyle = PALETTE.bronze;
+  ctx.fillStyle = PALETTE.bronzeText;
   ctx.font = `700 15px ${FONT_SANS}`;
   ctx.fillText("GIÁ THỰC TẾ", PAD_X + 24, bodyY);
 
@@ -536,7 +538,7 @@ function drawCompareProjectCard(
     bodyY + 24,
   );
 
-  ctx.fillStyle = PALETTE.bronze;
+  ctx.fillStyle = PALETTE.bronzeText;
   ctx.font = `700 15px ${FONT_SANS}`;
   ctx.fillText("HỒ SƠ PHÁP LÝ", PAD_X + 24 + halfW + 12, bodyY);
 

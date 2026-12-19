@@ -315,10 +315,11 @@ test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference c
   const globalsCss = await readFile(path.join(root, "src/app/globals.css"), "utf8");
   const rootLayout = await readFile(path.join(root, "src/app/layout.tsx"), "utf8");
   assert.ok(
-    brandTokensCss.includes("#111D1A") &&
-      brandTokensCss.includes("#1F3A32") &&
-      brandTokensCss.includes("#D4B483"),
-    "brand-tokens.css must define Thế Nam Advisory brand palette (#111D1A / #1F3A32 / #D4B483)",
+    brandTokensCss.includes("#101211") &&
+      brandTokensCss.includes("#183930") &&
+      brandTokensCss.includes("#63A68D") &&
+      brandTokensCss.includes("#D4AE76"),
+    "brand-tokens.css must define Thế Nam Advisory Gallery Pine & Bronze palette (#101211 / #183930 / #63A68D / #D4AE76)",
   );
   assert.ok(
     globalsCss.includes('@import "./brand-tokens.css"') &&

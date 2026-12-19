@@ -13,7 +13,7 @@ import type {
 } from "@/features/projects/compare";
 import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
 
-// Always render printable Light Mode (#FFFFFF + #1F3A32 Pine) per Dual-Theme spec
+// Always render printable Light Mode aligned with Gallery Pine & Bronze (#FFFFFF + #183930 Pine + #6B4723 Bronze)
 const styles = StyleSheet.create({
   page: {
     paddingTop: 26,
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     backgroundColor: "#FFFFFF",
     fontFamily: PDF_FONT_FAMILY,
-    color: "#18181B",
+    color: "#161817",
     lineHeight: 1.38,
   },
   header: {
@@ -29,45 +29,45 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-end",
     borderBottomWidth: 1.5,
-    borderBottomColor: "#1F3A32",
+    borderBottomColor: "#183930",
     paddingBottom: 9,
     marginBottom: 12,
   },
-  brand: { fontSize: 12.5, fontWeight: 700, color: "#1F3A32" },
-  subtitle: { fontSize: 7.5, fontWeight: 600, color: "#8C6239", marginTop: 2 },
-  date: { fontSize: 8, color: "#5C5852" },
+  brand: { fontSize: 12.5, fontWeight: 700, color: "#183930" },
+  subtitle: { fontSize: 7.5, fontWeight: 600, color: "#6B4723", marginTop: 2 },
+  date: { fontSize: 8, color: "#4F4C46" },
   benchmarkBox: {
-    backgroundColor: "#F7F6F3",
+    backgroundColor: "#F5F3EE",
     borderWidth: 0.75,
-    borderColor: "#E4E2DC",
+    borderColor: "#DED9CE",
     borderRadius: 4,
     paddingVertical: 7,
     paddingHorizontal: 10,
     marginBottom: 10,
   },
-  benchmarkText: { fontSize: 8, fontWeight: 600, color: "#18181B" },
+  benchmarkText: { fontSize: 8, fontWeight: 600, color: "#161817" },
   tableHeader: {
     flexDirection: "row",
-    backgroundColor: "#EDF3F0",
+    backgroundColor: "#E8F0ED",
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "#C2D6CD",
+    borderColor: "#C4D6CE",
     paddingVertical: 6,
     paddingHorizontal: 6,
   },
   row: {
     flexDirection: "row",
     borderBottomWidth: 0.6,
-    borderBottomColor: "#E4E2DC",
+    borderBottomColor: "#DED9CE",
     paddingVertical: 5.5,
     paddingHorizontal: 6,
   },
   labelCol: { width: "21%", paddingRight: 6 },
   itemCol: { flex: 1, paddingHorizontal: 4 },
-  thText: { fontSize: 8, fontWeight: 700, color: "#1F3A32" },
-  labelText: { fontSize: 8, fontWeight: 700, color: "#44403C" },
-  cellText: { fontSize: 8, color: "#18181B" },
-  mutedText: { fontSize: 7.2, color: "#5C5852", marginTop: 1.5 },
+  thText: { fontSize: 8, fontWeight: 700, color: "#183930" },
+  labelText: { fontSize: 8, fontWeight: 700, color: "#4F4C46" },
+  cellText: { fontSize: 8, color: "#161817" },
+  mutedText: { fontSize: 7.2, color: "#66625B", marginTop: 1.5 },
   footer: {
     position: "absolute",
     bottom: 18,
@@ -77,10 +77,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 0.6,
-    borderTopColor: "#E4E2DC",
+    borderTopColor: "#DED9CE",
     paddingTop: 6,
     fontSize: 6.8,
-    color: "#5C5852",
+    color: "#66625B",
   },
 });
 

@@ -28,16 +28,17 @@ const DEFAULT_TITLE = "Thẩm định độc lập & Công cụ ra quyết đị
 const DEFAULT_SUBTITLE =
   "Pháp lý minh bạch · Stress-Test dòng tiền · Theo dõi không làm phiền";
 
-// Thế Nam Advisory OG Palette
+// Thế Nam Advisory — Gallery Pine & Bronze OG Palette
 const OG_COLORS = {
-  background: "#F8F7F4",
-  pine: "#1F3A32",
-  bronze: "#8C6239",
-  ink: "#142621",
-  secondary: "#4A5954",
-  border: "#DDD8CE",
+  background: "#F5F3EE",
+  pine: "#183930",
+  bronze: "#8E6338",
+  bronzeText: "#6B4723",
+  ink: "#161817",
+  secondary: "#4F4C46",
+  border: "#DED9CE",
   card: "#FFFFFF",
-  badgeBg: "#EFECE6",
+  badgeBg: "#ECE9E2",
 } as const;
 
 export function sanitizeOgText(
@@ -184,7 +185,7 @@ function renderMetricsGrid(metrics: readonly SocialImageMetric[]) {
               fontWeight: 700,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: OG_COLORS.bronze,
+              color: OG_COLORS.bronzeText,
             }}
           >
             {metric.label}
@@ -232,7 +233,7 @@ function renderFooter() {
           display: "flex",
           fontSize: 18,
           fontWeight: 600,
-          color: OG_COLORS.bronze,
+          color: OG_COLORS.bronzeText,
         }}
       >
         Theo dõi dự án không làm phiền · Tư vấn chuyên sâu

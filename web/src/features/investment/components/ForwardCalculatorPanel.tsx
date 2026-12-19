@@ -47,8 +47,8 @@ const SAFETY_BADGE_CLASSES: Record<
   RateStressCardScenario["safetyLevel"],
   string
 > = {
-  SAFE: "border-tlc-pine-border bg-tlc-safe-bg text-tlc-safe",
-  CAUTION: "border-amber-600/30 bg-tlc-warn-bg text-tlc-warn",
+  SAFE: "border-tlc-safe-border bg-tlc-safe-bg text-tlc-safe",
+  CAUTION: "border-tlc-warn-border bg-tlc-warn-bg text-tlc-warn",
   RISK: "border-tlc-risk-border bg-tlc-risk-bg text-tlc-risk",
 };
 
@@ -525,7 +525,7 @@ export function ForwardCalculatorResults({
       <AnalysisKpiGrid items={kpiItems} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-[10px] bg-tlc-pine p-6 text-tlc-pine-on">
+        <div className="rounded-[10px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on">
           <p className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85">
             ROE trung bình hàng năm ({input.forecastYears} năm)
           </p>
@@ -541,7 +541,7 @@ export function ForwardCalculatorResults({
           className={cn(
             "flex flex-col justify-center rounded-[10px] border p-6",
             results.netCashflow >= 0
-              ? "border-tlc-pine-border bg-tlc-safe-bg"
+              ? "border-tlc-safe-border bg-tlc-safe-bg"
               : "border-tlc-risk-border bg-tlc-risk-bg",
           )}
         >
@@ -673,7 +673,7 @@ export function ForwardCalculatorResults({
 
       {isStress11HighPressure && (
         <div className="space-y-4">
-          <div className="rounded-[10px] border border-amber-600/30 bg-tlc-warn-bg p-4 sm:p-5">
+          <div className="rounded-[10px] border border-tlc-warn-border bg-tlc-warn-bg p-4 sm:p-5">
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-warn">
               Gợi ý giữ biên an toàn tài chính
             </p>

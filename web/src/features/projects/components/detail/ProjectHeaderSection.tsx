@@ -215,7 +215,7 @@ export function ProjectHeaderSection({
         </nav>
 
         {issues.length > 0 && (
-          <aside className="mb-6 rounded-[8px] border border-amber-600/30 bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
+          <aside className="mb-6 rounded-[8px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
             <h2 className="font-heading text-base font-semibold text-tlc-warn sm:text-lg">
               Hồ sơ chưa đủ điều kiện xuất bản công khai
             </h2>
@@ -244,7 +244,7 @@ export function ProjectHeaderSection({
                 {project.location || "Hà Nội"}
               </span>
               {showMockData && (
-                <MockDataBadge className="shrink-0 border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+                <MockDataBadge className="shrink-0" />
               )}
             </div>
 
@@ -263,9 +263,13 @@ export function ProjectHeaderSection({
                     <Link
                       key={tag}
                       href={buildTagHref(tag)}
-                      className="inline-flex items-center rounded-full border border-tlc-bronze-border bg-tlc-bronze-tint px-2.5 py-0.5 text-[11px] font-medium text-tlc-bronze transition-colors hover:border-tlc-pine hover:bg-tlc-pine-tint hover:text-tlc-pine"
+                      className="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated pl-1.5 pr-2 text-[11px] font-medium leading-none text-tlc-body transition-colors hover:border-tlc-bronze-active-border hover:bg-tlc-bronze-active-bg hover:text-tlc-bronze"
                     >
-                      #{tag}
+                      <span
+                        aria-hidden="true"
+                        className="h-[5px] w-[5px] shrink-0 rounded-[1px] bg-tlc-brand-gold opacity-65"
+                      />
+                      <span>{tag}</span>
                     </Link>
                   ))}
                 </ScrollRail>
@@ -328,7 +332,7 @@ export function ProjectHeaderSection({
               aria-label="Tóm tắt quyết định 10 giây"
               className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
             >
-              <div className="rounded-[8px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
+              <div className="rounded-[8px] border border-tlc-safe-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-safe">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   Phù hợp nếu…

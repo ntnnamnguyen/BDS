@@ -84,13 +84,14 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
           </div>
         </div>
 
-        {/* 4 Quick Area Jump Chips */}
+        {/* 4 Quick Area Jump Tabs — Editorial Tabs đồng bộ /projects */}
         <ScrollRail
           wrapFrom="sm"
           fadeBgClassName="from-tlc-canvas"
           role="group"
           aria-label="Chuyển nhanh khu vực trên bản đồ"
           className="mb-3.5"
+          railClassName="gap-x-4 border-b border-tlc-border pb-0"
         >
           {HOME_AREA_CHIPS.map((chip) => {
             const isActive = selectedArea === chip.query;
@@ -101,10 +102,10 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
                 onClick={() => handleChipClick(chip.query)}
                 aria-pressed={isActive}
                 className={cn(
-                  "inline-flex h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
+                  "-mb-px inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",
                   isActive
-                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                    : "border-tlc-border bg-tlc-elevated text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                    ? "border-tlc-pine font-semibold text-tlc-pine"
+                    : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
                 )}
               >
                 {chip.label}

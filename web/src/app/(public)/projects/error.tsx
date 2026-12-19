@@ -1,21 +1,55 @@
 "use client";
 
-export default function ProjectsError({ reset }: { reset: () => void }) {
+import { useEffect } from "react";
+import Link from "next/link";
+import { MessageSquare, RotateCcw } from "lucide-react";
+
+import { RouteStatusView } from "@/components/layout/RouteStatusView";
+import { LuxuryButton } from "@/components/ui/luxury-button";
+
+interface ProjectsErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
+const QUICK_LINKS = [
+  { href: "/", label: "Trang chủ" },
+  { href: "/projects", label: "Danh sách dự án" },
+  { href: "/analysis", label: "Tính dòng tiền" },
+] as const;
+
+export default function ProjectsError({ error, reset }: ProjectsErrorProps) {
+  useEffect(() => {
+    console.error("[ProjectsErrorBoundary]", error);
+  }, [error]);
+
   return (
-    <main className="min-h-screen bg-tlc-canvas px-4 py-24 text-center sm:px-6">
-      <h1 className="font-heading text-3xl font-bold text-tlc-ink">
-        Danh mục đang tạm gián đoạn
-      </h1>
-      <p className="mx-auto mt-4 max-w-xl text-sm text-tlc-body">
-        Hệ thống dữ liệu chưa phản hồi. Anh/chị vui lòng thử tải lại sau ít phút.
-      </p>
-      <button
-        type="button"
-        onClick={reset}
-        className="mt-8 inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-tlc-pine px-5 text-sm font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-      >
-        Thử lại
-      </button>
-    </main>
+    <RouteStatusView
+      code="503"
+      tone="risk"
+      title="Danh mục tạm gián đoạn"
+      description="Hệ thống dữ liệu dự án chưa phản hồi. Anh/chị vui lòng thử tải lại hoặc nhắn trực tiếp để nhận hồ sơ."
+      referenceCode={error.digest}
+      actions={
+        <>
+          <LuxuryButton
+            type="button"
+            variant="primary"
+            size="lg"
+            onClick={reset}
+          >
+            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Thử tải lại
+          </LuxuryButton>
+          <LuxuryButton asChild variant="outline" size="lg">
+            <Link href="/contact">
+              <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Trao đổi 1-1
+            </Link>
+          </LuxuryButton>
+        </>
+      }
+      quickLinks={QUICK_LINKS}
+    />
   );
 }

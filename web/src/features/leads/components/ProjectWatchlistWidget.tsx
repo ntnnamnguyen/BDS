@@ -94,7 +94,7 @@ export function ProjectWatchlistWidget({
   };
 
   const formBody = subscribed ? (
-    <div className="space-y-3 rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
+    <div className="space-y-3 rounded-[8px] border border-tlc-safe-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
       <div className="flex items-center gap-2 font-semibold text-tlc-safe">
         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
         <span>Đã kích hoạt theo dõi cho {towerName || projectName}</span>

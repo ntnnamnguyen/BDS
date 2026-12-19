@@ -195,7 +195,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                 className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/90 transition-colors hover:border-tlc-on-scrim/50 hover:bg-tlc-scrim/75 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs"
               >
                 <MapPin
-                  className="h-3 w-3 shrink-0 text-tlc-bronze sm:h-3.5 sm:w-3.5"
+                  className="h-3 w-3 shrink-0 text-tlc-brand-panel-gold sm:h-3.5 sm:w-3.5"
                   aria-hidden="true"
                 />
                 <span className="truncate font-medium">{activeSlide.name}</span>
@@ -217,7 +217,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
             ) : (
               <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-tlc-on-scrim/20 bg-tlc-scrim/55 px-2.5 py-1 text-[11px] text-tlc-on-scrim/85 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">
                 <MapPin
-                  className="h-3 w-3 shrink-0 text-tlc-bronze sm:h-3.5 sm:w-3.5"
+                  className="h-3 w-3 shrink-0 text-tlc-brand-panel-gold sm:h-3.5 sm:w-3.5"
                   aria-hidden="true"
                 />
                 <span className="truncate font-medium">{activeSlide.name}</span>

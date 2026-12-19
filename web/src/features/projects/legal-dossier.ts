@@ -72,12 +72,12 @@ export const LEGAL_MILESTONE_STATUS_META: Record<
 > = {
   VERIFIED: {
     label: "Đã xác minh",
-    badgeClass: "border-tlc-pine-border bg-tlc-safe-bg text-tlc-safe",
+    badgeClass: "border-tlc-safe-border bg-tlc-safe-bg text-tlc-safe",
     adminBadgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
   PENDING: {
     label: "Đang hoàn thiện",
-    badgeClass: "border-amber-600/30 bg-tlc-warn-bg text-tlc-warn",
+    badgeClass: "border-tlc-warn-border bg-tlc-warn-bg text-tlc-warn",
     adminBadgeClass: "border-amber-200 bg-amber-50 text-amber-700",
   },
   UNAVAILABLE: {

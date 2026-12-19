@@ -71,9 +71,9 @@ interface NormalizedLocation {
 
 type MapStatus = 'error' | 'loading' | 'ready';
 
-const PROJECT_MARKER_COLOR = '#8C7355';
-const HIGHLIGHT_POI_MARKER_COLOR = '#B8860B';
-const DEFAULT_POI_MARKER_COLOR = '#64748B';
+const PROJECT_MARKER_COLOR = '#63A68D';
+const HIGHLIGHT_POI_MARKER_COLOR = '#8E6338';
+const DEFAULT_POI_MARKER_COLOR = '#66625B';
 const CROW_FLIES_SOURCE_ID = 'location-crow-flies-source';
 const CROW_FLIES_CASING_LAYER_ID = 'location-crow-flies-casing';
 const CROW_FLIES_LINE_LAYER_ID = 'location-crow-flies-line';
@@ -94,13 +94,13 @@ function getCrowFliesLineColors(
 ): CrowFliesLineColors {
   if (isDarkTheme || isSatellite) {
     return {
-      casing: 'rgba(17, 19, 18, 0.8)',
-      line: '#D4A373',
+      casing: 'rgba(16, 18, 17, 0.85)',
+      line: '#D4AE76',
     };
   }
   return {
     casing: 'rgba(255, 255, 255, 0.9)',
-    line: '#1F3A32',
+    line: '#183930',
   };
 }
 

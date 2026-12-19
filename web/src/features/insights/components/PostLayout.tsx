@@ -151,7 +151,7 @@ export const PostLayout = ({
         </header>
 
         {indexabilityIssues.length > 0 && (
-          <aside className="mb-8 rounded-[8px] border border-amber-600/30 bg-tlc-warn-bg p-4 text-sm text-tlc-ink">
+          <aside className="mb-8 rounded-[8px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-sm text-tlc-ink">
             <p className="font-semibold text-tlc-warn">
               Bài viết đang chờ kiểm duyệt nội dung và nguồn.
             </p>
@@ -166,7 +166,7 @@ export const PostLayout = ({
           <div className="min-w-0 lg:col-span-8">
             {metadata.summary && (
               <section
-                className="mb-8 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-pine-tint p-5 sm:p-6"
+                className="mb-8 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-bronze-tint p-5 sm:p-6"
                 aria-labelledby="article-summary-heading"
               >
                 <h2

@@ -329,11 +329,11 @@ export function ReverseBudgetResults({
 
   return (
     <>
-      <div className="rounded-[10px] bg-tlc-pine p-6 text-tlc-pine-on sm:p-7">
+      <div className="rounded-[10px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <MetaList
             showDotFrom="sm"
-            dotClassName="text-tlc-pine-on/60"
+            dotClassName="text-tlc-brand-panel-on/60"
             className="text-[11px] font-bold uppercase tracking-[0.06em] opacity-85"
             items={[
               "Khung giá mua an toàn",
@@ -352,7 +352,7 @@ export function ReverseBudgetResults({
         50_000_000 ? (
           <MetaList
             showDotFrom="sm"
-            dotClassName="text-tlc-pine-on/60"
+            dotClassName="text-tlc-brand-panel-on/60"
             className="mt-2 text-xs tabular-nums opacity-85"
             items={[
               `Ngưỡng thận trọng: ${formatVND(Math.round(reverseResult.safeBudgetMin))}`,
@@ -391,7 +391,7 @@ export function ReverseBudgetResults({
       <AnalysisKpiGrid items={kpiItems} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="min-w-0 rounded-[10px] border border-tlc-pine-border bg-tlc-safe-bg p-5">
+        <div className="min-w-0 rounded-[10px] border border-tlc-safe-border bg-tlc-safe-bg p-5">
           <MetaList
             showDotFrom="sm"
             dotClassName="text-tlc-safe/60"

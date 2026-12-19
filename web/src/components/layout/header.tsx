@@ -33,7 +33,7 @@ export function Header({ data }: { data: readonly NavItem[] }) {
 
           <Link
             href="/contact"
-            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[6px] border border-tlc-pine px-3 text-xs font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine sm:px-4 lg:px-3.5 lg:text-[13px] xl:px-4"
+            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[6px] bg-tlc-pine px-3 text-xs font-semibold text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine sm:px-4 lg:px-3.5 lg:text-[13px] xl:px-4"
           >
             Trao đổi 1-1
           </Link>

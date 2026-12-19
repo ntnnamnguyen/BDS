@@ -67,6 +67,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
               wrapFrom="md"
               aria-label="Lọc theo chuyên mục"
               className="min-w-0 flex-1"
+              railClassName="gap-x-4 border-b border-tlc-border pb-0"
             >
               {categories.map((cat) => {
                 const isActive = activeCategory === cat;
@@ -75,11 +76,12 @@ export function InsightsExplorer({ initialPosts }: Props) {
                     key={cat}
                     type="button"
                     onClick={() => setActiveCategory(cat)}
+                    aria-pressed={isActive}
                     className={cn(
-                      'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5',
+                      '-mb-px inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-2 text-xs transition-colors',
                       isActive
-                        ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
-                        : 'border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine',
+                        ? 'border-tlc-pine font-semibold text-tlc-pine'
+                        : 'border-transparent font-medium text-tlc-muted hover:text-tlc-ink',
                     )}
                   >
                     {cat}

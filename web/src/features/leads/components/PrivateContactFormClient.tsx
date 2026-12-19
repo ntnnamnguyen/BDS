@@ -115,7 +115,7 @@ export function PrivateContactFormClient({
         </DialogHeader>
 
         {scenarioSummary && (
-          <div className="mt-3 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-pine-tint p-3 text-xs leading-relaxed text-tlc-ink">
+          <div className="mt-3 rounded-[8px] border border-tlc-bronze-border border-l-4 border-l-tlc-brand-gold bg-tlc-bronze-tint p-3 text-xs leading-relaxed text-tlc-ink">
             <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-bronze">
               Kịch bản đính kèm
             </p>

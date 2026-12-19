@@ -256,7 +256,7 @@ export function ProjectsExplorer({
           title="Dự án đã Kiểm chứng"
           badge={
             showMockData ? (
-              <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+              <MockDataBadge />
             ) : null
           }
           description="Dữ liệu thẩm định thực địa công khai giá thực tế, pháp lý và điểm trừ."
@@ -462,143 +462,159 @@ export function ProjectsExplorer({
                 isSplitView ? "lg:border-b-0 lg:pb-0" : "lg:pb-5",
               )}
             >
-              {/* Hàng 1: Gợi ý Khu vực — multi-select OR, pin active lên đầu, 1 dòng cuộn ngang trên <lg, tối đa 2 hàng trên lg+ */}
-              <div className="relative min-w-0">
-                <nav
-                  aria-label="Lọc nhanh theo khu vực"
-                  className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  <span className="mr-0.5 shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    Khu vực:
-                  </span>
-                  <Link
-                    href={buildProjectsHref({
-                      search: activeSearch,
-                      tags: activeTags,
-                      productType: activeProductType,
-                      budget: activeBudget,
-                      minLegalMilestones: activeMinLegal,
-                      salesStatus: activeSalesStatus,
-                      featured: activeFeatured,
-                      view: activeView,
-                    })}
-                    aria-label={
-                      activeAreas.length > 0
-                        ? "Xóa lọc khu vực, xem tất cả"
-                        : undefined
-                    }
-                    className={cn(
-                      "inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
-                      activeAreas.length === 0
-                        ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                        : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
-                    )}
+              {/* Hàng 1: Gợi ý Khu vực — Editorial Tabs gạch chân Pine, 1 hàng cuộn ngang trên <lg, thẳng trục cột 2 trên lg+ */}
+              <div className="grid min-w-0 grid-cols-[54px_minmax(0,1fr)] items-center gap-x-2.5 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
+                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted lg:pt-1.5">
+                  Khu vực
+                </span>
+                <div className="relative min-w-0">
+                  <nav
+                    aria-label="Lọc nhanh theo khu vực"
+                    className="flex min-w-0 flex-nowrap items-center gap-x-3.5 overflow-x-auto border-b border-tlc-border pr-8 lg:flex-wrap lg:gap-y-1 lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
-                    Tất cả
-                  </Link>
-                  {orderedAreaChips.map((chip) => {
-                    const areaKey = normalizeProjectAreaKey(chip.value);
-                    const isActive = activeAreaKeySet.has(areaKey);
-                    const nextAreas = isActive
-                      ? activeAreas.filter(
-                          (item) => normalizeProjectAreaKey(item) !== areaKey,
-                        )
-                      : [...activeAreas, chip.value];
-                    return (
-                      <Link
-                        key={chip.value}
-                        href={buildProjectsHref({
-                          search: activeSearch,
-                          areas: nextAreas,
-                          tags: activeTags,
-                          productType: activeProductType,
-                          budget: activeBudget,
-                          minLegalMilestones: activeMinLegal,
-                          salesStatus: activeSalesStatus,
-                          featured: activeFeatured,
-                          view: activeView,
-                        })}
-                        aria-label={
-                          isActive
-                            ? `Bỏ lọc khu vực ${chip.label}`
-                            : undefined
-                        }
-                        className={cn(
-                          "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
-                          isActive
-                            ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                            : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
-                        )}
-                      >
-                        <span>{chip.label}</span>
-                        {isActive && (
-                          <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        )}
-                      </Link>
-                    );
-                  })}
-                </nav>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
-                />
+                    <Link
+                      href={buildProjectsHref({
+                        search: activeSearch,
+                        tags: activeTags,
+                        productType: activeProductType,
+                        budget: activeBudget,
+                        minLegalMilestones: activeMinLegal,
+                        salesStatus: activeSalesStatus,
+                        featured: activeFeatured,
+                        view: activeView,
+                      })}
+                      aria-label={
+                        activeAreas.length > 0
+                          ? "Xóa lọc khu vực, xem tất cả"
+                          : undefined
+                      }
+                      className={cn(
+                        "-mb-px inline-flex h-7 shrink-0 items-center whitespace-nowrap border-b-2 text-[11px] transition-colors",
+                        activeAreas.length === 0
+                          ? "border-tlc-pine font-semibold text-tlc-pine"
+                          : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
+                      )}
+                    >
+                      Tất cả
+                    </Link>
+                    {orderedAreaChips.map((chip) => {
+                      const areaKey = normalizeProjectAreaKey(chip.value);
+                      const isActive = activeAreaKeySet.has(areaKey);
+                      const nextAreas = isActive
+                        ? activeAreas.filter(
+                            (item) => normalizeProjectAreaKey(item) !== areaKey,
+                          )
+                        : [...activeAreas, chip.value];
+                      return (
+                        <Link
+                          key={chip.value}
+                          href={buildProjectsHref({
+                            search: activeSearch,
+                            areas: nextAreas,
+                            tags: activeTags,
+                            productType: activeProductType,
+                            budget: activeBudget,
+                            minLegalMilestones: activeMinLegal,
+                            salesStatus: activeSalesStatus,
+                            featured: activeFeatured,
+                            view: activeView,
+                          })}
+                          aria-label={
+                            isActive
+                              ? `Bỏ lọc khu vực ${chip.label}`
+                              : undefined
+                          }
+                          className={cn(
+                            "-mb-px inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 text-[11px] transition-colors",
+                            isActive
+                              ? "border-tlc-pine font-semibold text-tlc-pine"
+                              : "border-transparent font-medium text-tlc-muted hover:text-tlc-ink",
+                          )}
+                        >
+                          <span>{chip.label}</span>
+                          {isActive && (
+                            <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
+                  />
+                </div>
               </div>
 
-              {/* Hàng 2: Gợi ý Nhu cầu — multi-select AND, pin active lên đầu, 1 dòng cuộn ngang trên <lg, tối đa 2 hàng trên lg+ */}
-              <div className="relative min-w-0">
-                <nav
-                  aria-label="Lọc nhanh theo phong cách sống"
-                  className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  <span className="mr-0.5 shrink-0 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.06em] text-tlc-muted">
-                    Nhu cầu:
-                  </span>
-                  {orderedLifestyleTags.map((tagValue, index) => {
-                    const tagKey = normalizeProjectTagKey(tagValue);
-                    const isTagActive = activeTagKeySet.has(tagKey);
-                    const nextTags = isTagActive
-                      ? activeTags.filter(
-                          (item) => normalizeProjectTagKey(item) !== tagKey,
-                        )
-                      : [...activeTags, tagValue];
-                    const hideOnDesktop = index >= visibleDesktopTagCount;
-                    return (
-                      <Link
-                        key={tagValue}
-                        href={buildProjectsHref({
-                          search: activeSearch,
-                          areas: activeAreas,
-                          tags: nextTags,
-                          productType: activeProductType,
-                          budget: activeBudget,
-                          minLegalMilestones: activeMinLegal,
-                          salesStatus: activeSalesStatus,
-                          featured: activeFeatured,
-                          view: activeView,
-                        })}
-                        aria-label={
-                          isTagActive ? `Bỏ lọc nhu cầu ${tagValue}` : undefined
-                        }
-                        className={cn(
-                          "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors",
-                          hideOnDesktop && "lg:hidden",
-                          isTagActive
-                            ? "border-tlc-bronze-border bg-tlc-bronze-tint font-semibold text-tlc-bronze"
-                            : "border-tlc-border bg-tlc-canvas text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
-                        )}
-                      >
-                        <span>#{tagValue}</span>
-                        {isTagActive && (
-                          <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        )}
-                      </Link>
-                    );
-                  })}
-                </nav>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
-                />
+              {/* Hàng 2: Gợi ý Nhu cầu — Thẻ vuông 24px chấm đồng + Bronze viền, 1 hàng cuộn ngang trên <lg, thẳng trục cột 2 trên lg+ */}
+              <div className="grid min-w-0 grid-cols-[54px_minmax(0,1fr)] items-center gap-x-2.5 sm:grid-cols-[64px_minmax(0,1fr)] lg:items-start">
+                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-tlc-muted lg:pt-1">
+                  Nhu cầu
+                </span>
+                <div className="relative min-w-0">
+                  <nav
+                    aria-label="Lọc nhanh theo phong cách sống"
+                    className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {orderedLifestyleTags.map((tagValue, index) => {
+                      const tagKey = normalizeProjectTagKey(tagValue);
+                      const isTagActive = activeTagKeySet.has(tagKey);
+                      const nextTags = isTagActive
+                        ? activeTags.filter(
+                            (item) => normalizeProjectTagKey(item) !== tagKey,
+                          )
+                        : [...activeTags, tagValue];
+                      const hideOnDesktop = index >= visibleDesktopTagCount;
+                      return (
+                        <Link
+                          key={tagValue}
+                          href={buildProjectsHref({
+                            search: activeSearch,
+                            areas: activeAreas,
+                            tags: nextTags,
+                            productType: activeProductType,
+                            budget: activeBudget,
+                            minLegalMilestones: activeMinLegal,
+                            salesStatus: activeSalesStatus,
+                            featured: activeFeatured,
+                            view: activeView,
+                          })}
+                          aria-label={
+                            isTagActive ? `Bỏ lọc nhu cầu ${tagValue}` : undefined
+                          }
+                          className={cn(
+                            "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border text-[11px] leading-none transition-colors",
+                            hideOnDesktop && "lg:hidden",
+                            isTagActive
+                              ? "border-tlc-bronze-active-border border-l-[2.5px] border-l-tlc-bronze bg-tlc-bronze-active-bg pl-1.5 pr-1.5 font-semibold text-tlc-bronze"
+                              : "border-tlc-border bg-tlc-elevated pl-1.5 pr-2 font-medium text-tlc-body hover:border-tlc-bronze-active-border hover:text-tlc-ink",
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-[5px] w-[5px] shrink-0 rounded-[1px]",
+                              isTagActive
+                                ? "bg-tlc-bronze"
+                                : "bg-tlc-brand-gold opacity-60",
+                            )}
+                          />
+                          <span>{tagValue}</span>
+                          {isTagActive && (
+                            <X
+                              className="h-2.5 w-2.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-tlc-canvas to-transparent lg:hidden"
+                  />
+                </div>
               </div>
             </div>
           </div>

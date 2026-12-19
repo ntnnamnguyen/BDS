@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           className="mb-6 sm:mb-8"
         />
 
-        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-pine-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
+        <aside className="flex items-start gap-3 rounded-[10px] border border-tlc-safe-border border-l-4 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
           <ShieldCheck
             className="mt-0.5 h-5 w-5 shrink-0 text-tlc-safe"
             aria-hidden="true"

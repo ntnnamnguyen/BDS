@@ -162,7 +162,7 @@ export function FinancialLabResultsPanel({
               "mt-6 flex items-start gap-3 rounded-[8px] border p-4 text-xs leading-relaxed text-tlc-ink",
               result.htlsLoan.hasHighStressWarning
                 ? "border-tlc-risk-border bg-tlc-risk-bg"
-                : "border-amber-600/30 bg-tlc-warn-bg",
+                : "border-tlc-warn-border bg-tlc-warn-bg",
             )}
           >
             <AlertTriangle

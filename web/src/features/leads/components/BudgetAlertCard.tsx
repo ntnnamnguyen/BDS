@@ -156,7 +156,7 @@ export function BudgetAlertCard({
       </div>
 
       {subscribedTier ? (
-        <div className="mt-4 space-y-3 rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
+        <div className="mt-4 space-y-3 rounded-[8px] border border-tlc-safe-border bg-tlc-safe-bg p-4 text-xs leading-relaxed text-tlc-ink">
           <div className="flex items-center gap-2 font-semibold text-tlc-safe">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Đã đăng ký nhận quỹ căn tầm tiền {subscribedTier}</span>

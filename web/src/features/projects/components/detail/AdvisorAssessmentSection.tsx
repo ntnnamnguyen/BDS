@@ -29,7 +29,7 @@ export function AdvisorAssessmentSection({
         </h2>
         {(pros.length > 0 || cons.length > 0) && (
           <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2">
-            <div className="rounded-[8px] border border-tlc-pine-border bg-tlc-safe-bg p-4 sm:p-5">
+            <div className="rounded-[8px] border border-tlc-safe-border bg-tlc-safe-bg p-4 sm:p-5">
               <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-tlc-safe">
                 Điểm cộng thực địa
               </h3>

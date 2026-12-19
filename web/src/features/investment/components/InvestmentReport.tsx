@@ -4,7 +4,7 @@ import type { InvestmentReportData } from "@/features/investment/calculator";
 import { formatViDate } from "@/lib/format";
 import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
 
-// Printable Light-Mode tokens aligned with Tay Ho Luxury Clarity (#FFFFFF + #1F3A32 Pine + #8C6239 Bronze)
+// Printable Light-Mode tokens aligned with Gallery Pine & Bronze (#FFFFFF + #183930 Pine + #6B4723 Bronze)
 const styles = StyleSheet.create({
   page: {
     paddingTop: 34,
@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     backgroundColor: "#FFFFFF",
     fontFamily: PDF_FONT_FAMILY,
-    color: "#1A1A1A",
+    color: "#161817",
     lineHeight: 1.4,
   },
   header: {
@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-end",
     borderBottomWidth: 1.5,
-    borderBottomColor: "#1F3A32",
+    borderBottomColor: "#183930",
     paddingBottom: 10,
     marginBottom: 16,
   },
@@ -28,32 +28,32 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 13,
     fontWeight: 700,
-    color: "#1F3A32",
+    color: "#183930",
     letterSpacing: 0.5,
   },
   reportTag: {
     fontSize: 7.5,
     fontWeight: 600,
-    color: "#8C6239",
+    color: "#6B4723",
     textTransform: "uppercase",
     letterSpacing: 0.6,
     marginTop: 2,
   },
-  date: { fontSize: 8, color: "#5C5852" },
+  date: { fontSize: 8, color: "#4F4C46" },
 
   section: { marginBottom: 13 },
   sectionHeading: {
     fontSize: 8.5,
-    color: "#1F3A32",
+    color: "#183930",
     fontWeight: 700,
     textTransform: "uppercase",
     letterSpacing: 0.6,
     marginBottom: 6,
-    backgroundColor: "#EDF3F0",
+    backgroundColor: "#E8F0ED",
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderLeftWidth: 2.5,
-    borderLeftColor: "#1F3A32",
+    borderLeftColor: "#183930",
   },
 
   row: {
@@ -61,21 +61,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 5.5,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#E4E2DC",
+    borderBottomColor: "#DED9CE",
   },
-  label: { fontSize: 8.5, color: "#5C5852" },
-  value: { fontSize: 9, color: "#1A1A1A", fontWeight: 600 },
+  label: { fontSize: 8.5, color: "#4F4C46" },
+  value: { fontSize: 9, color: "#161817", fontWeight: 600 },
 
   cashflowCard: {
     marginTop: 8,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    backgroundColor: "#1F3A32",
+    backgroundColor: "#183930",
     borderRadius: 4,
   },
   cashflowLabel: {
     fontSize: 7.5,
-    color: "#DCEAE3",
+    color: "#DDE6E2",
     fontWeight: 600,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -92,18 +92,18 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 10,
     borderWidth: 0.75,
-    borderColor: "#D6C5B3",
-    backgroundColor: "#F7F6F3",
+    borderColor: "#E5D4BD",
+    backgroundColor: "#F5F3EE",
     borderRadius: 4,
   },
   statLabel: {
     fontSize: 7,
     fontWeight: 600,
-    color: "#5C5852",
+    color: "#4F4C46",
     textTransform: "uppercase",
     marginBottom: 3,
   },
-  statValue: { fontSize: 12, color: "#1F3A32", fontWeight: 700 },
+  statValue: { fontSize: 12, color: "#183930", fontWeight: 700 },
 
   totalRow: {
     flexDirection: "row",
@@ -112,10 +112,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1.25,
-    borderTopColor: "#1F3A32",
+    borderTopColor: "#183930",
   },
-  totalLabel: { fontSize: 9.5, fontWeight: 700, color: "#1F3A32" },
-  totalValue: { fontSize: 13.5, fontWeight: 700, color: "#8C6239" },
+  totalLabel: { fontSize: 9.5, fontWeight: 700, color: "#183930" },
+  totalValue: { fontSize: 13.5, fontWeight: 700, color: "#6B4723" },
 
   footer: {
     position: "absolute",
@@ -126,9 +126,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     fontSize: 7,
-    color: "#5C5852",
+    color: "#66625B",
     borderTopWidth: 0.5,
-    borderTopColor: "#E4E2DC",
+    borderTopColor: "#DED9CE",
     paddingTop: 7,
   },
 });

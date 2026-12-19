@@ -201,7 +201,7 @@ export function ProjectComparisonMatrix({
             title="So sánh Dự án & Định vị Giá"
             badge={
               showMockData ? (
-                <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+                <MockDataBadge />
               ) : null
             }
             description="Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
