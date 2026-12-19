@@ -29,34 +29,28 @@ export function LegalDossierSection({
 }: LegalDossierSectionProps) {
   return (
     <section
-      className="mb-12 scroll-mt-24 rounded-[10px] border border-tlc-border bg-tlc-elevated p-6 sm:p-8"
+      className="mb-8 scroll-mt-24 rounded-[10px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5"
       aria-labelledby="legal-dossier-heading"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-tlc-border pb-5">
-        <div>
-          <p className="hidden text-[11px] font-bold uppercase tracking-[0.06em] text-tlc-pine sm:block">
-            Thẩm định văn bản &amp; Minh chứng gốc
-          </p>
-          <h2
-            id="legal-dossier-heading"
-            className="scroll-mt-24 font-heading text-[length:var(--text-fluid-h2)] font-semibold text-tlc-ink sm:mt-1"
-          >
-            Hồ sơ pháp lý 6 cột mốc
-          </h2>
-        </div>
-        <div className="text-left md:text-right">
-          <p className="text-xs text-tlc-muted">
-            Kiểm tra lần cuối ngày{" "}
-            {formatViDate(legalCheckedAt, "Chưa xác minh")}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tlc-border pb-3">
+        <h2
+          id="legal-dossier-heading"
+          className="scroll-mt-24 font-heading text-lg font-semibold text-tlc-ink sm:text-xl"
+        >
+          Hồ sơ pháp lý 6 cột mốc
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs">
+          <span className="tabular-nums text-tlc-muted">
+            Kiểm tra {formatViDate(legalCheckedAt, "Chưa xác minh")}
+          </span>
           {legalSourceUrl && (
             <a
               href={legalSourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-tlc-pine hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-tlc-pine hover:underline"
             >
-              Nguồn đối chiếu gốc
+              Nguồn gốc
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           )}
@@ -64,11 +58,11 @@ export function LegalDossierSection({
       </div>
 
       {normalizedLegalDossier && legalSummary ? (
-        <div className="mt-5 space-y-5 sm:space-y-6">
-          <LegalProgressBar legalDossier={normalizedLegalDossier} />
+        <div className="mt-3.5 space-y-3">
+          <LegalProgressBar legalDossier={normalizedLegalDossier} compact />
 
           {normalizedLegalDossier.summaryNote && (
-            <p className="text-sm leading-relaxed text-tlc-body">
+            <p className="text-xs leading-relaxed text-tlc-body sm:text-[13px]">
               {normalizedLegalDossier.summaryNote}
             </p>
           )}
@@ -81,21 +75,18 @@ export function LegalDossierSection({
             />
             <label
               htmlFor="legal-milestones-toggle"
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-4 py-3 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine"
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-tlc-border bg-tlc-surface px-3.5 py-2 text-xs font-semibold text-tlc-ink transition-colors hover:border-tlc-pine peer-checked:border-tlc-pine-border peer-checked:bg-tlc-pine-tint peer-checked:text-tlc-pine peer-checked:[&_.legal-chevron]:rotate-180 peer-checked:[&_.legal-when-closed]:hidden peer-checked:[&_.legal-when-open]:inline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tlc-pine"
             >
               <span>
                 <span className="legal-when-closed">
-                  Xem chi tiết {normalizedLegalDossier.milestones.length} cột
-                  mốc ({legalSummary.verifiedCount}/
-                  {legalSummary.applicableCount} đạt chuẩn)
+                  Xem chi tiết {normalizedLegalDossier.milestones.length} cột mốc
                 </span>
                 <span className="legal-when-open hidden">
                   Thu gọn {normalizedLegalDossier.milestones.length} cột mốc
-                  pháp lý
                 </span>
               </span>
               <ChevronDown
-                className="legal-chevron h-4 w-4 shrink-0 text-tlc-pine transition-transform"
+                className="legal-chevron h-3.5 w-3.5 shrink-0 text-tlc-pine transition-transform"
                 aria-hidden="true"
               />
             </label>

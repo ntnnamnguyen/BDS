@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, ChevronDown, XCircle } from "lucide-react";
 
+import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import { buildCompareProjectsHref } from "@/features/projects/compare";
@@ -64,6 +65,23 @@ function collectHeroGalleryImages(project: ProjectDetail): HeroGalleryImage[] {
   return images;
 }
 
+function splitParentheticalNote(
+  raw: string | null | undefined,
+  fallback: string,
+): { main: string; sub: string | null } {
+  const trimmed = raw?.trim();
+  if (!trimmed) return { main: fallback, sub: null };
+
+  const match = trimmed.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (!match) return { main: trimmed, sub: null };
+
+  const main = match[1]?.trim() ?? "";
+  const sub = match[2]?.trim() ?? "";
+  if (!main) return { main: trimmed, sub: null };
+
+  return { main, sub: sub || null };
+}
+
 function buildKpiCards(
   project: ProjectDetail,
   legalSummary: LegalDossierSummary | null,
@@ -71,13 +89,15 @@ function buildKpiCards(
 ) {
   const priceDate = formatViDate(project.priceAsOf, "Chưa xác minh");
   const isLowRise = project.productType === "LOW_RISE";
+  const priceMetric = splitParentheticalNote(project.priceRange, "Đang cập nhật");
 
   if (isLowRise) {
     return [
       {
         shortLabel: "Giá thực tế",
         label: "Giá thực tế (Đất + Xây)",
-        value: project.priceRange || "Đang cập nhật",
+        value: priceMetric.main,
+        subValue: priceMetric.sub,
         note: `Cập nhật ${priceDate}`,
       },
       {
@@ -86,22 +106,30 @@ function buildKpiCards(
         value: legalSummary
           ? `${legalSummary.verifiedCount}/${legalSummary.applicableCount} mốc gốc`
           : "Đang chuẩn hóa",
+        subValue: null,
         note: project.legalStatus || "Kiểm tra văn bản gốc",
       },
       {
         shortLabel: "Loại hình",
         label: "Chỉ số Thấp tầng",
         value: salesLabel,
+        subValue: null,
         note: project.expectedYield || "Tài sản đất ở lâu dài",
       },
     ];
   }
 
+  const yieldMetric = splitParentheticalNote(
+    project.expectedYield,
+    "Chưa công bố",
+  );
+
   return [
     {
       shortLabel: "Giá thực tế",
       label: "Giá thực tế (gồm VAT)",
-      value: project.priceRange || "Đang cập nhật",
+      value: priceMetric.main,
+      subValue: priceMetric.sub,
       note: `Cập nhật ${priceDate}`,
     },
     {
@@ -110,12 +138,14 @@ function buildKpiCards(
       value: legalSummary
         ? `${legalSummary.verifiedCount}/${legalSummary.applicableCount} mốc gốc`
         : salesLabel,
+      subValue: null,
       note: project.legalStatus || salesLabel,
     },
     {
       shortLabel: "Khai thác",
       label: "Khai thác & Cho thuê",
-      value: project.expectedYield || "Chưa công bố",
+      value: yieldMetric.main,
+      subValue: yieldMetric.sub,
       note:
         project.yieldAssumptions ||
         "Tùy thuộc thời điểm bàn giao & nội thất",
@@ -206,15 +236,15 @@ export function ProjectHeaderSection({
           </div>
 
           <div className="order-2 min-w-0 space-y-3.5 lg:order-1 lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
-              <span className="inline-flex items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="inline-flex shrink-0 items-center rounded-full border border-tlc-border bg-tlc-surface px-2.5 py-0.5 text-[11px] font-semibold text-tlc-ink">
                 {salesLabel}
               </span>
-              <span className="text-tlc-muted">
+              <span className="min-w-0 truncate text-tlc-muted">
                 {project.location || "Hà Nội"}
               </span>
               {showMockData && (
-                <MockDataBadge className="border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
+                <MockDataBadge className="shrink-0 border-amber-600/30 bg-tlc-warn-bg text-tlc-warn" />
               )}
             </div>
 
@@ -223,9 +253,11 @@ export function ProjectHeaderSection({
                 {project.name}
               </h1>
               {projectTags.length > 0 && (
-                <div
+                <ScrollRail
                   aria-label="Tag phong cách sống và phân loại"
-                  className="mt-2.5 flex flex-wrap items-center gap-1.5"
+                  wrapFrom="sm"
+                  className="mt-2.5"
+                  railClassName="gap-1.5"
                 >
                   {projectTags.map((tag) => (
                     <Link
@@ -236,7 +268,7 @@ export function ProjectHeaderSection({
                       #{tag}
                     </Link>
                   ))}
-                </div>
+                </ScrollRail>
               )}
               {vibeSummary && (
                 <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-tlc-body sm:line-clamp-3">
@@ -250,13 +282,20 @@ export function ProjectHeaderSection({
                 {kpiCards.map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="flex items-baseline justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
+                    className="flex items-start justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
                   >
-                    <dt className="shrink-0 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted">
+                    <dt className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-tlc-muted sm:pt-0">
                       {kpi.shortLabel}
                     </dt>
-                    <dd className="min-w-0 text-right font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:mt-1 sm:text-left sm:text-[15px]">
-                      {kpi.value}
+                    <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
+                      <span className="block whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:text-[15px]">
+                        {kpi.value}
+                      </span>
+                      {kpi.subValue && (
+                        <span className="mt-0.5 block text-[11px] leading-snug text-tlc-muted">
+                          {kpi.subValue}
+                        </span>
+                      )}
                     </dd>
                   </div>
                 ))}
@@ -309,29 +348,57 @@ export function ProjectHeaderSection({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5">
-              {!preview && (
-                <>
-                  <CompareProjectQuickButton
-                    projectId={project.id}
-                    slug={project.slug}
-                    name={project.name}
-                    location={project.location}
-                    priceRange={project.priceRange}
-                    thumbnailUrl={project.thumbnailUrl}
-                  />
-                  <ZaloShareButton
-                    label="Copy link gửi Zalo"
-                    toastMessage="Đã copy link dự án để gửi Zalo."
-                  />
-                </>
+            <div className="space-y-2.5 pt-0.5">
+              <div className="flex flex-nowrap items-center gap-2 sm:gap-3">
+                {!preview && (
+                  <>
+                    <CompareProjectQuickButton
+                      projectId={project.id}
+                      slug={project.slug}
+                      name={project.name}
+                      location={project.location}
+                      priceRange={project.priceRange}
+                      thumbnailUrl={project.thumbnailUrl}
+                    />
+                    <ZaloShareButton
+                      label="Copy Zalo"
+                      copiedLabel="Đã copy"
+                      size="sm"
+                      toastMessage="Đã copy link dự án để gửi Zalo."
+                      className="h-9 shrink-0 gap-1.5 whitespace-nowrap px-2.5 sm:h-10 sm:px-3.5"
+                    />
+                  </>
+                )}
+                <Link
+                  href={buildCompareProjectsHref([project.slug])}
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap text-xs font-semibold text-tlc-pine underline-offset-4 transition-colors hover:underline sm:h-10"
+                >
+                  Xem bảng →
+                </Link>
+              </div>
+
+              {(project.analystName || project.updatedAt) && (
+                <MetaList
+                  showDotFrom="sm"
+                  className="text-[11px] text-tlc-muted"
+                  items={[
+                    project.analystName ? (
+                      <>
+                        Phân tích:{" "}
+                        <span className="font-medium text-tlc-ink">
+                          {project.analystName}
+                        </span>
+                      </>
+                    ) : null,
+                    project.updatedAt ? (
+                      <span className="tabular-nums">
+                        Cập nhật{" "}
+                        {formatViDate(project.updatedAt, "Chưa xác minh")}
+                      </span>
+                    ) : null,
+                  ]}
+                />
               )}
-              <Link
-                href={buildCompareProjectsHref([project.slug])}
-                className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-tlc-pine underline-offset-4 transition-colors hover:underline"
-              >
-                Mở bảng so sánh →
-              </Link>
             </div>
           </div>
         </div>

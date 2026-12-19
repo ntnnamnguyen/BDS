@@ -221,8 +221,8 @@ export default function ProjectDetailTabs({
                   className={cn(
                     'border-b-2 pb-1.5 text-xs whitespace-nowrap transition-colors',
                     selected
-                      ? 'border-tlc-pine font-semibold text-tlc-pine'
-                      : 'border-transparent font-medium text-tlc-body hover:text-tlc-pine',
+                      ? 'border-tlc-brand-gold font-semibold text-tlc-ink'
+                      : 'border-transparent font-medium text-tlc-body hover:text-tlc-ink',
                   )}
                   href={hrefFor(group.slug)}
                   key={group.slug}

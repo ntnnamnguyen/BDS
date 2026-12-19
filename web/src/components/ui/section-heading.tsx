@@ -49,7 +49,7 @@ export function SectionHeading({
       )}
     >
       <Heading className={headingClasses}>{title}</Heading>
-      <div className="h-0.5 w-10 rounded-full bg-tlc-bronze" />
+      <div className="h-0.5 w-10 rounded-full bg-tlc-brand-gold" />
       {badge ? <div className="pt-0.5">{badge}</div> : null}
       {description ? (
         <p

@@ -8,6 +8,7 @@ import { AdvisorAssessmentSection } from "@/features/projects/components/detail/
 import { ConsultationSidebar } from "@/features/projects/components/detail/ConsultationSidebar";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
+import { ProjectHighlightsSection } from "@/features/projects/components/detail/ProjectHighlightsSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
 import {
@@ -64,8 +65,31 @@ export function ProjectDetailView({
       block.type !== "RICH_TEXT" &&
       block.type !== "RELATED_PROJECTS",
   );
+  const features = project.features ?? [];
   const hasAdvisorAssessment =
     pros.length > 0 || cons.length > 0 || notSuitableFor.length > 0;
+  const quickNavItems = [
+    ...(features.length > 0
+      ? [{ href: "#project-highlights", label: "Điểm nổi bật", highlight: false }]
+      : []),
+    {
+      href: "#legal-dossier-heading",
+      label: "Hồ sơ pháp lý",
+      highlight: false,
+    },
+    ...(hasAdvisorAssessment
+      ? [{ href: "#advisor-assessment", label: "Thẩm định 2 chiều", highlight: false }]
+      : []),
+    ...(hasDetailTabs
+      ? [
+          {
+            href: "#project-detail-tabs",
+            label: "Mặt bằng · Giá · Dòng tiền · Mapbox",
+            highlight: true,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <main
@@ -101,37 +125,31 @@ export function ProjectDetailView({
         buildTagHref={(tag) => `/projects?tag=${encodeURIComponent(tag)}`}
       />
 
-      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <nav
           aria-label="Điều hướng nhanh các phần thẩm định"
-          className="mb-10 flex flex-nowrap items-center gap-2 overflow-x-auto rounded-[8px] border border-tlc-border bg-tlc-surface p-3 text-xs sm:gap-2.5 sm:p-3.5"
+          className="mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none rounded-[8px] border border-tlc-border bg-tlc-surface p-2.5 text-xs sm:mb-8 sm:gap-2.5 sm:p-3"
         >
           <span className="mr-1 shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.06em] text-tlc-muted">
             Đi tới:
           </span>
-          <a
-            href="#legal-dossier-heading"
-            className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-          >
-            1. Hồ sơ pháp lý 6 mốc
-          </a>
-          {hasAdvisorAssessment && (
+          {quickNavItems.map((item, index) => (
             <a
-              href="#advisor-assessment"
-              className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "shrink-0 whitespace-nowrap rounded-[6px] border px-3 py-1.5 transition-colors",
+                item.highlight
+                  ? "border-tlc-pine-border bg-tlc-pine-tint font-semibold text-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on"
+                  : "border-tlc-border bg-tlc-elevated font-medium text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine",
+              )}
             >
-              2. Thẩm định 2 chiều
+              {index + 1}. {item.label}
             </a>
-          )}
-          {hasDetailTabs && (
-            <a
-              href="#project-detail-tabs"
-              className="shrink-0 whitespace-nowrap rounded-[6px] border border-tlc-pine-border bg-tlc-pine-tint px-3 py-1.5 font-semibold text-tlc-pine transition-colors hover:bg-tlc-pine hover:text-tlc-pine-on"
-            >
-              3. Mặt bằng · Giá · Dòng tiền · Mapbox
-            </a>
-          )}
+          ))}
         </nav>
+
+        <ProjectHighlightsSection features={features} />
 
         <LegalDossierSection
           legalStatus={project.legalStatus}

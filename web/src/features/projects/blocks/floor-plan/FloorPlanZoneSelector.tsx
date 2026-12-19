@@ -48,7 +48,7 @@ export function FloorPlanZoneSelector({
               className={cn(
                 "group relative shrink-0 cursor-pointer border-b-2 px-5 py-3.5 text-left transition-colors",
                 isActive
-                  ? "border-tlc-pine bg-tlc-elevated"
+                  ? "border-tlc-brand-gold bg-tlc-elevated"
                   : "border-transparent bg-transparent hover:bg-tlc-elevated/60",
               )}
             >

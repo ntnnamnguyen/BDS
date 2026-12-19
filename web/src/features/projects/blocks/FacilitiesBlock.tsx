@@ -49,7 +49,7 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
               {heading}
             </h2>
           </div>
-          <div className="hidden lg:block w-32 h-px bg-tlc-bronze mb-4" />
+          <div className="hidden lg:block w-32 h-px bg-tlc-brand-gold mb-4" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
@@ -101,7 +101,7 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
                       <h3 className="text-xl font-serif text-tlc-ink mb-2 group-hover:text-tlc-bronze transition-colors">
                         {item.title}
                       </h3>
-                      <div className="h-[2px] w-0 group-hover:w-full bg-tlc-bronze transition-all duration-500" />
+                      <div className="h-[2px] w-0 group-hover:w-full bg-tlc-brand-gold transition-all duration-500" />
                     </div>
                   </div>
                 </CardContent>

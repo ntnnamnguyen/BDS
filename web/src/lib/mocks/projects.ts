@@ -88,10 +88,9 @@ const RAW_MOCK_PROJECTS = [
       "Báo cáo độc lập dựa trên khảo sát thực địa lô K8CT1 và bảng giá tham khảo có VAT T12/2026.",
     imageRightsConfirmed: true,
     features: [
-      "Mật độ thang máy cao, trung bình 8–10 căn/sàn",
+      "Mật độ căn hộ thấp, trung bình 8–10 căn/sàn",
       "Tệp cư dân & chuyên gia Hàn Quốc thuê ổn định từ giai đoạn H9 Starlake",
       "Liền kề 3 tổ hợp công viên, trường Dewey & trung tâm hành chính mới",
-      "Áp lực bù dòng tiền cao nếu vay trên 50% sau khi hết ân hạn",
     ],
     tags: [
       "Hạng sang",
@@ -108,6 +107,7 @@ const RAW_MOCK_PROJECTS = [
       cons: [
         "Đơn giá từ 187–245 tr/m² cao hơn mặt bằng Ngoại Giao Đoàn liền kề.",
         "Thời điểm nhận nhà dự kiến T8/2028 khiến vốn bị chôn trong giai đoạn xây dựng.",
+        "Áp lực bù dòng tiền cao nếu vay trên 50% sau khi hết ân hạn.",
       ],
       notSuitableFor: [
         "Cần nhận nhà ở ngay trước T8/2028 hoặc kỳ vọng tỷ suất cho thuê ròng trên 6%/năm.",

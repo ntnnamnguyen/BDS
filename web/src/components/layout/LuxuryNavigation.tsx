@@ -57,18 +57,18 @@ function renderNavLink(
           : "flex h-11 items-center rounded-[6px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine",
         isActive
           ? isDesktop
-            ? "font-semibold text-tlc-pine"
-            : "bg-tlc-pine-tint font-semibold text-tlc-pine"
+            ? "font-semibold text-tlc-ink"
+            : "border-l-2 border-tlc-brand-gold bg-tlc-pine-tint font-semibold text-tlc-ink"
           : isDesktop
-            ? "font-medium text-tlc-body hover:text-tlc-pine"
-            : "font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-pine",
+            ? "font-medium text-tlc-body hover:text-tlc-ink"
+            : "border-l-2 border-transparent font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-ink",
       )}
     >
       {item.name}
       {isDesktop && isActive && (
         <span
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-pine"
+          className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-tlc-brand-gold"
         />
       )}
     </Link>

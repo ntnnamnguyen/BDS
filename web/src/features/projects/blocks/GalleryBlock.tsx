@@ -59,7 +59,7 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                   {filter === category && (
                     <motion.div
                       layoutId="underline"
-                      className="absolute right-0 bottom-0 left-0 h-[2px] bg-tlc-bronze"
+                      className="absolute right-0 bottom-0 left-0 h-[2px] bg-tlc-brand-gold"
                     />
                   )}
                 </button>
