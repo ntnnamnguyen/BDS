@@ -1,5 +1,6 @@
 'use client';
 
+import type { ProjectSalesPolicyVersion } from '@/features/investment/policy-schema';
 import type { FloorPlanSelectableUnit } from '@/features/projects/floor-plan';
 import type { ProjectBlock } from '@/features/projects/schemas';
 import { FacilitiesBlock } from './FacilitiesBlock';
@@ -19,6 +20,8 @@ interface BlockRendererProps {
   selectedUnitId?: string;
   onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
   leadContext?: ProjectBlockLeadContext;
+  salesPolicy?: ProjectSalesPolicyVersion | null;
+  activePolicyVersionCode?: string | null;
 }
 
 export default function BlockRenderer({
@@ -27,6 +30,8 @@ export default function BlockRenderer({
   selectedUnitId,
   onSelectUnitForFinancialLab,
   leadContext,
+  salesPolicy = null,
+  activePolicyVersionCode = null,
 }: BlockRendererProps) {
   if (!blocks || blocks.length === 0) return null;
 
@@ -70,6 +75,8 @@ export default function BlockRenderer({
                 units={floorPlanUnits}
                 initialUnitId={selectedUnitId}
                 leadContext={leadContext}
+                salesPolicy={salesPolicy}
+                activePolicyVersionCode={activePolicyVersionCode}
               />
             );
 

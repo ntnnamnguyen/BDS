@@ -346,6 +346,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Guarantee native dropdown arrow stays hidden whenever custom Lucide chevron is rendered */
+select.appearance-none {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+
+select.appearance-none::picker-icon,
+select.appearance-none::-ms-expand {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

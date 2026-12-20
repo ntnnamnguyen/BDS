@@ -205,12 +205,19 @@ export function ProjectMapLocator({
         bounds.extend(item.displayCoords);
       }
 
+      const isCompactViewport =
+        typeof window !== "undefined" && window.innerWidth < 640;
+
       map.fitBounds(bounds, {
         padding:
           mode === "hero"
-            ? { top: 64, right: 56, bottom: 72, left: 56 }
-            : { top: 72, right: 64, bottom: 84, left: 64 },
-        maxZoom: 14.5,
+            ? isCompactViewport
+              ? { top: 88, right: 64, bottom: 84, left: 64 }
+              : { top: 64, right: 56, bottom: 72, left: 56 }
+            : isCompactViewport
+              ? { top: 88, right: 68, bottom: 92, left: 68 }
+              : { top: 72, right: 64, bottom: 84, left: 64 },
+        maxZoom: isCompactViewport ? 13.5 : 14.5,
         duration,
       });
     },

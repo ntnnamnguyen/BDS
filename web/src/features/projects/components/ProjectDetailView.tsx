@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { isPublicAnalyticsEnabled } from "@/components/analytics/Analytics";
 import { safeAbsoluteHttpUrl } from "@/config/site";
+import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { AdvisorAssessmentSection } from "@/features/projects/components/detail/AdvisorAssessmentSection";
@@ -28,6 +29,8 @@ interface ProjectDetailViewProps {
   preview?: boolean;
   initialTabSlug?: string;
   initialUnitId?: string;
+  salesPolicy?: ProjectSalesPolicyVersion | null;
+  activePolicyVersionCode?: string | null;
 }
 
 export function ProjectDetailView({
@@ -36,6 +39,8 @@ export function ProjectDetailView({
   preview = false,
   initialTabSlug,
   initialUnitId,
+  salesPolicy = null,
+  activePolicyVersionCode = null,
 }: ProjectDetailViewProps) {
   const issues = getProjectCompletenessIssues(project);
   const pros = project.analysis?.pros ?? [];
@@ -170,6 +175,8 @@ export function ProjectDetailView({
             basePath={`/projects/${project.slug}`}
             initialTabSlug={initialTabSlug}
             initialUnitId={initialUnitId}
+            salesPolicy={salesPolicy}
+            activePolicyVersionCode={activePolicyVersionCode}
             isPreview={preview}
             leadContext={{
               projectId: project.id,

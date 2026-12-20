@@ -3009,3 +3009,77 @@ test("Project handoverTime schema & formatProjectHandoverLabel handle explicit, 
     "Sắp ra mắt",
   );
 });
+
+test("parseFinancialLabSearchParams and buildFinancialLabSharePath round-trip optional multi-policy keys without polluting defaults", () => {
+  const defaults: FinancialLabShareScenario = {
+    propertyPrice: 10_000_000_000,
+    monthlyRent: 35_000_000,
+    ltvPercent: 70,
+    gracePeriodMonths: 24,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    earlyDiscountPercent: 10,
+    operatingCostPercent: 10,
+    selectedOption: "htls_loan",
+  };
+
+  // Without new query keys, returned object must not gain undefined/default keys.
+  const minimal = parseFinancialLabSearchParams({}, defaults);
+  assert.deepEqual(minimal, defaults);
+  assert.equal("policyVersion" in minimal, false);
+  assert.equal("schemeCode" in minimal, false);
+  assert.equal("opportunityRatePercent" in minimal, false);
+  assert.equal("loanEvaluationMode" in minimal, false);
+
+  const policyScenario: FinancialLabShareScenario = {
+    ...defaults,
+    unitId: "T2-12",
+    policyVersion: "CSBH_2026.05",
+    schemeCode: "sieu_dac_quyen",
+    opportunityRatePercent: 7.5,
+    loanEvaluationMode: "FULL_TERM",
+  };
+
+  const sharePath = buildFinancialLabSharePath(
+    "/projects/celestine-westlake",
+    policyScenario,
+  );
+  const parsedUrl = new URL(sharePath, "https://thenamadvisory.vn");
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.policyVersion),
+    "CSBH_2026.05",
+  );
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.schemeCode),
+    "sieu_dac_quyen",
+  );
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.opportunityRatePercent),
+    "7.5",
+  );
+  assert.equal(
+    parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.loanEvaluationMode),
+    "FULL_TERM",
+  );
+
+  const roundTripped = parseFinancialLabSearchParams(
+    parsedUrl.searchParams,
+    defaults,
+  );
+  assert.deepEqual(roundTripped, policyScenario);
+
+  // Out-of-range opportunity rate and invalid enum/code values are clamped/sanitized safely.
+  const sanitized = parseFinancialLabSearchParams(
+    {
+      [FINANCIAL_LAB_QUERY_KEYS.policyVersion]: "bad version!",
+      [FINANCIAL_LAB_QUERY_KEYS.schemeCode]: "invalid code",
+      [FINANCIAL_LAB_QUERY_KEYS.opportunityRatePercent]: "99",
+      [FINANCIAL_LAB_QUERY_KEYS.loanEvaluationMode]: "early_payoff",
+    },
+    defaults,
+  );
+  assert.equal("policyVersion" in sanitized, false);
+  assert.equal("schemeCode" in sanitized, false);
+  assert.equal(sanitized.opportunityRatePercent, 30);
+  assert.equal(sanitized.loanEvaluationMode, "EARLY_PAYOFF");
+});

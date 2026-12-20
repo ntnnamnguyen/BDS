@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
+  Calculator,
   FileText,
   History,
   Image as ImageIcon,
@@ -36,6 +37,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, permission: "dashboard:read", exact: true },
   { href: "/admin/projects", label: "Dự án", icon: Building2, permission: "projects:read" },
+  { href: "/admin/quotes", label: "Phiếu tính giá", icon: Calculator, permission: "projects:read" },
   { href: "/admin/pois", label: "Kho địa điểm (POI)", icon: MapPinned, permission: "projects:read" },
   { href: "/admin/leads", label: "Khách hàng (Leads)", icon: Users, permission: "leads:read" },
   { href: "/admin/media", label: "Thư viện Media", icon: ImageIcon, permission: "media:read" },

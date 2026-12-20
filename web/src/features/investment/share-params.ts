@@ -223,6 +223,8 @@ export function buildAnalysisSharePath(
   return `/analysis?${search.toString()}`;
 }
 
+export type FinancialLabLoanEvaluationMode = "EARLY_PAYOFF" | "FULL_TERM";
+
 export interface FinancialLabShareScenario {
   propertyPrice: number;
   monthlyRent: number;
@@ -234,6 +236,10 @@ export interface FinancialLabShareScenario {
   operatingCostPercent: number;
   selectedOption: ProjectPaymentOptionKey;
   unitId?: string;
+  policyVersion?: string;
+  schemeCode?: string;
+  opportunityRatePercent?: number;
+  loanEvaluationMode?: FinancialLabLoanEvaluationMode;
 }
 
 export interface FinancialLabSharePathOptions {
@@ -265,6 +271,10 @@ export const FINANCIAL_LAB_QUERY_KEYS = {
   operatingCostPercent: "flOp",
   selectedOption: "flOpt",
   unitId: "unitId",
+  policyVersion: "pv",
+  schemeCode: "flScheme",
+  opportunityRatePercent: "flOpp",
+  loanEvaluationMode: "flLoanMode",
 } as const;
 
 export const FINANCIAL_LAB_PARAM_BOUNDS = {
@@ -276,8 +286,68 @@ export const FINANCIAL_LAB_PARAM_BOUNDS = {
   loanTermYears: { min: 1, max: 40 },
   earlyDiscountPercent: { min: 0, max: 50 },
   operatingCostPercent: { min: 0, max: 80 },
+  opportunityRatePercent: { min: 0, max: 30 },
   unitIdMaxLength: 120,
+  policyVersionMaxLength: 64,
+  schemeCodeMaxLength: 64,
 } as const;
+
+function sanitizeCodeParam(
+  raw: string | undefined,
+  maxLength: number,
+  pattern: RegExp,
+): string | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.trim();
+  if (!normalized || !pattern.test(normalized)) return undefined;
+  return normalized.slice(0, maxLength);
+}
+
+function parseOptionalOpportunityRate(
+  raw: string | undefined,
+  fallback: number | undefined,
+): number | undefined {
+  if (raw === undefined || raw.trim() === "") {
+    return typeof fallback === "number" && Number.isFinite(fallback)
+      ? clampRounded(
+          fallback,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.min,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.max,
+          1,
+        )
+      : undefined;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) {
+    return typeof fallback === "number" && Number.isFinite(fallback)
+      ? clampRounded(
+          fallback,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.min,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.max,
+          1,
+        )
+      : undefined;
+  }
+  return clampRounded(
+    parsed,
+    FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.min,
+    FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.max,
+    1,
+  );
+}
+
+function parseOptionalLoanEvaluationMode(
+  raw: string | undefined,
+  fallback: FinancialLabLoanEvaluationMode | undefined,
+): FinancialLabLoanEvaluationMode | undefined {
+  if (raw !== undefined && raw.trim() !== "") {
+    const normalized = raw.trim().toUpperCase();
+    if (normalized === "EARLY_PAYOFF") return "EARLY_PAYOFF";
+    if (normalized === "FULL_TERM") return "FULL_TERM";
+  }
+  if (fallback === "EARLY_PAYOFF" || fallback === "FULL_TERM") return fallback;
+  return undefined;
+}
 
 function sanitizeUnitId(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
@@ -315,6 +385,31 @@ function clampFinancialLabScenario(
     loanTermYears * 12,
   );
   const unitId = sanitizeUnitId(scenario.unitId);
+  const policyVersion = sanitizeCodeParam(
+    scenario.policyVersion,
+    FINANCIAL_LAB_PARAM_BOUNDS.policyVersionMaxLength,
+    /^[a-zA-Z0-9._-]+$/,
+  );
+  const schemeCode = sanitizeCodeParam(
+    scenario.schemeCode,
+    FINANCIAL_LAB_PARAM_BOUNDS.schemeCodeMaxLength,
+    /^[a-zA-Z0-9_-]+$/,
+  );
+  const opportunityRatePercent =
+    typeof scenario.opportunityRatePercent === "number" &&
+    Number.isFinite(scenario.opportunityRatePercent)
+      ? clampRounded(
+          scenario.opportunityRatePercent,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.min,
+          FINANCIAL_LAB_PARAM_BOUNDS.opportunityRatePercent.max,
+          1,
+        )
+      : undefined;
+  const loanEvaluationMode =
+    scenario.loanEvaluationMode === "EARLY_PAYOFF" ||
+    scenario.loanEvaluationMode === "FULL_TERM"
+      ? scenario.loanEvaluationMode
+      : undefined;
 
   return {
     propertyPrice: clampRounded(
@@ -360,6 +455,12 @@ function clampFinancialLabScenario(
       "htls_loan",
     ),
     ...(unitId ? { unitId } : {}),
+    ...(policyVersion ? { policyVersion } : {}),
+    ...(schemeCode ? { schemeCode } : {}),
+    ...(opportunityRatePercent !== undefined
+      ? { opportunityRatePercent }
+      : {}),
+    ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
   };
 }
 
@@ -444,6 +545,35 @@ export function parseFinancialLabSearchParams(
     sanitizeUnitId(
       readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.unitId),
     ) ?? safeDefaults.unitId;
+  const policyVersion =
+    sanitizeCodeParam(
+      readSearchParamValue(
+        searchParams,
+        FINANCIAL_LAB_QUERY_KEYS.policyVersion,
+      ),
+      FINANCIAL_LAB_PARAM_BOUNDS.policyVersionMaxLength,
+      /^[a-zA-Z0-9._-]+$/,
+    ) ?? safeDefaults.policyVersion;
+  const schemeCode =
+    sanitizeCodeParam(
+      readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.schemeCode),
+      FINANCIAL_LAB_PARAM_BOUNDS.schemeCodeMaxLength,
+      /^[a-zA-Z0-9_-]+$/,
+    ) ?? safeDefaults.schemeCode;
+  const opportunityRatePercent = parseOptionalOpportunityRate(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.opportunityRatePercent,
+    ),
+    safeDefaults.opportunityRatePercent,
+  );
+  const loanEvaluationMode = parseOptionalLoanEvaluationMode(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.loanEvaluationMode,
+    ),
+    safeDefaults.loanEvaluationMode,
+  );
 
   return {
     propertyPrice,
@@ -456,6 +586,12 @@ export function parseFinancialLabSearchParams(
     operatingCostPercent,
     selectedOption,
     ...(unitId ? { unitId } : {}),
+    ...(policyVersion ? { policyVersion } : {}),
+    ...(schemeCode ? { schemeCode } : {}),
+    ...(opportunityRatePercent !== undefined
+      ? { opportunityRatePercent }
+      : {}),
+    ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
   };
 }
 
@@ -506,6 +642,24 @@ export function buildFinancialLabSharePath(
     String(clamped.operatingCostPercent),
   );
   search.set(FINANCIAL_LAB_QUERY_KEYS.selectedOption, clamped.selectedOption);
+  if (clamped.policyVersion) {
+    search.set(FINANCIAL_LAB_QUERY_KEYS.policyVersion, clamped.policyVersion);
+  }
+  if (clamped.schemeCode) {
+    search.set(FINANCIAL_LAB_QUERY_KEYS.schemeCode, clamped.schemeCode);
+  }
+  if (clamped.opportunityRatePercent !== undefined) {
+    search.set(
+      FINANCIAL_LAB_QUERY_KEYS.opportunityRatePercent,
+      String(clamped.opportunityRatePercent),
+    );
+  }
+  if (clamped.loanEvaluationMode) {
+    search.set(
+      FINANCIAL_LAB_QUERY_KEYS.loanEvaluationMode,
+      clamped.loanEvaluationMode,
+    );
+  }
 
   return `${normalizedPath}?${search.toString()}`;
 }

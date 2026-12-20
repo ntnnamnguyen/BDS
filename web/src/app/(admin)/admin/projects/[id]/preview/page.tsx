@@ -6,6 +6,10 @@ import { ProjectDetailView } from "@/features/projects/components/ProjectDetailV
 import type { ProjectDetail } from "@/features/projects/schemas";
 import { isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  getActiveProjectSalesPolicy,
+  type ProjectSalesPolicyRecord,
+} from "@/server/projects/sales-policy.service";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -28,11 +32,19 @@ export default async function AdminProjectPreviewPage({
     if (isApiError(error) && error.status === 404) notFound();
     throw error;
   }
+  let activeSalesPolicy: ProjectSalesPolicyRecord | null = null;
+  try {
+    activeSalesPolicy = await getActiveProjectSalesPolicy(project.id);
+  } catch {
+    activeSalesPolicy = null;
+  }
   return (
     <ProjectDetailView
       project={project}
       preview
       showMockData={isApiMockFallbackEnabled()}
+      salesPolicy={activeSalesPolicy}
+      activePolicyVersionCode={activeSalesPolicy?.versionCode ?? null}
     />
   );
 }

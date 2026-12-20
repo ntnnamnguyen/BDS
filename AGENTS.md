@@ -14,9 +14,10 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
 
 ## 2. Nguyên tắc làm việc & Tiết kiệm token
 
-- Luôn tìm vị trí bằng công cụ tìm kiếm (`batch_search`/`rg`) trước khi đọc file; chỉ đọc đúng dải dòng cần thiết.
+- Luôn tìm vị trí bằng công cụ tìm kiếm (`batch_search`/`grep -rn` hoặc `git grep -n`, không mặc định gọi `rg` khi chưa cài trên `PATH`) trước khi đọc file; chỉ đọc đúng dải dòng cần thiết.
 - Không đọc toàn bộ file lớn hoặc thư mục `AI/` trừ khi tác vụ yêu cầu. Trả lời ngắn gọn, đi thẳng vào giải pháp và code.
 - Không bịa file/API/biến môi trường; kiểm tra trực tiếp trên source hiện tại trước khi kết luận.
+- **Quy ước SPEC (`specs/`)**: Các tác vụ vừa/lớn bàn giao từ Architect sang Antigravity lưu tại `specs/<YYYY-MM-DD-ten-task>/spec.md` và báo cáo nghiệm thu tại `report.md` (xem `specs/README.md` và `specs/_template/`). Bắt buộc tuân thủ `OWNS` / `MUST NOT TOUCH`, không xóa/skip assertion test; khi chạy `/swarm`, mặc định **2–4 worker code** (tối đa **4–6** cho read-only audit hoặc migrate độc lập khi đủ quota, bám tỷ lệ 1 `@verifier` / 2–4 worker để tối ưu quota và tránh xung đột file). Không chạy nhiều `pnpm build` song song trên cùng workspace (tránh ghi đè artifact `src/generated/prisma/`, `.vinext/`, `dist/`); dồn bộ build/release-check toàn cục cho bước kiểm chứng cuối bởi `@verifier` (khác model với worker).
 
 ## 3. Bảo mật, Phân quyền & Dữ liệu
 
@@ -26,14 +27,15 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
 - **Media upload**: Tuyệt đối chặn `image/svg+xml` ở cả UI (`MediaLibraryClient`, `MediaPickerInput`) lẫn server (`media-validation.ts`).
 - **Analytics & Mock**: Analytics mặc định tắt (`NEXT_PUBLIC_ANALYTICS_ENABLED=false`), chỉ gửi event trong allowlist và không chứa PII (`src/lib/analytics/events.ts`). Mock fallback chỉ chạy khi dev/D1 trống và luôn tự tắt ở production.
 
-## 4. Thiết kế UI (Gallery Pine & Bronze — Dual-Theme)
+## 4. Thiết kế UI (Gallery Pine & Bronze — Editorial v4 · Dual-Theme)
 
-- **Nguồn sự thật duy nhất**: `web/src/app/brand-tokens.css` ánh xạ sang 28 token ngữ nghĩa `--tlc-*` trong `web/src/app/globals.css` (đồng bộ Light-First `:root` & Dark `.dark` / `[data-theme="dark"]`, kèm OG Zalo `social-image.tsx`, ảnh PNG `summary-card.ts` và 3 mẫu PDF A4).
+- **Nguồn sự thật duy nhất**: `DESIGN_SYSTEM.md` (quy chuẩn Editorial v4) + `web/src/app/brand-tokens.css` ánh xạ sang 28 token ngữ nghĩa `--tlc-*` trong `web/src/app/globals.css` (đồng bộ Light-First `:root` & Dark `.dark` / `[data-theme="dark"]`, kèm OG Zalo `social-image.tsx`, ảnh PNG `summary-card.ts` và 3 mẫu PDF A4).
 - **Bảng màu & Typography**:
   - **Light-First mặc định (Gallery Warm Alabaster)**: canvas `#F5F3EE`, surface `#ECE9E2`, elevated card `#FFFFFF`, border `#DED9CE`, text `#161817` / `#4F4C46` / `#66625B`, Brand Pine `#183930` (trục thẩm định/số liệu/CTA; text on Pine `#FFFFFF`), Architectural Bronze `#8E6338` / text `#6B4723` (trục trải nghiệm không gian/điểm nhấn), trạng thái tài chính trầm `#1D6E42` / `#A15C18` / `#A62639`.
-  - **Dark Mode (`.dark` — Gallery Obsidian)**: canvas `#101211` (trung tính sâu, khớp bản đồ Mapbox `dark-v11`; không dùng đen thuần `#000000` và không nhuộm xanh toàn nền), surface `#171A19`, elevated card `#1E2220`, border `#2A2F2D`, text `#F3F2EE` / `#A5AAA7` / `#848A87`, Jade Pine `#63A68D` (text on Pine `text-tlc-pine-on` `#0D1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Champagne Bronze `#D4AE76`, trạng thái `#57C488` / `#E2A84B` / `#E67384`.
-  - **Typography & Radius**: `Newsreader` (display/heading `--font-heading`) + `Hanken Grotesk` (body/UI `--font-hanken-grotesk`) + `IBM Plex Mono` (số liệu giá/tabular data `--font-ibm-plex-mono` `.font-mono .tabular-nums`), bo góc chuẩn `6px / 10px / 12px / 999px`.
-- **Tránh tuyệt đối**: giao diện AI rập khuôn, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode nền `#FFFFFF` cố định).
+  - **Dark Mode (`.dark` — Gallery Obsidian)**: canvas `#101211` (trung tính sâu, khớp bản đồ Mapbox `dark-v11`; không dùng đen thuần `#000000` và không nhuộm xanh toàn nền), surface `#171A19`, elevated card `#1E2220`, border dịu `#242927` (`border-strong` `#363D3B`), text `#F3F2EE` / `#A5AAA7` / `#848A87`, Jade Pine `#63A68D` (text on Pine `text-tlc-pine-on` `#0D1412`, tuyệt đối không đặt chữ trắng trên nền Jade Pine), Champagne Bronze `#D4AE76`, trạng thái `#57C488` / `#E2A84B` / `#E67384`.
+  - **Typography & Nhịp biên tập**: `Newsreader` (`--font-heading`, dùng nét thanh `400`/`500` cho tiêu đề và `italic` cho dòng dẫn, ngày khảo sát, pull-quote) + `Hanken Grotesk` (`--font-hanken-grotesk`, chữ thường Sentence case cho toàn bộ UI/nhãn/nút/ghim giá, kèm `.metric-value` `tabular-nums` cho số liệu) + `IBM Plex Mono` (`--font-ibm-plex-mono`, **chỉ dùng cho cột số liệu tài chính chuyên sâu** như Financial Lab/bảng so sánh, không dùng cho nhãn điều hướng hay badge tiếng Việt).
+  - **Hình học & Bo góc 2 bậc (`0px` / `4px`)**: `0px` (`rounded-none`) cho ảnh thực địa sạch không dán tem góc, khung bản đồ, tab gạch chân, pull-quote và thanh pháp lý mảnh `2px`; `4px` (`rounded-[4px]` / `--radius: 0.25rem`) cho nút bấm, input/select đồng bộ chevron, thẻ lọc Nhu cầu (không chấm vuông kỹ thuật), card hồ sơ, ghim giá & điều khiển bản đồ, dialog/popover. **Cấm `rounded-full` trên mọi thành phần chứa chữ hoặc nút bấm** (chỉ cho phép chấm trạng thái `≤ 6px` và đầu kéo `Slider`).
+- **Tránh tuyệt đối**: giao diện AI rập khuôn, pill bo tròn đại trà, cảm giác terminal/máy móc lạm dụng font Mono IN HOA, dán nhiều tem chồng lên góc ảnh `ProjectCard`, gradient tím-xanh, màu chữ `text-white` cứng trên nền `bg-tlc-pine` (phải dùng `text-tlc-pine-on`), hoặc PDF/In ấn dùng nền tối (PDF luôn render Light Mode nền `#FFFFFF` cố định).
 - **Nguyên tắc ngôn từ & mật độ chữ (Copy Minimalism — Bắt buộc mọi màn hình Public)**:
   - Giao diện phải **thoáng, dễ quét, không giải thích dài dòng**; khách mua BĐS tự hiểu thao tác cơ bản nên tuyệt đối không viết câu hướng dẫn hiển nhiên (*"Nhập X và Y để tính Z..."*) hay lặp lại ý đã rõ ở tiêu đề/nhãn.
   - Hạn chế tối đa nhãn dẫn (`eyebrow/kicker`) thừa trên giao diện công khai (mặc định ẩn trên Mobile); chú thích phụ nếu thật sự cần thì nén gọn tối đa 1 dòng ngắn (≤ 12 từ) hoặc gộp trực tiếp vào nhãn (ví dụ `Trả góp / tháng (≤ 40% thu nhập)`).
@@ -67,6 +69,7 @@ Kích hoạt đúng skill khi tác vụ phù hợp (chỉ đọc `SKILL.md` khi 
 | UI / a11y / `shadcn/ui` | `web-design-guidelines`, `shadcn` *(chỉ dùng `migrate-radix-to-base` khi được yêu cầu chuyển sang Base UI)* |
 | SEO / JSON-LD / trang quy mô lớn | `seo-audit`, `schema`, `programmatic-seo` |
 | Kiểm tra bảo mật / thiết kế agent | `vulnerability-scanner`, `autonomous-agents` |
+| Thực thi SPEC (`specs/<slug>/spec.md`) / điều phối `/swarm` | `run-spec` |
 
 ## 7. Kiểm tra bắt buộc sau khi sửa code
 

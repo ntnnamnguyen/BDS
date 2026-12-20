@@ -387,7 +387,7 @@ export function ContactPageClient({
                           name="fullName"
                           required
                           placeholder="Ví dụ: Nguyễn Minh Tuấn"
-                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
                         />
                       </div>
                       <div className="space-y-1.5">
@@ -403,7 +403,7 @@ export function ContactPageClient({
                           type="tel"
                           required
                           placeholder="090 ··· ····"
-                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                          className="h-11 rounded-[4px] border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
                         />
                       </div>
                     </div>
@@ -424,7 +424,7 @@ export function ContactPageClient({
                           setMessageEditedByUser(true);
                         }}
                         placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Biệt thự Ciputra Khu K, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
-                        className="min-h-[115px] resize-none rounded-[4px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                        className="min-h-[115px] resize-none rounded-[4px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
                       />
                     </div>
 
@@ -489,7 +489,7 @@ export function ContactPageClient({
                           id="contact-watchlist-project"
                           value={selectedWatchlistProject.id}
                           onChange={(e) => setWatchlistProjectId(e.target.value)}
-                          className="min-h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-base font-medium leading-5 text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                          className="min-h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-base font-medium leading-5 text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
                         >
                           {watchlistProjects.map((project) => (
                             <option key={project.id} value={project.id}>

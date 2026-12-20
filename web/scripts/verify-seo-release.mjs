@@ -31,6 +31,9 @@ await requireFile("src/app/(admin)/layout.tsx", [["admin noindex", /index:\s*fal
 await requireFile("src/app/(public)/projects/compare/page.tsx", [
   ["compare route noindex", /index:\s*false/],
 ]);
+await requireFile("src/app/(public)/q/[code]/page.tsx", [
+  ["quote route noindex", /index:\s*false/],
+]);
 await requireFile("src/lib/analytics/events.ts", [
   ["PII guard", /PII_KEY_PATTERN/],
   ["event allowlist", /ALLOWED_PROPERTIES/],

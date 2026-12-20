@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import type { ProjectSalesPolicyVersion } from '@/features/investment/policy-schema';
 import {
   collectFloorPlanUnits,
   type FloorPlanSelectableUnit,
@@ -24,6 +25,8 @@ interface ProjectDetailTabsProps {
   basePath?: string;
   initialTabSlug?: string;
   initialUnitId?: string;
+  salesPolicy?: ProjectSalesPolicyVersion | null;
+  activePolicyVersionCode?: string | null;
   isPreview?: boolean;
   leadContext?: ProjectBlockLeadContext;
 }
@@ -77,6 +80,8 @@ export default function ProjectDetailTabs({
   basePath,
   initialTabSlug,
   initialUnitId,
+  salesPolicy = null,
+  activePolicyVersionCode = null,
   isPreview = false,
   leadContext,
 }: ProjectDetailTabsProps) {
@@ -158,6 +163,9 @@ export default function ProjectDetailTabs({
     nextParams.set(queryParam, slug);
     if (selectedUnitId && slug === 'financial-lab') {
       nextParams.set('unitId', selectedUnitId);
+    }
+    if (salesPolicy?.versionCode && salesPolicy.versionCode !== activePolicyVersionCode) {
+      nextParams.set('pv', salesPolicy.versionCode);
     }
     return `${targetPath}?${nextParams.toString()}`;
   };
@@ -257,6 +265,8 @@ export default function ProjectDetailTabs({
               selectedUnitId={selectedUnitId}
               onSelectUnitForFinancialLab={handleSelectUnitForFinancialLab}
               leadContext={leadContext}
+              salesPolicy={salesPolicy}
+              activePolicyVersionCode={activePolicyVersionCode}
             />
           </div>
         );

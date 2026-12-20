@@ -3,11 +3,18 @@
 import { AlertTriangle, Info } from "lucide-react";
 
 import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
+import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import {
   formatVND,
   type ProjectPaymentComparisonResult,
 } from "@/features/investment/calculator";
+import type {
+  EvaluatedPaymentScheme,
+  PolicyComparisonResult,
+} from "@/features/investment/policy-engine";
+import { FinancialLabPolicyScheduleCard } from "@/features/projects/blocks/financial-lab/FinancialLabPolicyScheduleCard";
 import { formatCompactVnd } from "@/lib/format";
+import type { SummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_RISK_NOTES = [
@@ -18,23 +25,31 @@ const DEFAULT_RISK_NOTES = [
 
 interface FinancialLabResultsPanelProps {
   result: ProjectPaymentComparisonResult;
-  ltvPercent: number;
+  comparison?: PolicyComparisonResult | null;
+  activeScheme?: EvaluatedPaymentScheme | null;
+  policyVersionCode?: string | null;
+  projectName?: string;
+  unitLabel?: string;
   floatingInterestRate: number;
-  earlyDiscountPercent: number;
   riskNotes?: readonly string[];
   sharePath?: string;
   zaloText?: string | ((absoluteUrl: string) => string);
+  onSelectSchemeCode?: (code: string) => void;
 }
 
-/** Stress-test bars, 3-option comparison table, installment schedule, and risk notes. */
+/** Stress-test bars, N-scheme comparison table, split-source schedule, and risk notes. */
 export function FinancialLabResultsPanel({
   result,
-  ltvPercent,
+  comparison = null,
+  activeScheme = null,
+  policyVersionCode = null,
+  projectName,
+  unitLabel,
   floatingInterestRate,
-  earlyDiscountPercent,
   riskNotes,
   sharePath,
   zaloText,
+  onSelectSchemeCode,
 }: FinancialLabResultsPanelProps) {
   const maxBarPayment = Math.max(
     1,
@@ -82,6 +97,118 @@ export function FinancialLabResultsPanel({
 
   const resolvedRiskNotes =
     riskNotes && riskNotes.length > 0 ? riskNotes : DEFAULT_RISK_NOTES;
+
+  const schemes = comparison?.schemes ?? [];
+  const resolvedActiveScheme = activeScheme ?? schemes[0] ?? null;
+
+  const buildSummaryCardPayload = (): SummaryCardPayload => {
+    const scheme = resolvedActiveScheme;
+    const effectivePrice =
+      scheme?.pricing.effectivePriceWithVat ?? result.propertyPrice;
+    const equityUntilHandover =
+      scheme?.equityRequiredUntilHandover ?? result.htlsLoan.equityRequired;
+    const pvCost = scheme?.pvCost ?? effectivePrice;
+    const hasLoan = scheme ? scheme.loan !== null : true;
+    const effectiveFloatRate =
+      scheme?.loan?.floatingInterestRate ?? floatingInterestRate;
+    const postGracePayment = scheme
+      ? (scheme.loan?.postGraceBase.monthlyPayment ?? 0)
+      : result.htlsLoan.postGraceBase.monthlyPayment;
+    const stress2Net = scheme
+      ? (scheme.loan?.postGracePlus2.netMonthlyCashflow ?? result.netMonthlyRent)
+      : result.htlsLoan.postGracePlus2.netMonthlyCashflow;
+    const oppRate = comparison?.opportunityRatePercent ?? 6;
+    const breakEven =
+      scheme && comparison
+        ? comparison.breakEvenRates[scheme.schemeCode] ?? null
+        : null;
+
+    return {
+      kind: "analysis",
+      title: projectName
+        ? `Tóm tắt dòng tiền · ${projectName}`
+        : "Tóm tắt bài toán dòng tiền dự án",
+      subtitle: [
+        unitLabel,
+        scheme?.schemeName,
+        policyVersionCode && policyVersionCode !== "LEGACY_DEFAULT"
+          ? `CSBH ${policyVersionCode}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      badge: scheme?.isEligible
+        ? scheme.schemeCode === comparison?.recommendedFeasibleSchemeCode
+          ? "Khuyến nghị phù hợp"
+          : scheme.schemeCode === comparison?.lowestPvSchemeCode
+            ? "Tối ưu chi phí vốn"
+            : "Kịch bản thẩm định"
+        : "Không áp dụng cho căn này",
+      highlightLabel: `Chi phí thực quy đổi hôm nay (r = ${oppRate.toFixed(1)}%/năm)`,
+      highlightValue: formatCompactVnd(Math.round(pvCost)),
+      highlightSubtext: `Giá thực trả sau CK: ${formatCompactVnd(Math.round(effectivePrice))}`,
+      rows: [
+        {
+          label: "Vốn tự có đến bàn giao",
+          value: formatCompactVnd(Math.round(equityUntilHandover)),
+          tone: "neutral",
+        },
+        ...(scheme
+          ? [
+              {
+                label: "Tổng vốn tự có (gồm KPBT & sổ)",
+                value: formatCompactVnd(Math.round(scheme.totalBuyerEquity)),
+                tone: "neutral" as const,
+              },
+            ]
+          : []),
+        hasLoan
+          ? {
+              label: `Trả NH sau ân hạn (${effectiveFloatRate.toFixed(1)}%/năm)`,
+              value:
+                postGracePayment > 0
+                  ? `${formatCompactVnd(Math.round(postGracePayment))}/tháng`
+                  : "0 đ",
+              tone: postGracePayment > 0 ? "warn" : "safe",
+            }
+          : {
+              label: "Nghĩa vụ vay ngân hàng",
+              value: "0 đ (Không vay)",
+              tone: "safe",
+            },
+        hasLoan
+          ? {
+              label: "Stress +2% (dòng tiền ròng/tháng)",
+              value: `${stress2Net >= 0 ? "+" : ""}${formatCompactVnd(Math.round(stress2Net))}/tháng`,
+              tone: stress2Net >= 0 ? "safe" : "risk",
+            }
+          : {
+              label: "Dòng tiền thuê ròng dự kiến",
+              value:
+                result.netMonthlyRent > 0
+                  ? `+${formatCompactVnd(Math.round(result.netMonthlyRent))}/tháng`
+                  : "0 đ",
+              tone: "safe",
+            },
+        ...(breakEven !== null && breakEven > 0
+          ? [
+              {
+                label: "Lãi suất quy đổi của chiết khấu",
+                value: `~${breakEven.toFixed(1)}%/năm`,
+                tone: "safe" as const,
+              },
+            ]
+          : []),
+      ],
+      warning:
+        scheme && !scheme.isFeasible && scheme.infeasibleReasons.length > 0
+          ? scheme.infeasibleReasons[0]
+          : hasLoan
+            ? result.htlsLoan.warningMessage || undefined
+            : undefined,
+      footerNote: "Số liệu mô phỏng tham khảo · Thế Nam Advisory",
+    };
+  };
 
   return (
     <div className="min-w-0 space-y-8 lg:col-span-7">
@@ -179,182 +306,208 @@ export function FinancialLabResultsPanel({
         )}
 
         {sharePath && zaloText && (
-          <div className="mt-6 flex flex-col gap-2.5 border-t border-tlc-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-6 flex flex-col gap-3 border-t border-tlc-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <span className="font-sans text-xs font-medium text-tlc-muted">
               Chia sẻ kịch bản qua Zalo
             </span>
-            <ScenarioShareBar
-              sharePath={sharePath}
-              zaloText={zaloText}
-              copyVariant="subtle"
-              copyToastMessage="Đã copy link kịch bản tài chính để gửi Zalo."
-              zaloToastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <SummaryImageButton
+                buildPayload={buildSummaryCardPayload}
+                fileName={`the-nam-csbh-${resolvedActiveScheme?.schemeCode ?? "scenario"}.png`}
+                label="Tải ảnh PNG"
+                variant="outline"
+                size="sm"
+              />
+              <ScenarioShareBar
+                sharePath={sharePath}
+                zaloText={zaloText}
+                copyVariant="subtle"
+                copyToastMessage="Đã copy link kịch bản tài chính để gửi Zalo."
+                zaloToastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
+              />
+            </div>
           </div>
         )}
       </div>
 
       <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
-        <p className="font-sans text-xs font-medium text-tlc-pine">
-          Đối chiếu 3 phương án thanh toán
-        </p>
-        <h3 className="mt-1 font-heading text-2xl font-medium text-tlc-ink">
-          Bảng so sánh cấu trúc vốn &amp; nghĩa vụ định kỳ
-        </h3>
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="font-sans text-xs font-medium text-tlc-pine">
+              Đối chiếu {schemes.length > 0 ? schemes.length : 3} phương án thanh
+              toán
+            </p>
+            <h3 className="mt-1 font-heading text-2xl font-medium text-tlc-ink">
+              Bảng so sánh chi phí vốn &amp; nghĩa vụ định kỳ
+            </h3>
+          </div>
+          {comparison && (
+            <span className="shrink-0 whitespace-nowrap font-sans text-[11px] text-tlc-muted">
+              Chi phí cơ hội r = {comparison.opportunityRatePercent.toFixed(1)}
+              %/năm
+            </span>
+          )}
+        </div>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-xs">
+          <table className="w-full min-w-[720px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
-                <th className="py-3 pr-4 text-left font-semibold">Chỉ tiêu</th>
-                <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">
-                  Thanh toán sớm
+                <th className="py-3 pr-3 text-left font-semibold">
+                  Phương án &amp; Trạng thái
                 </th>
-                <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">
-                  Theo tiến độ
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  Giá thực trả
                 </th>
-                <th className="whitespace-nowrap py-3 pl-3 text-right font-semibold text-tlc-pine">
-                  Vay HTLS ({ltvPercent}%)
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  Vốn tự có (BG / Tổng)
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-tlc-pine">
+                  Chi phí thực quy đổi
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  LS quy đổi CK
+                </th>
+                <th className="whitespace-nowrap py-3 pl-2.5 text-right font-semibold">
+                  Trả NH sau ân hạn
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-tlc-border text-tlc-ink">
-              <tr>
-                <td className="py-3.5 pr-4 text-left text-tlc-muted">
-                  Tổng giá trị thanh toán
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(Math.round(result.earlyPayment.effectivePrice))}
-                  <span className="block font-sans text-[10px] font-normal text-tlc-safe">
-                    Giảm {earlyDiscountPercent}% (
-                    {formatCompactVnd(result.earlyPayment.discountAmount)})
-                  </span>
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(Math.round(result.propertyPrice))}
-                </td>
-                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(Math.round(result.propertyPrice))}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3.5 pr-4 text-left text-tlc-muted">
-                  Vốn tự có đến khi nhận nhà
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(Math.round(result.earlyPayment.capitalRequired))}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(
-                    Math.round(result.installment.capitalRequiredUntilHandover),
-                  )}
-                  <span className="block font-sans text-[10px] font-normal text-tlc-muted">
-                    Rải {result.installment.milestones.length} đợt /{" "}
-                    {result.installment.handoverMonthOffset} tháng
-                  </span>
-                </td>
-                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums text-tlc-pine">
-                  {formatVND(Math.round(result.htlsLoan.equityRequired))}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3.5 pr-4 text-left text-tlc-muted">
-                  Trả ngân hàng trong HTLS
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
-                  0 đ
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
-                  0 đ
-                </td>
-                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(Math.round(result.htlsLoan.promoMonthlyPayment))}
-                  <span className="font-sans text-[11px] font-normal text-tlc-muted">
-                    /tháng
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3.5 pr-4 text-left text-tlc-muted">
-                  Trả ngân hàng sau ân hạn ({floatingInterestRate}%)
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
-                  0 đ
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono tabular-nums text-tlc-muted">
-                  0 đ
-                </td>
-                <td className="whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums">
-                  {formatVND(
-                    Math.round(result.htlsLoan.postGraceBase.monthlyPayment),
-                  )}
-                  <span className="font-sans text-[11px] font-normal text-tlc-muted">
-                    /tháng
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3.5 pr-4 text-left text-tlc-muted">
-                  Dòng tiền ròng/tháng (sau thuê)
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-tlc-safe">
-                  +{formatVND(Math.round(result.earlyPayment.netMonthlyCashflow))}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono font-semibold tabular-nums text-tlc-safe">
-                  +
-                  {formatVND(
-                    Math.round(
-                      result.installment.netMonthlyCashflowAfterHandover,
-                    ),
-                  )}
-                </td>
-                <td
-                  className={cn(
-                    "whitespace-nowrap py-3.5 pl-3 text-right font-mono font-semibold tabular-nums",
-                    result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
-                      ? "text-tlc-safe"
-                      : "text-tlc-risk",
-                  )}
-                >
-                  {result.htlsLoan.postGraceBase.netMonthlyCashflow >= 0
-                    ? "+"
-                    : ""}
-                  {formatVND(
-                    Math.round(result.htlsLoan.postGraceBase.netMonthlyCashflow),
-                  )}
-                </td>
-              </tr>
+              {schemes.map((scheme) => {
+                const isSelected =
+                  resolvedActiveScheme?.schemeCode === scheme.schemeCode;
+                const isRecommended =
+                  scheme.schemeCode === comparison?.recommendedFeasibleSchemeCode;
+                const isLowestPv =
+                  scheme.schemeCode === comparison?.lowestPvSchemeCode;
+                const isBaseline =
+                  scheme.schemeCode === comparison?.breakEvenBaselineSchemeCode;
+                const breakEvenRate =
+                  comparison?.breakEvenRates[scheme.schemeCode] ?? null;
+                const postGracePayment =
+                  scheme.loan?.postGraceBase.monthlyPayment ?? 0;
+
+                return (
+                  <tr
+                    key={scheme.schemeCode}
+                    onClick={() => onSelectSchemeCode?.(scheme.schemeCode)}
+                    className={cn(
+                      "transition-colors",
+                      onSelectSchemeCode ? "cursor-pointer hover:bg-tlc-surface" : "",
+                      isSelected ? "bg-tlc-pine-tint/50" : "",
+                      !scheme.isEligible ? "opacity-65" : "",
+                    )}
+                  >
+                    <td className="py-3.5 pr-3 text-left align-top">
+                      <p className="font-medium text-tlc-ink">
+                        {scheme.schemeName}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        {!scheme.isEligible ? (
+                          <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
+                            {scheme.ineligibleReason || "Không áp dụng"}
+                          </span>
+                        ) : !scheme.isFeasible ? (
+                          <span className="rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg px-1.5 py-0.5 text-tlc-warn">
+                            {scheme.infeasibleReasons[0] || "Vượt ngân sách"}
+                          </span>
+                        ) : isRecommended ? (
+                          <span className="rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg px-1.5 py-0.5 font-medium text-tlc-safe">
+                            Khuyến nghị phù hợp
+                          </span>
+                        ) : isLowestPv ? (
+                          <span className="rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-1.5 py-0.5 font-medium text-tlc-bronze">
+                            Tối ưu chi phí vốn
+                          </span>
+                        ) : (
+                          <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
+                            Khả thi
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
+                      <span className="metric-value">
+                        {formatCompactVnd(
+                          Math.round(scheme.pricing.effectivePriceWithVat),
+                        )}
+                      </span>
+                      {scheme.pricing.totalDiscountWithVat > 0 && (
+                        <span className="block font-sans text-[10px] font-normal text-tlc-safe">
+                          Giảm{" "}
+                          {formatCompactVnd(
+                            Math.round(scheme.pricing.totalDiscountWithVat),
+                          )}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
+                      <span className="metric-value">
+                        {formatCompactVnd(
+                          Math.round(scheme.equityRequiredUntilHandover),
+                        )}
+                      </span>
+                      <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                        Tổng {formatCompactVnd(Math.round(scheme.totalBuyerEquity))}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums text-tlc-pine">
+                      <span className="metric-value">
+                        {formatCompactVnd(Math.round(scheme.pvCost))}
+                      </span>
+                      <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                        r = {(comparison?.opportunityRatePercent ?? 6).toFixed(1)}
+                        %
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono tabular-nums">
+                      {!isBaseline &&
+                      breakEvenRate !== null &&
+                      breakEvenRate > 0 ? (
+                        <span className="metric-value font-semibold text-tlc-safe">
+                          ~{breakEvenRate.toFixed(1)}%/năm
+                        </span>
+                      ) : (
+                        <span className="text-tlc-muted">—</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pl-2.5 text-right align-top font-mono font-semibold tabular-nums">
+                      {postGracePayment > 0 ? (
+                        <>
+                          <span className="metric-value">
+                            {formatCompactVnd(Math.round(postGracePayment))}
+                          </span>
+                          <span className="font-sans text-[10px] font-normal text-tlc-muted">
+                            /tháng
+                          </span>
+                          {scheme.loan &&
+                            scheme.loan.htlsMonths > 0 &&
+                            scheme.loan.htlsStartMonthOffset > 0 && (
+                              <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                                HTLS {scheme.loan.htlsMonths} tháng
+                              </span>
+                            )}
+                        </>
+                      ) : (
+                        <span className="text-tlc-muted">0 đ</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
-          <h4 className="font-heading text-lg font-medium text-tlc-ink">
-            Lộ trình xuất vốn theo tiến độ
-          </h4>
-          <ul className="mt-4 space-y-2.5 text-xs">
-            {result.installment.milestones.map((item) => (
-              <li
-                key={`${item.label}-${item.monthOffset}-${item.percent}`}
-                className="flex items-baseline justify-between gap-2 border-b border-tlc-border pb-2 last:border-none"
-              >
-                <div className="min-w-0">
-                  <span className="font-medium text-tlc-ink">
-                    {item.label}
-                  </span>
-                  <span className="ml-1.5 text-[11px] text-tlc-muted">
-                    (Tháng {item.monthOffset} · {item.percent}%)
-                  </span>
-                </div>
-                <span className="metric-value font-mono font-semibold text-tlc-ink">
-                  {formatCompactVnd(item.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className="space-y-6">
+        {resolvedActiveScheme && (
+          <FinancialLabPolicyScheduleCard
+            scheme={resolvedActiveScheme}
+            policyVersionCode={policyVersionCode}
+          />
+        )}
 
         <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
           <div className="flex items-center gap-2">

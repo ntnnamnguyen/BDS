@@ -237,7 +237,7 @@ export function BudgetAlertCard({
                 inputMode="tel"
                 autoComplete="tel"
                 placeholder="09xx xxx xxx"
-                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
               />
             </div>
 
@@ -254,7 +254,7 @@ export function BudgetAlertCard({
                 type="text"
                 autoComplete="name"
                 placeholder="Anh / Chị..."
-                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
               />
             </div>
           </div>
@@ -273,7 +273,7 @@ export function BudgetAlertCard({
                 type="email"
                 autoComplete="email"
                 placeholder="ten@example.com"
-                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+                className="mt-1 h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
               />
             </div>
           ) : (

@@ -795,3 +795,58 @@ test("FinancialLab 100% HTLS LTV, dual-theme alignment, and shared ScenarioShare
     "FinancialLabBlock must initialize from URL params and build shareable links + Zalo summary",
   );
 });
+
+test("Admin Quotes /admin/quotes: nav entry, RBAC gates, and client-safe component imports", async () => {
+  const adminShell = await readFile(
+    path.join(root, "src/components/admin/AdminShell.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    adminShell.includes('href: "/admin/quotes"') &&
+      adminShell.includes('label: "Phiếu tính giá"') &&
+      adminShell.includes('permission: "projects:read"'),
+    "AdminShell must include /admin/quotes nav item gated on projects:read",
+  );
+
+  const quotesPage = await readFile(
+    path.join(root, "src/app/(admin)/admin/quotes/page.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    quotesPage.includes('export const dynamic = "force-dynamic"') &&
+      quotesPage.includes('requireAdminPermission("projects:read")') &&
+      quotesPage.includes('hasAdminPermission(actor.role, "projects:write")') &&
+      quotesPage.includes('hasAdminPermission(actor.role, "projects:delete_draft")') &&
+      quotesPage.includes("AdminErrorAlert"),
+    "/admin/quotes/page.tsx must enforce RBAC, dynamic rendering, and AdminErrorAlert fallback",
+  );
+
+  const managerClient = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/quotes/_components/QuotesManagerClient.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    managerClient.includes("canWrite") &&
+      managerClient.includes("canDelete") &&
+      managerClient.includes('quote.status === "REVOKED"') &&
+      managerClient.includes("Tạo phiếu mới"),
+    "QuotesManagerClient must gate create/revoke/restore on canWrite and delete on canDelete + REVOKED",
+  );
+
+  for (const relPath of [
+    "src/app/(admin)/admin/quotes/_components/CreateQuoteForm.tsx",
+    "src/app/(admin)/admin/quotes/_components/QuoteLivePreviewCard.tsx",
+    "src/app/(admin)/admin/quotes/_components/QuotesManagerClient.tsx",
+  ]) {
+    const source = await readFile(path.join(root, relPath), "utf8");
+    const hasServerValueImport =
+      /import\s+(?!type\s)[^;]*from\s+["']@\/server\//.test(source);
+    assert.ok(
+      !hasServerValueImport,
+      `${relPath} must not value-import from @/server/`,
+    );
+  }
+});

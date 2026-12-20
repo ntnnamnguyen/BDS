@@ -161,7 +161,7 @@ export function PrivateContactFormClient({
               name="fullName"
               id="private-contact-name"
               required
-              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
               placeholder="Anh/Chị..."
             />
           </div>
@@ -178,7 +178,7 @@ export function PrivateContactFormClient({
               id="private-contact-phone"
               type="tel"
               required
-              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+              className="h-10 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 text-base tabular-nums text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
               placeholder="090..."
             />
           </div>
@@ -198,7 +198,7 @@ export function PrivateContactFormClient({
                 setMessageValue(event.target.value);
                 setMessageEdited(true);
               }}
-              className="min-h-[72px] w-full resize-none rounded-[4px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:min-h-[90px] sm:text-sm"
+              className="min-h-[72px] w-full resize-none rounded-[4px] border border-tlc-border bg-tlc-canvas p-3 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:min-h-[90px] sm:text-sm dark:border-tlc-border-strong"
               placeholder="Dòng tiền, pháp lý, hay vị trí..."
             />
           </div>

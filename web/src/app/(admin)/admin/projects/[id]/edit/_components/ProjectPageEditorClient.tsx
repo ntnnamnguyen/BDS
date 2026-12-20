@@ -19,6 +19,7 @@ import type {
   ProjectDetail,
   ProjectPublicationAction,
 } from "@/features/projects/schemas";
+import type { ProjectSalesPolicyRecord } from "@/server/projects/sales-policy.service";
 
 import { AddBlockDialog } from "./AddBlockDialog";
 import { createDefaultBlock } from "./block-defaults";
@@ -36,12 +37,14 @@ import {
   ProjectQualityEditor,
   type ProjectQualityDraft,
 } from "./ProjectQualityEditor";
+import { ProjectSalesPoliciesPanel } from "./sales-policies/ProjectSalesPoliciesPanel";
 
 interface ProjectPageEditorClientProps {
   project: ProjectDetail;
   showMockData: boolean;
   canPublish?: boolean;
   canDeleteDraft?: boolean;
+  initialSalesPolicies?: ProjectSalesPolicyRecord[];
 }
 
 export function ProjectPageEditorClient({
@@ -49,6 +52,7 @@ export function ProjectPageEditorClient({
   showMockData,
   canPublish = false,
   canDeleteDraft = false,
+  initialSalesPolicies = [],
 }: ProjectPageEditorClientProps) {
   const router = useRouter();
   const [blocks, setBlocks] = useState<ProjectBlock[]>(() =>
@@ -321,6 +325,13 @@ export function ProjectPageEditorClient({
           />
         </div>
       </div>
+
+      <ProjectSalesPoliciesPanel
+        projectId={project.id}
+        initialPolicies={initialSalesPolicies}
+        canPublish={canPublish}
+        canDeleteDraft={canDeleteDraft}
+      />
 
       {isDirty && (
         <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F3A32]/25 bg-white/95 px-5 py-3 shadow-lg backdrop-blur-md">

@@ -66,7 +66,7 @@ function ViewModeButton({
         "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors lg:min-h-8",
         active
           ? "bg-tlc-pine text-tlc-pine-on"
-          : "text-tlc-body hover:text-tlc-ink",
+          : "bg-transparent text-tlc-body hover:text-tlc-ink",
         className,
       )}
     >

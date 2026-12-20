@@ -2,8 +2,12 @@ export type ArticleSegment =
   | { kind: "markdown"; content: string }
   | { kind: "tag"; tagName: string; attrsRaw: string; innerContent?: string };
 
-const CUSTOM_BLOCK_PATTERN =
-  /<(ChartEngine|DataTable|ProjectHighlight|ContactCta|SafeImage|ImageGallery|div)(\s[^>]*)?\/>|<(ExpertInsight|TwoColumn)(\s[^>]*)?>([\s\S]*?)<\/\3>/g;
+const TAG_ATTRS_SOURCE = String.raw`(?:\s+(?:[^>"']+|"[^"]*"|'[^']*')*)?`;
+
+const CUSTOM_BLOCK_PATTERN = new RegExp(
+  `<(ChartEngine|DataTable|ProjectHighlight|ContactCta|SafeImage|ImageGallery|div)(${TAG_ATTRS_SOURCE})\\/>|<(ExpertInsight|TwoColumn)(${TAG_ATTRS_SOURCE})>([\\s\\S]*?)<\\/\\3>`,
+  "g",
+);
 
 /**
  * Splits article source into interleaved markdown chunks and custom component tag blocks.

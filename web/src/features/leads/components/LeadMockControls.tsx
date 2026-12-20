@@ -48,7 +48,7 @@ export function LeadMockControls({
         </label>
         <div className="relative min-w-0">
           <select
-            className="h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas pl-3 pr-9 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm"
+            className="h-10 w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas pl-3 pr-9 text-base text-tlc-ink focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
             defaultValue={config.defaultOutcome}
             id={controlId}
             name="mockLead"

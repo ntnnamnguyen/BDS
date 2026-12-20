@@ -7,6 +7,10 @@ import { getCurrentAdminActor } from "@/lib/admin-access.server";
 import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { hasAdminPermission } from "@/lib/rbac";
+import {
+  listProjectSalesPolicies,
+  type ProjectSalesPolicyRecord,
+} from "@/server/projects/sales-policy.service";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +50,20 @@ export default async function ProjectEditPage({
     ? hasAdminPermission(actor.role, "projects:delete_draft")
     : false;
 
+  let initialSalesPolicies: ProjectSalesPolicyRecord[] = [];
+  try {
+    initialSalesPolicies = await listProjectSalesPolicies(project.id);
+  } catch {
+    initialSalesPolicies = [];
+  }
+
   return (
     <ProjectPageEditorClient
       project={project}
       showMockData={showMockData}
       canPublish={canPublish}
       canDeleteDraft={canDeleteDraft}
+      initialSalesPolicies={initialSalesPolicies}
     />
   );
 }

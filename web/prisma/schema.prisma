@@ -56,6 +56,8 @@ model Project {
   seoTitle             String?
   seoDescription       String?
   page                 ProjectPage?
+  salesPolicies        ProjectSalesPolicy[]
+  quoteSnapshots       ProjectQuoteSnapshot[]
   leads                Lead[]
   createdAt            DateTime          @default(now()) @map("created_at")
   updatedAt            DateTime          @updatedAt @map("updated_at")
@@ -72,6 +74,84 @@ model ProjectPage {
   version   Int     @default(1)
 
   @@map("project_pages")
+}
+
+model ProjectSalesPolicy {
+  id                 String            @id @default(uuid())
+  projectId          String            @map("project_id")
+  project            Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versionCode        String            @map("version_code")
+  title              String
+  status             SalesPolicyStatus @default(DRAFT)
+  effectiveFrom      DateTime?         @map("effective_from")
+  effectiveTo        DateTime?         @map("effective_to")
+  sourceDocumentUrl  String?           @map("source_document_url")
+  sourceDocumentName String?           @map("source_document_name")
+  note               String?
+  schemes            Json              @default("[]")
+  defaultParams      Json?             @map("default_params")
+  createdBy          String?           @map("created_by")
+  updatedBy          String?           @map("updated_by")
+  publishedAt        DateTime?         @map("published_at")
+  archivedAt         DateTime?         @map("archived_at")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+  quoteSnapshots     ProjectQuoteSnapshot[]
+
+  @@unique([projectId, versionCode])
+  @@index([projectId, status])
+  @@map("project_sales_policies")
+}
+
+enum SalesPolicyStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model ProjectQuoteSnapshot {
+  id                           String              @id @default(uuid())
+  shortCode                    String              @unique @map("short_code")
+  projectId                    String              @map("project_id")
+  project                      Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  policyVersionId              String?             @map("policy_version_id")
+  policyVersion                ProjectSalesPolicy? @relation(fields: [policyVersionId], references: [id], onDelete: SetNull)
+  policyVersionCode            String              @map("policy_version_code")
+  policyTitle                  String              @map("policy_title")
+  status                       QuoteSnapshotStatus @default(ACTIVE)
+  customerName                 String?             @map("customer_name")
+  unitCode                     String              @map("unit_code")
+  unitType                     String?             @map("unit_type")
+  areaNetSqm                   Float?              @map("area_net_sqm")
+  listedPriceWithVat           Float               @map("listed_price_with_vat")
+  priceBeforeVatOverride       Float?              @map("price_before_vat_override")
+  selectedSchemeCode           String              @map("selected_scheme_code")
+  selectedLtvPercent           Float?              @map("selected_ltv_percent")
+  opportunityRatePercent       Float               @default(6) @map("opportunity_rate_percent")
+  floatingInterestRateOverride Float?              @map("floating_interest_rate_override")
+  loanTermYearsOverride        Int?                @map("loan_term_years_override")
+  loanEvaluationMode           String              @default("EARLY_PAYOFF") @map("loan_evaluation_mode")
+  referenceDate                String?             @map("reference_date")
+  advisorNote                  String?             @map("advisor_note")
+  internalNote                 String?             @map("internal_note")
+  frozenSchemeJson             Json                @map("frozen_scheme_json")
+  computedSnapshotJson         Json                @map("computed_snapshot_json")
+  expiresAt                    DateTime?           @map("expires_at")
+  revokedAt                    DateTime?           @map("revoked_at")
+  createdById                  String?             @map("created_by_id")
+  createdByName                String?             @map("created_by_name")
+  createdAt                    DateTime            @default(now()) @map("created_at")
+  updatedAt                    DateTime            @updatedAt @map("updated_at")
+
+  @@index([projectId, createdAt])
+  @@index([status, createdAt])
+  @@index([unitCode])
+  @@map("project_quote_snapshots")
+}
+
+enum QuoteSnapshotStatus {
+  ACTIVE
+  REVOKED
 }
 
 model Article {

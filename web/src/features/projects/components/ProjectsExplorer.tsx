@@ -475,7 +475,7 @@ export function ProjectsExplorer({
                 <div className="relative min-w-0">
                   <nav
                     aria-label="Lọc nhanh theo khu vực"
-                    className="flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-tlc-border pr-8 lg:max-h-[69px] lg:flex-wrap lg:content-start lg:gap-y-1 lg:overflow-hidden lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex min-w-0 flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-tlc-border pr-8 lg:flex-wrap lg:content-start lg:gap-x-3 lg:gap-y-1 lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     <Link
                       href={buildProjectsHref({
@@ -559,7 +559,7 @@ export function ProjectsExplorer({
                 <div className="relative min-w-0">
                   <nav
                     aria-label="Lọc nhanh theo phong cách sống"
-                    className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:max-h-[62px] lg:flex-wrap lg:content-start lg:overflow-hidden lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-8 lg:flex-wrap lg:content-start lg:overflow-visible lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {orderedLifestyleTags.map((tagValue, index) => {
                       const tagKey = normalizeProjectTagKey(tagValue);

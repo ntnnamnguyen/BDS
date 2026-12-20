@@ -1,17 +1,22 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { AlertTriangle, ArrowUpRight } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import {
+  buildLegacySalesPolicyFromFinancialLab,
   calculateProjectPaymentComparison,
+  comparePolicySchemes,
   formatVND,
   type ProjectPaymentOptionKey,
 } from "@/features/investment/calculator";
+import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import {
   buildFinancialLabSharePath,
   buildFinancialLabZaloSummary,
   parseFinancialLabSearchParams,
+  type FinancialLabLoanEvaluationMode,
   type FinancialLabShareScenario,
 } from "@/features/investment/share-params";
 import type { LeadInterestPrimitive } from "@/features/leads/components/PrivateContactFormClient";
@@ -29,6 +34,8 @@ interface FinancialLabBlockProps {
   units?: readonly FloorPlanSelectableUnit[];
   initialUnitId?: string;
   leadContext?: ProjectBlockLeadContext;
+  salesPolicy?: ProjectSalesPolicyVersion | null;
+  activePolicyVersionCode?: string | null;
 }
 
 export function FinancialLabBlock({
@@ -36,9 +43,24 @@ export function FinancialLabBlock({
   units = [],
   initialUnitId,
   leadContext,
+  salesPolicy = null,
+  activePolicyVersionCode = null,
 }: FinancialLabBlockProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
+
+  const resolvedPolicy = useMemo<ProjectSalesPolicyVersion>(
+    () => salesPolicy ?? buildLegacySalesPolicyFromFinancialLab(data),
+    [salesPolicy, data],
+  );
+  const defaultOppRate =
+    resolvedPolicy.defaultParams?.defaultOpportunityRatePercent ?? 6;
+  const isStalePolicyVersion = Boolean(
+    salesPolicy &&
+      activePolicyVersionCode &&
+      salesPolicy.versionCode !== activePolicyVersionCode,
+  );
 
   const initialScenario = useMemo<FinancialLabShareScenario>(() => {
     const urlParams = new URLSearchParams(searchParams?.toString() ?? "");
@@ -100,6 +122,20 @@ export function FinancialLabBlock({
   );
   const [selectedPaymentOption, setSelectedPaymentOption] =
     useState<ProjectPaymentOptionKey>(initialScenario.selectedOption);
+  const [selectedSchemeCode, setSelectedSchemeCode] = useState<string>(
+    initialScenario.schemeCode ?? resolvedPolicy.schemes[0]?.code ?? "htls_loan",
+  );
+  const [opportunityRatePercent, setOpportunityRatePercent] = useState<number>(
+    initialScenario.opportunityRatePercent ?? defaultOppRate,
+  );
+  const [maxEquityBudget, setMaxEquityBudget] = useState<number | null>(null);
+  const [maxMonthlyPaymentBudget, setMaxMonthlyPaymentBudget] = useState<
+    number | null
+  >(null);
+  const [loanEvaluationMode, setLoanEvaluationMode] =
+    useState<FinancialLabLoanEvaluationMode>(
+      initialScenario.loanEvaluationMode ?? "EARLY_PAYOFF",
+    );
 
   const applySelectedUnit = (nextUnitId: string) => {
     setSelectedUnitId(nextUnitId);
@@ -132,6 +168,62 @@ export function FinancialLabBlock({
   const activeUnit = useMemo(
     () => units.find((unit) => unit.id === selectedUnitId) ?? null,
     [units, selectedUnitId],
+  );
+
+  const syncedSchemes = useMemo(
+    () =>
+      resolvedPolicy.schemes.map((scheme) => {
+        if (!scheme.loanConfig) return scheme;
+        return {
+          ...scheme,
+          loanConfig: {
+            ...scheme.loanConfig,
+            floatingInterestRate,
+            loanTermYears,
+          },
+        };
+      }),
+    [resolvedPolicy.schemes, floatingInterestRate, loanTermYears],
+  );
+
+  const policyComparison = useMemo(
+    () =>
+      comparePolicySchemes({
+        schemes: syncedSchemes,
+        listedPriceWithVat: propertyPrice,
+        referenceDate: resolvedPolicy.defaultParams?.defaultReferenceDate ?? null,
+        unitType: activeUnit?.unitType ?? null,
+        opportunityRatePercent,
+        selectedLtvPercent: ltvPercent,
+        monthlyRent,
+        opexPercent,
+        maxEquityBudget,
+        maxMonthlyPaymentBudget,
+        loanEvaluationMode,
+      }),
+    [
+      syncedSchemes,
+      resolvedPolicy.defaultParams?.defaultReferenceDate,
+      propertyPrice,
+      activeUnit?.unitType,
+      opportunityRatePercent,
+      ltvPercent,
+      monthlyRent,
+      opexPercent,
+      maxEquityBudget,
+      maxMonthlyPaymentBudget,
+      loanEvaluationMode,
+    ],
+  );
+
+  const activeEvaluatedScheme = useMemo(
+    () =>
+      policyComparison.schemes.find(
+        (item) => item.schemeCode === selectedSchemeCode,
+      ) ??
+      policyComparison.schemes[0] ??
+      null,
+    [policyComparison.schemes, selectedSchemeCode],
   );
 
   const result = useMemo(
@@ -170,15 +262,25 @@ export function FinancialLabBlock({
     unitCode: activeUnit?.unitCode ?? null,
     unitTitle: activeUnit?.unitTitle ?? null,
     areaNet: activeUnit?.areaNet ?? null,
-    selectedPaymentOption: PAYMENT_OPTION_LABELS[selectedPaymentOption],
+    selectedPaymentOption:
+      activeEvaluatedScheme?.schemeName ??
+      PAYMENT_OPTION_LABELS[selectedPaymentOption],
+    policyVersionCode: salesPolicy?.versionCode ?? null,
     estimatedPrice: Math.round(propertyPrice),
-    equity: Math.round(result.htlsLoan.equityRequired),
+    equity: Math.round(
+      activeEvaluatedScheme?.equityRequiredUntilHandover ??
+        result.htlsLoan.equityRequired,
+    ),
     floatingInterestRate,
     postGraceMonthlyPayment: Math.round(
-      result.htlsLoan.postGraceBase.monthlyPayment,
+      activeEvaluatedScheme
+        ? (activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
+        : result.htlsLoan.postGraceBase.monthlyPayment,
     ),
     stressMonthlyPaymentPlus2: Math.round(
-      result.htlsLoan.postGracePlus2.monthlyPayment,
+      activeEvaluatedScheme
+        ? (activeEvaluatedScheme.loan?.postGracePlus2.monthlyPayment ?? 0)
+        : result.htlsLoan.postGracePlus2.monthlyPayment,
     ),
   };
 
@@ -186,9 +288,15 @@ export function FinancialLabBlock({
     ? `${activeUnit.towerShortCode || activeUnit.towerName} · ${activeUnit.unitCode || activeUnit.unitTitle} (${activeUnit.areaNet})`
     : "Giả định tiêu chuẩn dự án";
 
-  const scenarioSummary = `${unitDescriptor} · Phương án: ${PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có vay HTLS ${formatVND(result.htlsLoan.equityRequired)} · Trả sau ân hạn ${formatVND(Math.round(result.htlsLoan.postGraceBase.monthlyPayment))}/tháng`;
+  const activePostGracePayment = activeEvaluatedScheme
+    ? (activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
+    : result.htlsLoan.postGraceBase.monthlyPayment;
+
+  const scenarioSummary = `${unitDescriptor} · Phương án: ${activeEvaluatedScheme?.schemeName ?? PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có ${formatVND(Math.round(activeEvaluatedScheme?.equityRequiredUntilHandover ?? result.htlsLoan.equityRequired))} · Trả sau ân hạn ${formatVND(Math.round(activePostGracePayment))}/tháng`;
 
   const shareBasePath = pathname || leadContext?.sourcePath || "/";
+  const salesPolicyVersionCode = salesPolicy?.versionCode ?? null;
+  const activeSchemeCode = activeEvaluatedScheme?.schemeCode ?? null;
   const sharePath = useMemo(
     () =>
       buildFinancialLabSharePath(shareBasePath, {
@@ -202,6 +310,12 @@ export function FinancialLabBlock({
         operatingCostPercent: opexPercent,
         selectedOption: selectedPaymentOption,
         ...(selectedUnitId ? { unitId: selectedUnitId } : {}),
+        ...(salesPolicyVersionCode
+          ? { policyVersion: salesPolicyVersionCode }
+          : {}),
+        ...(activeSchemeCode ? { schemeCode: activeSchemeCode } : {}),
+        opportunityRatePercent,
+        loanEvaluationMode,
       }),
     [
       shareBasePath,
@@ -215,8 +329,21 @@ export function FinancialLabBlock({
       opexPercent,
       selectedPaymentOption,
       selectedUnitId,
+      salesPolicyVersionCode,
+      activeSchemeCode,
+      opportunityRatePercent,
+      loanEvaluationMode,
     ],
   );
+
+  const handleSwitchToLatestPolicy = () => {
+    const nextParams = new URLSearchParams(searchParams?.toString() ?? "");
+    nextParams.delete("pv");
+    const query = nextParams.toString();
+    router.replace(query ? `${shareBasePath}?${query}` : shareBasePath, {
+      scroll: false,
+    });
+  };
 
   const buildZaloText = (absoluteUrl: string) =>
     buildFinancialLabZaloSummary({
@@ -255,6 +382,36 @@ export function FinancialLabBlock({
           </p>
         </div>
 
+        {isStalePolicyVersion && salesPolicy && activePolicyVersionCode && (
+          <div className="mt-6 flex flex-col gap-3 rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-4 py-3 text-xs text-tlc-ink sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-tlc-bronze sm:mt-0"
+                aria-hidden="true"
+              />
+              <p className="min-w-0 leading-relaxed">
+                Đang xem CSBH phiên bản{" "}
+                <span className="font-semibold text-tlc-bronze">
+                  {salesPolicy.versionCode}
+                </span>{" "}
+                — CĐT đã cập nhật{" "}
+                <span className="font-semibold text-tlc-pine">
+                  {activePolicyVersionCode}
+                </span>
+                .
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSwitchToLatestPolicy}
+              className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] bg-tlc-pine px-3 py-1.5 text-xs font-medium text-tlc-pine-on transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+            >
+              Chuyển sang CSBH mới nhất
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           <FinancialLabControlsPanel
             data={data}
@@ -270,6 +427,18 @@ export function FinancialLabBlock({
             loanTermYears={loanTermYears}
             earlyDiscountPercent={earlyDiscountPercent}
             selectedPaymentOption={selectedPaymentOption}
+            evaluatedSchemes={policyComparison.schemes}
+            selectedSchemeCode={
+              activeEvaluatedScheme?.schemeCode ?? selectedSchemeCode
+            }
+            lowestPvSchemeCode={policyComparison.lowestPvSchemeCode}
+            recommendedFeasibleSchemeCode={
+              policyComparison.recommendedFeasibleSchemeCode
+            }
+            opportunityRatePercent={opportunityRatePercent}
+            maxEquityBudget={maxEquityBudget}
+            maxMonthlyPaymentBudget={maxMonthlyPaymentBudget}
+            loanEvaluationMode={loanEvaluationMode}
             result={result}
             leadContext={leadContext}
             interestData={interestData}
@@ -285,16 +454,43 @@ export function FinancialLabBlock({
             onEarlyDiscountPercentChange={setEarlyDiscountPercent}
             onOpexPercentChange={setOpexPercent}
             onSelectPaymentOption={setSelectedPaymentOption}
+            onSelectSchemeCode={(code) => {
+              setSelectedSchemeCode(code);
+              if (
+                code === "htls_loan" ||
+                code === "installment" ||
+                code === "early_payment"
+              ) {
+                setSelectedPaymentOption(code);
+              }
+            }}
+            onOpportunityRateChange={setOpportunityRatePercent}
+            onMaxEquityBudgetChange={setMaxEquityBudget}
+            onMaxMonthlyPaymentBudgetChange={setMaxMonthlyPaymentBudget}
+            onLoanEvaluationModeChange={setLoanEvaluationMode}
           />
 
           <FinancialLabResultsPanel
             result={result}
-            ltvPercent={ltvPercent}
+            comparison={policyComparison}
+            activeScheme={activeEvaluatedScheme}
+            policyVersionCode={salesPolicy?.versionCode ?? null}
+            projectName={leadContext?.projectName}
+            unitLabel={activeUnit ? unitDescriptor : undefined}
             floatingInterestRate={floatingInterestRate}
-            earlyDiscountPercent={earlyDiscountPercent}
             riskNotes={data.riskNotes}
             sharePath={sharePath}
             zaloText={buildZaloText}
+            onSelectSchemeCode={(code) => {
+              setSelectedSchemeCode(code);
+              if (
+                code === "htls_loan" ||
+                code === "installment" ||
+                code === "early_payment"
+              ) {
+                setSelectedPaymentOption(code);
+              }
+            }}
           />
         </div>
       </div>

@@ -16,12 +16,17 @@ import {
 } from "@/lib/env.server";
 import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import {
+  getActiveProjectSalesPolicy,
+  getProjectSalesPolicyByVersionCode,
+  type ProjectSalesPolicyRecord,
+} from "@/server/projects/sales-policy.service";
 
 export const dynamic = "force-dynamic";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ tab?: string; unitId?: string }>;
+  searchParams?: Promise<{ tab?: string; unitId?: string; pv?: string }>;
 }
 
 async function loadProject(slug: string): Promise<ProjectDetail> {
@@ -114,6 +119,28 @@ export default async function ProjectDetailPage({
   const { slug } = await params;
   const resolvedSearch = (await searchParams) ?? {};
   const project = await loadProject(slug);
+  const requestedPolicyVersion =
+    typeof resolvedSearch.pv === "string" && resolvedSearch.pv.trim()
+      ? resolvedSearch.pv.trim()
+      : null;
+
+  let activeSalesPolicy: ProjectSalesPolicyRecord | null = null;
+  let requestedSalesPolicy: ProjectSalesPolicyRecord | null = null;
+  try {
+    activeSalesPolicy = await getActiveProjectSalesPolicy(project.id);
+    if (requestedPolicyVersion) {
+      requestedSalesPolicy = await getProjectSalesPolicyByVersionCode(
+        project.id,
+        requestedPolicyVersion,
+      );
+    }
+  } catch {
+    activeSalesPolicy = null;
+    requestedSalesPolicy = null;
+  }
+
+  const resolvedSalesPolicy = requestedSalesPolicy ?? activeSalesPolicy;
+  const activePolicyVersionCode = activeSalesPolicy?.versionCode ?? null;
   const canonical = absoluteUrl(`/projects/${project.slug}`);
   const breadcrumbSchema = createBreadcrumbSchema([
     { name: "Trang chủ", path: "/" },
@@ -163,6 +190,8 @@ export default async function ProjectDetailPage({
         showMockData={isPublicMockBadgeEnabled()}
         initialTabSlug={resolvedSearch.tab}
         initialUnitId={resolvedSearch.unitId}
+        salesPolicy={resolvedSalesPolicy}
+        activePolicyVersionCode={activePolicyVersionCode}
       />
     </>
   );
