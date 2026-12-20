@@ -3,6 +3,7 @@
 import { CalendarRange, Info } from "lucide-react";
 import { useState } from "react";
 
+import { DataTableShell } from "@/components/ui/data-table-shell";
 import type { EvaluatedPaymentScheme } from "@/features/investment/policy-engine";
 import { formatCompactVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function FinancialLabPolicyScheduleCard({
       </div>
 
       {viewMode === "installments" ? (
-        <div className="mt-4 overflow-x-auto">
+        <DataTableShell stickyFirstColumn surface="elevated" className="mt-4">
           <table className="w-full min-w-[600px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border text-tlc-muted">
@@ -191,9 +192,9 @@ export function FinancialLabPolicyScheduleCard({
               </tr>
             </tfoot>
           </table>
-        </div>
+        </DataTableShell>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <DataTableShell stickyFirstColumn surface="elevated" className="mt-4">
           <table className="w-full min-w-[560px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border text-tlc-muted">
@@ -256,7 +257,7 @@ export function FinancialLabPolicyScheduleCard({
               ))}
             </tbody>
           </table>
-        </div>
+        </DataTableShell>
       )}
 
       {scheme.pricing.isKpbtEstimated && (

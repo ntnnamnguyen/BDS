@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { FileDown, LoaderCircle } from "lucide-react";
 
 import { ActionBar } from "@/components/ui/layout-primitives";
+import { LuxuryButton } from "@/components/ui/luxury-button";
 import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import { usePdfDownload } from "@/components/ui/use-pdf-download";
@@ -59,11 +60,14 @@ export function QuoteExportActions({
           size="sm"
           className="w-full justify-center"
         />
-        <button
+        <LuxuryButton
           type="button"
+          variant="primary"
+          size="sm"
+          fit="truncate"
           disabled={isGenerating}
           onClick={handleDownloadPdf}
-          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:cursor-wait disabled:opacity-70"
+          className="w-full justify-center"
         >
           {isGenerating ? (
             <>
@@ -79,14 +83,14 @@ export function QuoteExportActions({
               <span>Tải PDF A4</span>
             </>
           )}
-        </button>
+        </LuxuryButton>
       </ActionBar>
 
       <ScenarioShareBar
         sharePath={`/q/${quote.shortCode}`}
         zaloText={(absoluteUrl) => buildQuoteZaloMessage(quote, absoluteUrl)}
         copyLabel="Copy link phiếu"
-        zaloLabel="Copy lời nhắn Zalo"
+        zaloLabel="Copy lời nhắn"
         copyToastMessage="Đã copy link phiếu tính giá."
         zaloToastMessage="Đã copy lời nhắn kèm link phiếu gửi Zalo."
       />

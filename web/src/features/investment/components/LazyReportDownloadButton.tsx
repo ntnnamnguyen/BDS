@@ -3,19 +3,31 @@
 import { createElement } from "react";
 import { FileDown, LoaderCircle } from "lucide-react";
 
+import {
+  LuxuryButton,
+  type LuxuryButtonFit,
+  type LuxuryButtonSize,
+} from "@/components/ui/luxury-button";
 import { usePdfDownload } from "@/components/ui/use-pdf-download";
 import type { InvestmentReportData } from "@/features/investment/calculator";
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import { downloadReactPdfDocument } from "@/lib/pdf/download-pdf";
+import { cn } from "@/lib/utils";
 
 interface LazyReportDownloadButtonProps {
   data: InvestmentReportData;
   fileName: string;
+  size?: LuxuryButtonSize;
+  fit?: LuxuryButtonFit;
+  className?: string;
 }
 
 export function LazyReportDownloadButton({
   data,
   fileName,
+  size = "lg",
+  fit = "nowrap",
+  className,
 }: LazyReportDownloadButtonProps) {
   const { isGenerating, runDownload } = usePdfDownload();
 
@@ -42,23 +54,32 @@ export function LazyReportDownloadButton({
   };
 
   return (
-    <button
+    <LuxuryButton
       type="button"
+      variant="primary"
+      size={size}
+      fit={fit}
       disabled={isGenerating}
       onClick={handleDownload}
-      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-center text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:cursor-wait disabled:opacity-70"
+      className={cn(
+        "w-full justify-center disabled:cursor-wait disabled:opacity-70",
+        className,
+      )}
     >
       {isGenerating ? (
         <>
-          <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <LoaderCircle
+            className="h-4 w-4 shrink-0 animate-spin"
+            aria-hidden="true"
+          />
           <span>Đang tạo &amp; tải file PDF...</span>
         </>
       ) : (
         <>
-          <FileDown className="h-4 w-4" aria-hidden="true" />
+          <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Tải báo cáo PDF dòng tiền</span>
         </>
       )}
-    </button>
+    </LuxuryButton>
   );
 }

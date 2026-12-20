@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
+import { CtaPanel } from "@/components/ui/layout-compositions";
 import { ScrollRail } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -377,26 +378,30 @@ export function ProjectComparisonMatrix({
               onReplaceSlug={handleReplaceSlug}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-8">
-              <div className="min-w-0 max-w-xl space-y-1.5">
-                <h2 className="font-heading text-lg font-medium text-tlc-ink sm:text-2xl">
-                  Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?
-                </h2>
-                <p className="hidden text-sm leading-relaxed text-tlc-body sm:block">
+            <CtaPanel
+              headingAs="h2"
+              align="auto"
+              tone="surface"
+              title="Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?"
+              description={
+                <span className="hidden sm:inline">
                   Gửi trực tiếp danh sách {items.length} dự án đang đặt lên bàn
                   cân để nhận bảng tính dòng tiền và lưu ý pháp lý riêng.
-                </p>
-              </div>
-              <PrivateContactFormClient
-                mockConfig={leadMockConfig}
-                sourcePath="/projects/compare"
-                interestData={interestData}
-                scenarioSummary={scenarioSummary}
-                defaultMessage={`Tôi muốn cố vấn phân tích chọn 1 trong ${items.length} dự án: ${items.map((item) => item.name).join(", ")}.`}
-                triggerLabel={`Nhờ cố vấn phân tích chọn 1 trong ${items.length} dự án này`}
-                triggerVariant="primary"
-              />
-            </div>
+                </span>
+              }
+              actions={
+                <PrivateContactFormClient
+                  mockConfig={leadMockConfig}
+                  sourcePath="/projects/compare"
+                  interestData={interestData}
+                  scenarioSummary={scenarioSummary}
+                  defaultMessage={`Tôi muốn cố vấn phân tích chọn 1 trong ${items.length} dự án: ${items.map((item) => item.name).join(", ")}.`}
+                  triggerLabel={`Nhờ cố vấn chọn 1 trong ${items.length} dự án`}
+                  triggerVariant="primary"
+                  triggerClassName="w-full"
+                />
+              }
+            />
           </div>
         )}
       </div>

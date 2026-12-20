@@ -468,32 +468,37 @@ export function ReverseBudgetResults({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <ScenarioShareBar
-            sharePath={sharePath}
-            zaloText={buildZaloText}
-            copyVariant="outline"
-            copyToastMessage="Đã copy link bài toán tầm giá an toàn gửi Zalo."
-            zaloToastMessage="Đã copy lời nhắn kèm link tầm giá an toàn gửi Zalo."
-            fullWidthFirst
-            leadingAction={
-              <SummaryImageButton
-                buildPayload={buildSummaryPayload}
-                fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
-                label="Lưu ảnh tóm tắt"
-                variant="subtle"
-                size="sm"
-              />
-            }
-          />
+        <ScenarioShareBar
+          heading="Chia sẻ bài toán qua Zalo"
+          bordered
+          sharePath={sharePath}
+          zaloText={buildZaloText}
+          copyVariant="outline"
+          copyToastMessage="Đã copy link bài toán tầm giá an toàn gửi Zalo."
+          zaloToastMessage="Đã copy lời nhắn kèm link tầm giá an toàn gửi Zalo."
+          fullWidthFirst
+          leadingAction={
+            <SummaryImageButton
+              buildPayload={buildSummaryPayload}
+              fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
+              label="Lưu ảnh PNG"
+              variant="subtle"
+              size="sm"
+            />
+          }
+        />
+
+        <div className="flex flex-col items-stretch border-t border-tlc-border pt-3 sm:flex-row sm:items-center sm:justify-end">
           <PrivateContactFormClient
             mockConfig={leadMockConfig}
             sourcePath="/analysis"
             interestData={interestData}
             scenarioSummary={scenarioSummary}
             defaultMessage={`Tôi có vốn tự có ${formatCompactVnd(equity)} và khả năng trả góp ${formatCompactVnd(maxMonthlyPayment)}/tháng, muốn nhận gợi ý dự án phù hợp trong khung giá ${reverseBudgetRangeText}.`}
-            triggerLabel="Nhờ cố vấn lọc dự án đúng tầm giá"
+            triggerLabel="Nhờ cố vấn lọc dự án"
             triggerVariant="outline"
+            triggerSize="md"
+            triggerFit="truncate"
             triggerClassName="w-full sm:w-auto"
           />
         </div>

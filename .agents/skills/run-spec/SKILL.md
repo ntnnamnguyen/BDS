@@ -52,7 +52,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm seo:release-check
 
 Additional mandatory checks when triggered by the SPEC:
 - **Prisma schema modified:** `pnpm prisma:validate && pnpm prisma:generate` plus SQL migration in `web/prisma/migrations/`.
-- **Public UI modified:** Run `/browser` check with **zero console errors** across all 6 combinations: `393px`, `480px`, `1440px` × **Light Mode** & **Dark Mode (`.dark`)**. Confirm no horizontal overflow, no orphaned `·`, no split `.metric-value`, `<h1>` stays single-line, and no `rounded-full` on buttons/text badges.
+- **Public UI modified:** Run `cd web && pnpm layout:check` (Playwright headless, 0 LLM tokens, checks 6 physical layout invariants across `393px`, `480px`, `1440px` × **Light Mode** & **Dark Mode (`.dark`)** with zero runtime/hydration errors and auto-screenshot on failure in `web/.layout-failures/`). Reserve `/browser` only for specialized visual or interactive checks explicitly requested by the SPEC.
 
 ### Hard Rejection Rules (Anti-Test-Gaming)
 Immediately **REJECT** and fix if `git diff` contains any of the following:

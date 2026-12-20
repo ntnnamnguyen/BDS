@@ -10,7 +10,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { LuxuryButton } from "@/components/ui/luxury-button";
+import {
+  LuxuryButton,
+  type LuxuryButtonFit,
+  type LuxuryButtonSize,
+} from "@/components/ui/luxury-button";
 import { submitContact } from "@/features/leads/actions";
 import {
   ContactChannelSelector,
@@ -34,6 +38,8 @@ interface PrivateContactFormClientProps {
   defaultMessage?: string;
   triggerLabel?: string;
   triggerVariant?: "primary" | "outline" | "ghost";
+  triggerSize?: LuxuryButtonSize;
+  triggerFit?: LuxuryButtonFit;
   triggerClassName?: string;
 }
 
@@ -46,6 +52,8 @@ export function PrivateContactFormClient({
   defaultMessage,
   triggerLabel = "Trao đổi 1-1",
   triggerVariant = "primary",
+  triggerSize = "lg",
+  triggerFit = "nowrap",
   triggerClassName,
 }: PrivateContactFormClientProps) {
   const [open, setOpen] = useState(false);
@@ -99,7 +107,12 @@ export function PrivateContactFormClient({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <LuxuryButton variant={triggerVariant} className={triggerClassName}>
+        <LuxuryButton
+          variant={triggerVariant}
+          size={triggerSize}
+          fit={triggerFit}
+          className={triggerClassName}
+        >
           {triggerLabel}
         </LuxuryButton>
       </DialogTrigger>

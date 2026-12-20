@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowUpRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { SplitPane } from "@/components/ui/layout-compositions";
 import {
   buildLegacySalesPolicyFromFinancialLab,
   calculateProjectPaymentComparison,
@@ -412,87 +413,94 @@ export function FinancialLabBlock({
           </div>
         )}
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-12">
-          <FinancialLabControlsPanel
-            data={data}
-            units={units}
-            selectedUnitId={selectedUnitId}
-            activeUnit={activeUnit}
-            propertyPrice={propertyPrice}
-            monthlyRent={monthlyRent}
-            opexPercent={opexPercent}
-            ltvPercent={ltvPercent}
-            gracePeriodMonths={gracePeriodMonths}
-            floatingInterestRate={floatingInterestRate}
-            loanTermYears={loanTermYears}
-            earlyDiscountPercent={earlyDiscountPercent}
-            selectedPaymentOption={selectedPaymentOption}
-            evaluatedSchemes={policyComparison.schemes}
-            selectedSchemeCode={
-              activeEvaluatedScheme?.schemeCode ?? selectedSchemeCode
-            }
-            lowestPvSchemeCode={policyComparison.lowestPvSchemeCode}
-            recommendedFeasibleSchemeCode={
-              policyComparison.recommendedFeasibleSchemeCode
-            }
-            opportunityRatePercent={opportunityRatePercent}
-            maxEquityBudget={maxEquityBudget}
-            maxMonthlyPaymentBudget={maxMonthlyPaymentBudget}
-            loanEvaluationMode={loanEvaluationMode}
-            result={result}
-            leadContext={leadContext}
-            interestData={interestData}
-            scenarioSummary={scenarioSummary}
-            unitDescriptor={unitDescriptor}
-            onUnitChange={applySelectedUnit}
-            onPropertyPriceChange={setPropertyPrice}
-            onMonthlyRentChange={setMonthlyRent}
-            onLtvPercentChange={setLtvPercent}
-            onGracePeriodChange={setGracePeriodMonths}
-            onFloatingInterestRateChange={setFloatingInterestRate}
-            onLoanTermYearsChange={setLoanTermYears}
-            onEarlyDiscountPercentChange={setEarlyDiscountPercent}
-            onOpexPercentChange={setOpexPercent}
-            onSelectPaymentOption={setSelectedPaymentOption}
-            onSelectSchemeCode={(code) => {
-              setSelectedSchemeCode(code);
-              if (
-                code === "htls_loan" ||
-                code === "installment" ||
-                code === "early_payment"
-              ) {
-                setSelectedPaymentOption(code);
+        <SplitPane
+          ratio="5-7"
+          splitAt="lg"
+          gap="lg"
+          className="mt-10"
+          primary={
+            <FinancialLabControlsPanel
+              data={data}
+              units={units}
+              selectedUnitId={selectedUnitId}
+              activeUnit={activeUnit}
+              propertyPrice={propertyPrice}
+              monthlyRent={monthlyRent}
+              opexPercent={opexPercent}
+              ltvPercent={ltvPercent}
+              gracePeriodMonths={gracePeriodMonths}
+              floatingInterestRate={floatingInterestRate}
+              loanTermYears={loanTermYears}
+              earlyDiscountPercent={earlyDiscountPercent}
+              selectedPaymentOption={selectedPaymentOption}
+              evaluatedSchemes={policyComparison.schemes}
+              selectedSchemeCode={
+                activeEvaluatedScheme?.schemeCode ?? selectedSchemeCode
               }
-            }}
-            onOpportunityRateChange={setOpportunityRatePercent}
-            onMaxEquityBudgetChange={setMaxEquityBudget}
-            onMaxMonthlyPaymentBudgetChange={setMaxMonthlyPaymentBudget}
-            onLoanEvaluationModeChange={setLoanEvaluationMode}
-          />
-
-          <FinancialLabResultsPanel
-            result={result}
-            comparison={policyComparison}
-            activeScheme={activeEvaluatedScheme}
-            policyVersionCode={salesPolicy?.versionCode ?? null}
-            projectName={leadContext?.projectName}
-            unitLabel={activeUnit ? unitDescriptor : undefined}
-            floatingInterestRate={floatingInterestRate}
-            riskNotes={data.riskNotes}
-            sharePath={sharePath}
-            zaloText={buildZaloText}
-            onSelectSchemeCode={(code) => {
-              setSelectedSchemeCode(code);
-              if (
-                code === "htls_loan" ||
-                code === "installment" ||
-                code === "early_payment"
-              ) {
-                setSelectedPaymentOption(code);
+              lowestPvSchemeCode={policyComparison.lowestPvSchemeCode}
+              recommendedFeasibleSchemeCode={
+                policyComparison.recommendedFeasibleSchemeCode
               }
-            }}
-          />
-        </div>
+              opportunityRatePercent={opportunityRatePercent}
+              maxEquityBudget={maxEquityBudget}
+              maxMonthlyPaymentBudget={maxMonthlyPaymentBudget}
+              loanEvaluationMode={loanEvaluationMode}
+              result={result}
+              leadContext={leadContext}
+              interestData={interestData}
+              scenarioSummary={scenarioSummary}
+              unitDescriptor={unitDescriptor}
+              onUnitChange={applySelectedUnit}
+              onPropertyPriceChange={setPropertyPrice}
+              onMonthlyRentChange={setMonthlyRent}
+              onLtvPercentChange={setLtvPercent}
+              onGracePeriodChange={setGracePeriodMonths}
+              onFloatingInterestRateChange={setFloatingInterestRate}
+              onLoanTermYearsChange={setLoanTermYears}
+              onEarlyDiscountPercentChange={setEarlyDiscountPercent}
+              onOpexPercentChange={setOpexPercent}
+              onSelectPaymentOption={setSelectedPaymentOption}
+              onSelectSchemeCode={(code) => {
+                setSelectedSchemeCode(code);
+                if (
+                  code === "htls_loan" ||
+                  code === "installment" ||
+                  code === "early_payment"
+                ) {
+                  setSelectedPaymentOption(code);
+                }
+              }}
+              onOpportunityRateChange={setOpportunityRatePercent}
+              onMaxEquityBudgetChange={setMaxEquityBudget}
+              onMaxMonthlyPaymentBudgetChange={setMaxMonthlyPaymentBudget}
+              onLoanEvaluationModeChange={setLoanEvaluationMode}
+            />
+          }
+          secondary={
+            <FinancialLabResultsPanel
+              result={result}
+              comparison={policyComparison}
+              activeScheme={activeEvaluatedScheme}
+              policyVersionCode={salesPolicy?.versionCode ?? null}
+              projectName={leadContext?.projectName}
+              unitLabel={activeUnit ? unitDescriptor : undefined}
+              floatingInterestRate={floatingInterestRate}
+              riskNotes={data.riskNotes}
+              sharePath={sharePath}
+              zaloText={buildZaloText}
+              onSelectSchemeCode={(code) => {
+                setSelectedSchemeCode(code);
+                if (
+                  code === "htls_loan" ||
+                  code === "installment" ||
+                  code === "early_payment"
+                ) {
+                  setSelectedPaymentOption(code);
+                }
+              }}
+            />
+          }
+        />
       </div>
     </section>
   );

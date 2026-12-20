@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Compass, Maximize2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { SpecGrid } from "@/components/ui/layout-compositions";
 import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
 import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
 import { formatVND } from "@/features/investment/calculator";
@@ -220,7 +221,7 @@ export function FloorPlanUnitSidebar({
   const towerShort = currentTower.shortCode?.trim();
 
   return (
-    <div className="order-2 space-y-6 lg:order-1 lg:col-span-4">
+    <div className="order-2 min-w-0 space-y-6 lg:order-1 lg:col-span-4">
       {unitTypes.length > 1 && (
         <div className="space-y-2">
           <p className="font-sans text-xs font-medium text-tlc-muted">
@@ -338,7 +339,7 @@ export function FloorPlanUnitSidebar({
         </div>
       </div>
 
-      <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-7 dark:bg-tlc-surface">
+      <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 md:p-7 dark:bg-tlc-surface">
         <div className="border-b border-tlc-border pb-4">
           <MetaList
             showDotFrom="sm"
@@ -350,7 +351,7 @@ export function FloorPlanUnitSidebar({
               currentPlan.unitCode?.trim() || null,
             ]}
           />
-          <h3 className="mt-1 font-heading text-2xl font-medium text-tlc-ink">
+          <h3 className="mt-1 font-heading text-2xl font-medium text-balance text-tlc-ink">
             {currentPlan.title}
           </h3>
           {currentPlan.floorRange?.trim() && (
@@ -379,8 +380,12 @@ export function FloorPlanUnitSidebar({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-tlc-border py-5 font-sans text-xs">
-          <div>
+        <SpecGrid
+          as="dl"
+          minItemWidth="md"
+          className="gap-x-5 gap-y-4 border-b border-tlc-border py-5 font-sans text-xs"
+        >
+          <div className="min-w-0">
             <dt className="text-xs text-tlc-muted">
               Phòng ngủ
             </dt>
@@ -390,7 +395,7 @@ export function FloorPlanUnitSidebar({
                 : "Không gian mở / Thương mại"}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-xs text-tlc-muted">
               Phòng tắm
             </dt>
@@ -398,21 +403,23 @@ export function FloorPlanUnitSidebar({
               {currentPlan.bathroom} WC
             </dd>
           </div>
-          <div className={currentPlan.view?.trim() ? "" : "col-span-2"}>
+          <div className="min-w-0">
             <dt className="text-xs text-tlc-muted">
               Hướng chính
             </dt>
-            <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-tlc-ink">
-              <Compass className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
-              {currentPlan.direction || "Đang cập nhật"}
+            <dd className="mt-1 inline-flex items-center gap-1.5 break-words font-medium text-tlc-ink">
+              <Compass className="h-3.5 w-3.5 shrink-0 text-tlc-pine" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                {currentPlan.direction || "Đang cập nhật"}
+              </span>
             </dd>
           </div>
           {currentPlan.view?.trim() && (
-            <div>
+            <div className="min-w-0">
               <dt className="text-xs text-tlc-muted">
                 Tầm nhìn
               </dt>
-              <dd className="mt-1 font-medium text-tlc-ink">
+              <dd className="mt-1 break-words font-medium text-tlc-ink">
                 {currentPlan.view.trim()}
               </dd>
             </div>
@@ -437,7 +444,7 @@ export function FloorPlanUnitSidebar({
               </dd>
             </div>
           )}
-        </dl>
+        </SpecGrid>
 
         {currentPlan.highlights && currentPlan.highlights.length > 0 && (
           <div className="border-b border-tlc-border py-5">
@@ -542,7 +549,7 @@ export function FloorPlanUnitStage({
   const activePlanImage = planImages[activeImageIdx] ?? planImages[0]!;
 
   return (
-    <div className="order-1 lg:order-2 lg:col-span-8">
+    <div className="order-1 min-w-0 lg:order-2 lg:col-span-8">
       <BlueprintStageFrame
         stageId="floor-plan-stage"
         imageKey={`${currentTower.id}-${currentPlan.id}-${activeImageIdx}`}
@@ -552,7 +559,7 @@ export function FloorPlanUnitStage({
         imageClassName="aspect-[16/11] object-contain bg-tlc-elevated p-2 md:p-5"
         header={
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tlc-border px-5 py-3.5 md:px-7">
-            <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 font-sans text-xs">
               <span className="font-semibold text-tlc-pine">
                 {currentTower.shortCode || currentTower.name}
               </span>

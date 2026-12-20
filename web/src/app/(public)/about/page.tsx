@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { ActionBar } from "@/components/ui/layout-primitives";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SocialLinks } from "@/components/ui/social-links";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -59,21 +60,25 @@ export default function AboutPage() {
           </section>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Link
-            href="/methodology"
-            className="inline-flex h-11 items-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-          >
-            <span>Xem phương pháp thẩm định 5 tiêu chí</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/contact"
-            className="inline-flex h-11 items-center rounded-[4px] border border-tlc-border bg-tlc-surface px-5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-          >
-            Trao đổi 1-1
-          </Link>
-          <SocialLinks variant="buttons" />
+        <div className="mt-10">
+          <ActionBar mobileLayout="stack">
+            <Link
+              href="/methodology"
+              className="inline-flex h-11 items-center gap-2 rounded-[4px] bg-tlc-pine px-5 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+            >
+              <span>Xem phương pháp 5 tiêu chí</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/contact"
+              className="inline-flex h-11 items-center rounded-[4px] border border-tlc-border bg-tlc-surface px-5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+            >
+              Trao đổi 1-1
+            </Link>
+          </ActionBar>
+          <div className="mt-4">
+            <SocialLinks variant="buttons" />
+          </div>
         </div>
       </article>
     </main>

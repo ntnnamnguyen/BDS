@@ -8,13 +8,15 @@ export type LuxuryButtonVariant =
   | "subtle"
   | "editorial";
 export type LuxuryButtonSize = "sm" | "md" | "lg";
+export type LuxuryButtonFit = "nowrap" | "truncate" | "wrap";
 
 type LuxuryButtonProps = Omit<
   React.ComponentProps<typeof Button>,
-  "variant" | "size"
+  "variant" | "size" | "fit"
 > & {
   variant?: LuxuryButtonVariant;
   size?: LuxuryButtonSize;
+  fit?: LuxuryButtonFit;
 };
 
 const LUXURY_VARIANTS: Record<LuxuryButtonVariant, string> = {
@@ -36,6 +38,12 @@ const LUXURY_SIZES: Record<LuxuryButtonSize, string> = {
   lg: "h-11 px-5 text-sm",
 };
 
+const LUXURY_WRAP_SIZES: Record<LuxuryButtonSize, string> = {
+  sm: "min-h-9 px-3.5 py-2 text-xs",
+  md: "min-h-10 px-4 py-2.5 text-[13px]",
+  lg: "min-h-11 px-5 py-2.5 text-sm",
+};
+
 const BUTTON_BASE_VARIANT_MAP = {
   primary: "default",
   outline: "outline",
@@ -47,15 +55,18 @@ const BUTTON_BASE_VARIANT_MAP = {
 export function LuxuryButton({
   variant = "primary",
   size = "lg",
+  fit = "nowrap",
   className,
   ...props
 }: LuxuryButtonProps) {
   return (
     <Button
       variant={BUTTON_BASE_VARIANT_MAP[variant]}
+      fit={fit}
       className={cn(
         "cursor-pointer gap-2 rounded-[4px] font-sans font-medium transition-colors",
-        variant !== "editorial" && LUXURY_SIZES[size],
+        variant !== "editorial" &&
+          (fit === "wrap" ? LUXURY_WRAP_SIZES[size] : LUXURY_SIZES[size]),
         LUXURY_VARIANTS[variant],
         className,
       )}

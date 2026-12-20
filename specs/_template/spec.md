@@ -4,7 +4,7 @@
 > **Ngày tạo:** `YYYY-MM-DD`
 > **Người lập SPEC (Architect):** Gemini Web (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Single Agent (Helium)` | `Orchestrator (Neon + Helium)` | `/boost` | `/swarm` | `/run-workflow` | `/teamwork`
-> **Mức độ ảnh hưởng UI Public:** `Không` | `Có (bắt buộc /browser 393px / 480px / 1440px · Light + Dark)`
+> **Mức độ ảnh hưởng UI Public:** `Không` | `Có (bắt buộc pnpm layout:check: 393px / 480px / 1440px · Light + Dark)`
 
 ---
 
@@ -44,7 +44,7 @@ Chọn **dòng đầu tiên khớp `"Có"`** từ trên xuống (chỉ dùng `/s
 - [ ] **Runtime Cloudflare Workers (`workerd`):** Không dùng `node:fs` trong runtime request/SSR; không dùng `eval`/`new Function`/`next-mdx-remote`; `params`/`searchParams` Next.js 16 luôn `await`.
 - [ ] **D1 & Prisma 7:** Truy cập DB qua `getPrisma()` tại `web/src/server/db/prisma.ts`; nếu sửa `web/prisma/schema.prisma` phải tạo SQL migration tại `web/prisma/migrations/` và chạy `pnpm prisma:validate && pnpm prisma:generate`.
 - [ ] **Bảo mật & RBAC:** Kiểm tra session + quyền `ADMIN`/`EDITOR` trong `web/src/lib/rbac.ts`; ghi `audit_logs` qua `audit-redaction.ts`; form công khai validate bằng Zod v4 + xác minh Cloudflare Turnstile đúng `expectedAction`; chặn `image/svg+xml` cả UI lẫn server.
-- [ ] **UI Editorial v4 (Gallery Pine & Bronze · Dual-Theme):** Tuân thủ `DESIGN_SYSTEM.md` + token `--tlc-*`; dùng `text-tlc-pine-on` trên `bg-tlc-pine` (cấm `text-white` cứng); bo góc chỉ `0px`/`4px` (cấm `rounded-full` trên nút/tem chữ); `Copy Minimalism`; dùng `layout-primitives` (`ScrollRail`, `MetaList`, `ActionBar`, `MetricRow`) và `.metric-value`; `<h1>` công khai đứng riêng 1 dòng `≤ 28` ký tự.
+- [ ] **UI Editorial v4 & Layout v5 (Gallery Pine & Bronze · Dual-Theme):** Tuân thủ `DESIGN_SYSTEM.md` §1–§6 + token `--tlc-*`; dùng `text-tlc-pine-on` trên `bg-tlc-pine` (cấm `text-white` cứng); bo góc chỉ `0px`/`4px` (cấm `rounded-full` trên nút/tem chữ); `Copy Minimalism` & Copy Budget (`DESIGN_SYSTEM.md` §6); dùng `layout-primitives` (`ScrollRail`, `MetaList`, `ActionBar`, `MetricRow`), `layout-compositions.tsx` (`CtaPanel`, `SplitPane`, `SpecGrid`, `RelatedLinksGrid`), `DataTableShell`, `ScenarioShareBar` và `.metric-value`; `<h1>` công khai đứng riêng 1 dòng `≤ 28` ký tự.
 - [ ] **SEO & Editorial Gate:** Không làm gãy `isProjectComplete`, `isPostIndexable`, `serializeJsonLd`, SSR `ProjectDetailTabs`, hay `robots: { index: false }` ở `/admin/*` và `/projects/compare`.
 
 ---
@@ -94,10 +94,7 @@ cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm seo:rel
 ### Kiểm tra bổ sung (nếu có)
 - **Tìm kiếm/đếm dòng trong shell:** Ưu tiên `grep -rn` (hoặc `git grep -n`), **không dùng `rg`** vì `ripgrep` chưa được cài sẵn trên `PATH` WSL2 hiện tại.
 - [ ] **Prisma schema đổi:** `cd web && pnpm prisma:validate && pnpm prisma:generate`
-- [ ] **UI Public đổi (`/browser`):** Kiểm tra trực quan, **0 console error**, không tràn ngang (`scrollWidth <= clientWidth`), không treo dấu `·`, không bẻ đôi `.metric-value` trên cả 6 tổ hợp:
-  - `393px` (Light & Dark)
-  - `480px` (Light & Dark)
-  - `1440px` (Light & Dark)
+- [ ] **UI Public đổi (`pnpm layout:check`):** Chạy `cd web && pnpm layout:check` (Playwright headless, 0 token LLM) đo 6 bất biến vật lý + 0 lỗi runtime/hydration trên cả 6 tổ hợp viewport/theme (`393px / 480px / 1440px` × Light & Dark). Chỉ dùng `/browser` khi SPEC yêu cầu kiểm tra thẩm mỹ/tương tác đặc thù.
 - [ ] **Test mới cho tính năng này:** `<Ghi rõ file test và các test case bắt buộc phải có>`
 
 ---

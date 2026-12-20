@@ -2,6 +2,7 @@
 
 import React from "react";
 
+import { DataTableShell } from "@/components/ui/data-table-shell";
 import {
   Table,
   TableBody,
@@ -54,7 +55,7 @@ export const DataTable = ({
       {(title || description) && (
         <div className="mb-8 text-center">
           {title && (
-            <h4 className="mb-2 font-heading text-lg font-medium text-tlc-ink">
+            <h4 className="mb-2 font-heading text-lg font-medium text-balance text-tlc-ink">
               {title}
             </h4>
           )}
@@ -70,7 +71,11 @@ export const DataTable = ({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
+      <DataTableShell
+        framed
+        surface="elevated"
+        className="rounded-none dark:bg-tlc-surface dark:[--data-table-sticky-bg:var(--tlc-surface)]"
+      >
         <Table>
           <TableHeader className="bg-tlc-surface dark:bg-tlc-canvas">
             <TableRow className="border-b border-tlc-border hover:bg-transparent">
@@ -113,7 +118,7 @@ export const DataTable = ({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </DataTableShell>
     </div>
   );
 };

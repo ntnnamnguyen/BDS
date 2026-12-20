@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { isPublicAnalyticsEnabled } from "@/components/analytics/Analytics";
+import { RelatedLinksGrid } from "@/components/ui/layout-compositions";
 import { safeAbsoluteHttpUrl } from "@/config/site";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
@@ -199,35 +200,16 @@ export function ProjectDetailView({
       </div>
 
       <section className="border-t border-tlc-brand-gold/40 bg-tlc-surface px-4 py-10 sm:px-6 lg:px-8">
-        <nav
-          className="mx-auto flex max-w-7xl flex-wrap gap-6 text-xs font-semibold text-tlc-ink"
-          aria-label="Nội dung liên quan"
-        >
-          <Link
-            href="/expert-insights"
-            className="transition-colors hover:text-tlc-bronze"
-          >
-            Báo cáo phân tích thực địa →
-          </Link>
-          <Link
-            href="/analysis"
-            className="transition-colors hover:text-tlc-bronze"
-          >
-            Tính Stress-Test dòng tiền →
-          </Link>
-          <Link
-            href="/projects/compare"
-            className="transition-colors hover:text-tlc-bronze"
-          >
-            So sánh dự án song song →
-          </Link>
-          <Link
-            href="/methodology"
-            className="transition-colors hover:text-tlc-bronze"
-          >
-            Phương pháp 5 tiêu chí →
-          </Link>
-        </nav>
+        <RelatedLinksGrid
+          ariaLabel="Nội dung liên quan"
+          className="mx-auto max-w-7xl"
+          links={[
+            { href: "/expert-insights", label: "Báo cáo phân tích thực địa" },
+            { href: "/analysis", label: "Tính Stress-Test dòng tiền" },
+            { href: "/projects/compare", label: "So sánh dự án song song" },
+            { href: "/methodology", label: "Phương pháp 5 tiêu chí" },
+          ]}
+        />
       </section>
 
       {!preview && <MobileProjectCtaBar hasFinancialLab={hasFinancialLab} />}

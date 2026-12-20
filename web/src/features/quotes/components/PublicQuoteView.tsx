@@ -10,6 +10,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
+import { DataTableShell } from "@/components/ui/data-table-shell";
 import { MetaList, MetricRow } from "@/components/ui/layout-primitives";
 import {
   evaluatePaymentScheme,
@@ -366,7 +367,12 @@ export function PublicQuoteView({
               />
             </div>
 
-            <div className="mt-5 overflow-x-auto border-t border-tlc-border pt-4">
+            <DataTableShell
+              stickyFirstColumn
+              surface="elevated"
+              className="mt-5 border-t border-tlc-border pt-4"
+              scrollerClassName="overflow-x-auto"
+            >
               <table className="w-full min-w-[460px] border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-tlc-border text-tlc-muted">
@@ -408,7 +414,7 @@ export function PublicQuoteView({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </DataTableShell>
           </div>
         </section>
       ) : null}

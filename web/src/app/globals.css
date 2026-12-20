@@ -472,4 +472,13 @@ select.appearance-none::-ms-expand {
     white-space: nowrap;
     flex-shrink: 0;
   }
+
+  .data-table-sticky-first th:first-child,
+  .data-table-sticky-first td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--data-table-sticky-bg, var(--tlc-elevated));
+    box-shadow: inset -1px 0 0 var(--tlc-border);
+  }
 }

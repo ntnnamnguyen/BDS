@@ -639,12 +639,16 @@ export function ForwardCalculatorResults({
           <LazyReportDownloadButton
             data={reportData}
             fileName={`Bao-cao-dau-tu-${input.forecastYears}-nam.pdf`}
+            size="md"
+            fit="truncate"
+            className="w-full"
           />
           <SummaryImageButton
             buildPayload={buildSummaryPayload}
             fileName={`the-nam-stress-test-${Math.round(input.price / 1_000_000_000)}ty.png`}
-            label="Lưu ảnh tóm tắt"
+            label="Lưu ảnh PNG"
             variant="subtle"
+            size="md"
             className="w-full"
           />
           <PrivateContactFormClient
@@ -653,22 +657,21 @@ export function ForwardCalculatorResults({
             interestData={interestData}
             scenarioSummary={scenarioSummary}
             defaultMessage="Tôi muốn đối chiếu kịch bản dòng tiền Stress-Test này với các dự án thực tế phù hợp tầm tài chính."
-            triggerLabel="Gửi kịch bản này cho cố vấn"
+            triggerLabel="Gửi cố vấn"
             triggerVariant="outline"
+            triggerSize="md"
+            triggerFit="truncate"
             triggerClassName="w-full"
           />
         </ActionBar>
 
-        <div className="flex flex-col gap-2 border-t border-tlc-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-sans text-xs font-medium text-tlc-muted">
-            Chia sẻ kịch bản qua Zalo
-          </span>
-          <ScenarioShareBar
-            sharePath={sharePath}
-            zaloText={buildZaloText}
-            copyVariant="subtle"
-          />
-        </div>
+        <ScenarioShareBar
+          heading="Chia sẻ kịch bản qua Zalo"
+          bordered
+          sharePath={sharePath}
+          zaloText={buildZaloText}
+          copyVariant="subtle"
+        />
       </div>
 
       {isStress11HighPressure && (

@@ -641,8 +641,9 @@ export function FinancialLabControlsPanel({
             interestData={interestData}
             scenarioSummary={scenarioSummary}
             defaultMessage={`Tôi muốn cố vấn thẩm định chi tiết phương án "${activeSchemeLabel}" cho ${unitDescriptor}.`}
-            triggerLabel="Gửi kịch bản căn này cho cố vấn thẩm định"
+            triggerLabel="Gửi kịch bản cho cố vấn"
             triggerVariant="primary"
+            triggerFit="truncate"
             triggerClassName="w-full"
           />
         )}

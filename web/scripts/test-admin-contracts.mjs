@@ -850,3 +850,269 @@ test("Admin Quotes /admin/quotes: nav entry, RBAC gates, and client-safe compone
     );
   }
 });
+
+test("SPEC L1 foundation: button fit variants, ActionBar auto-fit, layout compositions, DataTableShell, ScenarioShareBar, and DESIGN_SYSTEM §6", async () => {
+  const buttonSrc = await readFile(
+    path.join(root, "src/components/ui/button.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    buttonSrc.includes("fit: {") &&
+      buttonSrc.includes("nowrap:") &&
+      buttonSrc.includes("truncate:") &&
+      buttonSrc.includes("wrap:") &&
+      buttonSrc.includes('fit: "nowrap"') &&
+      buttonSrc.includes("data-fit="),
+    "button.tsx must define fit variants (nowrap/truncate/wrap) defaulting to nowrap with data-fit",
+  );
+
+  const luxuryButtonSrc = await readFile(
+    path.join(root, "src/components/ui/luxury-button.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    luxuryButtonSrc.includes("export type LuxuryButtonFit") &&
+      luxuryButtonSrc.includes("fit={fit}") &&
+      luxuryButtonSrc.includes("min-h-9") &&
+      luxuryButtonSrc.includes("min-h-10") &&
+      luxuryButtonSrc.includes("min-h-11") &&
+      luxuryButtonSrc.includes("bg-transparent") &&
+      luxuryButtonSrc.includes("variant={") &&
+      luxuryButtonSrc.includes("text-tlc-pine-on"),
+    "luxury-button.tsx must support LuxuryButtonFit with min-h-* wrap sizes and preserve legacy contracts",
+  );
+
+  const layoutPrimitivesSrc = await readFile(
+    path.join(root, "src/components/ui/layout-primitives.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    layoutPrimitivesSrc.includes('"auto-fit"') &&
+      layoutPrimitivesSrc.includes("items-stretch") &&
+      layoutPrimitivesSrc.includes("[&>*]:min-w-0") &&
+      layoutPrimitivesSrc.includes("[&>*]:max-w-full"),
+    "layout-primitives.tsx ActionBar must support auto-fit with min-w-0, max-w-full, and items-stretch",
+  );
+
+  const compositionsSrc = await readFile(
+    path.join(root, "src/components/ui/layout-compositions.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    !compositionsSrc.includes('"use client"') &&
+      compositionsSrc.includes("export function CtaPanel") &&
+      compositionsSrc.includes("export function SplitPane") &&
+      compositionsSrc.includes("export function SpecGrid") &&
+      compositionsSrc.includes("export function RelatedLinksGrid") &&
+      compositionsSrc.includes("@container/cta") &&
+      compositionsSrc.includes("@container/split") &&
+      compositionsSrc.includes("@container/spec") &&
+      !compositionsSrc.includes("text-white") &&
+      !compositionsSrc.includes("bg-white") &&
+      !compositionsSrc.includes("rounded-full"),
+    "layout-compositions.tsx must be Server-Component-safe, export 4 compositions with @container, and satisfy Editorial v4",
+  );
+
+  const dataTableShellSrc = await readFile(
+    path.join(root, "src/components/ui/data-table-shell.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    dataTableShellSrc.includes('"use client"') &&
+      dataTableShellSrc.includes("export function DataTableShell") &&
+      dataTableShellSrc.includes("ResizeObserver") &&
+      dataTableShellSrc.includes("data-table-sticky-first") &&
+      !dataTableShellSrc.includes("text-white") &&
+      !dataTableShellSrc.includes("bg-white") &&
+      !dataTableShellSrc.includes("rounded-full"),
+    "data-table-shell.tsx must be a client component using ResizeObserver and Editorial v4 tokens",
+  );
+
+  const shareBarSrc = await readFile(
+    path.join(root, "src/components/ui/scenario-share-bar.tsx"),
+    "utf8",
+  );
+  const copyLabelMatch = shareBarSrc.match(/copyLabel\s*=\s*"([^"]+)"/);
+  const zaloLabelMatch = shareBarSrc.match(/zaloLabel\s*=\s*"([^"]+)"/);
+  assert.ok(
+    copyLabelMatch && copyLabelMatch[1] === "Copy link Zalo" && copyLabelMatch[1].length <= 16,
+    "ScenarioShareBar default copyLabel must be 'Copy link Zalo' (<= 16 chars)",
+  );
+  assert.ok(
+    zaloLabelMatch && zaloLabelMatch[1] === "Copy lời nhắn" && zaloLabelMatch[1].length <= 16,
+    "ScenarioShareBar default zaloLabel must be 'Copy lời nhắn' (<= 16 chars)",
+  );
+  assert.ok(
+    shareBarSrc.includes("export function ScenarioShareBar") &&
+      shareBarSrc.includes("ActionBar") &&
+      shareBarSrc.includes("ZaloShareButton") &&
+      shareBarSrc.includes("heading?: string") &&
+      shareBarSrc.includes("bordered?: boolean") &&
+      shareBarSrc.includes("@container/share"),
+    "ScenarioShareBar must preserve exports/wrappers and add heading, bordered, and @container/share",
+  );
+
+  const globalsCss = await readFile(
+    path.join(root, "src/app/globals.css"),
+    "utf8",
+  );
+  assert.ok(
+    globalsCss.includes(".data-table-sticky-first") &&
+      globalsCss.includes("--data-table-sticky-bg"),
+    "globals.css must define .data-table-sticky-first using --data-table-sticky-bg",
+  );
+
+  const designSystem = await readFile(
+    path.join(root, "..", "DESIGN_SYSTEM.md"),
+    "utf8",
+  );
+  assert.ok(
+    designSystem.includes("## 6.") &&
+      designSystem.includes("Copy Budget") &&
+      designSystem.includes("CtaPanel") &&
+      designSystem.includes("DataTableShell"),
+    "DESIGN_SYSTEM.md must document §6 Layout Compositions v5 and Copy Budget",
+  );
+});
+
+test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use unified LuxuryButton and ScenarioShareBar", async () => {
+  const privateContact = await readFile(
+    path.join(root, "src/features/leads/components/PrivateContactFormClient.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    privateContact.includes("triggerSize?: LuxuryButtonSize") &&
+      privateContact.includes("triggerFit?: LuxuryButtonFit") &&
+      privateContact.includes("size={triggerSize}") &&
+      privateContact.includes("fit={triggerFit}"),
+    "PrivateContactFormClient must accept and forward triggerSize and triggerFit",
+  );
+
+  const lazyPdfBtn = await readFile(
+    path.join(
+      root,
+      "src/features/investment/components/LazyReportDownloadButton.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    lazyPdfBtn.includes("<LuxuryButton") &&
+      lazyPdfBtn.includes("downloadReactPdfDocument") &&
+      !lazyPdfBtn.includes("PDFDownloadLink") &&
+      lazyPdfBtn.includes("size={size}") &&
+      lazyPdfBtn.includes("fit={fit}"),
+    "LazyReportDownloadButton must use LuxuryButton and keep downloadReactPdfDocument",
+  );
+
+  const forwardPanel = await readFile(
+    path.join(
+      root,
+      "src/features/investment/components/ForwardCalculatorPanel.tsx",
+    ),
+    "utf8",
+  );
+  const forwardPngLabel = forwardPanel.match(/label="(Lưu ảnh PNG)"/);
+  const forwardCtaLabel = forwardPanel.match(/triggerLabel="(Gửi cố vấn)"/);
+  assert.ok(
+    forwardPanel.includes('size="md"') &&
+      forwardPanel.includes('triggerSize="md"') &&
+      forwardPanel.includes('triggerFit="truncate"') &&
+      forwardPanel.includes('heading="Chia sẻ kịch bản qua Zalo"') &&
+      forwardPngLabel &&
+      forwardPngLabel[1].length <= 16 &&
+      forwardCtaLabel &&
+      forwardCtaLabel[1].length <= 16 &&
+      !forwardPanel.includes("<ZaloShareButton"),
+    "ForwardCalculatorPanel must align buttons to size='md', keep <=16 char labels, and use ScenarioShareBar heading",
+  );
+
+  const reversePanel = await readFile(
+    path.join(
+      root,
+      "src/features/investment/components/ReverseBudgetPanel.tsx",
+    ),
+    "utf8",
+  );
+  const reversePngLabel = reversePanel.match(/label="(Lưu ảnh PNG)"/);
+  assert.ok(
+    reversePanel.includes('heading="Chia sẻ bài toán qua Zalo"') &&
+      reversePanel.includes("leadingAction={") &&
+      reversePanel.includes('triggerLabel="Nhờ cố vấn lọc dự án"') &&
+      reversePanel.includes('triggerSize="md"') &&
+      reversePngLabel &&
+      reversePngLabel[1].length <= 16 &&
+      !reversePanel.includes("sm:flex-row sm:items-center sm:justify-between") &&
+      !reversePanel.includes("<ZaloShareButton"),
+    "ReverseBudgetPanel must split ScenarioShareBar (with heading+leadingAction) and PrivateContactFormClient into 2 tiers",
+  );
+
+  const resultsPanel = await readFile(
+    path.join(
+      root,
+      "src/features/projects/blocks/financial-lab/FinancialLabResultsPanel.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    resultsPanel.includes('heading="Chia sẻ kịch bản qua Zalo"') &&
+      resultsPanel.includes("leadingAction={") &&
+      resultsPanel.includes("<SummaryImageButton") &&
+      resultsPanel.includes("bordered") &&
+      resultsPanel.includes("fullWidthFirst"),
+    "FinancialLabResultsPanel must fold SummaryImageButton into ScenarioShareBar leadingAction with heading",
+  );
+
+  const quoteActions = await readFile(
+    path.join(root, "src/features/quotes/components/QuoteExportActions.tsx"),
+    "utf8",
+  );
+  const quoteZaloLabel = quoteActions.match(/zaloLabel="([^"]+)"/);
+  const quoteCopyLabel = quoteActions.match(/copyLabel="([^"]+)"/);
+  assert.ok(
+    quoteActions.includes("<LuxuryButton") &&
+      quoteActions.includes('size="sm"') &&
+      quoteActions.includes('fit="truncate"') &&
+      quoteZaloLabel &&
+      quoteZaloLabel[1].length <= 16 &&
+      quoteCopyLabel &&
+      quoteCopyLabel[1].length <= 16 &&
+      !quoteActions.includes("text-white") &&
+      !quoteActions.includes("bg-white") &&
+      !quoteActions.includes("rounded-full") &&
+      !quoteActions.includes("@/server/"),
+    "QuoteExportActions must use LuxuryButton for PDF, keep share labels <=16 chars, and avoid forbidden tokens/imports",
+  );
+});
+
+test("22) SPEC L3 Lane 1: public horizontal tables use DataTableShell while ComparisonTableGroups preserves overflow-x-clip sticky thead", async () => {
+  const dataTableFiles = [
+    "src/features/projects/blocks/financial-lab/FinancialLabResultsPanel.tsx",
+    "src/features/projects/blocks/financial-lab/FinancialLabPolicyScheduleCard.tsx",
+    "src/features/quotes/components/PublicQuoteView.tsx",
+    "src/features/insights/components/markdown-blocks.tsx",
+  ];
+
+  for (const relPath of dataTableFiles) {
+    const content = await readFile(path.join(root, relPath), "utf8");
+    assert.ok(
+      content.includes('from "@/components/ui/data-table-shell"') &&
+        content.includes("<DataTableShell"),
+      `${relPath} must import and render <DataTableShell>`,
+    );
+  }
+
+  const compareSrc = await readFile(
+    path.join(
+      root,
+      "src/features/projects/components/compare/ComparisonTableGroups.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    compareSrc.includes("overflow-x-clip") &&
+      compareSrc.includes("sticky top-[68px]") &&
+      !compareSrc.includes("data-table-shell") &&
+      !compareSrc.includes("<DataTableShell"),
+    "ComparisonTableGroups.tsx must keep overflow-x-clip and sticky top-[68px] without DataTableShell",
+  );
+});

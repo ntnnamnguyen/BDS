@@ -83,7 +83,7 @@ export function ComparisonTableGroups({
                   role="columnheader"
                   scope="col"
                   className={cn(
-                    "block border-r border-tlc-border p-2.5 align-top last:border-r-0 md:table-cell md:p-3.5",
+                    "block min-w-0 border-r border-tlc-border p-2.5 align-top last:border-r-0 md:table-cell md:p-3.5",
                     isColumnHiddenOnMobile(columnIndex) &&
                       "hidden md:table-cell",
                   )}
@@ -105,13 +105,13 @@ export function ComparisonTableGroups({
                             productType={item.productType}
                             className="px-2 py-0.5"
                           />
-                          <span className="truncate text-[11px] text-tlc-muted">
+                          <span className="min-w-0 break-words text-[11px] text-tlc-muted">
                             {item.salesStatusLabel}
                           </span>
                         </div>
                         <Link
                           href={`/projects/${item.slug}`}
-                          className="block break-words font-heading text-sm font-medium text-tlc-ink hover:text-tlc-pine sm:text-base"
+                          className="block min-w-0 break-words font-heading text-sm font-medium text-tlc-ink hover:text-tlc-pine sm:text-base"
                         >
                           {item.name}
                         </Link>

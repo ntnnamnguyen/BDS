@@ -195,7 +195,7 @@ export function MetaList({
   );
 }
 
-export type ActionBarMobileLayout = "grid-2" | "stack" | "scroll";
+export type ActionBarMobileLayout = "grid-2" | "stack" | "scroll" | "auto-fit";
 
 export interface ActionBarProps {
   children: ReactNode;
@@ -206,11 +206,13 @@ export interface ActionBarProps {
 
 const ACTION_BAR_LAYOUT_CLASSES: Record<ActionBarMobileLayout, string> = {
   "grid-2":
-    "grid grid-cols-2 gap-2 [&>*]:w-full [&>*]:justify-center sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:[&>*]:w-auto",
+    "grid min-w-0 grid-cols-2 items-stretch gap-2 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:w-full [&>*]:justify-center sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:[&>*]:w-auto",
   stack:
-    "flex flex-col gap-2 [&>*]:w-full [&>*]:justify-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 sm:[&>*]:w-auto",
+    "flex min-w-0 flex-col items-stretch gap-2 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:w-full [&>*]:justify-center sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 sm:[&>*]:w-auto",
   scroll:
-    "flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 [&>*]:shrink-0 [&>*]:whitespace-nowrap sm:flex-wrap sm:overflow-visible sm:pb-0 sm:gap-2.5",
+    "flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 [&>*]:shrink-0 [&>*]:whitespace-nowrap sm:flex-wrap sm:overflow-visible sm:pb-0 sm:gap-2.5",
+  "auto-fit":
+    "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,148px),1fr))] items-stretch gap-2 [&>*]:min-w-0 [&>*]:max-w-full [&>*]:w-full [&>*]:justify-center",
 };
 
 /**

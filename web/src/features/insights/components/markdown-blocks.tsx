@@ -1,6 +1,7 @@
 import React from "react";
 import { marked, type Token, type Tokens } from "marked";
 
+import { DataTableShell } from "@/components/ui/data-table-shell";
 import { SafeImage } from "@/components/ui/safe-image";
 import type { ArticleHeadingItem } from "@/features/insights/components/PostLayout";
 import {
@@ -178,9 +179,11 @@ export function renderMarkdownBlock(
       case "table": {
         const table = token as Tokens.Table;
         return (
-          <div
+          <DataTableShell
             key={key}
-            className="my-8 overflow-x-auto rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface"
+            framed
+            surface="elevated"
+            className="my-8 rounded-none dark:bg-tlc-surface dark:[--data-table-sticky-bg:var(--tlc-surface)]"
           >
             <table className="w-full text-left text-sm">
               <thead className="bg-tlc-surface text-xs text-tlc-muted dark:bg-tlc-canvas">
@@ -213,7 +216,7 @@ export function renderMarkdownBlock(
                 ))}
               </tbody>
             </table>
-          </div>
+          </DataTableShell>
         );
       }
       default:

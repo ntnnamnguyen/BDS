@@ -183,11 +183,11 @@ export function FloorPlanTowerHeader({
       </div>
 
       {(towerSummary || towerSpecItems.length > 0) && (
-        <div className="grid grid-cols-1 divide-y divide-tlc-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        <div className="grid min-w-0 grid-cols-1 divide-y divide-tlc-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
           {towerSummary && (
             <div
               className={cn(
-                "p-4 lg:px-6",
+                "min-w-0 p-4 lg:px-6",
                 towerSpecItems.length > 0 ? "lg:col-span-5" : "lg:col-span-12",
               )}
             >
@@ -203,16 +203,16 @@ export function FloorPlanTowerHeader({
           {towerSpecItems.length > 0 && (
             <div
               className={cn(
-                "grid grid-cols-2 divide-x divide-y divide-tlc-border sm:grid-cols-4 sm:divide-y-0",
+                "grid min-w-0 grid-cols-2 divide-x divide-y divide-tlc-border sm:grid-cols-4 sm:divide-y-0",
                 towerSummary ? "lg:col-span-7" : "lg:col-span-12",
               )}
             >
               {towerSpecItems.map((spec) => (
-                <div key={spec.label} className="p-4 lg:px-5">
+                <div key={spec.label} className="min-w-0 p-4 lg:px-5">
                   <p className="font-sans text-xs text-tlc-muted">
                     {spec.label}
                   </p>
-                  <p className="metric-value mt-1 font-heading text-lg font-medium text-tlc-ink">
+                  <p className="mt-1 min-w-0 break-words font-heading text-base font-medium leading-snug tabular-nums text-tlc-ink sm:text-lg">
                     {spec.value}
                   </p>
                 </div>

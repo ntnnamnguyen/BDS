@@ -71,3 +71,42 @@ Thay thế thang bo góc cũ (`6px / 10px / 12px / 999px`) bằng đúng 2 bậc
 5. **Bản đồ Mapbox (`MapOverlays`, `map-markers.ts`):** Khung `rounded-none`; ghim giá và toàn bộ nút (`Bản đồ`, `Toàn khu`, `+/-`, bộ đếm, Legend) dùng **`rounded-[4px]`**, chữ `Hanken Grotesk` chữ thường (ghim giá dùng `font-semibold tabular-nums` + chấm nhỏ `5px` phân biệt Căn hộ/Thấp tầng).
 6. **`ProjectCard` (Gallery Caption):** Ảnh sạch `0px` không dán tem góc; metadata phẳng 1 dòng qua `<MetaList>` (`Khu vực · Loại hình · Trạng thái`); tên dự án `Newsreader 500`; giá bán `Hanken Grotesk 600 .metric-value`; dòng ngày chụp thực địa bằng `Newsreader Italic`; thanh `LegalProgressBar` 6 mốc mảnh `h-[2px]` sắc góc `0px`; giữ nguyên cảnh báo `notSuitableFor`; nút `+ So sánh` đặt gọn ở chân thẻ.
 7. **`ExpertInsight`:** Chuyển sang pull-quote báo in (`border-l-2 border-tlc-brand-gold pl-5 py-1`, chữ `Newsreader Italic`, không hộp viền, không vòng tròn icon `Quote`).
+
+---
+
+## 6. Hệ thống Bố cục Co giãn (Editorial Layout Compositions v5) & Ngân sách Độ dài Chữ (Copy Budget)
+
+### 6.1. Vai trò 5 khối chuẩn
+
+| Khối / Primitive | Vị trí source | Vai trò chuẩn |
+| :--- | :--- | :--- |
+| **`CtaPanel`** | `web/src/components/ui/layout-compositions.tsx` | Khung CTA co giãn theo container (`tone`: `elevated` / `surface` / `pine-tint`; `align`: `auto` / `stacked` / `center`), tiêu đề `text-balance`, tự chuyển 2 hàng → 1 hàng ở `@[34rem]/cta`. |
+| **`ScenarioShareBar`** | `web/src/components/ui/scenario-share-bar.tsx` | Cụm chia sẻ Link + lời nhắn Zalo dùng chung, nhãn mặc định gọn (`Copy link Zalo` / `Copy lời nhắn`), hỗ trợ `heading`, `bordered` và `@container/share`. |
+| **`ActionBar` v2** | `web/src/components/ui/layout-primitives.tsx` | Giữ là 1 thẻ `<div>` đơn; hỗ trợ `grid-2`, `stack`, `scroll` và `auto-fit` (`minmax(min(100%,148px),1fr)`), cưỡng chế `min-w-0` + `items-stretch` để mọi nút trong cùng hàng cao bằng nhau và không tràn lưới. |
+| **`DataTableShell`** | `web/src/components/ui/data-table-shell.tsx` | Wrapper cuộn ngang tự phát hiện tràn (`ResizeObserver` + `scroll`), hiện gợi ý `Vuốt ngang để xem đủ cột →`, gradient mờ mép phải và tùy chọn cột đầu cố định (`.data-table-sticky-first`). |
+| **`SplitPane` + `SpecGrid` + `RelatedLinksGrid`** | `web/src/components/ui/layout-compositions.tsx` | `SplitPane` chia 2 cột (`5-7` / `6-6` / `7-5` / `8-4`) với `min-w-0` cả hai khe; `SpecGrid` tự rớt 1 cột trong hộp hẹp chống đụng số liệu; `RelatedLinksGrid` chuẩn hóa lưới link liên quan (`1 / 2 / 4` cột) thay `flex-wrap`. |
+
+* **Kiểm soát tràn chữ nút (`Button` / `LuxuryButton`):** Mặc định `fit="nowrap"` để tương thích ngược 100%; dùng `fit="truncate"` cho nút trong khe hẹp 1 dòng và `fit="wrap"` cho nút cho phép xuống dòng (tự đổi sang `min-h-9`/`min-h-10`/`min-h-11` kèm padding dọc để không cắt chữ).
+
+### 6.2. Quy tắc CSS Container Queries (`@container` — Tailwind v4)
+
+1. **Cấm đặt `@container` trên phần tử `sticky` hoặc portal.**
+2. **Đặt `@container/<name>` ở wrapper `<div>` ngoài**, và đặt toàn bộ class `@[...]/<name>:` ở **phần tử con trực tiếp bên trong** (phần tử không thể tự truy vấn container của chính nó).
+3. **`layout-compositions.tsx` phải luôn Server-Component-safe** (tuyệt đối không gắn `"use client"`).
+
+### 6.3. Phân tách 2 họ bảng dữ liệu
+
+| Họ bảng | Giải pháp chuẩn | Lý do |
+| :--- | :--- | :--- |
+| **Bảng cuộn ngang thông thường** *(ví dụ: dòng tiền Financial Lab, lịch thanh toán, báo giá công khai, bảng Markdown)* | Bọc bằng **`<DataTableShell>`** | Tự phát hiện tràn ngang, hiện gợi ý cuộn, gradient mép phải và hỗ trợ cột đầu `sticky` (`.data-table-sticky-first`). |
+| **Ma trận so sánh có `sticky thead` theo chiều dọc** *(ví dụ: `ComparisonTableGroups.tsx`)* | Giữ **`overflow-x-clip`** (KHÔNG bọc `DataTableShell`) | Đặt `overflow-x-auto` sẽ tạo scroll container cản trở `thead` bám đỉnh viewport khi cuộn dọc. |
+
+### 6.4. Bảng Ngân sách Độ dài Chữ (Copy Budget tiếng Việt)
+
+| Vị trí UI | Giới hạn khuyến nghị | Quy tắc kèm theo |
+| :--- | :---: | :--- |
+| Nút ngang hàng `grid-2` trên `393px` | **`≤ 16` ký tự** | Ví dụ: `Copy link Zalo` (14), `Copy lời nhắn` (13). Dùng `fit="truncate"` làm lưới an toàn. |
+| Nút full-width (`w-full` / `stack`) | **`≤ 32` ký tự** | Nếu dài hơn, bật `fit="wrap"` để xuống dòng tự nhiên với `min-h-*`. |
+| Đề mục chính `<h1>` công khai | **`≤ 28` ký tự** | Đứng độc lập 1 dòng toàn chiều rộng ở mọi viewport (`393px`–`1440px`). |
+| Tiêu đề card / `CtaPanel` | Ngắn gọn, súc tích | Luôn bật `text-balance` để không treo 1 từ lẻ ở dòng cuối. |
+| Số tiền / giá bán dưới `480px` | Ưu tiên **dạng rút gọn** | Ví dụ `17,8 tỷ` thay vì chuỗi đầy đủ `17.800.000.000 đ` trong ô hẹp; luôn kèm `.metric-value`. |

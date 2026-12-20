@@ -1,0 +1,232 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const root = process.cwd();
+
+async function readText(relPath) {
+  return readFile(path.join(root, relPath), "utf8");
+}
+
+async function listTsxFiles(dirRelPath) {
+  const dirAbsPath = path.join(root, dirRelPath);
+  const results = [];
+
+  async function walk(currentAbs) {
+    const entries = await readdir(currentAbs, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(currentAbs, entry.name);
+      if (entry.isDirectory()) {
+        await walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith(".tsx")) {
+        results.push(path.relative(root, fullPath).split(path.sep).join("/"));
+      }
+    }
+  }
+
+  await walk(dirAbsPath);
+  return results.sort();
+}
+
+function hasContainerOnSticky(source) {
+  const classMatches = source.matchAll(/className\s*=\s*(?:"([^"]*)"|\{([\s\S]*?)\})/g);
+  for (const match of classMatches) {
+    const value = `${match[1] ?? ""} ${match[2] ?? ""}`;
+    if (value.includes("@container") && /\bsticky\b/.test(value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+test("Foundation layout primitives keep fit variants, heights, and ActionBar auto-fit", async () => {
+  const buttonSource = await readText("src/components/ui/button.tsx");
+  const luxuryButtonSource = await readText("src/components/ui/luxury-button.tsx");
+  const primitivesSource = await readText("src/components/ui/layout-primitives.tsx");
+
+  for (const fit of ["nowrap:", "truncate:", "wrap:"]) {
+    assert.ok(buttonSource.includes(fit), `button.tsx missing fit variant ${fit}`);
+  }
+  assert.ok(buttonSource.includes("data-fit="), "button.tsx missing data-fit attribute");
+
+  assert.ok(
+    luxuryButtonSource.includes("export type LuxuryButtonFit"),
+    "luxury-button.tsx missing LuxuryButtonFit export",
+  );
+  for (const minHeight of ["min-h-9", "min-h-10", "min-h-11"]) {
+    assert.ok(
+      luxuryButtonSource.includes(minHeight),
+      `luxury-button.tsx missing ${minHeight}`,
+    );
+  }
+
+  const actionBarBlock =
+    primitivesSource.split("export type ActionBarMobileLayout")[1] ?? "";
+  for (const token of ['"auto-fit"', "items-stretch", "[&>*]:min-w-0"]) {
+    assert.ok(actionBarBlock.includes(token), `ActionBar missing ${token}`);
+  }
+});
+
+test("Layout compositions and DataTableShell uphold RSC and Editorial v4 invariants", async () => {
+  const compositionsSource = await readText("src/components/ui/layout-compositions.tsx");
+  const dataTableShellSource = await readText("src/components/ui/data-table-shell.tsx");
+
+  assert.ok(
+    !compositionsSource.includes('"use client"') &&
+      !compositionsSource.includes("'use client'"),
+    "layout-compositions.tsx must remain Server-Component-safe (no 'use client')",
+  );
+
+  for (const symbol of [
+    "export function CtaPanel",
+    "headingAs",
+    "export function SplitPane",
+    "export function SpecGrid",
+    "export function RelatedLinksGrid",
+  ]) {
+    assert.ok(
+      compositionsSource.includes(symbol),
+      `layout-compositions.tsx missing ${symbol}`,
+    );
+  }
+
+  for (const [name, source] of [
+    ["layout-compositions.tsx", compositionsSource],
+    ["data-table-shell.tsx", dataTableShellSource],
+  ]) {
+    for (const forbidden of ["text-white", "bg-white", "rounded-full"]) {
+      assert.ok(
+        !source.includes(forbidden),
+        `${name} must not contain forbidden Editorial v4 token: ${forbidden}`,
+      );
+    }
+    assert.ok(
+      !hasContainerOnSticky(source),
+      `${name} must not place @container on a sticky element`,
+    );
+  }
+});
+
+test("Public tables use DataTableShell except explicit sticky/print/legacy allowlist", async () => {
+  const files = [
+    ...(await listTsxFiles("src/features")),
+    ...(await listTsxFiles("src/app/(public)")),
+  ];
+
+  const comparisonPath = "src/features/projects/components/compare/ComparisonTableGroups.tsx";
+  const allowlist = new Set([
+    comparisonPath,
+    // Existing legacy block outside L4 OWNS; uses overflow-x-auto wrapper directly.
+    "src/features/projects/blocks/PricingBlock.tsx",
+    "src/features/investment/components/InvestmentReport.tsx",
+  ]);
+
+  const tableTagPattern = /<table\b|<Table(\s|>)/;
+
+  for (const relPath of files) {
+    if (relPath.endsWith("Pdf.tsx") || relPath.includes("/admin/")) {
+      continue;
+    }
+
+    const source = await readText(relPath);
+    if (!tableTagPattern.test(source)) {
+      continue;
+    }
+
+    if (relPath === comparisonPath) {
+      assert.ok(
+        source.includes("overflow-x-clip"),
+        `${comparisonPath} must keep overflow-x-clip for vertical sticky thead`,
+      );
+      assert.ok(
+        !source.includes("DataTableShell"),
+        `${comparisonPath} must not use DataTableShell`,
+      );
+      continue;
+    }
+
+    if (allowlist.has(relPath)) {
+      continue;
+    }
+
+    assert.ok(
+      source.includes("DataTableShell"),
+      `Public table ${relPath} must wrap its table in DataTableShell`,
+    );
+  }
+});
+
+test("Share bars, CTA panels, and QuoteExportActions follow v5 contracts", async () => {
+  const shareBarConsumers = [
+    "src/features/projects/blocks/financial-lab/FinancialLabResultsPanel.tsx",
+    "src/features/investment/components/ForwardCalculatorPanel.tsx",
+    "src/features/investment/components/ReverseBudgetPanel.tsx",
+  ];
+  for (const relPath of shareBarConsumers) {
+    const source = await readText(relPath);
+    assert.ok(
+      source.includes("ScenarioShareBar"),
+      `${relPath} must use ScenarioShareBar`,
+    );
+    assert.ok(
+      /heading\s*=/.test(source),
+      `${relPath} must pass heading= to ScenarioShareBar`,
+    );
+  }
+
+  const ctaConsumers = [
+    "src/features/projects/components/detail/ConsultationSidebar.tsx",
+    "src/components/layout/FooterCtaBanner.tsx",
+    "src/features/projects/components/ProjectComparisonMatrix.tsx",
+    "src/features/insights/mdx/components/ContactCta.tsx",
+  ];
+  for (const relPath of ctaConsumers) {
+    const source = await readText(relPath);
+    assert.ok(source.includes("CtaPanel"), `${relPath} must use CtaPanel`);
+  }
+
+  const quoteExportSource = await readText(
+    "src/features/quotes/components/QuoteExportActions.tsx",
+  );
+  assert.ok(
+    quoteExportSource.includes("LuxuryButton"),
+    "QuoteExportActions.tsx must use LuxuryButton",
+  );
+
+  for (const prop of ["copyLabel", "zaloLabel"]) {
+    const match = quoteExportSource.match(new RegExp(`${prop}="([^"]*)"`));
+    assert.ok(match, `QuoteExportActions.tsx missing string literal for ${prop}`);
+    assert.ok(
+      match[1].length <= 16,
+      `QuoteExportActions.tsx ${prop} "${match[1]}" exceeds 16 chars (${match[1].length})`,
+    );
+  }
+});
+
+test("FloorPlanTowerHeader prevents spec overflow and FloorPlanViews uses SpecGrid", async () => {
+  const towerHeaderSource = await readText(
+    "src/features/projects/blocks/floor-plan/FloorPlanTowerHeader.tsx",
+  );
+  assert.ok(
+    towerHeaderSource.includes("min-w-0"),
+    "FloorPlanTowerHeader.tsx must apply min-w-0",
+  );
+
+  const specValueMatch = towerHeaderSource.match(
+    /<p[^>]*className="([^"]*)"[^>]*>\s*\{spec\.value\}\s*<\/p>/,
+  );
+  assert.ok(specValueMatch, "FloorPlanTowerHeader.tsx missing <p>{spec.value}</p> block");
+  assert.ok(
+    !specValueMatch[1].includes("metric-value"),
+    "FloorPlanTowerHeader.tsx must not attach metric-value to spec.value",
+  );
+
+  const floorPlanViewsSource = await readText(
+    "src/features/projects/blocks/floor-plan/FloorPlanViews.tsx",
+  );
+  assert.ok(
+    floorPlanViewsSource.includes("SpecGrid"),
+    "FloorPlanViews.tsx must use SpecGrid",
+  );
+});

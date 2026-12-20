@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Info } from "lucide-react";
 
+import { DataTableShell } from "@/components/ui/data-table-shell";
 import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import {
@@ -306,11 +307,17 @@ export function FinancialLabResultsPanel({
         )}
 
         {sharePath && zaloText && (
-          <div className="mt-6 flex flex-col gap-3 border-t border-tlc-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <span className="font-sans text-xs font-medium text-tlc-muted">
-              Chia sẻ kịch bản qua Zalo
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
+          <ScenarioShareBar
+            heading="Chia sẻ kịch bản qua Zalo"
+            bordered
+            fullWidthFirst
+            className="mt-6"
+            sharePath={sharePath}
+            zaloText={zaloText}
+            copyVariant="subtle"
+            copyToastMessage="Đã copy link kịch bản tài chính để gửi Zalo."
+            zaloToastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
+            leadingAction={
               <SummaryImageButton
                 buildPayload={buildSummaryCardPayload}
                 fileName={`the-nam-csbh-${resolvedActiveScheme?.schemeCode ?? "scenario"}.png`}
@@ -318,15 +325,8 @@ export function FinancialLabResultsPanel({
                 variant="outline"
                 size="sm"
               />
-              <ScenarioShareBar
-                sharePath={sharePath}
-                zaloText={zaloText}
-                copyVariant="subtle"
-                copyToastMessage="Đã copy link kịch bản tài chính để gửi Zalo."
-                zaloToastMessage="Đã copy lời nhắn tóm tắt kèm link gửi Zalo."
-              />
-            </div>
-          </div>
+            }
+          />
         )}
       </div>
 
@@ -337,7 +337,7 @@ export function FinancialLabResultsPanel({
               Đối chiếu {schemes.length > 0 ? schemes.length : 3} phương án thanh
               toán
             </p>
-            <h3 className="mt-1 font-heading text-2xl font-medium text-tlc-ink">
+            <h3 className="mt-1 text-balance font-heading text-2xl font-medium text-tlc-ink">
               Bảng so sánh chi phí vốn &amp; nghĩa vụ định kỳ
             </h3>
           </div>
@@ -349,7 +349,11 @@ export function FinancialLabResultsPanel({
           )}
         </div>
 
-        <div className="mt-6 overflow-x-auto">
+        <DataTableShell
+          stickyFirstColumn
+          surface="elevated"
+          className="mt-6 dark:[--data-table-sticky-bg:var(--tlc-canvas)]"
+        >
           <table className="w-full min-w-[720px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
@@ -498,7 +502,7 @@ export function FinancialLabResultsPanel({
               })}
             </tbody>
           </table>
-        </div>
+        </DataTableShell>
       </div>
 
       <div className="space-y-6">

@@ -24,6 +24,7 @@ coverage/
 logs/
 *.log
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+.layout-failures/
 
 # Local environment and credentials; commit only placeholder examples
 .env
