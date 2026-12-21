@@ -299,11 +299,11 @@ export function ProjectHeaderSection({
                       {kpi.shortLabel}
                     </dt>
                     <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
-                      <span className="metric-value block font-sans text-sm font-semibold text-tlc-ink sm:text-[15px]">
+                      <span className="metric-value block font-sans text-base font-semibold text-tlc-ink sm:text-lg">
                         {kpi.value}
                       </span>
                       {kpi.subValue && (
-                        <span className="mt-0.5 block text-[11px] leading-snug text-tlc-muted">
+                        <span className="mt-0.5 block text-[12px] leading-snug text-tlc-muted">
                           {kpi.subValue}
                         </span>
                       )}

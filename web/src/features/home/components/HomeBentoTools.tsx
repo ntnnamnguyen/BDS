@@ -101,10 +101,10 @@ export function HomeBentoTools() {
             {/* Micro-UI: 2-column compact diff */}
             <div className="space-y-2.5 rounded-[4px] border border-tlc-border bg-tlc-canvas/60 p-3.5 dark:bg-tlc-elevated/50">
               <div className="flex items-center justify-between gap-2">
-                <span className="shrink-0 whitespace-nowrap rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-2 py-0.5 text-[11px] font-medium text-tlc-pine">
+                <span className="shrink-0 whitespace-nowrap rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-2 py-0.5 text-[12px] font-medium text-tlc-pine">
                   Chỉ hiện điểm khác biệt
                 </span>
-                <span className="metric-value font-sans text-[11px] text-tlc-muted">
+                <span className="metric-value font-sans text-[12px] text-tlc-muted">
                   Tối đa 3 dự án
                   <span className="hidden sm:inline"> · PDF / Ảnh</span>
                 </span>
@@ -114,7 +114,7 @@ export function HomeBentoTools() {
                   <p className="font-normal text-tlc-muted">Dự án A</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans font-semibold text-tlc-ink">
                     <span className="metric-value text-tlc-ink">118 tr/m²</span>
-                    <span className="metric-value text-[11px] font-normal text-tlc-body">
+                    <span className="metric-value text-[12px] font-normal text-tlc-body">
                       6/6 mốc
                     </span>
                   </p>
@@ -123,7 +123,7 @@ export function HomeBentoTools() {
                   <p className="font-normal text-tlc-muted">Dự án B</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans font-semibold text-tlc-ink">
                     <span className="metric-value text-tlc-ink">94 tr/m²</span>
-                    <span className="metric-value text-[11px] font-normal text-tlc-body">
+                    <span className="metric-value text-[12px] font-normal text-tlc-body">
                       4/6 mốc
                     </span>
                   </p>
@@ -156,22 +156,22 @@ export function HomeBentoTools() {
             {/* Micro-UI: 3 interest rate stress columns (financial table data keeps Mono) */}
             <div className="grid grid-cols-3 gap-2 rounded-[4px] border border-tlc-border bg-tlc-canvas/60 p-3 text-center sm:p-3.5 dark:bg-tlc-elevated/50">
               <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated px-1.5 py-2 sm:px-2">
-                <p className="metric-value font-mono text-[10.5px] font-medium text-tlc-safe sm:text-[11px]">
+                <p className="metric-value font-mono text-[12px] font-medium text-tlc-safe">
                   8,5% / năm
                 </p>
-                <p className="mt-0.5 text-[11px] text-tlc-muted">Cơ sở</p>
+                <p className="mt-0.5 text-[12px] text-tlc-muted">Cơ sở</p>
               </div>
               <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated px-1.5 py-2 sm:px-2">
-                <p className="metric-value font-mono text-[10.5px] font-medium text-tlc-warn sm:text-[11px]">
+                <p className="metric-value font-mono text-[12px] font-medium text-tlc-warn">
                   11,0% / năm
                 </p>
-                <p className="mt-0.5 text-[11px] text-tlc-muted">Thận trọng</p>
+                <p className="mt-0.5 text-[12px] text-tlc-muted">Thận trọng</p>
               </div>
               <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated px-1.5 py-2 sm:px-2">
-                <p className="metric-value font-mono text-[10.5px] font-medium text-tlc-risk sm:text-[11px]">
+                <p className="metric-value font-mono text-[12px] font-medium text-tlc-risk">
                   12,5% / năm
                 </p>
-                <p className="mt-0.5 text-[11px] text-tlc-muted">Căng thẳng</p>
+                <p className="mt-0.5 text-[12px] text-tlc-muted">Căng thẳng</p>
               </div>
             </div>
           </Link>

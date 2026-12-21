@@ -59,6 +59,20 @@ Mỗi nhóm màu đảm nhiệm **duy nhất 1 vai trò ngữ nghĩa** trên to�
   * **Không dùng cho nhãn điều hướng, nút bấm, tiêu đề mục hay badge tiếng Việt.**
   * Chỉ dùng trong cột số liệu bảng Financial Lab, bảng so sánh dòng tiền đa cột và mã/URL kỹ thuật.
 
+### 3.1. Thang cỡ chữ & Sàn tối thiểu
+
+Do bộ font `Hanken Grotesk` + `Newsreader` có x-height thấp hơn ~6–8%, thang chữ nền được override trong `@theme inline` (`web/src/app/globals.css`) thay vì đổi `html { font-size }` hoặc dùng `zoom`:
+
+| Token / Mức | Giá trị | Cỡ thực tế | Vai trò chuẩn |
+| :--- | :--- | :---: | :--- |
+| **Sàn tối thiểu** | `text-[12px]` | `12px` | Mức nhỏ nhất cho nhãn phụ, badge và dữ liệu vùng đọc công khai (**không dùng `10px–11px` mới**). |
+| `--text-xs` | `0.8125rem` (`leading 1.45`) | `13px` | Metadata, chú thích phụ, nhãn bảng, dòng tiền phụ. |
+| `--text-sm` | `0.9375rem` (`leading 1.55`) | `15px` | Chữ giao diện chính, link, giá Live Index, menu `xl:`. |
+| `--text-fluid-body` | `clamp(0.9375rem, 0.9rem + 0.15vw, 1rem)` | `15–16px` | Văn bản nội dung đọc chính. |
+| **Giá bán / KPI** | `text-base` → `text-lg` / `text-[17px]` | `16–18px` | Giá bán trên thẻ dự án, giá tham khảo căn nổi bật, khoảng tổng giá, KPI đầu trang. |
+
+* Giữ nguyên `--text-base` (`16px`) trở lên và các token `--text-fluid-hero`, `--text-fluid-hero-compact`, `--text-fluid-h2`, `--text-fluid-h3` để bảo toàn nhịp `<h1>` 1 dòng và khung Hero.
+
 ---
 
 ## 4. Hình học & Bo góc 2 bậc (`0px` / `4px`)

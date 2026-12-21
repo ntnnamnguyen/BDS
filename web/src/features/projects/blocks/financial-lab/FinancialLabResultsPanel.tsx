@@ -320,7 +320,7 @@ export function FinancialLabResultsPanel({
                     />
                   </div>
                   {includeRentOffset && (
-                    <p className="text-[11px] text-tlc-muted">
+                    <p className="text-xs text-tlc-muted">
                       Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
                       <strong
                         className={cn(
@@ -379,7 +379,7 @@ export function FinancialLabResultsPanel({
               </h3>
             </div>
             {comparison && (
-              <span className="shrink-0 whitespace-nowrap font-sans text-[11px] text-tlc-muted">
+              <span className="shrink-0 whitespace-nowrap font-sans text-[12px] text-tlc-muted">
                 Chi phí cơ hội r = {comparison.opportunityRatePercent.toFixed(1)}
                 %/năm
               </span>
@@ -448,7 +448,7 @@ export function FinancialLabResultsPanel({
                         <p className="font-medium text-tlc-ink">
                           {scheme.schemeName}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
                           {!scheme.isEligible ? (
                             <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
                               {scheme.ineligibleReason || "Không áp dụng"}
@@ -479,7 +479,7 @@ export function FinancialLabResultsPanel({
                           )}
                         </span>
                         {scheme.pricing.totalDiscountWithVat > 0 && (
-                          <span className="block font-sans text-[10px] font-normal text-tlc-safe">
+                          <span className="block font-sans text-[12px] font-normal text-tlc-safe">
                             Giảm{" "}
                             {formatCompactVnd(
                               Math.round(scheme.pricing.totalDiscountWithVat),
@@ -493,7 +493,7 @@ export function FinancialLabResultsPanel({
                             Math.round(scheme.equityRequiredUntilHandover),
                           )}
                         </span>
-                        <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                        <span className="block font-sans text-[12px] font-normal text-tlc-muted">
                           Tổng{" "}
                           {formatCompactVnd(Math.round(scheme.totalBuyerEquity))}
                         </span>
@@ -502,7 +502,7 @@ export function FinancialLabResultsPanel({
                         <span className="metric-value">
                           {formatCompactVnd(Math.round(scheme.pvCost))}
                         </span>
-                        <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                        <span className="block font-sans text-[12px] font-normal text-tlc-muted">
                           r ={" "}
                           {(comparison?.opportunityRatePercent ?? 6).toFixed(1)}%
                         </span>
@@ -524,13 +524,13 @@ export function FinancialLabResultsPanel({
                             <span className="metric-value">
                               {formatCompactVnd(Math.round(postGracePayment))}
                             </span>
-                            <span className="font-sans text-[10px] font-normal text-tlc-muted">
+                            <span className="font-sans text-[12px] font-normal text-tlc-muted">
                               /tháng
                             </span>
                             {scheme.loan &&
                               scheme.loan.htlsMonths > 0 &&
                               scheme.loan.htlsStartMonthOffset > 0 && (
-                                <span className="block font-sans text-[10px] font-normal text-tlc-muted">
+                                <span className="block font-sans text-[12px] font-normal text-tlc-muted">
                                   HTLS {scheme.loan.htlsMonths} tháng
                                 </span>
                               )}

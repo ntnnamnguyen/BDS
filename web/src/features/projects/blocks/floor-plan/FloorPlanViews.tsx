@@ -301,7 +301,7 @@ export function FloorPlanUnitSidebar({
             <button
               type="button"
               onClick={onShowFloorPlates}
-              className="cursor-pointer font-sans text-[11px] font-medium text-tlc-pine underline-offset-4 hover:underline"
+              className="cursor-pointer font-sans text-[12px] font-medium text-tlc-pine underline-offset-4 hover:underline"
             >
               Xem vị trí trên mặt sàn
             </button>
@@ -343,7 +343,7 @@ export function FloorPlanUnitSidebar({
                     </span>
                   )}
                 </div>
-                <span className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 font-sans text-[11px] text-tlc-muted sm:flex sm:flex-wrap sm:items-center sm:gap-x-3">
+                <span className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 font-sans text-[12px] text-tlc-muted sm:flex sm:flex-wrap sm:items-center sm:gap-x-3">
                   <span className="metric-value">{plan.areaNet}</span>
                   {plan.bedroom > 0 ? (
                     <span className="whitespace-nowrap">{plan.bedroom} PN</span>
@@ -648,7 +648,7 @@ export function FloorPlanUnitStage({
               {currentPlan.title}
             </span>
             {currentPlan.unitCode && (
-              <span className="shrink-0 rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
+              <span className="shrink-0 rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[12px] font-medium text-tlc-muted">
                 {currentPlan.unitCode}
               </span>
             )}
@@ -737,7 +737,7 @@ export function FloorPlanUnitStage({
                         className="rounded-none object-cover"
                       />
                     </div>
-                    <span className="mt-1.5 block truncate font-sans text-[11px] font-medium">
+                    <span className="mt-1.5 block truncate font-sans text-[12px] font-medium">
                       {thumbLabel}
                     </span>
                   </button>
@@ -747,7 +747,7 @@ export function FloorPlanUnitStage({
           </div>
         )}
 
-        <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-4 py-3 font-sans text-[11px] text-tlc-muted sm:flex-row sm:items-center sm:px-6">
+        <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-4 py-3 font-sans text-[12px] text-tlc-muted sm:flex-row sm:items-center sm:px-6">
           <span>
             * Thông số diện tích và hình ảnh mang tính tham khảo theo hồ sơ
             thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua bán.

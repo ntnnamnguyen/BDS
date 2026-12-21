@@ -124,7 +124,7 @@ export function FeaturedUnitsSection({
                   <span className="min-w-0 text-xs text-tlc-muted">
                     Giá tham khảo
                   </span>
-                  <span className="metric-value font-sans text-base font-semibold text-tlc-ink">
+                  <span className="metric-value font-sans text-base font-semibold text-tlc-ink sm:text-lg">
                     {formatCompactVnd(unit.estimatedPrice)}
                   </span>
                 </div>

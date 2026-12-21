@@ -106,7 +106,7 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
                         ) : null}
                         <span
                           className={cn(
-                            'inline-flex items-center whitespace-nowrap rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium leading-tight',
+                            'inline-flex items-center whitespace-nowrap rounded-[4px] border px-1.5 py-0.5 text-[12px] font-medium leading-tight',
                             statusMeta.className,
                           )}
                         >
@@ -120,7 +120,7 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
                       </span>
                     </TableCell>
                     <TableCell className="px-4 py-4 align-top sm:px-5">
-                      <span className="metric-value whitespace-nowrap font-sans font-semibold text-tlc-ink">
+                      <span className="metric-value whitespace-nowrap font-sans text-base font-semibold text-tlc-ink">
                         {formatPriceRange(item.minPrice, item.maxPrice)}
                       </span>
                     </TableCell>
