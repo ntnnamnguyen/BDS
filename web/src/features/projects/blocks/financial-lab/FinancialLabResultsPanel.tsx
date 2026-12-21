@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 
 import { DataTableShell } from "@/components/ui/data-table-shell";
+import { MetricRow } from "@/components/ui/layout-primitives";
 import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
 import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import {
@@ -13,7 +14,12 @@ import type {
   EvaluatedPaymentScheme,
   PolicyComparisonResult,
 } from "@/features/investment/policy-engine";
+import {
+  PrivateContactFormClient,
+  type LeadInterestPrimitive,
+} from "@/features/leads/components/PrivateContactFormClient";
 import { FinancialLabPolicyScheduleCard } from "@/features/projects/blocks/financial-lab/FinancialLabPolicyScheduleCard";
+import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
 import { formatCompactVnd } from "@/lib/format";
 import type { SummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
@@ -38,10 +44,14 @@ interface FinancialLabResultsPanelProps {
   riskNotes?: readonly string[];
   sharePath?: string;
   zaloText?: string | ((absoluteUrl: string) => string);
+  leadContext?: ProjectBlockLeadContext;
+  interestData?: Record<string, LeadInterestPrimitive>;
+  scenarioSummary?: string;
+  unitDescriptor?: string;
   onSelectSchemeCode?: (code: string) => void;
 }
 
-/** Stress-test bars, N-scheme comparison table, split-source schedule, and risk notes. */
+/** Stress-test bars, full-width N-scheme comparison table, split-source schedule, and sticky decision column. */
 export function FinancialLabResultsPanel({
   mode,
   includeRentOffset,
@@ -56,6 +66,10 @@ export function FinancialLabResultsPanel({
   riskNotes,
   sharePath,
   zaloText,
+  leadContext,
+  interestData,
+  scenarioSummary,
+  unitDescriptor,
   onSelectSchemeCode,
 }: FinancialLabResultsPanelProps) {
   const maxBarPayment = Math.max(
@@ -137,7 +151,7 @@ export function FinancialLabResultsPanel({
     const oppRate = comparison?.opportunityRatePercent ?? 6;
     const breakEven =
       scheme && comparison
-        ? comparison.breakEvenRates[scheme.schemeCode] ?? null
+        ? (comparison.breakEvenRates[scheme.schemeCode] ?? null)
         : null;
 
     return {
@@ -242,9 +256,9 @@ export function FinancialLabResultsPanel({
     sharePath && zaloText ? (
       <ScenarioShareBar
         heading="Chia sẻ kịch bản qua Zalo"
-        bordered={mode === "stress"}
+        bordered
         fullWidthFirst
-        className={mode === "stress" ? "mt-6" : undefined}
+        className={mode === "stress" ? "mt-6" : "mt-4"}
         sharePath={sharePath}
         zaloText={zaloText}
         copyVariant="subtle"
@@ -262,9 +276,31 @@ export function FinancialLabResultsPanel({
       />
     ) : null;
 
-  return (
-    <div className="min-w-0 space-y-8 lg:col-span-7">
-      {mode === "stress" && (
+  const riskNotesCard = (
+    <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
+      <div className="flex items-center gap-2">
+        <Info className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
+        <h4 className="font-heading text-lg font-medium text-tlc-ink">
+          Lưu ý giả định &amp; Rủi ro
+        </h4>
+      </div>
+      <ul className="mt-4 space-y-2 text-xs leading-relaxed text-tlc-muted">
+        {resolvedRiskNotes.map((note) => (
+          <li key={note} className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className="mt-2 h-px w-2.5 shrink-0 bg-tlc-brand-gold"
+            />
+            <span>{note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  if (mode === "stress") {
+    return (
+      <div className="min-w-0 space-y-8 lg:col-span-7">
         <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
           <div className="flex flex-col gap-3 border-b border-tlc-border pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div className="min-w-0">
@@ -272,8 +308,8 @@ export function FinancialLabResultsPanel({
                 Stress-test bước nhảy dòng tiền
               </p>
               <h3 className="mt-1 font-heading text-2xl font-medium leading-tight text-tlc-ink">
-                Trước &amp; Sau khi hết ân hạn {result.htlsLoan.gracePeriodMonths}{" "}
-                tháng
+                Trước &amp; Sau khi hết ân hạn{" "}
+                {result.htlsLoan.gracePeriodMonths} tháng
               </h3>
             </div>
             <div className="shrink-0 text-left sm:text-right">
@@ -364,237 +400,327 @@ export function FinancialLabResultsPanel({
 
           {shareBarNode}
         </div>
-      )}
 
-      {mode === "payment" && (
-        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-            <div className="min-w-0">
-              <p className="font-sans text-xs font-medium text-tlc-pine">
-                Đối chiếu {schemes.length > 0 ? schemes.length : 3} phương án thanh
-                toán
-              </p>
-              <h3 className="mt-1 text-balance font-heading text-2xl font-medium text-tlc-ink">
-                Bảng so sánh chi phí vốn &amp; nghĩa vụ định kỳ
-              </h3>
-            </div>
-            {comparison && (
-              <span className="shrink-0 whitespace-nowrap font-sans text-[12px] text-tlc-muted">
-                Chi phí cơ hội r = {comparison.opportunityRatePercent.toFixed(1)}
-                %/năm
-              </span>
-            )}
-          </div>
+        {riskNotesCard}
+      </div>
+    );
+  }
 
-          <DataTableShell
-            stickyFirstColumn
-            surface="elevated"
-            darkSurface="canvas"
-            className="mt-6"
-          >
-            <table className="w-full min-w-[720px] border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
-                  <th className="px-3 py-3 text-left font-semibold">
-                    Phương án &amp; Trạng thái
-                  </th>
-                  <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
-                    Giá thực trả
-                  </th>
-                  <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
-                    Vốn tự có (BG / Tổng)
-                  </th>
-                  <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-tlc-pine">
-                    Chi phí thực quy đổi
-                  </th>
-                  <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
-                    LS quy đổi CK
-                  </th>
-                  <th className="whitespace-nowrap py-3 pl-2.5 pr-3 text-right font-semibold">
-                    Trả NH sau ân hạn
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-tlc-border text-tlc-ink">
-                {schemes.map((scheme) => {
-                  const isSelected =
-                    resolvedActiveScheme?.schemeCode === scheme.schemeCode;
-                  const isRecommended =
-                    scheme.schemeCode ===
-                    comparison?.recommendedFeasibleSchemeCode;
-                  const isLowestPv =
-                    scheme.schemeCode === comparison?.lowestPvSchemeCode;
-                  const isBaseline =
-                    scheme.schemeCode ===
-                    comparison?.breakEvenBaselineSchemeCode;
-                  const breakEvenRate =
-                    comparison?.breakEvenRates[scheme.schemeCode] ?? null;
-                  const postGracePayment =
-                    scheme.loan?.postGraceBase.monthlyPayment ?? 0;
-
-                  return (
-                    <tr
-                      key={scheme.schemeCode}
-                      onClick={() => onSelectSchemeCode?.(scheme.schemeCode)}
-                      className={cn(
-                        "transition-colors",
-                        isSelected
-                          ? "bg-tlc-pine-tint [--data-table-sticky-bg:var(--tlc-pine-tint)]"
-                          : onSelectSchemeCode
-                            ? "cursor-pointer hover:bg-tlc-surface hover:[--data-table-sticky-bg:var(--tlc-surface)]"
-                            : "",
-                        isSelected && onSelectSchemeCode ? "cursor-pointer" : "",
-                        !scheme.isEligible ? "opacity-65" : "",
-                      )}
-                    >
-                      <td className="px-3 py-3.5 text-left align-top">
-                        <p className="font-medium text-tlc-ink">
-                          {scheme.schemeName}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
-                          {!scheme.isEligible ? (
-                            <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
-                              {scheme.ineligibleReason || "Không áp dụng"}
-                            </span>
-                          ) : !scheme.isFeasible ? (
-                            <span className="rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg px-1.5 py-0.5 text-tlc-warn">
-                              {scheme.infeasibleReasons[0] || "Vượt ngân sách"}
-                            </span>
-                          ) : isRecommended ? (
-                            <span className="rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg px-1.5 py-0.5 font-medium text-tlc-safe">
-                              Khuyến nghị phù hợp
-                            </span>
-                          ) : isLowestPv ? (
-                            <span className="rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-1.5 py-0.5 font-medium text-tlc-bronze">
-                              Tối ưu chi phí vốn
-                            </span>
-                          ) : (
-                            <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
-                              Khả thi
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
-                        <span className="metric-value">
-                          {formatCompactVnd(
-                            Math.round(scheme.pricing.effectivePriceWithVat),
-                          )}
-                        </span>
-                        {scheme.pricing.totalDiscountWithVat > 0 && (
-                          <span className="block font-sans text-[12px] font-normal text-tlc-safe">
-                            Giảm{" "}
-                            {formatCompactVnd(
-                              Math.round(scheme.pricing.totalDiscountWithVat),
-                            )}
-                          </span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
-                        <span className="metric-value">
-                          {formatCompactVnd(
-                            Math.round(scheme.equityRequiredUntilHandover),
-                          )}
-                        </span>
-                        <span className="block font-sans text-[12px] font-normal text-tlc-muted">
-                          Tổng{" "}
-                          {formatCompactVnd(Math.round(scheme.totalBuyerEquity))}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums text-tlc-pine">
-                        <span className="metric-value">
-                          {formatCompactVnd(Math.round(scheme.pvCost))}
-                        </span>
-                        <span className="block font-sans text-[12px] font-normal text-tlc-muted">
-                          r ={" "}
-                          {(comparison?.opportunityRatePercent ?? 6).toFixed(1)}%
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono tabular-nums">
-                        {!isBaseline &&
-                        breakEvenRate !== null &&
-                        breakEvenRate > 0 ? (
-                          <span className="metric-value font-semibold text-tlc-safe">
-                            ~{breakEvenRate.toFixed(1)}%/năm
-                          </span>
-                        ) : (
-                          <span className="text-tlc-muted">—</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap py-3.5 pl-2.5 pr-3 text-right align-top font-mono font-semibold tabular-nums">
-                        {postGracePayment > 0 ? (
-                          <>
-                            <span className="metric-value">
-                              {formatCompactVnd(Math.round(postGracePayment))}
-                            </span>
-                            <span className="font-sans text-[12px] font-normal text-tlc-muted">
-                              /tháng
-                            </span>
-                            {scheme.loan &&
-                              scheme.loan.htlsMonths > 0 &&
-                              scheme.loan.htlsStartMonthOffset > 0 && (
-                                <span className="block font-sans text-[12px] font-normal text-tlc-muted">
-                                  HTLS {scheme.loan.htlsMonths} tháng
-                                </span>
-                              )}
-                          </>
-                        ) : (
-                          <span className="text-tlc-muted">0 đ</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DataTableShell>
-
-          {onSwitchMode && (
-            <div className="mt-5 flex justify-end border-t border-tlc-border pt-4">
-              <button
-                type="button"
-                onClick={() => onSwitchMode("stress")}
-                className="cursor-pointer rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 py-2 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-              >
-                Chuyển sang Stress-test lãi suất →
-              </button>
-            </div>
+  return (
+    <div className="min-w-0 space-y-6">
+      {/* Tier 2: Full-width 3-scheme comparison table */}
+      <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 md:p-7 dark:bg-tlc-canvas">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-sans text-xs font-medium text-tlc-pine">
+            Đối chiếu {schemes.length > 0 ? schemes.length : 3} phương án thanh
+            toán
+          </p>
+          {comparison && (
+            <span className="shrink-0 whitespace-nowrap font-sans text-[12px] text-tlc-muted">
+              Chi phí cơ hội r = {comparison.opportunityRatePercent.toFixed(1)}
+              %/năm
+            </span>
           )}
         </div>
-      )}
+        <h3 className="mt-1.5 font-heading text-2xl font-medium text-tlc-ink">
+          Bảng so sánh chi phí vốn &amp; nghĩa vụ định kỳ
+        </h3>
+        <p className="mt-1 font-sans text-xs text-tlc-muted">
+          Chọn một phương án bên dưới để xem lộ trình thanh toán chi tiết.
+        </p>
 
-      <div className="space-y-6">
-        {mode === "payment" && resolvedActiveScheme && (
-          <FinancialLabPolicyScheduleCard
-            scheme={resolvedActiveScheme}
-            policyVersionCode={policyVersionCode}
-          />
-        )}
+        <DataTableShell
+          stickyFirstColumn
+          surface="elevated"
+          darkSurface="canvas"
+          expandTitle="Bảng so sánh chi phí vốn & nghĩa vụ định kỳ"
+          className="mt-5"
+        >
+          <table className="w-full min-w-[700px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
+                <th className="min-w-[180px] px-3 py-3 text-left font-semibold">
+                  Phương án &amp; Trạng thái
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  Giá thực trả
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  Vốn tự có
+                  <span className="block text-[12px] font-normal">
+                    (BG / Tổng)
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-tlc-pine">
+                  Chi phí thực
+                  <span className="block text-[12px] font-normal">
+                    quy đổi (PV)
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
+                  LS quy đổi
+                  <span className="block text-[12px] font-normal">
+                    chiết khấu
+                  </span>
+                </th>
+                <th className="whitespace-nowrap py-3 pl-2.5 pr-3 text-right font-semibold">
+                  Trả NH
+                  <span className="block text-[12px] font-normal">
+                    sau ân hạn
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-tlc-border text-tlc-ink">
+              {schemes.map((scheme) => {
+                const isSelected =
+                  resolvedActiveScheme?.schemeCode === scheme.schemeCode;
+                const isRecommended =
+                  scheme.schemeCode ===
+                  comparison?.recommendedFeasibleSchemeCode;
+                const isLowestPv =
+                  scheme.schemeCode === comparison?.lowestPvSchemeCode;
+                const isBaseline =
+                  scheme.schemeCode ===
+                  comparison?.breakEvenBaselineSchemeCode;
+                const breakEvenRate =
+                  comparison?.breakEvenRates[scheme.schemeCode] ?? null;
+                const postGracePayment =
+                  scheme.loan?.postGraceBase.monthlyPayment ?? 0;
 
-        {mode === "payment" && shareBarNode && (
-          <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
-            {shareBarNode}
-          </div>
-        )}
+                return (
+                  <tr
+                    key={scheme.schemeCode}
+                    onClick={() => onSelectSchemeCode?.(scheme.schemeCode)}
+                    className={cn(
+                      "transition-colors",
+                      isSelected
+                        ? "bg-tlc-pine-tint [--data-table-sticky-bg:var(--tlc-pine-tint)]"
+                        : onSelectSchemeCode
+                          ? "cursor-pointer hover:bg-tlc-surface hover:[--data-table-sticky-bg:var(--tlc-surface)]"
+                          : "",
+                      isSelected && onSelectSchemeCode ? "cursor-pointer" : "",
+                      !scheme.isEligible ? "opacity-65" : "",
+                    )}
+                  >
+                    <td className="min-w-[180px] px-3 py-3.5 text-left align-top">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
+                            isSelected
+                              ? "border-tlc-pine bg-tlc-pine-tint text-tlc-pine"
+                              : "border-tlc-border-strong bg-tlc-canvas text-transparent",
+                          )}
+                        >
+                          <CheckCircle2 className="h-3 w-3" />
+                        </span>
+                        <div className="min-w-0">
+                          {onSelectSchemeCode ? (
+                            <button
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onSelectSchemeCode(scheme.schemeCode);
+                              }}
+                              className="cursor-pointer text-left font-medium text-tlc-ink hover:text-tlc-pine focus-visible:outline-none focus-visible:underline"
+                            >
+                              {scheme.schemeName}
+                            </button>
+                          ) : (
+                            <p className="font-medium text-tlc-ink">
+                              {scheme.schemeName}
+                            </p>
+                          )}
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
+                            {!scheme.isEligible ? (
+                              <span className="whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
+                                {scheme.ineligibleReason || "Không áp dụng"}
+                              </span>
+                            ) : !scheme.isFeasible ? (
+                              <span className="whitespace-nowrap rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg px-1.5 py-0.5 text-tlc-warn">
+                                {scheme.infeasibleReasons[0] || "Vượt ngân sách"}
+                              </span>
+                            ) : isRecommended ? (
+                              <span className="whitespace-nowrap rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg px-1.5 py-0.5 font-medium text-tlc-safe">
+                                Khuyến nghị phù hợp
+                              </span>
+                            ) : isLowestPv ? (
+                              <span className="whitespace-nowrap rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-1.5 py-0.5 font-medium text-tlc-bronze">
+                                Tối ưu chi phí vốn
+                              </span>
+                            ) : (
+                              <span className="whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-1.5 py-0.5 text-tlc-muted">
+                                Khả thi
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
+                      <span className="metric-value">
+                        {formatCompactVnd(
+                          Math.round(scheme.pricing.effectivePriceWithVat),
+                        )}
+                      </span>
+                      {scheme.pricing.totalDiscountWithVat > 0 && (
+                        <span className="block font-sans text-[12px] font-normal text-tlc-safe">
+                          Giảm{" "}
+                          {formatCompactVnd(
+                            Math.round(scheme.pricing.totalDiscountWithVat),
+                          )}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums">
+                      <span className="metric-value">
+                        {formatCompactVnd(
+                          Math.round(scheme.equityRequiredUntilHandover),
+                        )}
+                      </span>
+                      <span className="block font-sans text-[12px] font-normal text-tlc-muted">
+                        Tổng{" "}
+                        {formatCompactVnd(Math.round(scheme.totalBuyerEquity))}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono font-semibold tabular-nums text-tlc-pine">
+                      <span className="metric-value">
+                        {formatCompactVnd(Math.round(scheme.pvCost))}
+                      </span>
+                      <span className="block font-sans text-[12px] font-normal text-tlc-muted">
+                        r ={" "}
+                        {(comparison?.opportunityRatePercent ?? 6).toFixed(1)}%
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5 text-right align-top font-mono tabular-nums">
+                      {!isBaseline &&
+                      breakEvenRate !== null &&
+                      breakEvenRate > 0 ? (
+                        <span className="metric-value font-semibold text-tlc-safe">
+                          ~{breakEvenRate.toFixed(1)}%/năm
+                        </span>
+                      ) : (
+                        <span className="text-tlc-muted">—</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap py-3.5 pl-2.5 pr-3 text-right align-top font-mono font-semibold tabular-nums">
+                      {postGracePayment > 0 ? (
+                        <>
+                          <span className="metric-value">
+                            {formatCompactVnd(Math.round(postGracePayment))}
+                          </span>
+                          <span className="font-sans text-[12px] font-normal text-tlc-muted">
+                            /tháng
+                          </span>
+                          {scheme.loan &&
+                            scheme.loan.htlsMonths > 0 &&
+                            scheme.loan.htlsStartMonthOffset > 0 && (
+                              <span className="block font-sans text-[12px] font-normal text-tlc-muted">
+                                HTLS {scheme.loan.htlsMonths} tháng
+                              </span>
+                            )}
+                        </>
+                      ) : (
+                        <span className="text-tlc-muted">0 đ</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </DataTableShell>
+      </div>
 
-        <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 dark:bg-tlc-canvas">
-          <div className="flex items-center gap-2">
-            <Info className="h-4 w-4 text-tlc-pine" aria-hidden="true" />
-            <h4 className="font-heading text-lg font-medium text-tlc-ink">
-              Lưu ý giả định &amp; Rủi ro
-            </h4>
-          </div>
-          <ul className="mt-4 space-y-2 text-xs leading-relaxed text-tlc-muted">
-            {resolvedRiskNotes.map((note) => (
-              <li key={note} className="flex items-start gap-2">
-                <span
-                  aria-hidden="true"
-                  className="mt-2 h-px w-2.5 shrink-0 bg-tlc-brand-gold"
+      {/* Tier 3: 8/4 Schedule & Sticky Decision Column */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 lg:col-span-8">
+          {resolvedActiveScheme && (
+            <FinancialLabPolicyScheduleCard
+              scheme={resolvedActiveScheme}
+              policyVersionCode={policyVersionCode}
+              schemes={schemes}
+              selectedSchemeCode={resolvedActiveScheme.schemeCode}
+              onSelectSchemeCode={onSelectSchemeCode}
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-6 lg:sticky lg:top-24 lg:col-span-4">
+          {resolvedActiveScheme && (
+            <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 md:p-6 dark:bg-tlc-canvas">
+              <p className="font-sans text-xs font-medium text-tlc-pine">
+                Phương án đang chọn
+              </p>
+              <h4 className="mt-1 font-heading text-xl font-medium text-tlc-ink">
+                {resolvedActiveScheme.schemeName}
+              </h4>
+
+              <div className="mt-4 space-y-2.5 border-y border-tlc-border py-3.5">
+                <MetricRow
+                  label="Giá thực trả"
+                  value={formatCompactVnd(
+                    Math.round(
+                      resolvedActiveScheme.pricing.effectivePriceWithVat,
+                    ),
+                  )}
+                  labelClassName="text-xs text-tlc-muted"
+                  valueClassName="font-mono text-sm font-semibold text-tlc-ink"
                 />
-                <span>{note}</span>
-              </li>
-            ))}
-          </ul>
+                <MetricRow
+                  label="Tổng vốn tự có"
+                  value={formatCompactVnd(
+                    Math.round(resolvedActiveScheme.totalBuyerEquity),
+                  )}
+                  labelClassName="text-xs text-tlc-muted"
+                  valueClassName="font-mono text-sm font-semibold text-tlc-ink"
+                />
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                {leadContext?.preview ? (
+                  <p className="rounded-[4px] border border-tlc-border bg-tlc-surface p-3 text-center text-xs text-tlc-muted">
+                    Biểu mẫu gửi kịch bản bị tắt trong chế độ xem trước.
+                  </p>
+                ) : interestData && scenarioSummary ? (
+                  <PrivateContactFormClient
+                    mockConfig={
+                      leadContext?.leadMockConfig ?? {
+                        enabled: false,
+                        defaultOutcome: "success",
+                      }
+                    }
+                    projectId={leadContext?.projectId}
+                    sourcePath={leadContext?.sourcePath}
+                    interestData={interestData}
+                    scenarioSummary={scenarioSummary}
+                    defaultMessage={`Tôi muốn cố vấn thẩm định chi tiết phương án "${resolvedActiveScheme.schemeName}" cho ${unitDescriptor || unitLabel || "dự án"}.`}
+                    triggerLabel="Gửi kịch bản cho cố vấn"
+                    triggerVariant="primary"
+                    triggerFit="truncate"
+                    triggerClassName="w-full"
+                  />
+                ) : null}
+
+                {onSwitchMode && (
+                  <button
+                    type="button"
+                    onClick={() => onSwitchMode("stress")}
+                    className="w-full cursor-pointer rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 py-2 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+                  >
+                    Chuyển sang Stress-test lãi suất →
+                  </button>
+                )}
+              </div>
+
+              {shareBarNode}
+            </div>
+          )}
+
+          {riskNotesCard}
         </div>
       </div>
     </div>

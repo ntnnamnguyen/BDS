@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 
 import type { FinancialLabBlockData } from "@/features/projects/schemas";
 
-import { removeItemAt, updateItemAt } from "../array-helpers";
+import { removeItemAt, setOptionalProp, updateItemAt } from "../array-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
@@ -109,6 +109,28 @@ export function InstallmentMilestonesFields({
             >
               <Trash2 size={14} aria-hidden="true" />
             </button>
+          </div>
+          <div className="col-span-11">
+            <label className={labelClass}>Mốc hiển thị (tuỳ chọn)</label>
+            <input
+              type="text"
+              maxLength={120}
+              value={milestone.timingLabel ?? ""}
+              placeholder="VD: Tháng 6 hoặc Dự kiến 12/2029"
+              onChange={(event) => {
+                const raw = event.target.value;
+                onChange(
+                  updateItemAt(milestones, index, (item) =>
+                    setOptionalProp(
+                      item,
+                      "timingLabel",
+                      raw.trim() === "" ? undefined : raw,
+                    ),
+                  ),
+                );
+              }}
+              className={inputClass}
+            />
           </div>
         </div>
       ))}

@@ -78,6 +78,7 @@ export default function BlockRenderer({
                 data={block.data}
                 units={floorPlanUnits}
                 initialUnitId={selectedUnitId}
+                unitSelectionNonce={unitSelectionNonce}
                 leadContext={leadContext}
                 salesPolicy={salesPolicy}
                 activePolicyVersionCode={activePolicyVersionCode}

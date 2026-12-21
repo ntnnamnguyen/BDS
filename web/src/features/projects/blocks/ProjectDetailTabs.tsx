@@ -145,11 +145,14 @@ export default function ProjectDetailTabs({
           tab: nextTab,
           unitId: nextUnitId,
         });
-        if (typeof requested.unitId === 'string') {
+        if (typeof requested.unitId === 'string' || nextTab === 'financial-lab') {
           setUnitSelectionNonce((prev) => prev + 1);
         }
         const nextParams = new URLSearchParams(window.location.search);
         nextParams.set(queryParam, nextTab);
+        if (nextTab === 'financial-lab') {
+          nextParams.delete('flTab');
+        }
         if (nextUnitId) {
           nextParams.set('unitId', nextUnitId);
         }
@@ -214,8 +217,10 @@ export default function ProjectDetailTabs({
           tab: 'financial-lab',
           unitId: unit.id,
         });
+        setUnitSelectionNonce((prev) => prev + 1);
         const nextParams = new URLSearchParams(window.location.search);
         nextParams.set(queryParam, 'financial-lab');
+        nextParams.delete('flTab');
         nextParams.set('unitId', unit.id);
         router.replace(`${targetPath}?${nextParams.toString()}`, {
           scroll: false,

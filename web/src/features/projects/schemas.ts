@@ -381,6 +381,7 @@ export const financialLabInstallmentSchema = z
     label: z.string().trim().min(1).max(160),
     monthOffset: z.number().int().min(0).max(120),
     percent: z.number().min(0).max(100),
+    timingLabel: z.string().trim().max(120).optional(),
   })
   .catchall(jsonValueSchema);
 
