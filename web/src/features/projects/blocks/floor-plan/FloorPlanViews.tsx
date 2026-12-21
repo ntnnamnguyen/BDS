@@ -6,11 +6,15 @@ import Link from "next/link";
 import {
   Bath,
   BedDouble,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Compass,
   Eye,
   Maximize2,
+  Search,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +27,13 @@ import {
 } from "@/components/ui/dialog";
 import { SpecGrid } from "@/components/ui/layout-compositions";
 import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
 import { formatVND } from "@/features/investment/calculator";
 import { BlueprintStageFrame } from "@/features/projects/blocks/floor-plan/BlueprintStageFrame";
@@ -203,162 +214,332 @@ export function FloorPlanOverviewViews({
   return null;
 }
 
-interface FloorPlanUnitSidebarProps {
-  hasMultipleZones: boolean;
+interface FloorPlanUnitControlBarProps {
   currentZone: FloorPlanZone;
   currentTower: FloorPlanTower;
   unitTypes: readonly string[];
   effectiveUnitType: string;
   filteredPlans: readonly FloorPlanUnit[];
   activePlanIdx: number;
-  currentPlan: FloorPlanUnit;
   hasFloorPlates: boolean;
   onSelectUnitType: (nextType: string) => void;
   onSelectPlan: (planIndex: number) => void;
   onShowFloorPlates: () => void;
-  onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
-  leadContext?: ProjectBlockLeadContext;
 }
 
-/** Left sidebar in unit mode: type filter, unit list, specs sheet, and unit CTAs. */
-export function FloorPlanUnitSidebar({
-  hasMultipleZones,
+/** Full-width control bar above the unit detail grid: type filter rail (+ "Khác" dropdown) and unit selector strip. */
+export function FloorPlanUnitControlBar({
   currentZone,
   currentTower,
   unitTypes,
   effectiveUnitType,
   filteredPlans,
   activePlanIdx,
-  currentPlan,
   hasFloorPlates,
   onSelectUnitType,
   onSelectPlan,
   onShowFloorPlates,
-  onSelectUnitForFinancialLab,
-  leadContext,
-}: FloorPlanUnitSidebarProps) {
+}: FloorPlanUnitControlBarProps) {
   const towerShort = currentTower.shortCode?.trim();
+  const visibleUnitTypes = unitTypes.slice(0, 5);
+  const overflowUnitTypes = unitTypes.slice(5);
+  const isOverflowActive = overflowUnitTypes.includes(effectiveUnitType);
+
+  const filterScopeKey = `${currentZone.id}:${currentTower.id}:${effectiveUnitType}`;
+  const [prevFilterScopeKey, setPrevFilterScopeKey] = useState(filterScopeKey);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  if (filterScopeKey !== prevFilterScopeKey) {
+    setPrevFilterScopeKey(filterScopeKey);
+    setSearchQuery("");
+  }
+
+  const showQuickFilter = filteredPlans.length > 6;
+  const normalizedQuery = showQuickFilter
+    ? searchQuery.trim().toLocaleLowerCase("vi")
+    : "";
+
+  const planEntries = filteredPlans.map((plan, originalIndex) => ({
+    plan,
+    originalIndex,
+  }));
+  const visiblePlanEntries = normalizedQuery
+    ? planEntries.filter(({ plan }) => {
+        const haystack = [
+          plan.title,
+          plan.unitCode ?? "",
+          plan.unitType ?? "",
+          plan.areaNet,
+        ]
+          .join(" ")
+          .toLocaleLowerCase("vi");
+        return haystack.includes(normalizedQuery);
+      })
+    : planEntries;
 
   return (
-    <div className="order-2 min-w-0 space-y-6 lg:order-1 lg:col-span-4">
+    <div className="mb-6 space-y-4 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5 dark:bg-tlc-surface">
       {unitTypes.length > 1 && (
         <div className="space-y-2">
           <p className="font-sans text-xs font-medium text-tlc-muted">
             Loại hình tại {towerShort || currentTower.name}
           </p>
-          <ScrollRail
-            wrapFrom="md"
-            fadeBgClassName="from-tlc-surface"
-            role="group"
-            aria-label="Lọc theo loại hình căn hộ"
-            railClassName="gap-1.5"
-          >
-            <button
-              type="button"
-              onClick={() => onSelectUnitType("ALL")}
-              aria-pressed={effectiveUnitType === "ALL"}
-              className={cn(
-                "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 py-1.5 font-sans text-xs font-medium transition-colors",
-                effectiveUnitType === "ALL"
-                  ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                  : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
-              )}
+          <div className="flex min-w-0 items-center gap-2">
+            <ScrollRail
+              wrapFrom="never"
+              fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
+              role="group"
+              aria-label="Lọc theo loại hình căn hộ"
+              className="min-w-0 flex-1"
+              railClassName="gap-1.5 pb-0"
             >
-              Tất cả ({currentTower.plans.length})
-            </button>
-            {unitTypes.map((typeName) => {
-              const count = currentTower.plans.filter(
-                (plan) => plan.unitType?.trim() === typeName,
-              ).length;
-              const active = effectiveUnitType === typeName;
-              return (
-                <button
-                  key={typeName}
-                  type="button"
-                  onClick={() => onSelectUnitType(typeName)}
-                  aria-pressed={active}
+              <button
+                type="button"
+                onClick={() => onSelectUnitType("ALL")}
+                aria-pressed={effectiveUnitType === "ALL"}
+                className={cn(
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 py-1.5 font-sans text-xs font-medium transition-colors",
+                  effectiveUnitType === "ALL"
+                    ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                    : "border-tlc-border bg-tlc-surface text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink dark:bg-tlc-elevated",
+                )}
+              >
+                Tất cả ({currentTower.plans.length})
+              </button>
+              {visibleUnitTypes.map((typeName) => {
+                const count = currentTower.plans.filter(
+                  (plan) => plan.unitType?.trim() === typeName,
+                ).length;
+                const active = effectiveUnitType === typeName;
+                return (
+                  <button
+                    key={typeName}
+                    type="button"
+                    onClick={() => onSelectUnitType(typeName)}
+                    aria-pressed={active}
+                    className={cn(
+                      "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 py-1.5 font-sans text-xs font-medium transition-colors",
+                      active
+                        ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                        : "border-tlc-border bg-tlc-surface text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink dark:bg-tlc-elevated",
+                    )}
+                  >
+                    {typeName} ({count})
+                  </button>
+                );
+              })}
+            </ScrollRail>
+
+            {overflowUnitTypes.length > 0 && (
+              <Select
+                value={isOverflowActive ? effectiveUnitType : ""}
+                onValueChange={(next) => {
+                  if (next) onSelectUnitType(next);
+                }}
+              >
+                <SelectTrigger
+                  aria-label="Chọn thêm loại hình căn hộ"
                   className={cn(
-                    "shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 py-1.5 font-sans text-xs font-medium transition-colors",
-                    active
-                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
-                      : "border-tlc-border bg-tlc-elevated text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink",
+                    "h-[34px] shrink-0 rounded-[4px] border px-3 font-sans text-xs font-medium transition-colors data-[size=default]:h-[34px]",
+                    isOverflowActive
+                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on hover:bg-tlc-pine-hover [&>svg]:text-tlc-pine-on"
+                      : "border-tlc-border bg-tlc-surface text-tlc-ink hover:border-tlc-pine dark:bg-tlc-elevated",
                   )}
                 >
-                  {typeName} ({count})
+                  <SelectValue
+                    placeholder={`Khác (+${overflowUnitTypes.length})`}
+                  />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  align="end"
+                  className="rounded-[4px] border-tlc-border bg-tlc-elevated text-tlc-ink dark:bg-tlc-surface"
+                >
+                  {overflowUnitTypes.map((typeName) => {
+                    const count = currentTower.plans.filter(
+                      (plan) => plan.unitType?.trim() === typeName,
+                    ).length;
+                    return (
+                      <SelectItem
+                        key={typeName}
+                        value={typeName}
+                        className="rounded-[4px] font-sans text-xs"
+                      >
+                        {typeName} ({count})
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "space-y-2.5",
+          unitTypes.length > 1 && "border-t border-tlc-border pt-4",
+        )}
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-sans text-xs font-medium text-tlc-muted">
+            Danh mục mặt bằng ({visiblePlanEntries.length}
+            {normalizedQuery ? ` / ${filteredPlans.length}` : ""})
+          </p>
+
+          {(showQuickFilter || hasFloorPlates) && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              {showQuickFilter && (
+                <div className="relative w-full sm:w-52">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-tlc-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Lọc mã căn / tên..."
+                    aria-label="Lọc nhanh mã căn hoặc tên mặt bằng"
+                    className="h-8 w-full rounded-[4px] border border-tlc-border bg-tlc-canvas pr-7 pl-8 font-sans text-xs text-tlc-ink placeholder:text-tlc-muted focus:border-tlc-pine focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Xóa từ khóa lọc"
+                      className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-[4px] p-0.5 text-tlc-muted hover:text-tlc-ink"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {hasFloorPlates && (
+                <button
+                  type="button"
+                  onClick={onShowFloorPlates}
+                  className="inline-flex shrink-0 cursor-pointer items-center self-start whitespace-nowrap font-sans text-xs font-medium text-tlc-pine underline-offset-4 hover:underline sm:self-auto"
+                >
+                  Xem vị trí trên mặt sàn
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {visiblePlanEntries.length > 0 ? (
+          <ScrollRail
+            wrapFrom="never"
+            fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
+            role="group"
+            aria-label="Danh mục mặt bằng căn hộ"
+            railClassName="items-stretch gap-2 pb-1"
+          >
+            {visiblePlanEntries.map(({ plan, originalIndex }) => {
+              const isSelected = originalIndex === activePlanIdx;
+              return (
+                <button
+                  key={plan.id || plan.title}
+                  type="button"
+                  onClick={() => onSelectPlan(originalIndex)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    "min-w-[208px] max-w-[260px] shrink-0 cursor-pointer rounded-[4px] border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                    isSelected
+                      ? "border-tlc-pine bg-tlc-pine-tint/75 text-tlc-ink"
+                      : "border-tlc-border bg-tlc-surface/65 text-tlc-muted hover:border-tlc-pine/60 hover:bg-tlc-surface hover:text-tlc-ink dark:bg-tlc-canvas/65 dark:hover:bg-tlc-canvas",
+                  )}
+                >
+                  <div className="flex min-w-0 items-baseline justify-between gap-2">
+                    <span
+                      className={cn(
+                        "min-w-0 truncate font-sans text-xs font-semibold sm:text-[13px]",
+                        isSelected ? "text-tlc-ink" : "text-tlc-body",
+                      )}
+                    >
+                      {plan.title}
+                    </span>
+                    {plan.unitCode?.trim() && (
+                      <span
+                        className={cn(
+                          "shrink-0 font-sans text-xs font-medium",
+                          isSelected ? "text-tlc-pine" : "text-tlc-muted",
+                        )}
+                      >
+                        {plan.unitCode.trim()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center gap-2.5 font-sans text-xs text-tlc-muted">
+                    <span className="metric-value">{plan.areaNet}</span>
+                    {plan.bedroom > 0 ? (
+                      <span className="whitespace-nowrap">{plan.bedroom} PN</span>
+                    ) : null}
+                  </div>
                 </button>
               );
             })}
           </ScrollRail>
-        </div>
-      )}
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="font-sans text-xs font-medium text-tlc-muted">
-            Danh mục mặt bằng ({filteredPlans.length})
-          </p>
-          {hasFloorPlates && (
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-tlc-border bg-tlc-surface px-3.5 py-2.5 font-sans text-xs text-tlc-muted dark:bg-tlc-canvas">
+            <span>
+              Không tìm thấy mặt bằng khớp &ldquo;{searchQuery.trim()}&rdquo;.
+            </span>
             <button
               type="button"
-              onClick={onShowFloorPlates}
-              className="cursor-pointer font-sans text-[12px] font-medium text-tlc-pine underline-offset-4 hover:underline"
+              onClick={() => setSearchQuery("")}
+              className="cursor-pointer font-medium text-tlc-pine underline-offset-4 hover:underline"
             >
-              Xem vị trí trên mặt sàn
+              Xóa bộ lọc
             </button>
-          )}
-        </div>
-
-        <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
-          {filteredPlans.map((plan, planIndex) => {
-            const isSelected = planIndex === activePlanIdx;
-            return (
-              <button
-                key={plan.id || plan.title}
-                type="button"
-                onClick={() => onSelectPlan(planIndex)}
-                className={cn(
-                  "w-full cursor-pointer rounded-[4px] border px-4 py-3 text-left transition-colors",
-                  isSelected
-                    ? "border-l-2 border-tlc-border border-l-tlc-bronze bg-tlc-elevated"
-                    : "border-transparent bg-tlc-elevated/65 hover:border-tlc-border hover:bg-tlc-elevated",
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span
-                    className={cn(
-                      "font-sans text-sm font-medium",
-                      isSelected ? "text-tlc-ink" : "text-tlc-muted",
-                    )}
-                  >
-                    {plan.title}
-                  </span>
-                  {plan.unitCode?.trim() && (
-                    <span
-                      className={cn(
-                        "shrink-0 font-sans text-xs font-medium",
-                        isSelected ? "text-tlc-pine" : "text-tlc-muted",
-                      )}
-                    >
-                      {plan.unitCode.trim()}
-                    </span>
-                  )}
-                </div>
-                <span className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 font-sans text-[12px] text-tlc-muted sm:flex sm:flex-wrap sm:items-center sm:gap-x-3">
-                  <span className="metric-value">{plan.areaNet}</span>
-                  {plan.bedroom > 0 ? (
-                    <span className="whitespace-nowrap">{plan.bedroom} PN</span>
-                  ) : null}
-                  {plan.direction ? (
-                    <span className="truncate">{plan.direction}</span>
-                  ) : null}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
 
-      <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 md:p-7 dark:bg-tlc-surface">
+interface FloorPlanUnitSidebarProps {
+  hasMultipleZones: boolean;
+  currentZone: FloorPlanZone;
+  currentTower: FloorPlanTower;
+  currentPlan: FloorPlanUnit;
+  onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
+  leadContext?: ProjectBlockLeadContext;
+}
+
+/** Left column in unit mode (~34%): selected unit specs sheet, collapsible highlights, and bottom-aligned CTAs. */
+export function FloorPlanUnitSidebar({
+  hasMultipleZones,
+  currentZone,
+  currentTower,
+  currentPlan,
+  onSelectUnitForFinancialLab,
+  leadContext,
+}: FloorPlanUnitSidebarProps) {
+  const towerShort = currentTower.shortCode?.trim();
+  const [prevPlanId, setPrevPlanId] = useState(currentPlan.id);
+  const [isHighlightsExpanded, setIsHighlightsExpanded] = useState(false);
+
+  if (currentPlan.id !== prevPlanId) {
+    setPrevPlanId(currentPlan.id);
+    setIsHighlightsExpanded(false);
+  }
+
+  const highlights = currentPlan.highlights ?? [];
+  const visibleHighlights = isHighlightsExpanded
+    ? highlights
+    : highlights.slice(0, 3);
+  const canExpandHighlights =
+    highlights.length > 3 ||
+    highlights.some((item) => item.trim().length > 42);
+
+  return (
+    <div className="order-2 flex min-w-0 flex-col lg:order-1 lg:col-span-4">
+      <div className="flex h-full min-w-0 flex-col rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-6 dark:bg-tlc-surface">
         <div className="border-b border-tlc-border pb-4">
           <MetaList
             showDotFrom="sm"
@@ -494,13 +675,13 @@ export function FloorPlanUnitSidebar({
           )}
         </SpecGrid>
 
-        {currentPlan.highlights && currentPlan.highlights.length > 0 && (
-          <div className="border-b border-tlc-border py-5">
+        {highlights.length > 0 && (
+          <div className="border-b border-tlc-border py-4">
             <p className="font-sans text-xs font-medium text-tlc-muted">
               Điểm nhấn không gian
             </p>
             <ul className="mt-2.5 space-y-1.5">
-              {currentPlan.highlights.map((highlight) => (
+              {visibleHighlights.map((highlight) => (
                 <li
                   key={highlight}
                   className="flex items-start gap-2 font-sans text-xs leading-relaxed text-tlc-ink/90"
@@ -509,14 +690,38 @@ export function FloorPlanUnitSidebar({
                     aria-hidden="true"
                     className="mt-2 h-px w-2.5 shrink-0 bg-tlc-brand-gold"
                   />
-                  <span>{highlight}</span>
+                  <span
+                    className={cn(
+                      "min-w-0",
+                      !isHighlightsExpanded && "line-clamp-1",
+                    )}
+                  >
+                    {highlight}
+                  </span>
                 </li>
               ))}
             </ul>
+            {canExpandHighlights && (
+              <button
+                type="button"
+                aria-expanded={isHighlightsExpanded}
+                onClick={() => setIsHighlightsExpanded((prev) => !prev)}
+                className="mt-2 inline-flex cursor-pointer items-center gap-1 font-sans text-xs font-medium text-tlc-pine hover:underline"
+              >
+                <span>
+                  {isHighlightsExpanded ? "Thu gọn" : "Xem thêm điểm nhấn"}
+                </span>
+                {isHighlightsExpanded ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
         )}
 
-        <div className="space-y-2.5 pt-5">
+        <div className="mt-auto space-y-2.5 pt-5">
           <Button
             asChild
             className="h-11 w-full rounded-[4px] bg-tlc-pine font-sans text-xs font-medium text-tlc-pine-on hover:bg-tlc-pine-hover"
@@ -634,9 +839,9 @@ export function FloorPlanUnitStage({
   }, [goNext, goPrev, hasMultipleImages, isLightboxOpen]);
 
   return (
-    <div className="order-1 min-w-0 lg:order-2 lg:col-span-8">
-      <div className="rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
-        <div className="flex items-start justify-between gap-3 border-b border-tlc-border px-4 py-3.5 sm:items-center sm:px-6">
+    <div className="order-1 flex min-w-0 flex-col lg:order-2 lg:col-span-8">
+      <div className="flex h-full min-w-0 flex-col rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-tlc-border px-4 py-3.5 sm:items-center sm:px-6">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-sans text-xs">
             <span className="shrink-0 font-semibold text-tlc-pine">
               {currentTower.shortCode || currentTower.name}
@@ -664,12 +869,15 @@ export function FloorPlanUnitStage({
           </button>
         </div>
 
-        <div id="floor-plan-stage" className="relative bg-tlc-canvas p-3 sm:p-5">
+        <div
+          id="floor-plan-stage"
+          className="relative flex flex-1 flex-col bg-tlc-canvas p-3 sm:p-5"
+        >
           <button
             type="button"
             onClick={() => setIsLightboxOpen(true)}
             aria-label={`Phóng to hình ảnh: ${activeImageCaption || activeImageAlt}`}
-            className="group relative block aspect-[16/11] w-full cursor-zoom-in overflow-hidden rounded-none border border-tlc-border bg-tlc-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine dark:bg-tlc-surface"
+            className="group relative block aspect-[16/11] w-full flex-1 cursor-zoom-in overflow-hidden rounded-none border border-tlc-border bg-tlc-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:aspect-auto lg:min-h-[420px] dark:bg-tlc-surface"
           >
             <Image
               src={activeImageSrc}
@@ -703,7 +911,7 @@ export function FloorPlanUnitStage({
         </div>
 
         {hasMultipleImages && (
-          <div className="border-t border-tlc-border bg-tlc-elevated px-4 py-3 sm:px-6 dark:bg-tlc-surface">
+          <div className="shrink-0 border-t border-tlc-border bg-tlc-elevated px-4 py-3 sm:px-6 dark:bg-tlc-surface">
             <ScrollRail
               wrapFrom="never"
               fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
@@ -747,7 +955,7 @@ export function FloorPlanUnitStage({
           </div>
         )}
 
-        <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-4 py-3 font-sans text-[12px] text-tlc-muted sm:flex-row sm:items-center sm:px-6">
+        <div className="flex shrink-0 flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-4 py-3 font-sans text-[12px] text-tlc-muted sm:flex-row sm:items-center sm:px-6">
           <span>
             * Thông số diện tích và hình ảnh mang tính tham khảo theo hồ sơ
             thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua bán.

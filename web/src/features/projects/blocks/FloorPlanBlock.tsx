@@ -11,6 +11,7 @@ import {
 } from "@/features/projects/blocks/floor-plan/FloorPlanTowerHeader";
 import {
   FloorPlanOverviewViews,
+  FloorPlanUnitControlBar,
   FloorPlanUnitSidebar,
   FloorPlanUnitStage,
 } from "@/features/projects/blocks/floor-plan/FloorPlanViews";
@@ -327,36 +328,43 @@ export function FloorPlanBlock({
         )}
 
         {effectiveViewMode === "unit" && currentPlan && (
-          <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-            <FloorPlanUnitSidebar
-              hasMultipleZones={hasMultipleZones}
+          <>
+            <FloorPlanUnitControlBar
               currentZone={currentZone}
               currentTower={currentTower}
               unitTypes={unitTypes}
               effectiveUnitType={effectiveUnitType}
               filteredPlans={filteredPlans}
               activePlanIdx={activePlanIdx}
-              currentPlan={currentPlan}
               hasFloorPlates={floorPlates.length > 0}
               onSelectUnitType={handleSelectUnitType}
               onSelectPlan={handleSelectPlan}
               onShowFloorPlates={() => setRequestedViewMode("floorPlate")}
-              onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
-              leadContext={leadContext}
             />
 
-            <FloorPlanUnitStage
-              currentTower={currentTower}
-              currentPlan={currentPlan}
-              planImages={planImages}
-              activeImageIdx={
-                activeImageIdx >= 0 && activeImageIdx < planImages.length
-                  ? activeImageIdx
-                  : 0
-              }
-              onSelectImage={setActiveImageIdx}
-            />
-          </div>
+            <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-6">
+              <FloorPlanUnitSidebar
+                hasMultipleZones={hasMultipleZones}
+                currentZone={currentZone}
+                currentTower={currentTower}
+                currentPlan={currentPlan}
+                onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
+                leadContext={leadContext}
+              />
+
+              <FloorPlanUnitStage
+                currentTower={currentTower}
+                currentPlan={currentPlan}
+                planImages={planImages}
+                activeImageIdx={
+                  activeImageIdx >= 0 && activeImageIdx < planImages.length
+                    ? activeImageIdx
+                    : 0
+                }
+                onSelectImage={setActiveImageIdx}
+              />
+            </div>
+          </>
         )}
       </div>
     </section>
