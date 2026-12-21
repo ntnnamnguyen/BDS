@@ -391,7 +391,7 @@ export function MapStateOverlays({
                   {project.location || "Hà Nội"}
                 </p>
               </div>
-              <span className="metric-value shrink-0 rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-2 py-0.5 text-[11px] font-semibold text-tlc-pine">
+              <span className="metric-value shrink-0 rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-semibold text-tlc-ink">
                 {pricePill}
               </span>
             </Link>

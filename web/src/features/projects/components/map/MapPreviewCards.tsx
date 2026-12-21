@@ -81,7 +81,7 @@ export function MapHoverTooltipCard({
       <div className="space-y-1.5 border-t border-tlc-border bg-tlc-surface/80 px-3 py-2 text-[11px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-tlc-muted">Giá thực tế</span>
-          <span className="metric-value font-semibold text-tlc-pine">
+          <span className="metric-value font-semibold text-tlc-ink">
             {item.project.priceRange || item.pricePill}
           </span>
         </div>
@@ -155,7 +155,7 @@ export function MapSelectedProjectCard({
           <p className="line-clamp-1 text-[11px] text-tlc-muted">
             {item.coords.address || item.project.location || "Hà Nội"}
           </p>
-          <p className="metric-value text-xs font-semibold text-tlc-pine">
+          <p className="metric-value text-xs font-semibold text-tlc-ink">
             {item.project.priceRange || item.pricePill}
           </p>
         </div>

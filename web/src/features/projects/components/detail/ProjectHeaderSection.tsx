@@ -251,7 +251,7 @@ export function ProjectHeaderSection({
                     className={
                       project.productType === "LOW_RISE"
                         ? "font-medium text-tlc-bronze"
-                        : "font-medium text-tlc-pine"
+                        : "font-medium text-tlc-body"
                     }
                   >
                     {productLabel}
@@ -299,7 +299,7 @@ export function ProjectHeaderSection({
                       {kpi.shortLabel}
                     </dt>
                     <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
-                      <span className="metric-value block font-sans text-sm font-semibold text-tlc-pine sm:text-[15px]">
+                      <span className="metric-value block font-sans text-sm font-semibold text-tlc-ink sm:text-[15px]">
                         {kpi.value}
                       </span>
                       {kpi.subValue && (
@@ -339,15 +339,15 @@ export function ProjectHeaderSection({
               <div
                 role="note"
                 aria-label="Lưu ý nhanh"
-                className="flex flex-col gap-2 rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-bronze bg-tlc-surface px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                className="flex flex-col gap-2 rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-risk bg-tlc-surface px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
                 <p className="flex min-w-0 items-start gap-2 leading-relaxed text-tlc-ink sm:items-center">
                   <AlertCircle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tlc-bronze sm:mt-0"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tlc-risk sm:mt-0"
                     aria-hidden="true"
                   />
                   <span className="min-w-0">
-                    <span className="font-semibold text-tlc-ink">
+                    <span className="font-semibold text-tlc-risk">
                       Lưu ý nhanh:
                     </span>{" "}
                     <span className="text-tlc-body">{cautionSummary}</span>

@@ -137,7 +137,7 @@ export function ForwardCalculatorControls({
               </Label>
             }
             value={formatVND(input.price)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá trị tài sản"
@@ -190,7 +190,7 @@ export function ForwardCalculatorControls({
                   </Label>
                 }
                 value={`${input.interest.toFixed(1)}%/năm`}
-                valueClassName="text-xs font-bold text-tlc-pine"
+                valueClassName="text-xs font-bold text-tlc-ink"
               />
               <StepperSlider
                 ariaLabel="Lãi suất năm"
@@ -240,7 +240,7 @@ export function ForwardCalculatorControls({
             }
             hint="(0 nếu ở thực)"
             value={formatVND(input.rent)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá thuê mỗi tháng"
@@ -441,7 +441,7 @@ export function ForwardCalculatorResults({
     {
       label: "Lợi suất thuê",
       value: `${results.annualYield.toFixed(2)}%/năm`,
-      valueClassName: "text-tlc-pine",
+      valueClassName: "text-tlc-ink",
     },
   ];
 

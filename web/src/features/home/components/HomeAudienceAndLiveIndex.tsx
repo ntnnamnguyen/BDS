@@ -89,7 +89,7 @@ export function HomeAudienceAndLiveIndex({
                 </Link>
                 <Link
                   href="/projects/compare"
-                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-bronze"
+                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-pine"
                 >
                   So sánh song song
                 </Link>
@@ -141,7 +141,7 @@ export function HomeAudienceAndLiveIndex({
                 </Link>
                 <Link
                   href="/analysis?mode=reverse"
-                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-bronze"
+                  className="whitespace-nowrap text-sm font-normal text-tlc-muted transition-colors hover:text-tlc-pine"
                 >
                   Tính ngược tầm giá
                 </Link>
@@ -205,7 +205,7 @@ export function HomeAudienceAndLiveIndex({
                       </div>
 
                       <div className="flex items-center justify-between gap-3 md:contents">
-                        <span className="metric-value font-sans text-xs font-semibold text-tlc-pine sm:text-[13px] md:text-right">
+                        <span className="metric-value font-sans text-xs font-semibold text-tlc-ink sm:text-[13px] md:text-right">
                           {project.priceRange || "Đang cập nhật"}
                         </span>
 

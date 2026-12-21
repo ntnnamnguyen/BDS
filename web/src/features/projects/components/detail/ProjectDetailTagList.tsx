@@ -39,7 +39,7 @@ export function ProjectDetailTagList({ items }: ProjectDetailTagListProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Tìm sản phẩm tương tự: ${item.label} (mở tab mới)`}
-                className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[4px] border border-tlc-bronze-active-border bg-tlc-bronze-active-bg px-2.5 text-xs font-medium leading-none text-tlc-bronze transition-colors hover:border-tlc-bronze hover:bg-tlc-bronze-active-bg/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-bronze focus-visible:ring-offset-1 focus-visible:ring-offset-tlc-canvas dark:hover:border-tlc-bronze-active-border dark:hover:bg-tlc-bronze-active-bg/80"
+                className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 text-xs font-medium leading-none text-tlc-body transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine focus-visible:ring-offset-1 focus-visible:ring-offset-tlc-canvas"
               >
                 <span>{item.label}</span>
               </Link>

@@ -264,7 +264,7 @@ export function ProjectCard({
           <span
             className={cn(
               "shrink-0 whitespace-nowrap font-medium",
-              isLowRise ? "text-tlc-bronze" : "text-tlc-pine",
+              isLowRise ? "text-tlc-bronze" : "text-tlc-body",
             )}
           >
             {productTypeLabel}
@@ -278,7 +278,7 @@ export function ProjectCard({
 
         {/* Track 4: Khoảng giá thực tế (Hanken Grotesk 600 tabular-nums) + tối đa 2 nhãn tĩnh nhẹ */}
         <div className="min-w-0 space-y-1.5 px-4 sm:px-5">
-          <p className="metric-value truncate font-sans text-[15px] font-semibold text-tlc-pine sm:text-base">
+          <p className="metric-value truncate font-sans text-[15px] font-semibold text-tlc-ink sm:text-base">
             {price}
           </p>
           {visibleTags.length > 0 && (

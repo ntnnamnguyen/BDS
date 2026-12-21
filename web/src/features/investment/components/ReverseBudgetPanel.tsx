@@ -93,7 +93,7 @@ export function ReverseBudgetControls({
               </Label>
             }
             value={formatVND(equity)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <ScrollRail
             wrapFrom="sm"
@@ -167,7 +167,7 @@ export function ReverseBudgetControls({
               </Label>
             }
             value={`${stressRate.toFixed(1)}%/năm`}
-            valueClassName="text-xs font-bold text-tlc-pine"
+            valueClassName="text-xs font-bold text-tlc-ink"
           />
           <div className="grid grid-cols-3 gap-2">
             {REVERSE_STRESS_RATE_OPTIONS.map((option) => {
@@ -237,7 +237,7 @@ export function ReverseBudgetControls({
             }
             hint="(tùy chọn)"
             value={formatVND(reverseRent)}
-            valueClassName="text-sm font-bold text-tlc-pine"
+            valueClassName="text-sm font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá thuê dự kiến mỗi tháng"
@@ -315,7 +315,7 @@ export function ReverseBudgetResults({
       label: "Lãi suất test",
       value: `${stressRate.toFixed(1)}%`,
       suffix: `/${loanTerm}n`,
-      valueClassName: "text-tlc-pine",
+      valueClassName: "text-tlc-ink",
     },
     {
       label: "LTV trần dòng tiền",

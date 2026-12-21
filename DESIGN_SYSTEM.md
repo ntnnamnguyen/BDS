@@ -31,6 +31,19 @@ Nguồn sự thật duy nhất: `web/src/app/brand-tokens.css` ánh xạ vào `-
 
 * **PDF & In ấn (`@media print`):** Luôn khóa cứng Light Mode nền `#FFFFFF`.
 
+### 2.1. Phân vai màu bắt buộc (Color Role Contract)
+
+Mỗi nhóm màu đảm nhiệm **duy nhất 1 vai trò ngữ nghĩa** trên toàn bộ giao diện công khai (đồng bộ cả Light Mode và Dark Mode):
+
+| Nhóm màu | Token đại diện | Vai trò độc quyền | Không dùng cho |
+| :--- | :--- | :--- | :--- |
+| **Trung tính Ink** | `text-tlc-ink` / `text-tlc-body` / `text-tlc-muted` | Giá tiền, đơn giá, số liệu KPI tĩnh, lợi suất/lãi suất đầu vào trung lập, KPBT, tag đặc tính thường, loại hình `Căn hộ` | Nút hành động chính hoặc chỉ báo rủi ro/ưu đãi |
+| **Brand Pine** | `bg-tlc-pine` / `text-tlc-pine` / `border-tlc-pine` | Hành động bấm được (CTA chính, link hành động), điều hướng active (gạch chân Desktop, viền trái Mobile), trạng thái hover (`hover:text-tlc-pine`, `group-hover:text-tlc-pine`), preset/tab đang chọn, Slider, Checkbox, Focus ring | Giá bán hoặc con số tĩnh chỉ để đọc (tránh gây nhầm với phần tử tương tác và tránh chồng sắc xanh cạnh mốc pháp lý `tlc-safe`) |
+| **Architectural Bronze** | `tlc-bronze` / `tlc-brand-gold` | Dấu ấn cố vấn & biên tập tinh tế: gạch nhấn `SectionHeading`, đường trích dẫn `ExpertInsight`, định danh **Thấp tầng (`LOW_RISE`)**, mốc thời gian thực địa, điểm nhấn tối ưu chi phí vốn và thẻ lọc Nhu cầu đang chọn | Hover link điều hướng chung, số liệu KPBT tĩnh, hoặc toàn bộ danh sách tag đặc tính |
+| **Trạng thái & Cảnh báo** | `tlc-safe` / `tlc-warn` / `tlc-risk` | Ngữ nghĩa tài chính & rủi ro: mốc pháp lý, dòng tiền dương/chiết khấu giảm giá (`tlc-safe`), ngưỡng thận trọng/bước nhảy lãi suất (`tlc-warn`), dòng tiền âm/áp lực cao/`Lưu ý nhanh`/`Không phù hợp nếu…` (`tlc-risk`) | Trang trí không mang nghĩa trạng thái; **cấm dùng token không tồn tại** (`tlc-positive`, `tlc-warning`, `tlc-danger`) |
+
+* **Quy tắc icon (90% trung tính):** Ít nhất 90% icon giao diện dùng màu trung tính (`text-tlc-muted` / `text-tlc-body` / `text-tlc-ink`); chỉ tô màu Pine cho icon gắn hành động/tương tác hoặc `tlc-safe` / `tlc-warn` / `tlc-risk` khi biểu thị trạng thái/cảnh báo, và giữ `tlc-bronze` cực tiết chế cho điểm nhấn biên tập/cố vấn.
+
 ---
 
 ## 3. Phân vai Typography (Nhịp chữ biên tập)

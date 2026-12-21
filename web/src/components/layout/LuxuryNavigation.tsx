@@ -58,7 +58,7 @@ function renderNavLink(
         isActive
           ? isDesktop
             ? "font-semibold text-tlc-ink"
-            : "border-l-2 border-tlc-brand-gold bg-tlc-pine-tint font-semibold text-tlc-ink"
+            : "border-l-2 border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-ink"
           : isDesktop
             ? "font-medium text-tlc-body hover:text-tlc-ink"
             : "border-l-2 border-transparent font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-ink",
@@ -68,7 +68,7 @@ function renderNavLink(
       {isDesktop && isActive && (
         <span
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 w-full rounded-none bg-tlc-brand-gold"
+          className="absolute bottom-0 left-0 h-0.5 w-full rounded-none bg-tlc-pine"
         />
       )}
     </Link>

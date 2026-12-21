@@ -43,9 +43,9 @@ function getPressureLabel(level: "positive" | "moderate" | "high"): string {
 }
 
 function getPressureToneClass(level: "positive" | "moderate" | "high"): string {
-  if (level === "positive") return "text-tlc-positive";
-  if (level === "moderate") return "text-tlc-warning";
-  return "text-tlc-danger";
+  if (level === "positive") return "text-tlc-safe";
+  if (level === "moderate") return "text-tlc-warn";
+  return "text-tlc-risk";
 }
 
 export function PublicQuoteView({
@@ -244,7 +244,7 @@ export function PublicQuoteView({
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
             <p className="text-xs text-tlc-muted">Giá thực trả HĐMB</p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-pine sm:text-xl">
+            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(pricing.effectivePriceWithVat)}
             </p>
           </div>
@@ -259,7 +259,7 @@ export function PublicQuoteView({
               {pricing.kpbtPercent}% KPBT
               {pricing.isKpbtEstimated ? " (tạm tính)" : ""}
             </p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-bronze sm:text-xl">
+            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(pricing.kpbtAmount)}
             </p>
           </div>
@@ -291,7 +291,7 @@ export function PublicQuoteView({
                 label={discount.label}
                 value={`-${formatCompactVnd(discount.amountWithVat)}`}
                 className="py-2.5"
-                valueClassName="text-tlc-positive"
+                valueClassName="text-tlc-safe"
               />
             ))}
             <MetricRow
@@ -299,13 +299,13 @@ export function PublicQuoteView({
               value={formatCompactVnd(pricing.effectivePriceWithVat)}
               className="py-2.5"
               labelClassName="font-medium text-tlc-ink"
-              valueClassName="text-tlc-pine"
+              valueClassName="text-tlc-ink"
             />
             <MetricRow
               label={`${pricing.kpbtPercent}% KPBT`}
               value={formatCompactVnd(pricing.kpbtAmount)}
               className="py-2.5"
-              valueClassName="text-tlc-bronze"
+              valueClassName="text-tlc-ink"
             />
             <MetricRow
               label="Tổng thanh toán"
@@ -363,7 +363,7 @@ export function PublicQuoteView({
                 label="Bước nhảy sau ân hạn"
                 value={`+${formatCompactVnd(loan.paymentJumpAmount)}/th`}
                 className="py-2"
-                valueClassName="text-tlc-warning"
+                valueClassName="text-tlc-warn"
               />
             </div>
 

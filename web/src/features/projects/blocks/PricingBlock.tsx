@@ -120,7 +120,7 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
                       </span>
                     </TableCell>
                     <TableCell className="px-4 py-4 align-top sm:px-5">
-                      <span className="metric-value whitespace-nowrap font-sans font-semibold text-tlc-pine">
+                      <span className="metric-value whitespace-nowrap font-sans font-semibold text-tlc-ink">
                         {formatPriceRange(item.minPrice, item.maxPrice)}
                       </span>
                     </TableCell>

@@ -40,7 +40,7 @@ export function HomeBentoTools() {
                   Hồ sơ thực địa &amp; 6 mốc pháp lý
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
                   aria-hidden="true"
                 />
               </div>
@@ -89,7 +89,7 @@ export function HomeBentoTools() {
                   So sánh song song &amp; Xuất PDF
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
                   aria-hidden="true"
                 />
               </div>
@@ -113,7 +113,7 @@ export function HomeBentoTools() {
                 <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 py-2">
                   <p className="font-normal text-tlc-muted">Dự án A</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans font-semibold text-tlc-ink">
-                    <span className="metric-value text-tlc-pine">118 tr/m²</span>
+                    <span className="metric-value text-tlc-ink">118 tr/m²</span>
                     <span className="metric-value text-[11px] font-normal text-tlc-body">
                       6/6 mốc
                     </span>
@@ -122,7 +122,7 @@ export function HomeBentoTools() {
                 <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 py-2">
                   <p className="font-normal text-tlc-muted">Dự án B</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans font-semibold text-tlc-ink">
-                    <span className="metric-value text-tlc-pine">94 tr/m²</span>
+                    <span className="metric-value text-tlc-ink">94 tr/m²</span>
                     <span className="metric-value text-[11px] font-normal text-tlc-body">
                       4/6 mốc
                     </span>
@@ -144,7 +144,7 @@ export function HomeBentoTools() {
                   Stress-Test dòng tiền sau ân hạn 0%
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
                   aria-hidden="true"
                 />
               </div>
@@ -188,7 +188,7 @@ export function HomeBentoTools() {
                   Báo cáo thực địa &amp; Nhật ký công trường
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-bronze"
+                  className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
                   aria-hidden="true"
                 />
               </div>
