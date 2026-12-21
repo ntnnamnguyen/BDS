@@ -117,8 +117,6 @@ test("Public tables use DataTableShell except explicit sticky/print/legacy allow
   const comparisonPath = "src/features/projects/components/compare/ComparisonTableGroups.tsx";
   const allowlist = new Set([
     comparisonPath,
-    // Existing legacy block outside L4 OWNS; uses overflow-x-auto wrapper directly.
-    "src/features/projects/blocks/PricingBlock.tsx",
     "src/features/investment/components/InvestmentReport.tsx",
   ]);
 

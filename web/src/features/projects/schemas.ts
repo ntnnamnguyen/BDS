@@ -212,6 +212,8 @@ export const pricingBlockDataSchema = z
     heading: z.string(),
     subHeading: z.string(),
     image: z.string().optional(),
+    vatNote: z.string().optional(),
+    optimizationGuide: z.array(z.string()).optional(),
     priceList: z.array(
       z
         .object({
@@ -219,6 +221,8 @@ export const pricingBlockDataSchema = z
           minPrice: z.number().nonnegative(),
           maxPrice: z.number().nonnegative().optional(),
           areaRange: z.string().optional(),
+          pricePerSqmRange: z.string().optional(),
+          optimizationNote: z.string().optional(),
           status: z.enum(["available", "booking", "sold-out"]),
         })
         .catchall(jsonValueSchema),

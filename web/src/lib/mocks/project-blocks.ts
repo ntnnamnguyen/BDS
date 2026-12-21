@@ -604,14 +604,21 @@ const RAW_MOCK_PROJECT_BLOCKS = [
       heading: "Biểu giá tham khảo",
       subHeading:
         "Số liệu mock dùng để kiểm tra định dạng tiền và các trạng thái giỏ hàng.",
-      image:
-        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
+      vatNote:
+        "Giá gồm VAT, chưa gồm 2% KPBT và chiết khấu thanh toán sớm.",
+      optimizationGuide: [
+        "So sánh đơn giá thông thủy theo tầng và hướng trước khi đặt cọc.",
+        "Đối chiếu chi phí lãi vay sau thời gian ưu đãi với phương án trả sớm.",
+        "Dự phòng thêm 2% KPBT và chi phí hoàn thiện nội thất ban đầu.",
+      ],
       priceList: [
         {
           unitType: "Căn hộ 1 phòng ngủ",
           minPrice: 4_200_000_000,
           maxPrice: 4_800_000_000,
           areaRange: "45–52 m²",
+          pricePerSqmRange: "92 – 96 tr/m²",
+          optimizationNote: "Vốn ban đầu thấp · dễ khai thác thuê",
           status: "sold-out",
         },
         {
@@ -619,6 +626,8 @@ const RAW_MOCK_PROJECT_BLOCKS = [
           minPrice: 6_500_000_000,
           maxPrice: 7_800_000_000,
           areaRange: "68–82 m²",
+          pricePerSqmRange: "94 – 98 tr/m²",
+          optimizationNote: "Thanh khoản cao · cân bằng ở và thuê",
           status: "available",
         },
         {
@@ -626,12 +635,16 @@ const RAW_MOCK_PROJECT_BLOCKS = [
           minPrice: 9_200_000_000,
           maxPrice: 11_500_000_000,
           areaRange: "105–128 m²",
+          pricePerSqmRange: "88 – 92 tr/m²",
+          optimizationNote: "Đơn giá mềm hơn · hợp ở dài hạn",
           status: "booking",
         },
         {
           unitType: "Penthouse",
           minPrice: 25_000_000_000,
           areaRange: "240–350 m²",
+          pricePerSqmRange: "Từ 104 tr/m²",
+          optimizationNote: "Quỹ căn giới hạn · ưu tiên vốn tự có",
           status: "booking",
         },
       ],
@@ -949,14 +962,22 @@ const RAW_MOCK_CIPUTRA_VILLA_BLOCKS = [
     type: "PRICING_TABLE",
     data: {
       heading: "Mặt bằng giá chuyển nhượng Khu K & T (T12/2026)",
-      subHeading: "Giao dịch thứ cấp sẵn Sổ đỏ, đơn giá quy đổi 285–390 tr/m² đất tùy vị trí góc và hiện trạng.",
-      image: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop",
+      subHeading: "Giao dịch thứ cấp sẵn Sổ đỏ, đơn giá quy đổi theo m² đất tùy vị trí góc và hiện trạng.",
+      vatNote:
+        "Giá chào thứ cấp chưa gồm thuế TNCN 2%, lệ phí trước bạ 0,5% và chi phí hoàn thiện nội thất.",
+      optimizationGuide: [
+        "Tách riêng giá trị đất và chi phí xây thô/hoàn thiện khi so sánh giữa Khu K và Khu T.",
+        "Kiểm tra hiện trạng Sổ đỏ, mật độ xây dựng và phần lùi trước khi chốt cọc.",
+        "Ưu tiên lô đường nội khu yên tĩnh nếu mua ở dài hạn để tránh chênh lệch giá mặt đường.",
+      ],
       priceList: [
         {
           unitType: "Biệt thự Song lập Khu K (140–180 m²)",
           minPrice: 62_000_000_000,
           maxPrice: 74_000_000_000,
           areaRange: "140–180 m² đất",
+          pricePerSqmRange: "390 – 440 tr/m² đất",
+          optimizationNote: "Thanh khoản tốt · chi phí giữ tài sản gọn",
           status: "available",
         },
         {
@@ -964,6 +985,8 @@ const RAW_MOCK_CIPUTRA_VILLA_BLOCKS = [
           minPrice: 78_000_000_000,
           maxPrice: 98_000_000_000,
           areaRange: "230–320 m² đất",
+          pricePerSqmRange: "285 – 340 tr/m² đất",
+          optimizationNote: "Đơn giá đất thấp hơn · dự phòng gói cải tạo",
           status: "available",
         },
       ],
@@ -1236,15 +1259,22 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
     data: {
       heading: "Khung giá tham khảo Lô K8CT1 (Gồm VAT)",
       subHeading:
-        "Đơn giá dự kiến 187 – 245 tr/m² theo khảo sát thực tế giỏ hàng K8CT1 T12/2026.",
-      image:
-        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
+        "Đơn giá khảo sát thực tế giỏ hàng K8CT1 T12/2026 theo từng loại căn.",
+      vatNote:
+        "Giá gồm VAT, chưa gồm 2% KPBT và chiết khấu thanh toán sớm.",
+      optimizationGuide: [
+        "Ưu tiên trục tầng trung view nội khu/công viên nếu muốn tối ưu chênh lệch đơn giá tầng cao.",
+        "So sánh trực tiếp giá thực trả giữa phương án chiết khấu TTS và gói vay ân hạn HTLS.",
+        "Cân nhắc thời điểm vào tiền từng đợt để giữ đệm thanh khoản tối thiểu 6–12 tháng.",
+      ],
       priceList: [
         {
           unitType: "Căn hộ 2 phòng ngủ",
           minPrice: 16_800_000_000,
           maxPrice: 21_200_000_000,
           areaRange: "86–98 m²",
+          pricePerSqmRange: "195 – 216 tr/m²",
+          optimizationNote: "Dễ cho thuê · tối ưu vay HTLS",
           status: "booking",
         },
         {
@@ -1252,6 +1282,8 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
           minPrice: 21_200_000_000,
           maxPrice: 27_400_000_000,
           areaRange: "113–128 m²",
+          pricePerSqmRange: "187 – 214 tr/m²",
+          optimizationNote: "Đơn giá / m² tối ưu · hợp ở dài hạn",
           status: "available",
         },
         {
@@ -1259,6 +1291,8 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
           minPrice: 31_500_000_000,
           maxPrice: 37_500_000_000,
           areaRange: "148–154 m²",
+          pricePerSqmRange: "212 – 245 tr/m²",
+          optimizationNote: "Ở kết hợp cho thuê · tối ưu vốn tự có",
           status: "booking",
         },
       ],
@@ -1698,13 +1732,22 @@ const RAW_MOCK_NGOAI_GIAO_DOAN_BLOCKS = [
     type: "PRICING_TABLE",
     data: {
       heading: "Giá chuyển nhượng thực tế cụm N01T8 (T11/2026)",
-      subHeading: "Đơn giá phổ biến 118–145 tr/m² tùy tầng, hướng và chất lượng nội thất chủ cũ để lại.",
+      subHeading: "Đơn giá chuyển nhượng phụ thuộc tầng, hướng và hiện trạng nội thất chủ cũ để lại.",
+      vatNote:
+        "Giá giao dịch thứ cấp sẵn Sổ hồng, chưa gồm thuế TNCN 2% và lệ phí trước bạ 0,5% (thỏa thuận hai bên).",
+      optimizationGuide: [
+        "Quy đổi phần nội thất giữ lại thành chi phí thực tế trước khi so sánh chênh lệch giá/m².",
+        "Kiểm tra phí dịch vụ, slot đỗ xe ô tô và lịch sử bảo trì thang máy từng trục căn.",
+        "Ưu tiên căn có sẵn Sổ hồng không thế chấp để rút ngắn thời gian công chứng sang tên.",
+      ],
       priceList: [
         {
           unitType: "Căn hộ 2 phòng ngủ",
           minPrice: 11_500_000_000,
           maxPrice: 13_200_000_000,
           areaRange: "93–98 m²",
+          pricePerSqmRange: "123 – 135 tr/m²",
+          optimizationNote: "Sẵn sổ dễ vay · thanh khoản ổn định",
           status: "available",
         },
         {
@@ -1712,6 +1755,8 @@ const RAW_MOCK_NGOAI_GIAO_DOAN_BLOCKS = [
           minPrice: 14_800_000_000,
           maxPrice: 17_800_000_000,
           areaRange: "122–136 m²",
+          pricePerSqmRange: "120 – 131 tr/m²",
+          optimizationNote: "2 mặt thoáng · đơn giá dễ chịu hơn",
           status: "available",
         },
       ],
@@ -2037,13 +2082,22 @@ const RAW_MOCK_CELESTINE_BLOCKS = [
     type: "PRICING_TABLE",
     data: {
       heading: "Khung giá tham khảo Celestine Westlake (T12/2026)",
-      subHeading: "Đơn giá phổ biến từ 195–238 tr/m² gồm VAT cho quỹ căn hộ diện tích lớn.",
+      subHeading: "Mức giá gồm VAT cho quỹ căn hộ diện tích lớn khu vực Hồ Tây.",
+      vatNote:
+        "Giá gồm VAT, chưa gồm 2% KPBT và chiết khấu thanh toán chuẩn 6–7% trước VAT.",
+      optimizationGuide: [
+        "Đối chiếu chiết khấu 6–7% khi không vay với lợi ích ân hạn gốc lãi 0% trong 18 tháng.",
+        "Ước tính trước áp lực trả góp sau mốc hết HTLS theo kịch bản lãi suất thả nổi +2–3%.",
+        "Với quỹ căn diện tích lớn, ưu tiên hướng tránh nắng Tây để giữ giá trị khai thác ở.",
+      ],
       priceList: [
         {
           unitType: "Căn hộ 3 phòng ngủ (126–142 m²)",
           minPrice: 28_500_000_000,
           maxPrice: 33_500_000_000,
           areaRange: "126–142 m²",
+          pricePerSqmRange: "225 – 236 tr/m²",
+          optimizationNote: "Phù hợp gia đình ở · tận dụng HTLS 18 tháng",
           status: "available",
         },
         {
@@ -2051,6 +2105,8 @@ const RAW_MOCK_CELESTINE_BLOCKS = [
           minPrice: 38_000_000_000,
           maxPrice: 45_000_000_000,
           areaRange: "178–220 m²",
+          pricePerSqmRange: "204 – 215 tr/m²",
+          optimizationNote: "Đơn giá mềm hơn · cân nhắc chiết khấu TTS",
           status: "booking",
         },
       ],

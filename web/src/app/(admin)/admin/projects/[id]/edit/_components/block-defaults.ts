@@ -217,14 +217,21 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
         data: {
           heading: "Biểu giá tham khảo",
           subHeading: "Mức giá dự kiến theo từng loại hình sản phẩm.",
-          image:
-            "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=1600&auto=format&fit=crop",
+          vatNote:
+            "Giá gồm VAT, chưa gồm 2% KPBT và chiết khấu thanh toán sớm.",
+          optimizationGuide: [
+            "Ưu tiên tầng trung, hướng mát để tối ưu thanh khoản chuyển nhượng.",
+            "So sánh tổng chi phí ròng giữa gói thanh toán sớm và gói vay HTLS.",
+            "Kiểm tra lịch giải ngân theo tiến độ để giữ biên an toàn dòng tiền.",
+          ],
           priceList: [
             {
               unitType: "Căn hộ 2 phòng ngủ",
               minPrice: 6_500_000_000,
               maxPrice: 7_800_000_000,
               areaRange: "68–82 m²",
+              pricePerSqmRange: "95 – 102 tr/m²",
+              optimizationNote: "Dễ cho thuê · tối ưu vay HTLS",
               status: "available",
             },
           ],
