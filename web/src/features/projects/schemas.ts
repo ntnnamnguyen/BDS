@@ -131,6 +131,9 @@ export const floorPlanUnitSchema = z
     estimatedPrice: z.number().nonnegative().optional(),
     pricePerSqm: z.number().nonnegative().optional(),
     estimatedRentMonthly: z.number().nonnegative().optional(),
+    isFeatured: z.boolean().optional(),
+    featuredLabel: z.string().optional(),
+    featuredReason: z.string().optional(),
   })
   .catchall(jsonValueSchema);
 

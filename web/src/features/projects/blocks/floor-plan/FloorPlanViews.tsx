@@ -1,9 +1,26 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Compass, Maximize2 } from "lucide-react";
+import {
+  Bath,
+  BedDouble,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Eye,
+  Maximize2,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SpecGrid } from "@/components/ui/layout-compositions";
 import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
 import { ProjectWatchlistWidget } from "@/features/leads/components/ProjectWatchlistWidget";
@@ -12,6 +29,7 @@ import { BlueprintStageFrame } from "@/features/projects/blocks/floor-plan/Bluep
 import type { BlueprintViewMode } from "@/features/projects/blocks/floor-plan/FloorPlanTowerHeader";
 import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
+import { getProjectImageSource } from "@/features/projects/image";
 import type {
   FloorPlanImage,
   FloorPlanPlate,
@@ -19,6 +37,7 @@ import type {
   FloorPlanUnit,
   FloorPlanZone,
 } from "@/features/projects/schemas";
+import { formatCompactVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface MasterAndPlateViewsProps {
@@ -362,7 +381,7 @@ export function FloorPlanUnitSidebar({
         </div>
 
         <div className="grid grid-cols-2 gap-6 border-b border-tlc-border py-5">
-          <div>
+          <div className="min-w-0">
             <p className="font-sans text-xs text-tlc-muted">
               DT thông thủy / đất
             </p>
@@ -370,7 +389,7 @@ export function FloorPlanUnitSidebar({
               {currentPlan.areaNet}
             </p>
           </div>
-          <div className="border-l border-tlc-border pl-6">
+          <div className="min-w-0 border-l border-tlc-border pl-6">
             <p className="font-sans text-xs text-tlc-muted">
               DT tim tường / sàn
             </p>
@@ -380,67 +399,96 @@ export function FloorPlanUnitSidebar({
           </div>
         </div>
 
+        {(typeof currentPlan.estimatedPrice === "number" ||
+          typeof currentPlan.pricePerSqm === "number") && (
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-[4px] border border-tlc-border/70 bg-tlc-surface p-3.5 dark:bg-tlc-canvas">
+            {typeof currentPlan.estimatedPrice === "number" && (
+              <div className="min-w-0">
+                <p className="font-sans text-xs text-tlc-muted">
+                  Giá tham khảo
+                </p>
+                <p
+                  title={formatVND(currentPlan.estimatedPrice)}
+                  className="metric-value mt-1 font-sans text-base font-semibold text-tlc-pine sm:text-lg"
+                >
+                  {formatCompactVnd(currentPlan.estimatedPrice)}
+                </p>
+              </div>
+            )}
+            {typeof currentPlan.pricePerSqm === "number" && (
+              <div className="min-w-0">
+                <p className="font-sans text-xs text-tlc-muted">
+                  Đơn giá / m²
+                </p>
+                <p
+                  title={`${formatVND(currentPlan.pricePerSqm)}/m²`}
+                  className="metric-value mt-1 font-sans text-base font-semibold text-tlc-ink sm:text-lg"
+                >
+                  {formatCompactVnd(currentPlan.pricePerSqm)}/m²
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         <SpecGrid
           as="dl"
-          minItemWidth="md"
-          className="gap-x-5 gap-y-4 border-b border-tlc-border py-5 font-sans text-xs"
+          className="grid-cols-2 gap-x-4 gap-y-3.5 border-b border-tlc-border py-4 font-sans text-xs"
         >
           <div className="min-w-0">
-            <dt className="text-xs text-tlc-muted">
-              Phòng ngủ
+            <dt className="flex items-center gap-1.5 text-xs text-tlc-muted">
+              <BedDouble
+                className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                aria-hidden="true"
+              />
+              <span>Phòng ngủ</span>
             </dt>
-            <dd className="mt-1 font-medium text-tlc-ink">
+            <dd className="mt-1 break-words font-medium text-tlc-ink">
               {currentPlan.bedroom > 0
                 ? `${currentPlan.bedroom} phòng ngủ`
                 : "Không gian mở / Thương mại"}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-tlc-muted">
-              Phòng tắm
+            <dt className="flex items-center gap-1.5 text-xs text-tlc-muted">
+              <Bath
+                className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                aria-hidden="true"
+              />
+              <span>Phòng tắm</span>
             </dt>
-            <dd className="mt-1 font-medium text-tlc-ink">
+            <dd className="mt-1 break-words font-medium text-tlc-ink">
               {currentPlan.bathroom} WC
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-tlc-muted">
-              Hướng chính
+            <dt className="flex items-center gap-1.5 text-xs text-tlc-muted">
+              <Compass
+                className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                aria-hidden="true"
+              />
+              <span>Hướng chính</span>
             </dt>
-            <dd className="mt-1 inline-flex items-center gap-1.5 break-words font-medium text-tlc-ink">
-              <Compass className="h-3.5 w-3.5 shrink-0 text-tlc-pine" aria-hidden="true" />
-              <span className="min-w-0 break-words">
-                {currentPlan.direction || "Đang cập nhật"}
-              </span>
+            <dd className="mt-1 break-words font-medium text-tlc-ink">
+              {currentPlan.direction || "Đang cập nhật"}
             </dd>
           </div>
           {currentPlan.view?.trim() && (
-            <div className="min-w-0">
-              <dt className="text-xs text-tlc-muted">
-                Tầm nhìn
+            <div
+              className={cn(
+                "min-w-0",
+                currentPlan.view.trim().length > 24 && "col-span-2",
+              )}
+            >
+              <dt className="flex items-center gap-1.5 text-xs text-tlc-muted">
+                <Eye
+                  className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                  aria-hidden="true"
+                />
+                <span>Tầm nhìn</span>
               </dt>
               <dd className="mt-1 break-words font-medium text-tlc-ink">
                 {currentPlan.view.trim()}
-              </dd>
-            </div>
-          )}
-          {typeof currentPlan.estimatedPrice === "number" && (
-            <div className="min-w-0">
-              <dt className="text-xs text-tlc-muted">
-                Giá tham khảo
-              </dt>
-              <dd className="metric-value mt-1 font-sans text-sm font-semibold text-tlc-ink">
-                {formatVND(currentPlan.estimatedPrice)}
-              </dd>
-            </div>
-          )}
-          {typeof currentPlan.pricePerSqm === "number" && (
-            <div className="min-w-0">
-              <dt className="text-xs text-tlc-muted">
-                Đơn giá / m²
-              </dt>
-              <dd className="metric-value mt-1 font-sans text-sm font-semibold text-tlc-ink">
-                {formatVND(currentPlan.pricePerSqm)}/m²
               </dd>
             </div>
           )}
@@ -538,7 +586,7 @@ interface FloorPlanUnitStageProps {
   onSelectImage: (imageIndex: number) => void;
 }
 
-/** Right column in unit mode: blueprint viewer with 2D/3D switcher and zoom trigger. */
+/** Right column in unit mode: multi-image gallery stage with thumbnails and lightbox. */
 export function FloorPlanUnitStage({
   currentTower,
   currentPlan,
@@ -546,92 +594,243 @@ export function FloorPlanUnitStage({
   activeImageIdx,
   onSelectImage,
 }: FloorPlanUnitStageProps) {
-  const activePlanImage = planImages[activeImageIdx] ?? planImages[0]!;
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const hasMultipleImages = planImages.length > 1;
+  const safeImageIdx =
+    activeImageIdx >= 0 && activeImageIdx < planImages.length
+      ? activeImageIdx
+      : 0;
+  const activePlanImage = planImages[safeImageIdx] ?? planImages[0]!;
+  const activeImageSrc = getProjectImageSource(activePlanImage.src);
+  const activeImageAlt = activePlanImage.alt || currentPlan.title;
+  const activeImageCaption = activePlanImage.caption?.trim() || "";
+
+  const goPrev = useCallback(() => {
+    if (planImages.length <= 1) return;
+    onSelectImage((safeImageIdx - 1 + planImages.length) % planImages.length);
+  }, [onSelectImage, planImages.length, safeImageIdx]);
+
+  const goNext = useCallback(() => {
+    if (planImages.length <= 1) return;
+    onSelectImage((safeImageIdx + 1) % planImages.length);
+  }, [onSelectImage, planImages.length, safeImageIdx]);
+
+  useEffect(() => {
+    if (!isLightboxOpen || !hasMultipleImages) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goPrev();
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goNext();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [goNext, goPrev, hasMultipleImages, isLightboxOpen]);
 
   return (
     <div className="order-1 min-w-0 lg:order-2 lg:col-span-8">
-      <BlueprintStageFrame
-        stageId="floor-plan-stage"
-        imageKey={`${currentTower.id}-${currentPlan.id}-${activeImageIdx}`}
-        src={activePlanImage.src}
-        alt={activePlanImage.alt || currentPlan.title}
-        caption={activePlanImage.caption}
-        imageClassName="aspect-[16/11] object-contain bg-tlc-elevated p-2 md:p-5"
-        header={
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tlc-border px-5 py-3.5 md:px-7">
-            <div className="flex min-w-0 flex-wrap items-center gap-2 font-sans text-xs">
-              <span className="font-semibold text-tlc-pine">
-                {currentTower.shortCode || currentTower.name}
+      <div className="rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
+        <div className="flex items-start justify-between gap-3 border-b border-tlc-border px-4 py-3.5 sm:items-center sm:px-6">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-sans text-xs">
+            <span className="shrink-0 font-semibold text-tlc-pine">
+              {currentTower.shortCode || currentTower.name}
+            </span>
+            <span aria-hidden="true" className="text-tlc-border-strong">
+              /
+            </span>
+            <span className="min-w-0 break-words font-medium text-tlc-ink">
+              {currentPlan.title}
+            </span>
+            {currentPlan.unitCode && (
+              <span className="shrink-0 rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
+                {currentPlan.unitCode}
               </span>
-              <span className="text-tlc-border-strong">/</span>
-              <span className="font-medium text-tlc-ink">
-                {currentPlan.title}
-              </span>
-              {currentPlan.unitCode && (
-                <span className="rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
-                  {currentPlan.unitCode}
-                </span>
-              )}
-            </div>
+            )}
+          </div>
 
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              {planImages.length > 1 && (
-                <ScrollRail
-                  wrapFrom="md"
-                  fadeBgClassName="from-tlc-surface"
-                  role="tablist"
-                  aria-label="Chọn bản vẽ căn hộ"
-                  className="rounded-[4px] border border-tlc-border bg-tlc-surface p-0.5"
-                  railClassName="gap-1 pb-0"
-                >
-                  {planImages.map((imageItem, imageIndex) => (
-                    <button
-                      key={`${imageItem.src}-${imageItem.caption ?? imageIndex}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={imageIndex === activeImageIdx}
-                      onClick={() => onSelectImage(imageIndex)}
-                      className={cn(
-                        "shrink-0 cursor-pointer whitespace-nowrap rounded-none border-b-[1.5px] px-2.5 py-1 font-sans text-xs font-medium transition-colors",
-                        imageIndex === activeImageIdx
-                          ? "border-tlc-pine bg-tlc-elevated text-tlc-ink"
-                          : "border-transparent text-tlc-muted hover:text-tlc-ink",
-                      )}
-                    >
-                      {imageItem.caption?.trim() || `Bản vẽ ${imageIndex + 1}`}
-                    </button>
-                  ))}
-                </ScrollRail>
-              )}
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+          >
+            <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
+            Phóng to
+          </button>
+        </div>
+
+        <div id="floor-plan-stage" className="relative bg-tlc-canvas p-3 sm:p-5">
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(true)}
+            aria-label={`Phóng to hình ảnh: ${activeImageCaption || activeImageAlt}`}
+            className="group relative block aspect-[16/11] w-full cursor-zoom-in overflow-hidden rounded-none border border-tlc-border bg-tlc-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine dark:bg-tlc-surface"
+          >
+            <Image
+              src={activeImageSrc}
+              alt={activeImageAlt}
+              fill
+              sizes="(min-width: 1024px) 62vw, calc(100vw - 48px)"
+              className="rounded-none object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+            />
+          </button>
+
+          {hasMultipleImages && (
+            <>
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Ảnh trước"
+                className="absolute top-1/2 left-5 z-10 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-elevated/90 text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:left-7 dark:bg-tlc-surface/90"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Ảnh sau"
+                className="absolute top-1/2 right-5 z-10 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-elevated/90 text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:right-7 dark:bg-tlc-surface/90"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {hasMultipleImages && (
+          <div className="border-t border-tlc-border bg-tlc-elevated px-4 py-3 sm:px-6 dark:bg-tlc-surface">
+            <ScrollRail
+              wrapFrom="never"
+              fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
+              role="group"
+              aria-label="Chọn hình ảnh căn hộ"
+              railClassName="items-stretch gap-2.5 pb-1"
+            >
+              {planImages.map((imageItem, imageIndex) => {
+                const isActive = imageIndex === safeImageIdx;
+                const thumbLabel =
+                  imageItem.caption?.trim() || `Ảnh ${imageIndex + 1}`;
+                return (
+                  <button
+                    key={`${imageItem.src}-${imageItem.caption ?? imageIndex}`}
+                    type="button"
+                    onClick={() => onSelectImage(imageIndex)}
+                    aria-pressed={isActive}
+                    className={cn(
+                      "group w-24 shrink-0 cursor-pointer rounded-none border bg-tlc-surface p-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:w-28",
+                      isActive
+                        ? "border-tlc-pine text-tlc-ink"
+                        : "border-tlc-border text-tlc-muted opacity-80 hover:border-tlc-border-strong hover:text-tlc-ink hover:opacity-100",
+                    )}
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-none bg-tlc-canvas">
+                      <Image
+                        src={getProjectImageSource(imageItem.src)}
+                        alt={imageItem.alt || thumbLabel}
+                        fill
+                        sizes="112px"
+                        className="rounded-none object-cover"
+                      />
+                    </div>
+                    <span className="mt-1.5 block truncate font-sans text-[11px] font-medium">
+                      {thumbLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </ScrollRail>
+          </div>
+        )}
+
+        <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-4 py-3 font-sans text-[11px] text-tlc-muted sm:flex-row sm:items-center sm:px-6">
+          <span>
+            * Thông số diện tích và hình ảnh mang tính tham khảo theo hồ sơ
+            thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua bán.
+          </span>
+          <MetaList
+            showDotFrom="sm"
+            dotClassName="text-tlc-border-strong"
+            className="font-medium text-tlc-ink sm:shrink-0 sm:justify-end"
+            itemClassName="whitespace-normal sm:whitespace-nowrap"
+            items={[
+              activeImageCaption || null,
+              <span key="counter" className="metric-value">
+                {safeImageIdx + 1} / {planImages.length} hình ảnh
+              </span>,
+            ]}
+          />
+        </div>
+      </div>
+
+      <Dialog open={isLightboxOpen} onOpenChange={setIsLightboxOpen}>
+        <DialogContent className="max-h-[92dvh] max-w-[calc(100%-2rem)] gap-4 overflow-y-auto rounded-[4px] border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:max-w-4xl sm:p-6 dark:bg-tlc-surface">
+          <DialogHeader className="gap-1.5 pr-10 text-left">
+            <MetaList
+              showDotFrom="sm"
+              dotClassName="text-tlc-border-strong"
+              className="font-sans text-xs font-medium text-tlc-muted"
+              items={[
+                currentTower.shortCode || currentTower.name,
+                currentPlan.unitCode?.trim() || null,
+                <span key="lightbox-counter" className="metric-value text-tlc-pine">
+                  {safeImageIdx + 1} / {planImages.length}
+                </span>,
+              ]}
+            />
+            <DialogTitle className="font-heading text-lg font-medium leading-snug text-tlc-ink sm:text-xl">
+              {currentPlan.title}
+            </DialogTitle>
+            <DialogDescription
+              className={
+                activeImageCaption
+                  ? "font-sans text-sm leading-relaxed text-tlc-body"
+                  : "sr-only"
+              }
+            >
+              {activeImageCaption || `Hình ảnh mặt bằng: ${currentPlan.title}`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas sm:aspect-[16/10] sm:max-h-[65dvh]">
+            <Image
+              src={activeImageSrc}
+              alt={activeImageAlt}
+              fill
+              sizes="(min-width: 1024px) 848px, calc(100vw - 64px)"
+              className="rounded-none object-contain"
+            />
+          </div>
+
+          {hasMultipleImages && (
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Ảnh trước"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Trước</span>
+              </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  const stage = document.getElementById("floor-plan-stage");
-                  stage
-                    ?.querySelector<HTMLElement>('[data-zoom-trigger="true"]')
-                    ?.click();
-                }}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                onClick={goNext}
+                aria-label="Ảnh sau"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
               >
-                <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
-                Phóng to
+                <span>Sau</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-          </div>
-        }
-        footer={
-          <div className="flex flex-col justify-between gap-2 border-t border-tlc-border bg-tlc-surface px-5 py-3 font-sans text-[11px] text-tlc-muted sm:flex-row sm:items-center md:px-7">
-            <span>
-              * Thông số diện tích và bản vẽ mang tính tham khảo theo hồ sơ
-              thiết kế cơ sở; diện tích chính thức căn cứ theo Hợp đồng mua bán.
-            </span>
-            <span className="metric-value font-medium text-tlc-ink">
-              {activeImageIdx + 1} / {planImages.length} bản vẽ
-            </span>
-          </div>
-        }
-      />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

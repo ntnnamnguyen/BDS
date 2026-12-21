@@ -1211,6 +1211,22 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
                     {
                       src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
                       alt: "Mặt bằng căn 2PN 86m2 Starlake K8CT1",
+                      caption: "Mặt bằng 2D",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Không gian phòng khách và bếp căn 2PN K8A-02",
+                      caption: "Phòng khách & Bếp",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Phòng ngủ Master căn 2PN K8A-02 Starlake K8CT1",
+                      caption: "Phòng ngủ Master",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Tầm nhìn công viên nội khu từ căn 2PN K8A-02",
+                      caption: "Tầm nhìn công viên",
                     },
                   ],
                   areaNet: "86 m²",
@@ -1222,6 +1238,10 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
                   estimatedPrice: 17_800_000_000,
                   pricePerSqm: 207_000_000,
                   estimatedRentMonthly: 44_000_000,
+                  isFeatured: true,
+                  featuredLabel: "Tối ưu cho thuê",
+                  featuredReason:
+                    "Trục góc Đông Nam thoáng mát, dễ cho chuyên gia Hàn thuê dài hạn.",
                 },
                 {
                   id: "starlake-k8a-3pn",
@@ -1234,6 +1254,17 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
                     {
                       src: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=crop",
                       alt: "Mặt bằng căn 3PN 113m2 Starlake K8CT1",
+                      caption: "Mặt bằng 2D",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Không gian sinh hoạt chung căn 3PN K8A-05 Starlake K8CT1",
+                      caption: "Phòng khách & Bếp",
+                    },
+                    {
+                      src: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=80&w=1600&auto=format&fit=crop",
+                      alt: "Tầm nhìn hồ điều hòa từ căn 3PN K8A-05",
+                      caption: "Tầm nhìn hồ điều hòa",
                     },
                   ],
                   areaNet: "113 m²",
@@ -1245,6 +1276,10 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
                   estimatedPrice: 23_800_000_000,
                   pricePerSqm: 210_600_000,
                   estimatedRentMonthly: 56_000_000,
+                  isFeatured: true,
+                  featuredLabel: "Tối ưu ở gia đình",
+                  featuredReason:
+                    "2 mặt thoáng hướng Nam nhìn trực diện hồ điều hòa Starlake.",
                 },
               ],
             },

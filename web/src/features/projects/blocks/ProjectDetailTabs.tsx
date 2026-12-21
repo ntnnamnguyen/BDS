@@ -100,6 +100,7 @@ export default function ProjectDetailTabs({
   }, [safeBlocks]);
 
   const propSelectionKey = `${initialTabSlug ?? ''}:${initialUnitId ?? ''}`;
+  const [unitSelectionNonce, setUnitSelectionNonce] = useState(0);
   const [selectionOverride, setSelectionOverride] = useState<{
     baseKey: string;
     tab?: string;
@@ -118,13 +119,46 @@ export default function ProjectDetailTabs({
 
   useEffect(() => {
     const handleSelectTab = (event: Event) => {
-      const requested = (event as CustomEvent<string>).detail;
+      const requested = (
+        event as CustomEvent<string | { tab: string; unitId?: string }>
+      ).detail;
       if (typeof requested === 'string') {
         setSelectionOverride({
           baseKey: propSelectionKey,
           tab: requested,
           unitId: selectedUnitId,
         });
+        return;
+      }
+      if (
+        requested &&
+        typeof requested === 'object' &&
+        typeof requested.tab === 'string'
+      ) {
+        const nextTab = requested.tab;
+        const nextUnitId =
+          typeof requested.unitId === 'string'
+            ? requested.unitId
+            : selectedUnitId;
+        setSelectionOverride({
+          baseKey: propSelectionKey,
+          tab: nextTab,
+          unitId: nextUnitId,
+        });
+        if (typeof requested.unitId === 'string') {
+          setUnitSelectionNonce((prev) => prev + 1);
+        }
+        const nextParams = new URLSearchParams(window.location.search);
+        nextParams.set(queryParam, nextTab);
+        if (nextUnitId) {
+          nextParams.set('unitId', nextUnitId);
+        }
+        router.replace(`${basePath || pathname}?${nextParams.toString()}`, {
+          scroll: false,
+        });
+        document
+          .getElementById('project-detail-tabs')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
     window.addEventListener('hanoi-estate:select-project-tab', handleSelectTab);
@@ -134,7 +168,7 @@ export default function ProjectDetailTabs({
         handleSelectTab,
       );
     };
-  }, [propSelectionKey, selectedUnitId]);
+  }, [basePath, pathname, propSelectionKey, queryParam, router, selectedUnitId]);
 
   useEffect(() => {
     const navEl = tabNavRef.current;
@@ -161,7 +195,10 @@ export default function ProjectDetailTabs({
   const hrefFor = (slug: string) => {
     const nextParams = new URLSearchParams();
     nextParams.set(queryParam, slug);
-    if (selectedUnitId && slug === 'financial-lab') {
+    if (
+      selectedUnitId &&
+      (slug === 'floor-plan' || slug === 'financial-lab')
+    ) {
       nextParams.set('unitId', selectedUnitId);
     }
     if (salesPolicy?.versionCode && salesPolicy.versionCode !== activePolicyVersionCode) {
@@ -263,6 +300,7 @@ export default function ProjectDetailTabs({
               blocks={group.blocks}
               floorPlanUnits={floorPlanUnits}
               selectedUnitId={selectedUnitId}
+              unitSelectionNonce={unitSelectionNonce}
               onSelectUnitForFinancialLab={handleSelectUnitForFinancialLab}
               leadContext={leadContext}
               salesPolicy={salesPolicy}

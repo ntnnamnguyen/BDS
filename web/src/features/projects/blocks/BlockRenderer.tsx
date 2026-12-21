@@ -18,6 +18,7 @@ interface BlockRendererProps {
   blocks: readonly ProjectBlock[];
   floorPlanUnits?: readonly FloorPlanSelectableUnit[];
   selectedUnitId?: string;
+  unitSelectionNonce?: number;
   onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
   leadContext?: ProjectBlockLeadContext;
   salesPolicy?: ProjectSalesPolicyVersion | null;
@@ -28,6 +29,7 @@ export default function BlockRenderer({
   blocks,
   floorPlanUnits = [],
   selectedUnitId,
+  unitSelectionNonce = 0,
   onSelectUnitForFinancialLab,
   leadContext,
   salesPolicy = null,
@@ -59,6 +61,8 @@ export default function BlockRenderer({
               <FloorPlanBlock
                 key={key}
                 data={block.data}
+                selectedUnitId={selectedUnitId}
+                unitSelectionNonce={unitSelectionNonce}
                 onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
                 leadContext={leadContext}
               />

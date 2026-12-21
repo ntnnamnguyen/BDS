@@ -33,9 +33,9 @@ export function ProjectOverviewBlock({
       className="border-t border-tlc-border bg-tlc-surface py-16 md:py-24"
     >
       <div className="mx-auto max-w-7xl px-6 md:px-10">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
           {/* Cột nội dung tổng quan (7/12) */}
-          <div className="space-y-8 lg:col-span-7">
+          <div className="min-w-0 space-y-8 lg:col-span-7">
             <header className="space-y-3">
               {tagline && (
                 <p className="font-sans text-xs font-medium text-tlc-pine">
@@ -88,7 +88,7 @@ export function ProjectOverviewBlock({
           </div>
 
           {/* Cột ảnh + bảng thông số quy mô (5/12) */}
-          <div className="space-y-6 lg:col-span-5">
+          <div className="min-w-0 space-y-6 lg:col-span-5">
             {image?.trim() && (
               <div className="overflow-hidden rounded-none border border-tlc-border bg-tlc-media/40">
                 <SafeImage
@@ -101,7 +101,7 @@ export function ProjectOverviewBlock({
             )}
 
             {keyFacts.length > 0 && (
-              <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-surface">
+              <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-surface">
                 <div className="flex items-center gap-2 border-b border-tlc-border pb-4">
                   <Building2
                     className="h-4 w-4 text-tlc-pine"
@@ -118,12 +118,12 @@ export function ProjectOverviewBlock({
                       className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0"
                     >
                       <dt className="min-w-0 text-xs text-tlc-muted">{fact.label}</dt>
-                      <dd className="text-right">
-                        <span className="metric-value block font-sans text-sm font-semibold text-tlc-ink">
+                      <dd className="min-w-0 text-right">
+                        <span className="block break-words font-sans text-sm font-semibold tabular-nums text-tlc-ink">
                           {fact.value}
                         </span>
                         {fact.note && (
-                          <span className="block font-heading text-[11px] italic text-tlc-muted">
+                          <span className="block break-words font-heading text-[11px] italic text-tlc-muted">
                             {fact.note}
                           </span>
                         )}

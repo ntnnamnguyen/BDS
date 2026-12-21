@@ -114,6 +114,14 @@ export interface FloorPlanSelectableUnit {
   unitTitle: string;
   unitType?: string;
   areaNet: string;
+  bedroom?: number;
+  bathroom?: number;
+  direction?: string;
+  view?: string;
+  thumbnailSrc?: string;
+  isFeatured?: boolean;
+  featuredLabel?: string;
+  featuredReason?: string;
   estimatedPrice?: number;
   pricePerSqm?: number;
   estimatedRentMonthly?: number;
@@ -140,6 +148,14 @@ export function collectFloorPlanUnits(
             unitTitle: plan.title,
             unitType: plan.unitType,
             areaNet: plan.areaNet,
+            bedroom: plan.bedroom,
+            bathroom: plan.bathroom,
+            direction: plan.direction,
+            view: plan.view,
+            thumbnailSrc: plan.images[0]?.src,
+            isFeatured: plan.isFeatured,
+            featuredLabel: plan.featuredLabel,
+            featuredReason: plan.featuredReason,
             estimatedPrice: plan.estimatedPrice,
             pricePerSqm: plan.pricePerSqm,
             estimatedRentMonthly: plan.estimatedRentMonthly,
@@ -150,4 +166,12 @@ export function collectFloorPlanUnits(
   }
 
   return units;
+}
+
+export function collectFeaturedFloorPlanUnits(
+  blocks: readonly FloorPlanBlockData[],
+): FloorPlanSelectableUnit[] {
+  return collectFloorPlanUnits(blocks)
+    .filter((unit) => unit.isFeatured === true)
+    .slice(0, 3);
 }

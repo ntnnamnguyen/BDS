@@ -254,6 +254,66 @@ export function UnitPlanCard({
         ))}
       </div>
 
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+          <input
+            type="checkbox"
+            checked={Boolean(plan.isFeatured)}
+            onChange={(event) =>
+              onPatch((current) =>
+                setOptionalProp(
+                  current,
+                  "isFeatured",
+                  event.target.checked ? true : undefined,
+                ),
+              )
+            }
+            className="h-4 w-4 rounded border-slate-300 text-[#1F3A32] focus:ring-[#1F3A32]/20"
+          />
+          <span>Căn hộ nổi bật (hiển thị tối đa 3 căn trên trang dự án)</span>
+        </label>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div>
+            <label className={labelClass}>Nhãn mục tiêu (≤ 28 ký tự)</label>
+            <input
+              type="text"
+              maxLength={28}
+              value={plan.featuredLabel ?? ""}
+              placeholder="Tối ưu cho thuê"
+              onChange={(event) =>
+                onPatch((current) =>
+                  setOptionalProp(
+                    current,
+                    "featuredLabel",
+                    event.target.value === "" ? undefined : event.target.value,
+                  ),
+                )
+              }
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Lý do nổi bật (1 câu ngắn)</label>
+            <input
+              type="text"
+              value={plan.featuredReason ?? ""}
+              placeholder="Trục góc thoáng mát, dễ cho chuyên gia thuê dài hạn."
+              onChange={(event) =>
+                onPatch((current) =>
+                  setOptionalProp(
+                    current,
+                    "featuredReason",
+                    event.target.value === "" ? undefined : event.target.value,
+                  ),
+                )
+              }
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
           <label className={labelClass}>

@@ -8,16 +8,22 @@ import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { AdvisorAssessmentSection } from "@/features/projects/components/detail/AdvisorAssessmentSection";
 import { ConsultationSidebar } from "@/features/projects/components/detail/ConsultationSidebar";
+import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
 import { ProjectHighlightsSection } from "@/features/projects/components/detail/ProjectHighlightsSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
+import { collectFeaturedFloorPlanUnits } from "@/features/projects/floor-plan";
 import {
   normalizeLegalDossier,
   summarizeLegalDossier,
 } from "@/features/projects/legal-dossier";
-import type { ProjectDetail } from "@/features/projects/schemas";
+import type {
+  FloorPlanBlockData,
+  ProjectBlock,
+  ProjectDetail,
+} from "@/features/projects/schemas";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -65,6 +71,14 @@ export function ProjectDetailView({
   };
   const blocks = project.page?.blocks ?? [];
   const hasFinancialLab = blocks.some((block) => block.type === "FINANCIAL_LAB");
+  const featuredUnits = collectFeaturedFloorPlanUnits(
+    blocks
+      .filter(
+        (block): block is Extract<ProjectBlock, { type: "FLOOR_PLAN" }> =>
+          block.type === "FLOOR_PLAN",
+      )
+      .map((block) => block.data as FloorPlanBlockData),
+  );
   const hasDetailTabs = blocks.some(
     (block) =>
       block.type !== "HERO" &&
@@ -171,6 +185,10 @@ export function ProjectDetailView({
         <AdvisorAssessmentSection project={project} />
 
         <div className="lg:col-span-full lg:row-start-2">
+          <FeaturedUnitsSection
+            units={featuredUnits}
+            hasFinancialLab={hasFinancialLab}
+          />
           <ProjectDetailTabs
             blocks={project.page?.blocks}
             basePath={`/projects/${project.slug}`}
