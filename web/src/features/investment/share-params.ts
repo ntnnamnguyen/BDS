@@ -225,6 +225,8 @@ export function buildAnalysisSharePath(
 
 export type FinancialLabLoanEvaluationMode = "EARLY_PAYOFF" | "FULL_TERM";
 
+export type FinancialLabMode = "payment" | "stress" | "living";
+
 export interface FinancialLabShareScenario {
   propertyPrice: number;
   monthlyRent: number;
@@ -240,6 +242,7 @@ export interface FinancialLabShareScenario {
   schemeCode?: string;
   opportunityRatePercent?: number;
   loanEvaluationMode?: FinancialLabLoanEvaluationMode;
+  labMode?: FinancialLabMode;
 }
 
 export interface FinancialLabSharePathOptions {
@@ -257,6 +260,8 @@ export interface FinancialLabZaloSummaryInput {
   loanTermYears: number;
   postGraceMonthlyPayment: number;
   stress2MonthlyNet: number;
+  stress2MonthlyPayment?: number;
+  includeRentOffset?: boolean;
   shareUrl?: string;
 }
 
@@ -275,6 +280,7 @@ export const FINANCIAL_LAB_QUERY_KEYS = {
   schemeCode: "flScheme",
   opportunityRatePercent: "flOpp",
   loanEvaluationMode: "flLoanMode",
+  labMode: "flTab",
 } as const;
 
 export const FINANCIAL_LAB_PARAM_BOUNDS = {
@@ -349,6 +355,22 @@ function parseOptionalLoanEvaluationMode(
   return undefined;
 }
 
+function isFinancialLabMode(value: unknown): value is FinancialLabMode {
+  return value === "payment" || value === "stress" || value === "living";
+}
+
+function parseOptionalFinancialLabMode(
+  raw: string | undefined,
+  fallback: FinancialLabMode | undefined,
+): FinancialLabMode | undefined {
+  if (raw !== undefined && raw.trim() !== "") {
+    const normalized = raw.trim().toLowerCase();
+    if (isFinancialLabMode(normalized)) return normalized;
+  }
+  if (isFinancialLabMode(fallback)) return fallback;
+  return undefined;
+}
+
 function sanitizeUnitId(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const normalized = raw.trim();
@@ -410,6 +432,9 @@ function clampFinancialLabScenario(
     scenario.loanEvaluationMode === "FULL_TERM"
       ? scenario.loanEvaluationMode
       : undefined;
+  const labMode = isFinancialLabMode(scenario.labMode)
+    ? scenario.labMode
+    : undefined;
 
   return {
     propertyPrice: clampRounded(
@@ -461,6 +486,7 @@ function clampFinancialLabScenario(
       ? { opportunityRatePercent }
       : {}),
     ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
+    ...(labMode ? { labMode } : {}),
   };
 }
 
@@ -574,6 +600,10 @@ export function parseFinancialLabSearchParams(
     ),
     safeDefaults.loanEvaluationMode,
   );
+  const labMode = parseOptionalFinancialLabMode(
+    readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.labMode),
+    safeDefaults.labMode,
+  );
 
   return {
     propertyPrice,
@@ -592,6 +622,7 @@ export function parseFinancialLabSearchParams(
       ? { opportunityRatePercent }
       : {}),
     ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
+    ...(labMode ? { labMode } : {}),
   };
 }
 
@@ -660,6 +691,9 @@ export function buildFinancialLabSharePath(
       clamped.loanEvaluationMode,
     );
   }
+  if (clamped.labMode === "stress" || clamped.labMode === "living") {
+    search.set(FINANCIAL_LAB_QUERY_KEYS.labMode, clamped.labMode);
+  }
 
   return `${normalizedPath}?${search.toString()}`;
 }
@@ -701,6 +735,13 @@ export function buildFinancialLabZaloSummary(
   const safeStress2Net = Number.isFinite(input.stress2MonthlyNet)
     ? input.stress2MonthlyNet
     : 0;
+  const includeRentOffset = input.includeRentOffset ?? true;
+  const safeStress2Payment = Math.max(
+    0,
+    Number.isFinite(input.stress2MonthlyPayment)
+      ? (input.stress2MonthlyPayment as number)
+      : Math.abs(safeStress2Net),
+  );
 
   const projectName = input.projectName?.trim();
   const unitLabel = input.unitLabel?.trim();
@@ -710,8 +751,11 @@ export function buildFinancialLabZaloSummary(
 
   const equityAmount = Math.max(0, safePrice * (1 - safeLtv / 100));
   const stress2Rate = (safeFloat + 2).toFixed(1);
-  const stress2Label =
-    safeStress2Net < 0
+  const stress2Label = !includeRentOffset
+    ? safeStress2Payment > 0
+      ? `trả ${formatCompactVnd(safeStress2Payment)}/tháng`
+      : "0 đ/tháng"
+    : safeStress2Net < 0
       ? `bù ${formatCompactVnd(Math.abs(safeStress2Net))}/tháng`
       : safeStress2Net > 0
         ? `dương +${formatCompactVnd(safeStress2Net)}/tháng`
