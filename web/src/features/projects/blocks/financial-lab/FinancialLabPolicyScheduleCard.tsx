@@ -88,11 +88,16 @@ export function FinancialLabPolicyScheduleCard({
       </div>
 
       {viewMode === "installments" ? (
-        <DataTableShell stickyFirstColumn surface="elevated" className="mt-4">
+        <DataTableShell
+          stickyFirstColumn
+          surface="elevated"
+          darkSurface="canvas"
+          className="mt-4"
+        >
           <table className="w-full min-w-[600px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border text-tlc-muted">
-                <th className="py-2.5 pr-3 text-left font-semibold">Đợt</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Đợt</th>
                 <th className="whitespace-nowrap px-2.5 py-2.5 text-left font-semibold">
                   Mốc thời gian
                 </th>
@@ -105,7 +110,7 @@ export function FinancialLabPolicyScheduleCard({
                 <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-semibold">
                   {scheme.pricing.kpbtPercent}% KPBT
                 </th>
-                <th className="whitespace-nowrap py-2.5 pl-2.5 text-right font-semibold text-tlc-pine">
+                <th className="whitespace-nowrap py-2.5 pl-2.5 pr-3 text-right font-semibold text-tlc-pine">
                   Tổng đợt
                 </th>
               </tr>
@@ -113,7 +118,7 @@ export function FinancialLabPolicyScheduleCard({
             <tbody className="divide-y divide-tlc-border text-tlc-ink">
               {scheme.schedule.map((row) => (
                 <tr key={`${row.order}-${row.label}-${row.monthOffset}`}>
-                  <td className="py-2.5 pr-3 text-left">
+                  <td className="px-3 py-2.5 text-left">
                     <span className="font-medium text-tlc-ink">{row.label}</span>
                   </td>
                   <td className="whitespace-nowrap px-2.5 py-2.5 text-left text-tlc-muted">
@@ -126,7 +131,7 @@ export function FinancialLabPolicyScheduleCard({
                         : "—"}
                     </span>
                     {row.buyerPercent > 0 && (
-                      <span className="ml-1 font-sans text-[10px] text-tlc-muted">
+                      <span className="ml-1 font-sans text-[12px] text-tlc-muted">
                         ({row.buyerPercent}%)
                       </span>
                     )}
@@ -138,7 +143,7 @@ export function FinancialLabPolicyScheduleCard({
                         : "—"}
                     </span>
                     {row.bankPercent > 0 && (
-                      <span className="ml-1 font-sans text-[10px] text-tlc-muted">
+                      <span className="ml-1 font-sans text-[12px] text-tlc-muted">
                         ({row.bankPercent}%)
                       </span>
                     )}
@@ -150,7 +155,7 @@ export function FinancialLabPolicyScheduleCard({
                         : "—"}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pl-2.5 text-right font-mono font-semibold tabular-nums text-tlc-ink">
+                  <td className="whitespace-nowrap py-2.5 pl-2.5 pr-3 text-right font-mono font-semibold tabular-nums text-tlc-ink">
                     <span className="metric-value">
                       {formatCompactVnd(row.totalAmount)}
                     </span>
@@ -159,8 +164,8 @@ export function FinancialLabPolicyScheduleCard({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-tlc-border-strong bg-tlc-surface font-semibold text-tlc-ink">
-                <td className="py-2.5 pr-3 pl-2" colSpan={2}>
+              <tr className="border-t border-tlc-border-strong bg-tlc-surface font-semibold text-tlc-ink [--data-table-sticky-bg:var(--tlc-surface)]">
+                <td className="px-3 py-2.5" colSpan={2}>
                   Tổng cộng
                 </td>
                 <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono tabular-nums">
@@ -184,7 +189,7 @@ export function FinancialLabPolicyScheduleCard({
                       : "—"}
                   </span>
                 </td>
-                <td className="whitespace-nowrap py-2.5 pr-2 pl-2.5 text-right font-mono tabular-nums text-tlc-pine">
+                <td className="whitespace-nowrap py-2.5 pl-2.5 pr-3 text-right font-mono tabular-nums text-tlc-pine">
                   <span className="metric-value">
                     {formatCompactVnd(scheduleTotals.totalAmount)}
                   </span>
@@ -194,11 +199,16 @@ export function FinancialLabPolicyScheduleCard({
           </table>
         </DataTableShell>
       ) : (
-        <DataTableShell stickyFirstColumn surface="elevated" className="mt-4">
+        <DataTableShell
+          stickyFirstColumn
+          surface="elevated"
+          darkSurface="canvas"
+          className="mt-4"
+        >
           <table className="w-full min-w-[560px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-tlc-border text-tlc-muted">
-                <th className="py-2.5 pr-3 text-left font-semibold">Năm</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Năm</th>
                 <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-semibold">
                   Khách tự đóng
                 </th>
@@ -211,7 +221,7 @@ export function FinancialLabPolicyScheduleCard({
                 <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-semibold text-tlc-pine">
                   Tổng năm
                 </th>
-                <th className="whitespace-nowrap py-2.5 pl-2.5 text-right font-semibold">
+                <th className="whitespace-nowrap py-2.5 pl-2.5 pr-3 text-right font-semibold">
                   Tỷ trọng
                 </th>
               </tr>
@@ -219,7 +229,7 @@ export function FinancialLabPolicyScheduleCard({
             <tbody className="divide-y divide-tlc-border text-tlc-ink">
               {scheme.yearlySummary.map((row) => (
                 <tr key={row.yearKey}>
-                  <td className="whitespace-nowrap py-2.5 pr-3 text-left font-medium text-tlc-ink">
+                  <td className="whitespace-nowrap px-3 py-2.5 text-left font-medium text-tlc-ink">
                     {row.label}
                   </td>
                   <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono tabular-nums">
@@ -248,7 +258,7 @@ export function FinancialLabPolicyScheduleCard({
                       {formatCompactVnd(row.totalAmount)}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pl-2.5 text-right font-mono tabular-nums text-tlc-muted">
+                  <td className="whitespace-nowrap py-2.5 pl-2.5 pr-3 text-right font-mono tabular-nums text-tlc-muted">
                     <span className="metric-value">
                       {row.totalPercent.toFixed(1)}%
                     </span>
@@ -261,7 +271,7 @@ export function FinancialLabPolicyScheduleCard({
       )}
 
       {scheme.pricing.isKpbtEstimated && (
-        <p className="mt-3 flex items-start gap-2 rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-3 py-2 text-[11px] leading-relaxed text-tlc-bronze">
+        <p className="mt-3 flex items-start gap-2 rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-3 py-2 text-[12px] leading-relaxed text-tlc-bronze">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {scheme.pricing.kpbtPercent}% KPBT tạm tính theo giá trước VAT ước

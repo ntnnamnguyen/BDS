@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,19 +12,22 @@ export interface DataTableShellProps {
   showScrollHint?: boolean;
   stickyFirstColumn?: boolean;
   surface?: DataTableShellSurface;
+  darkSurface?: DataTableShellSurface;
   framed?: boolean;
   className?: string;
   scrollerClassName?: string;
 }
 
-type DataTableShellStyle = CSSProperties & {
-  "--data-table-sticky-bg": string;
+const STICKY_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "[--data-table-sticky-bg:var(--tlc-elevated)]",
+  surface: "[--data-table-sticky-bg:var(--tlc-surface)]",
+  canvas: "[--data-table-sticky-bg:var(--tlc-canvas)]",
 };
 
-const SURFACE_BG_VARS: Record<DataTableShellSurface, string> = {
-  elevated: "var(--tlc-elevated)",
-  surface: "var(--tlc-surface)",
-  canvas: "var(--tlc-canvas)",
+const DARK_STICKY_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:[--data-table-sticky-bg:var(--tlc-elevated)]",
+  surface: "dark:[--data-table-sticky-bg:var(--tlc-surface)]",
+  canvas: "dark:[--data-table-sticky-bg:var(--tlc-canvas)]",
 };
 
 const SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
@@ -39,10 +36,22 @@ const SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
   canvas: "bg-tlc-canvas",
 };
 
+const DARK_SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:bg-tlc-elevated",
+  surface: "dark:bg-tlc-surface",
+  canvas: "dark:bg-tlc-canvas",
+};
+
 const SURFACE_FADE_CLASSES: Record<DataTableShellSurface, string> = {
   elevated: "from-tlc-elevated",
   surface: "from-tlc-surface",
   canvas: "from-tlc-canvas",
+};
+
+const DARK_SURFACE_FADE_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:from-tlc-elevated",
+  surface: "dark:from-tlc-surface",
+  canvas: "dark:from-tlc-canvas",
 };
 
 /**
@@ -58,6 +67,7 @@ export function DataTableShell({
   showScrollHint = true,
   stickyFirstColumn = false,
   surface = "elevated",
+  darkSurface,
   framed = false,
   className,
   scrollerClassName,
@@ -112,18 +122,16 @@ export function DataTableShell({
     };
   }, []);
 
-  const shellStyle: DataTableShellStyle = {
-    "--data-table-sticky-bg": SURFACE_BG_VARS[surface],
-  };
-
   return (
     <div
-      style={shellStyle}
       className={cn(
         "min-w-0",
+        STICKY_BG_CLASSES[surface],
+        darkSurface && DARK_STICKY_BG_CLASSES[darkSurface],
         framed && [
           "overflow-hidden rounded-[4px] border border-tlc-border",
           SURFACE_BG_CLASSES[surface],
+          darkSurface && DARK_SURFACE_BG_CLASSES[darkSurface],
         ],
         className,
       )}
@@ -156,6 +164,7 @@ export function DataTableShell({
             className={cn(
               "pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent",
               SURFACE_FADE_CLASSES[surface],
+              darkSurface && DARK_SURFACE_FADE_CLASSES[darkSurface],
             )}
           />
         ) : null}

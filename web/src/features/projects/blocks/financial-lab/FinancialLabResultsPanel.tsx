@@ -368,7 +368,7 @@ export function FinancialLabResultsPanel({
 
       {mode === "payment" && (
         <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-6 md:p-8 dark:bg-tlc-canvas">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="min-w-0">
               <p className="font-sans text-xs font-medium text-tlc-pine">
                 Đối chiếu {schemes.length > 0 ? schemes.length : 3} phương án thanh
@@ -389,12 +389,13 @@ export function FinancialLabResultsPanel({
           <DataTableShell
             stickyFirstColumn
             surface="elevated"
-            className="mt-6 dark:[--data-table-sticky-bg:var(--tlc-canvas)]"
+            darkSurface="canvas"
+            className="mt-6"
           >
             <table className="w-full min-w-[720px] border-collapse text-xs">
               <thead>
                 <tr className="border-b border-tlc-border font-sans text-xs text-tlc-muted">
-                  <th className="py-3 pr-3 text-left font-semibold">
+                  <th className="px-3 py-3 text-left font-semibold">
                     Phương án &amp; Trạng thái
                   </th>
                   <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
@@ -409,7 +410,7 @@ export function FinancialLabResultsPanel({
                   <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
                     LS quy đổi CK
                   </th>
-                  <th className="whitespace-nowrap py-3 pl-2.5 text-right font-semibold">
+                  <th className="whitespace-nowrap py-3 pl-2.5 pr-3 text-right font-semibold">
                     Trả NH sau ân hạn
                   </th>
                 </tr>
@@ -437,14 +438,16 @@ export function FinancialLabResultsPanel({
                       onClick={() => onSelectSchemeCode?.(scheme.schemeCode)}
                       className={cn(
                         "transition-colors",
-                        onSelectSchemeCode
-                          ? "cursor-pointer hover:bg-tlc-surface"
-                          : "",
-                        isSelected ? "bg-tlc-pine-tint/50" : "",
+                        isSelected
+                          ? "bg-tlc-pine-tint [--data-table-sticky-bg:var(--tlc-pine-tint)]"
+                          : onSelectSchemeCode
+                            ? "cursor-pointer hover:bg-tlc-surface hover:[--data-table-sticky-bg:var(--tlc-surface)]"
+                            : "",
+                        isSelected && onSelectSchemeCode ? "cursor-pointer" : "",
                         !scheme.isEligible ? "opacity-65" : "",
                       )}
                     >
-                      <td className="py-3.5 pr-3 text-left align-top">
+                      <td className="px-3 py-3.5 text-left align-top">
                         <p className="font-medium text-tlc-ink">
                           {scheme.schemeName}
                         </p>
@@ -518,7 +521,7 @@ export function FinancialLabResultsPanel({
                           <span className="text-tlc-muted">—</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap py-3.5 pl-2.5 text-right align-top font-mono font-semibold tabular-nums">
+                      <td className="whitespace-nowrap py-3.5 pl-2.5 pr-3 text-right align-top font-mono font-semibold tabular-nums">
                         {postGracePayment > 0 ? (
                           <>
                             <span className="metric-value">
