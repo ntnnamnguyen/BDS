@@ -29,7 +29,7 @@ export function LegalDossierSection({
 }: LegalDossierSectionProps) {
   return (
     <section
-      className="mb-8 scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5 dark:bg-tlc-surface"
+      className="scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5 dark:bg-tlc-surface"
       aria-labelledby="legal-dossier-heading"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tlc-border pb-3">

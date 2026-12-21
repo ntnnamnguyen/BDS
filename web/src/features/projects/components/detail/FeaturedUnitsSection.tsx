@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
+
 import { MetaList } from "@/components/ui/layout-primitives";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
+import { getProjectImageSource } from "@/features/projects/image";
 import { formatCompactVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -26,11 +29,24 @@ export function FeaturedUnitsSection({
   const featured = units.slice(0, 3);
   if (featured.length === 0) return null;
 
+  const gridClassName =
+    featured.length === 1
+      ? "grid-cols-1 md:max-w-xl"
+      : featured.length === 2
+        ? "grid-cols-1 md:grid-cols-2"
+        : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+  const imageSizes =
+    featured.length === 1
+      ? "(max-width: 767px) 100vw, 576px"
+      : featured.length === 2
+        ? "(max-width: 767px) 100vw, 50vw"
+        : "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw";
+
   return (
     <section
       id="featured-units"
       aria-labelledby="featured-units-heading"
-      className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-24 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
     >
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2
@@ -41,7 +57,7 @@ export function FeaturedUnitsSection({
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className={cn("grid gap-4", gridClassName)}>
         {featured.map((unit) => {
           const quickSpecs = [
             unit.areaNet || null,
@@ -51,12 +67,31 @@ export function FeaturedUnitsSection({
           const featuredLabel = unit.featuredLabel?.trim();
           const unitCode = unit.unitCode?.trim();
           const featuredReason = unit.featuredReason?.trim();
+          const thumbnailSrc = unit.thumbnailSrc?.trim()
+            ? getProjectImageSource(unit.thumbnailSrc)
+            : null;
 
           return (
             <article
               key={unit.id}
               className="flex min-w-0 flex-col gap-3 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 dark:bg-tlc-surface sm:p-5"
             >
+              {thumbnailSrc && (
+                <button
+                  type="button"
+                  onClick={() => selectProjectTab("floor-plan", unit.id)}
+                  aria-label={`Xem mặt bằng ${unit.unitTitle}`}
+                  className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-none border border-tlc-border/70 bg-tlc-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine focus-visible:ring-offset-2"
+                >
+                  <Image
+                    src={thumbnailSrc}
+                    alt={`Mặt bằng ${unit.unitTitle}`}
+                    fill
+                    sizes={imageSizes}
+                    className="rounded-none object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                </button>
+              )}
               {(featuredLabel || unitCode) && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {featuredLabel ? (

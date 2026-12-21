@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, XCircle } from "lucide-react";
+import { AlertCircle, ChevronDown } from "lucide-react";
 
 import { MetaList } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
@@ -155,7 +155,7 @@ function buildKpiCards(
   ];
 }
 
-/** Split hero section with field gallery, 3 compact KPIs, and 10-second fit/caution summary. */
+/** Split hero section with field gallery, 3 compact KPIs, and optional caution note strip. */
 export function ProjectHeaderSection({
   project,
   issues,
@@ -180,14 +180,7 @@ export function ProjectHeaderSection({
   const heroGalleryImages = collectHeroGalleryImages(project);
   const kpiCards = buildKpiCards(project, legalSummary, salesLabel);
 
-  const fitSummary =
-    pros[0] ??
-    project.analysis?.investmentTarget ??
-    "Đang hoàn thiện ghi chú nhóm khách hàng phù hợp.";
-  const cautionSummary =
-    notSuitableFor[0] ??
-    cons[0] ??
-    "Đang hoàn thiện ghi chú đối tượng cần cân nhắc kỹ.";
+  const cautionSummary = notSuitableFor[0]?.trim() || cons[0]?.trim() || null;
   const vibeSummary =
     project.description?.trim() ||
     project.analysis?.investmentTarget?.trim() ||
@@ -342,29 +335,32 @@ export function ProjectHeaderSection({
               </details>
             </div>
 
-            <div
-              aria-label="Tóm tắt quyết định 10 giây"
-              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-            >
-              <div className="rounded-[4px] border border-tlc-safe-border border-l-2 border-l-tlc-safe bg-tlc-safe-bg px-3.5 py-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-tlc-safe">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Phù hợp nếu…
+            {cautionSummary && (
+              <div
+                role="note"
+                aria-label="Lưu ý nhanh"
+                className="flex flex-col gap-2 rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-bronze bg-tlc-surface px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <p className="flex min-w-0 items-start gap-2 leading-relaxed text-tlc-ink sm:items-center">
+                  <AlertCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-tlc-bronze sm:mt-0"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0">
+                    <span className="font-semibold text-tlc-ink">
+                      Lưu ý nhanh:
+                    </span>{" "}
+                    <span className="text-tlc-body">{cautionSummary}</span>
+                  </span>
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-tlc-ink sm:text-[13px]">
-                  {fitSummary}
-                </p>
+                <a
+                  href="#advisor-assessment"
+                  className="shrink-0 self-start whitespace-nowrap pl-[22px] font-medium text-tlc-pine underline-offset-4 transition-colors hover:underline sm:self-center sm:pl-0"
+                >
+                  Thẩm định 2 chiều ↓
+                </a>
               </div>
-              <div className="rounded-[4px] border border-tlc-risk-border border-l-2 border-l-tlc-risk bg-tlc-risk-bg px-3.5 py-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-tlc-risk">
-                  <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Cân nhắc / Tránh nếu…
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-tlc-ink sm:text-[13px]">
-                  {cautionSummary}
-                </p>
-              </div>
-            </div>
+            )}
 
             <div className="space-y-2.5 pt-0.5">
               <div className="flex flex-nowrap items-center gap-2 sm:gap-3">
