@@ -115,6 +115,7 @@ function spawnDevServer(port) {
     cwd: WEB_DIR,
     stdio: ["ignore", "pipe", "pipe"],
     detached: process.platform !== "win32",
+    shell: process.platform === "win32",
     env: { ...process.env },
   });
 
@@ -435,7 +436,12 @@ async function main() {
       console.log(`Reusing running server at ${baseUrl}`);
     }
 
-    browser = await chromium.launch({ headless: true });
+    const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+    const channel = process.env.PLAYWRIGHT_CHANNEL || (executablePath ? undefined : "msedge");
+    browser = await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : { channel }),
+    });
 
     const allViolations = [];
     const comboSummaries = [];
