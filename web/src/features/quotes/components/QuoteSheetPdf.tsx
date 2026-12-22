@@ -1,68 +1,51 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { formatVND } from "@/features/investment/amortization";
 import type { PublicQuoteSnapshot } from "@/features/quotes/schemas";
+import {
+  EXPORT_PALETTE,
+  EXPORT_RADIUS,
+} from "@/lib/export/brand-contract";
 import { formatViDate } from "@/lib/format";
-import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
+import {
+  PDF_FONT_FAMILY,
+  PDF_FONT_HEADING,
+  PDF_FONT_MONO,
+} from "@/lib/pdf/download-pdf";
+import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";
 
 export interface QuoteSheetPdfProps {
   quote: PublicQuoteSnapshot;
 }
 
 const styles = StyleSheet.create({
-  page: {
-    paddingTop: 32,
-    paddingBottom: 52,
-    paddingHorizontal: 36,
-    backgroundColor: "#FFFFFF",
+  content: {
     fontFamily: PDF_FONT_FAMILY,
-    color: "#161817",
+    color: EXPORT_PALETTE.ink,
     lineHeight: 1.35,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#183930",
-    paddingBottom: 10,
-    marginBottom: 14,
-  },
-  brandName: {
-    fontSize: 12.5,
-    fontWeight: 700,
-    color: "#183930",
-    letterSpacing: 0.4,
-  },
-  reportTag: {
-    fontSize: 7.5,
-    fontWeight: 600,
-    color: "#6B4723",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginTop: 2,
-  },
-  headerMeta: { alignItems: "flex-end" },
-  metaText: { fontSize: 7.5, color: "#4F4C46" },
-  codeText: {
-    fontSize: 8.5,
-    fontWeight: 700,
-    color: "#183930",
-    marginTop: 2,
-  },
   titleBlock: { marginBottom: 12 },
-  projectTitle: { fontSize: 14, fontWeight: 700, color: "#161817" },
-  subtitle: { fontSize: 8.5, color: "#4F4C46", marginTop: 2 },
+  projectTitle: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 15,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.ink,
+  },
+  subtitle: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 8.5,
+    color: EXPORT_PALETTE.body,
+    marginTop: 2,
+  },
   section: { marginBottom: 12 },
   sectionHeading: {
-    fontSize: 8,
-    fontWeight: 700,
-    color: "#183930",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    backgroundColor: "#E8F0ED",
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 9.2,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+    backgroundColor: EXPORT_PALETTE.pineTint,
     borderLeftWidth: 2.5,
-    borderLeftColor: "#183930",
+    borderLeftColor: EXPORT_PALETTE.pine,
     paddingVertical: 4,
     paddingHorizontal: 8,
     marginBottom: 5,
@@ -70,15 +53,30 @@ const styles = StyleSheet.create({
   kvRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 4,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#DED9CE",
+    borderBottomColor: EXPORT_PALETTE.border,
   },
-  kvLabel: { fontSize: 8, color: "#4F4C46", flex: 1.2 },
+  kvLabel: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 8,
+    color: EXPORT_PALETTE.body,
+    flex: 1.2,
+  },
   kvValue: {
-    fontSize: 8.2,
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 8.1,
     fontWeight: 600,
-    color: "#161817",
+    color: EXPORT_PALETTE.ink,
+    textAlign: "right",
+    flex: 1,
+  },
+  kvValueMono: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 7.8,
+    fontWeight: 500,
+    color: EXPORT_PALETTE.ink,
     textAlign: "right",
     flex: 1,
   },
@@ -86,91 +84,141 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 6,
+    paddingVertical: 6.5,
     paddingHorizontal: 8,
-    backgroundColor: "#F5F3EE",
+    backgroundColor: EXPORT_PALETTE.canvas,
     borderWidth: 0.75,
-    borderColor: "#E5D4BD",
+    borderColor: EXPORT_PALETTE.warnBorder,
     marginTop: 4,
-    borderRadius: 3,
+    borderRadius: EXPORT_RADIUS.radiusCard,
   },
-  highlightLabel: { fontSize: 8.5, fontWeight: 700, color: "#183930" },
-  highlightValue: { fontSize: 10.5, fontWeight: 700, color: "#6B4723" },
+  highlightLabel: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 8.4,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+  },
+  highlightValue: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 9.8,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.bronzeText,
+  },
   tableHeader: {
     flexDirection: "row",
-    backgroundColor: "#183930",
+    backgroundColor: EXPORT_PALETTE.pine,
     paddingVertical: 4.5,
     paddingHorizontal: 6,
   },
   thText: {
+    fontFamily: PDF_FONT_FAMILY,
     fontSize: 6.8,
-    fontWeight: 700,
-    color: "#FFFFFF",
-    textTransform: "uppercase",
+    fontWeight: 600,
+    color: EXPORT_PALETTE.onPine,
   },
   tableRow: {
     flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 4,
     paddingHorizontal: 6,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#DED9CE",
+    borderBottomColor: EXPORT_PALETTE.border,
   },
-  tableRowAlt: { backgroundColor: "#F9F8F5" },
+  tableRowAlt: { backgroundColor: EXPORT_PALETTE.canvas },
   tableTotalRow: {
     flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 5,
     paddingHorizontal: 6,
     borderTopWidth: 1,
-    borderTopColor: "#183930",
-    backgroundColor: "#E8F0ED",
+    borderTopColor: EXPORT_PALETTE.pine,
+    backgroundColor: EXPORT_PALETTE.pineTint,
   },
-  tdText: { fontSize: 7.2, color: "#161817" },
-  tdMuted: { fontSize: 6.5, color: "#66625B", marginTop: 1 },
-  tdBold: { fontSize: 7.3, fontWeight: 700, color: "#183930" },
-  colInstallment: { flex: 1.8, paddingRight: 4 },
-  colTiming: { flex: 1.15, paddingRight: 4 },
-  colMoney: { flex: 1.05, textAlign: "right" },
+  tdText: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7.2,
+    color: EXPORT_PALETTE.ink,
+  },
+  tdMuted: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 6.4,
+    color: EXPORT_PALETTE.muted,
+    marginTop: 1,
+  },
+  tdBold: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7.2,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+  },
+  tdMoney: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 6.6,
+    color: EXPORT_PALETTE.ink,
+  },
+  tdMoneyBold: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 6.6,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+  },
+  colInstallment: { flex: 1.7, paddingRight: 4 },
+  colTiming: { flex: 1.05, paddingRight: 4 },
+  colMoney: { flex: 1.15, textAlign: "right" },
   noteBox: {
     marginTop: 6,
     padding: 7,
-    backgroundColor: "#FCF6EC",
+    backgroundColor: EXPORT_PALETTE.warnBg,
     borderLeftWidth: 2,
-    borderLeftColor: "#8E6338",
+    borderLeftColor: EXPORT_PALETTE.bronze,
+    borderRadius: EXPORT_RADIUS.radiusSharp,
   },
-  noteText: { fontSize: 7.1, color: "#6B4723" },
-  kpiGrid: { flexDirection: "row", gap: 8, marginTop: 4 },
+  noteText: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7.1,
+    color: EXPORT_PALETTE.bronzeText,
+  },
+  advisorBox: {
+    marginTop: 4,
+    padding: 8,
+    backgroundColor: EXPORT_PALETTE.canvas,
+    borderLeftWidth: 2.5,
+    borderLeftColor: EXPORT_PALETTE.pine,
+    borderRadius: EXPORT_RADIUS.radiusSharp,
+  },
+  advisorLabel: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7.2,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+    marginBottom: 2,
+  },
+  advisorText: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7.4,
+    color: EXPORT_PALETTE.body,
+  },
+  kpiGrid: { flexDirection: "row", gap: 8, marginTop: 6 },
   kpiCard: {
     flex: 1,
     padding: 8,
-    backgroundColor: "#F5F3EE",
+    backgroundColor: EXPORT_PALETTE.canvas,
     borderWidth: 0.75,
-    borderColor: "#DED9CE",
-    borderRadius: 3,
+    borderColor: EXPORT_PALETTE.border,
+    borderRadius: EXPORT_RADIUS.radiusCard,
   },
-  kpiLabel: { fontSize: 6.8, color: "#4F4C46", textTransform: "uppercase" },
+  kpiLabel: {
+    fontFamily: PDF_FONT_FAMILY,
+    fontSize: 7,
+    color: EXPORT_PALETTE.body,
+  },
   kpiValue: {
-    fontSize: 9.5,
-    fontWeight: 700,
-    color: "#183930",
-    marginTop: 2,
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 9.2,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+    marginTop: 2.5,
   },
-  footer: {
-    position: "absolute",
-    bottom: 20,
-    left: 36,
-    right: 36,
-    borderTopWidth: 0.75,
-    borderTopColor: "#DED9CE",
-    paddingTop: 6,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    gap: 10,
-  },
-  footerLeft: { flex: 1 },
-  footerAdvisor: { fontSize: 6.8, color: "#183930", fontWeight: 600 },
-  footerDisclaimer: { fontSize: 6.5, color: "#66625B", marginTop: 2 },
-  pageNumber: { fontSize: 7, color: "#4F4C46", fontWeight: 600 },
 });
 
 function formatMoneyOrDash(amount: number): string {
@@ -187,26 +235,14 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
   const grandTotal = schedule.reduce((sum, r) => sum + r.totalAmount, 0);
 
   return (
-    <Document title={`Phiếu tính giá ${quote.projectName} - ${quote.unitCode}`}>
-      <Page size="A4" style={styles.page}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.brandName}>THẾ NAM ADVISORY</Text>
-            <Text style={styles.reportTag}>
-              Phiếu tính giá cố định · Thẩm định dòng tiền
-            </Text>
-          </View>
-          <View style={styles.headerMeta}>
-            <Text style={styles.metaText}>
-              Lập ngày {formatViDate(quote.createdAt)}
-            </Text>
-            <Text style={styles.codeText}>
-              Mã phiếu: {quote.shortCode.toUpperCase()}
-            </Text>
-          </View>
-        </View>
-
+    <PdfDocumentShell
+      title={`Phiếu tính giá ${quote.projectName} - ${quote.unitCode}`}
+      docTypeLabel="Phiếu tính giá cố định · Thẩm định dòng tiền"
+      generatedAt={`Lập ngày ${formatViDate(quote.createdAt)}`}
+      docCode={`Mã phiếu: ${quote.shortCode.toUpperCase()}`}
+      disclaimer={`Tài liệu mang tính chất tham khảo dựa trên CSBH ${quote.policyVersionCode} tại thời điểm lập phiếu — không phải cam kết lợi nhuận hay chào bán chính thức từ CĐT.`}
+    >
+      <View style={styles.content}>
         <View style={styles.titleBlock}>
           <Text style={styles.projectTitle}>
             {quote.projectName} — Căn {quote.unitCode}
@@ -242,25 +278,25 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
           </View>
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>Giá niêm yết gồm VAT</Text>
-            <Text style={styles.kvValue}>
+            <Text style={styles.kvValueMono}>
               {formatVND(pricing.listedPriceWithVat)}
             </Text>
           </View>
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>
               Giá trước VAT{" "}
-              {pricing.isKpbtEstimated ? "(tạm tính theo VAT)" : "(theo bảng hàng gốc)"}
+              {pricing.isKpbtEstimated
+                ? "(tạm tính theo VAT)"
+                : "(theo bảng hàng gốc)"}
             </Text>
-            <Text style={styles.kvValue}>
+            <Text style={styles.kvValueMono}>
               {formatVND(pricing.listedPriceBeforeVat)}
             </Text>
           </View>
           {pricing.discounts.map((discount, idx) => (
             <View key={`${discount.order}-${idx}`} style={styles.kvRow}>
-              <Text style={styles.kvLabel}>
-                Chiết khấu: {discount.label}
-              </Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvLabel}>Chiết khấu: {discount.label}</Text>
+              <Text style={styles.kvValueMono}>
                 -{formatVND(discount.amountWithVat)}
               </Text>
             </View>
@@ -269,7 +305,7 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
             <Text style={styles.kvLabel}>
               Giá thực trả HĐMB (sau chiết khấu)
             </Text>
-            <Text style={styles.kvValue}>
+            <Text style={styles.kvValueMono}>
               {formatVND(pricing.effectivePriceWithVat)}
             </Text>
           </View>
@@ -278,9 +314,11 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
               Kinh phí bảo trì ({pricing.kpbtPercent}%{" "}
               {pricing.isKpbtEstimated ? "— tạm tính" : "— theo giá tách thuế"})
             </Text>
-            <Text style={styles.kvValue}>{formatVND(pricing.kpbtAmount)}</Text>
+            <Text style={styles.kvValueMono}>
+              {formatVND(pricing.kpbtAmount)}
+            </Text>
           </View>
-          <View style={styles.highlightRow}>
+          <View style={styles.highlightRow} wrap={false}>
             <Text style={styles.highlightLabel}>
               Tổng thanh toán gồm {pricing.kpbtPercent}% KPBT
             </Text>
@@ -320,16 +358,16 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
               <Text style={[styles.tdText, styles.colTiming]}>
                 {row.timingLabel}
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(row.buyerAmount)}
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(row.bankAmount)}
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(row.kpbtAmount)}
               </Text>
-              <Text style={[styles.tdBold, styles.colMoney]}>
+              <Text style={[styles.tdMoneyBold, styles.colMoney]}>
                 {formatVND(row.totalAmount)}
               </Text>
             </View>
@@ -339,24 +377,24 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
             <Text style={[styles.tdMuted, styles.colTiming]}>
               Tất cả các đợt
             </Text>
-            <Text style={[styles.tdBold, styles.colMoney]}>
+            <Text style={[styles.tdMoneyBold, styles.colMoney]}>
               {formatVND(totalBuyer)}
             </Text>
-            <Text style={[styles.tdBold, styles.colMoney]}>
+            <Text style={[styles.tdMoneyBold, styles.colMoney]}>
               {formatVND(totalBank)}
             </Text>
-            <Text style={[styles.tdBold, styles.colMoney]}>
+            <Text style={[styles.tdMoneyBold, styles.colMoney]}>
               {formatVND(totalKpbt)}
             </Text>
-            <Text style={[styles.tdBold, styles.colMoney]}>
+            <Text style={[styles.tdMoneyBold, styles.colMoney]}>
               {formatVND(grandTotal)}
             </Text>
           </View>
           {pricing.isKpbtEstimated ? (
             <View style={styles.noteBox} wrap={false}>
               <Text style={styles.noteText}>
-                Lưu ý: {pricing.kpbtPercent}% KPBT đang tạm tính theo giá trước VAT ước tính (chưa có
-                giá tách thuế chính thức từ CĐT).
+                Lưu ý: {pricing.kpbtPercent}% KPBT đang tạm tính theo giá trước
+                VAT ước tính (chưa có giá tách thuế chính thức từ CĐT).
               </Text>
             </View>
           ) : null}
@@ -384,19 +422,19 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
               <Text style={[styles.tdText, styles.colInstallment]}>
                 {bucket.label}
               </Text>
-              <Text style={[styles.tdText, styles.colTiming]}>
+              <Text style={[styles.tdMoney, styles.colTiming]}>
                 {bucket.totalPercent}%
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(bucket.buyerAmount)}
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(bucket.bankAmount)}
               </Text>
-              <Text style={[styles.tdText, styles.colMoney]}>
+              <Text style={[styles.tdMoney, styles.colMoney]}>
                 {formatMoneyOrDash(bucket.kpbtAmount)}
               </Text>
-              <Text style={[styles.tdBold, styles.colMoney]}>
+              <Text style={[styles.tdMoneyBold, styles.colMoney]}>
                 {formatVND(bucket.totalAmount)}
               </Text>
             </View>
@@ -422,10 +460,8 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
               4. Phương án vay &amp; Stress-test sau ân hạn
             </Text>
             <View style={styles.kvRow}>
-              <Text style={styles.kvLabel}>
-                Khoản vay / Tỷ lệ vay / Kỳ hạn
-              </Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvLabel}>Khoản vay / Tỷ lệ vay / Kỳ hạn</Text>
+              <Text style={styles.kvValueMono}>
                 {formatVND(loan.totalLoanAmount)} ({loan.selectedLtvPercent}% ·{" "}
                 {loan.loanTermYears} năm)
               </Text>
@@ -434,51 +470,38 @@ export function QuoteSheetPdf({ quote }: QuoteSheetPdfProps) {
               <Text style={styles.kvLabel}>
                 Hỗ trợ lãi suất ({loan.htlsMonths} tháng @ {loan.htlsRate}%)
               </Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvValueMono}>
                 {formatVND(loan.promoMonthlyPayment)}/tháng
               </Text>
             </View>
             <View style={styles.kvRow}>
               <Text style={styles.kvLabel}>{loan.postGraceBase.label}</Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvValueMono}>
                 {formatVND(loan.postGraceBase.monthlyPayment)}/tháng
               </Text>
             </View>
             <View style={styles.kvRow}>
               <Text style={styles.kvLabel}>{loan.postGracePlus2.label}</Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvValueMono}>
                 {formatVND(loan.postGracePlus2.monthlyPayment)}/tháng
               </Text>
             </View>
             <View style={styles.kvRow}>
               <Text style={styles.kvLabel}>{loan.postGracePlus4.label}</Text>
-              <Text style={styles.kvValue}>
+              <Text style={styles.kvValueMono}>
                 {formatVND(loan.postGracePlus4.monthlyPayment)}/tháng
               </Text>
             </View>
           </View>
         ) : null}
 
-        {/* Fixed footer */}
-        <View style={styles.footer} fixed>
-          <View style={styles.footerLeft}>
-            {quote.advisorNote ? (
-              <Text style={styles.footerAdvisor}>
-                Ghi chú tư vấn: {quote.advisorNote}
-              </Text>
-            ) : null}
-            <Text style={styles.footerDisclaimer}>
-              Tài liệu mang tính chất tham khảo dựa trên CSBH {quote.policyVersionCode} tại thời điểm lập phiếu — không phải cam kết lợi nhuận hay chào bán chính thức từ CĐT.
-            </Text>
+        {quote.advisorNote ? (
+          <View style={styles.advisorBox} wrap={false}>
+            <Text style={styles.advisorLabel}>Ghi chú tư vấn</Text>
+            <Text style={styles.advisorText}>{quote.advisorNote}</Text>
           </View>
-          <Text
-            style={styles.pageNumber}
-            render={({ pageNumber, totalPages }) =>
-              `Trang ${pageNumber} / ${totalPages}`
-            }
-          />
-        </View>
-      </Page>
-    </Document>
+        ) : null}
+      </View>
+    </PdfDocumentShell>
   );
 }

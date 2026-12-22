@@ -63,10 +63,10 @@ function ViewModeButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors lg:min-h-8",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:min-h-8",
         active
-          ? "bg-tlc-pine text-tlc-pine-on"
-          : "bg-transparent text-tlc-body hover:text-tlc-ink",
+          ? "border-tlc-pine-border bg-tlc-pine-tint font-semibold text-tlc-pine"
+          : "border-transparent bg-transparent text-tlc-body hover:text-tlc-ink",
         className,
       )}
     >

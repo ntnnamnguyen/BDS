@@ -3083,3 +3083,102 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath round-trip op
   assert.equal(sanitized.opportunityRatePercent, 30);
   assert.equal(sanitized.loanEvaluationMode, "EARLY_PAYOFF");
 });
+
+test("parseFinancialLabSearchParams and buildFinancialLabSharePath handle flTab mode cleanly", () => {
+  const defaults: FinancialLabShareScenario = {
+    propertyPrice: 10_000_000_000,
+    monthlyRent: 35_000_000,
+    ltvPercent: 70,
+    gracePeriodMonths: 24,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    earlyDiscountPercent: 10,
+    operatingCostPercent: 10,
+    selectedOption: "htls_loan",
+  };
+
+  // Absent flTab must not add labMode key when default omits it.
+  const withoutTab = parseFinancialLabSearchParams({}, defaults);
+  assert.equal("labMode" in withoutTab, false);
+  assert.deepEqual(withoutTab, defaults);
+
+  // flTab=stress round-trips and appears in share path.
+  const stressPath = buildFinancialLabSharePath(
+    "/projects/starlake-the-prime-k8ct1",
+    { ...defaults, labMode: "stress" },
+  );
+  const stressUrl = new URL(stressPath, "https://thenamadvisory.vn");
+  assert.equal(
+    stressUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.labMode),
+    "stress",
+  );
+  const parsedStress = parseFinancialLabSearchParams(
+    stressUrl.searchParams,
+    defaults,
+  );
+  assert.equal(parsedStress.labMode, "stress");
+
+  // flTab=living round-trips and appears in share path.
+  const livingPath = buildFinancialLabSharePath(
+    "/projects/starlake-the-prime-k8ct1",
+    { ...defaults, labMode: "living" },
+  );
+  const livingUrl = new URL(livingPath, "https://thenamadvisory.vn");
+  assert.equal(
+    livingUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.labMode),
+    "living",
+  );
+  const parsedLiving = parseFinancialLabSearchParams(
+    livingUrl.searchParams,
+    defaults,
+  );
+  assert.equal(parsedLiving.labMode, "living");
+
+  // flTab=payment is accepted when parsing, and omitted on share path.
+  const parsedPayment = parseFinancialLabSearchParams(
+    { [FINANCIAL_LAB_QUERY_KEYS.labMode]: "payment" },
+    defaults,
+  );
+  assert.equal(parsedPayment.labMode, "payment");
+  const paymentPath = buildFinancialLabSharePath(
+    "/projects/starlake-the-prime-k8ct1",
+    { ...defaults, labMode: "payment" },
+  );
+  const paymentUrl = new URL(paymentPath, "https://thenamadvisory.vn");
+  assert.equal(
+    paymentUrl.searchParams.has(FINANCIAL_LAB_QUERY_KEYS.labMode),
+    false,
+  );
+
+  // Invalid flTab falls back safely (omitted if default undefined, or default value if set).
+  const invalidNoDefault = parseFinancialLabSearchParams(
+    { [FINANCIAL_LAB_QUERY_KEYS.labMode]: "invalid_mode" },
+    defaults,
+  );
+  assert.equal("labMode" in invalidNoDefault, false);
+
+  const invalidWithDefault = parseFinancialLabSearchParams(
+    { [FINANCIAL_LAB_QUERY_KEYS.labMode]: "invalid_mode" },
+    { ...defaults, labMode: "stress" },
+  );
+  assert.equal(invalidWithDefault.labMode, "stress");
+
+  // Zalo summary omits rent-offset phrasing when includeRentOffset is false
+  const pureDebtZalo = buildFinancialLabZaloSummary({
+    projectName: "Starlake The Prime",
+    unitLabel: "K8A-02",
+    propertyPrice: 17_800_000_000,
+    ltvPercent: 65,
+    gracePeriodMonths: 24,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    postGraceMonthlyPayment: 115_000_000,
+    stress2MonthlyNet: -95_000_000,
+    stress2MonthlyPayment: 132_000_000,
+    includeRentOffset: false,
+    shareUrl: stressUrl.toString(),
+  });
+  assert.ok(pureDebtZalo.includes("Stress +2% (12.5%): trả 132 tr/tháng"));
+  assert.ok(!pureDebtZalo.includes("bù "));
+  assert.ok(!pureDebtZalo.includes("dương +"));
+});

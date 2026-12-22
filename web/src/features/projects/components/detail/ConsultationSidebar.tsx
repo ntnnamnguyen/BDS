@@ -24,40 +24,55 @@ export function ConsultationSidebar({
   return (
     <aside
       id="project-private-consultation"
-      className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:col-start-4 lg:row-start-1 lg:mx-0 lg:max-w-none lg:px-0 lg:pt-0 lg:pb-10"
+      className="min-w-0 scroll-mt-24 space-y-4"
     >
-      <div className="space-y-6 lg:sticky lg:top-24">
-        <CtaPanel
-          headingAs="h2"
-          align="auto"
-          tone="elevated"
-          className="dark:bg-tlc-surface"
-          title="Nhận bảng giá & dòng tiền dự án này"
-          actions={
-            preview ? (
-              <p className="text-sm text-tlc-muted">
-                Biểu mẫu liên hệ bị tắt trong chế độ xem trước.
-              </p>
-            ) : (
-              <PrivateContactForm
-                projectId={projectId}
-                sourcePath={sourcePath}
-                triggerClassName="w-full"
-              />
-            )
-          }
-        />
+      <CtaPanel
+        headingAs="h2"
+        align="auto"
+        tone="elevated"
+        className="dark:bg-tlc-surface"
+        title="Nhận bảng giá & dòng tiền dự án này"
+        actions={
+          preview ? (
+            <p className="text-sm text-tlc-muted">
+              Biểu mẫu liên hệ bị tắt trong chế độ xem trước.
+            </p>
+          ) : (
+            <PrivateContactForm
+              projectId={projectId}
+              sourcePath={sourcePath}
+              triggerClassName="w-full"
+            />
+          )
+        }
+      />
 
-        {!preview && (
+      {!preview && (
+        <section
+          aria-labelledby="watchlist-sidebar-heading"
+          className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+        >
+          <div className="space-y-1">
+            <h2
+              id="watchlist-sidebar-heading"
+              className="font-heading text-lg font-medium text-tlc-ink"
+            >
+              Theo dõi biến động dự án
+            </h2>
+            <p className="text-xs leading-relaxed text-tlc-body">
+              Nhận thông báo khi có bảng giá hoặc pháp lý mới.
+            </p>
+          </div>
           <ProjectWatchlistWidget
             projectId={projectId}
             projectName={projectName}
             sourcePath={sourcePath}
             mockConfig={leadMockConfig}
-            variant="card"
+            variant="dialog"
+            triggerLabel="Đăng ký nhận biến động giá & pháp lý"
           />
-        )}
-      </div>
+        </section>
+      )}
     </aside>
   );
 }

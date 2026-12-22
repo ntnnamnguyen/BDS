@@ -158,7 +158,7 @@ export function MapControlsAndLegend({
             <button
               type="button"
               onClick={onSearchInBounds}
-              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-pine bg-tlc-pine px-2.5 py-1 text-[11px] font-medium text-tlc-pine-on shadow-sm transition-colors hover:bg-tlc-pine-hover sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint/95 px-2.5 py-1 text-[12px] font-medium text-tlc-pine shadow-sm backdrop-blur-sm transition-colors hover:border-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
             >
               <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Tìm trong vùng này</span>
@@ -169,7 +169,7 @@ export function MapControlsAndLegend({
             <button
               type="button"
               onClick={onClearBounds}
-              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-1 text-[11px] font-medium text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze sm:px-2.5 sm:py-1.5 sm:text-xs"
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-2 py-1 text-[12px] font-medium text-tlc-bronze shadow-sm transition-colors hover:border-tlc-bronze sm:px-2.5 sm:py-1.5 sm:text-xs"
             >
               <X className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Xóa vùng lọc</span>
@@ -391,7 +391,7 @@ export function MapStateOverlays({
                   {project.location || "Hà Nội"}
                 </p>
               </div>
-              <span className="metric-value shrink-0 rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-2 py-0.5 text-[11px] font-semibold text-tlc-pine">
+              <span className="metric-value shrink-0 rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-semibold text-tlc-ink">
                 {pricePill}
               </span>
             </Link>

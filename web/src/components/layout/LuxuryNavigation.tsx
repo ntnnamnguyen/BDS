@@ -53,12 +53,12 @@ function renderNavLink(
       onClick={onNavigate}
       className={cn(
         isDesktop
-          ? "relative cursor-pointer whitespace-nowrap bg-transparent py-2 font-sans text-[13px] transition-colors focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent xl:text-sm"
+          ? "relative cursor-pointer whitespace-nowrap bg-transparent px-0.5 py-2 font-sans text-[14px] transition-colors focus:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine active:bg-transparent xl:px-1 xl:text-sm"
           : "flex h-11 items-center rounded-[4px] px-3.5 font-sans text-sm transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-tlc-pine",
         isActive
           ? isDesktop
             ? "font-semibold text-tlc-ink"
-            : "border-l-2 border-tlc-brand-gold bg-tlc-pine-tint font-semibold text-tlc-ink"
+            : "border-l-2 border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-ink"
           : isDesktop
             ? "font-medium text-tlc-body hover:text-tlc-ink"
             : "border-l-2 border-transparent font-medium text-tlc-body hover:bg-tlc-surface hover:text-tlc-ink",
@@ -68,7 +68,7 @@ function renderNavLink(
       {isDesktop && isActive && (
         <span
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 w-full rounded-none bg-tlc-brand-gold"
+          className="absolute bottom-0 left-0 h-0.5 w-full rounded-none bg-tlc-pine"
         />
       )}
     </Link>
@@ -122,10 +122,13 @@ export function LuxuryNavigation({
         aria-label="Điều hướng chính"
         className={cn("site-nav hidden lg:flex", className)}
       >
-        <NavigationMenuList className="gap-5 xl:gap-7">
+        <NavigationMenuList className="gap-3 xl:gap-7">
           {data.map((item) => (
             <NavigationMenuItem key={item.id}>
-              <NavigationMenuLink asChild>
+              <NavigationMenuLink
+                asChild
+                className="px-0.5 py-2 text-[14px] xl:px-1 xl:text-sm"
+              >
                 {renderNavLink(item, isNavItemActive(pathname, item), "desktop")}
               </NavigationMenuLink>
             </NavigationMenuItem>

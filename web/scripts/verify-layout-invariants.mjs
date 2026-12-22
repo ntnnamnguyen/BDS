@@ -19,6 +19,7 @@ const FAILURES_DIR = path.join(WEB_DIR, ".layout-failures");
 const DEFAULT_ROUTES = [
   "/",
   "/projects",
+  "/projects/starlake-the-prime-k8ct1",
   "/projects/starlake-the-prime-k8ct1?tab=financial-lab",
   "/projects/starlake-the-prime-k8ct1?tab=floor-plan",
   "/projects/compare",

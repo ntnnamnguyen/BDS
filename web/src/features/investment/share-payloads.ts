@@ -136,8 +136,8 @@ export function buildSummaryCardPayload(
   };
 }
 
-/** Builds a Zalo-ready multi-line summary message with the absolute share URL. */
-export function buildZaloMessage(
+/** Builds a neutral multi-line share summary message with the absolute share URL. */
+export function buildShareMessage(
   ctx: AnalysisShareContext,
   absoluteUrl: string,
 ): string {
@@ -172,6 +172,9 @@ export function buildZaloMessage(
     `Xem bài toán chi tiết: ${absoluteUrl}`,
   ].join("\n");
 }
+
+/** @deprecated Use `buildShareMessage` instead. Kept for backward compatibility. */
+export const buildZaloMessage = buildShareMessage;
 
 /** Builds structured `interestData` payload attached to lead submissions from `/analysis`. */
 export function buildAnalysisInterestData(

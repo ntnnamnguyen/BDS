@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ImageDown, LoaderCircle } from "lucide-react";
+import { Download, ImageDown, LoaderCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -13,7 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { LuxuryButton } from "@/components/ui/luxury-button";
 import {
+  canShareImageFile,
   isInAppBrowser,
+  shouldUseNativeMobileShare,
+} from "@/lib/export/share-client";
+import {
   renderSummaryCardPng,
   type SummaryCardPayload,
 } from "@/lib/share/summary-card";
@@ -64,7 +68,7 @@ function triggerBlobDownload(blob: Blob, fileName: string): void {
 export function SummaryImageButton({
   buildPayload,
   fileName,
-  label = "Lưu ảnh gửi gia đình",
+  label = "Lưu ảnh",
   variant = "outline",
   size = "md",
   className,
@@ -72,6 +76,7 @@ export function SummaryImageButton({
 }: SummaryImageButtonProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>(label);
 
@@ -79,10 +84,44 @@ export function SummaryImageButton({
 
   const openPreviewDialog = async (blob: Blob, title: string) => {
     const dataUrl = await blobToDataUrl(blob);
+    setPreviewBlob(blob);
     setPreviewTitle(title);
     setPreviewDataUrl(dataUrl);
     setPreviewOpen(true);
   };
+
+  const handleSharePreview = async () => {
+    if (!previewBlob || typeof File === "undefined") return;
+    const imageFile = new File([previewBlob], safeFileName, {
+      type: "image/png",
+    });
+    if (!canShareImageFile(imageFile)) return;
+    try {
+      await navigator.share({
+        files: [imageFile],
+        title: previewTitle,
+      });
+    } catch (shareError) {
+      if (
+        (shareError instanceof DOMException &&
+          shareError.name === "AbortError") ||
+        (typeof shareError === "object" &&
+          shareError !== null &&
+          "name" in shareError &&
+          (shareError as { name?: unknown }).name === "AbortError")
+      ) {
+        return;
+      }
+      toast.error("Không thể chia sẻ ảnh lúc này. Vui lòng nhấn giữ để lưu.");
+    }
+  };
+
+  const canSharePreview =
+    previewBlob !== null &&
+    typeof File !== "undefined" &&
+    canShareImageFile(
+      new File([previewBlob], safeFileName, { type: "image/png" }),
+    );
 
   const handleGenerate = async () => {
     if (disabled || isGenerating) return;
@@ -98,15 +137,9 @@ export function SummaryImageButton({
         return;
       }
 
-      const supportsFileShare =
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        typeof File !== "undefined";
-
-      if (supportsFileShare) {
+      if (shouldUseNativeMobileShare() && typeof File !== "undefined") {
         const imageFile = new File([blob], safeFileName, { type: "image/png" });
-        if (navigator.canShare({ files: [imageFile] })) {
+        if (canShareImageFile(imageFile)) {
           try {
             await navigator.share({
               files: [imageFile],
@@ -116,8 +149,12 @@ export function SummaryImageButton({
             return;
           } catch (shareError) {
             if (
-              shareError instanceof DOMException &&
-              shareError.name === "AbortError"
+              (shareError instanceof DOMException &&
+                shareError.name === "AbortError") ||
+              (typeof shareError === "object" &&
+                shareError !== null &&
+                "name" in shareError &&
+                (shareError as { name?: unknown }).name === "AbortError")
             ) {
               return;
             }
@@ -173,11 +210,10 @@ export function SummaryImageButton({
         <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:p-5">
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-semibold text-tlc-ink">
-              Ảnh tóm tắt sẵn sàng gửi gia đình
+              Ảnh tóm tắt sẵn sàng chia sẻ
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-tlc-body">
-              Nhấn giữ vào ảnh bên dưới để Lưu về máy hoặc Gửi thẳng qua Zalo
-              cho gia đình.
+              Nhấn giữ vào ảnh bên dưới để lưu về máy hoặc chia sẻ.
             </DialogDescription>
           </DialogHeader>
 
@@ -191,14 +227,28 @@ export function SummaryImageButton({
                   className="block h-auto w-full select-auto"
                 />
               </div>
-              <a
-                href={previewDataUrl}
-                download={safeFileName}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Tải ảnh về máy (.png)</span>
-              </a>
+              <div className="flex flex-col gap-2">
+                {canSharePreview ? (
+                  <LuxuryButton
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={() => void handleSharePreview()}
+                    className="w-full"
+                  >
+                    <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Chia sẻ ảnh</span>
+                  </LuxuryButton>
+                ) : null}
+                <a
+                  href={previewDataUrl}
+                  download={safeFileName}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Tải ảnh về máy (.png)</span>
+                </a>
+              </div>
             </div>
           )}
         </DialogContent>

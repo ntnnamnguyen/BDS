@@ -1,16 +1,27 @@
 'use client';
 
 import {
+  Check,
   Compass,
+  Copy,
   ExternalLink,
   Layers,
   LoaderCircle,
   MapPin,
   Route,
-  Sparkles,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+
+import {
+  formatPoiDistance,
+  LocationPoiPanel,
+  normalizeViSearch,
+  type FilteredLocationPoiEntry,
+  type LocationPoiCoordinates,
+  type LocationPoiGroup,
+  type LocationPoiItem,
+} from '@/features/projects/blocks/location/LocationPoiPanel';
 
 import { getMotionDuration } from '@/features/projects/components/map/map-markers';
 import { MapboxViewport } from '@/features/projects/components/map/MapboxViewport';
@@ -40,10 +51,7 @@ interface LocationBlockProps {
   data: LocationBlockData | null;
 }
 
-interface Coordinates {
-  lat: number;
-  lng: number;
-}
+type Coordinates = LocationPoiCoordinates;
 
 interface NormalizedMapConfig extends Coordinates {
   address: string;
@@ -51,13 +59,7 @@ interface NormalizedMapConfig extends Coordinates {
   zoom: number;
 }
 
-interface NormalizedPoiItem {
-  coordinates: Coordinates | null;
-  highlight: boolean;
-  name: string;
-  unit: '' | 'km' | 'm' | 'min';
-  value: string;
-}
+type NormalizedPoiItem = LocationPoiItem;
 
 interface NormalizedLocation {
   address: string;
@@ -65,7 +67,7 @@ interface NormalizedLocation {
   heading: string;
   highlights: Array<{ content: string; title: string }>;
   mapConfig: NormalizedMapConfig | null;
-  poiGroups: Array<{ groupName: string; items: NormalizedPoiItem[] }>;
+  poiGroups: LocationPoiGroup[];
   tagline: string;
 }
 
@@ -413,7 +415,7 @@ function addLocationMarkers(
         .setLngLat([coords.lng, coords.lat])
         .setPopup(
           new mapboxgl.Popup({ offset: 18, focusAfterOpen: false }).setText(
-            [item.name, [item.value, item.unit].filter(Boolean).join(' ')]
+            [item.name, formatPoiDistance(item.value, item.unit)]
               .filter(Boolean)
               .join(' — '),
           ),
@@ -457,6 +459,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
   const markerListenersCleanupRef = useRef<(() => void) | null>(null);
   const styleLoadCleanupRef = useRef<(() => void) | null>(null);
   const hoverLeaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { resolvedTheme } = useTheme();
   const hasMounted = useHasMounted();
   const isDarkTheme = hasMounted && resolvedTheme === 'dark';
@@ -467,7 +470,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
   );
   const [activePoiKey, setActivePoiKey] = useState<string | null>(null);
   const [hoveredPoiKey, setHoveredPoiKey] = useState<string | null>(null);
-  const displayedPoiKey = hoveredPoiKey ?? activePoiKey;
+  const [isAddressCopied, setIsAddressCopied] = useState(false);
   const isSatellite =
     styleOverride !== null
       ? styleOverride === 'satellite'
@@ -486,6 +489,83 @@ export function LocationBlock({ data }: LocationBlockProps) {
         poiGroups: location.poiGroups,
       })
     : '';
+  const [prevMapIdentity, setPrevMapIdentity] = useState(mapIdentity);
+  const [selectedGroupIndex, setSelectedGroupIndex] = useState<number | 'ALL'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [onlyHighlighted, setOnlyHighlighted] = useState(false);
+
+  if (mapIdentity !== prevMapIdentity) {
+    setPrevMapIdentity(mapIdentity);
+    setSelectedGroupIndex('ALL');
+    setSearchQuery('');
+    setOnlyHighlighted(false);
+    setActivePoiKey(null);
+    setHoveredPoiKey(null);
+  }
+
+  const allPoiEntries = useMemo<FilteredLocationPoiEntry[]>(() => {
+    if (!location) return [];
+    const entries: FilteredLocationPoiEntry[] = [];
+    location.poiGroups.forEach((group, groupIndex) => {
+      group.items.forEach((item, itemIndex) => {
+        entries.push({
+          poiKey: buildPoiKey(groupIndex, itemIndex),
+          groupIndex,
+          groupName: group.groupName,
+          item,
+        });
+      });
+    });
+    return entries;
+  }, [location]);
+
+  const totalPoiCount = allPoiEntries.length;
+  const hasHighlightPois = useMemo(
+    () => allPoiEntries.some((entry) => entry.item.highlight),
+    [allPoiEntries],
+  );
+
+  const normalizedSearch = normalizeViSearch(searchQuery);
+  const filteredEntries = useMemo(() => {
+    return allPoiEntries.filter((entry) => {
+      if (
+        selectedGroupIndex !== 'ALL' &&
+        entry.groupIndex !== selectedGroupIndex
+      ) {
+        return false;
+      }
+      if (onlyHighlighted && !entry.item.highlight) {
+        return false;
+      }
+      if (normalizedSearch) {
+        const haystack = normalizeViSearch(
+          [
+            entry.item.name,
+            entry.groupName,
+            formatPoiDistance(entry.item.value, entry.item.unit),
+            entry.item.value,
+            entry.item.unit,
+          ].join(' '),
+        );
+        if (!haystack.includes(normalizedSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [allPoiEntries, normalizedSearch, onlyHighlighted, selectedGroupIndex]);
+
+  const visiblePoiKeys = useMemo(
+    () => new Set(filteredEntries.map((entry) => entry.poiKey)),
+    [filteredEntries],
+  );
+
+  const effectiveActivePoiKey =
+    activePoiKey && visiblePoiKeys.has(activePoiKey) ? activePoiKey : null;
+  const effectiveHoveredPoiKey =
+    hoveredPoiKey && visiblePoiKeys.has(hoveredPoiKey) ? hoveredPoiKey : null;
+  const displayedPoiKey = effectiveHoveredPoiKey ?? effectiveActivePoiKey;
+
   const [mapState, setMapState] = useState<{
     identity: string;
     status: MapStatus;
@@ -532,7 +612,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
 
   const activeRouteRef = useRef<CrowFliesRoute | null>(activeRoute);
   const routeColorsRef = useRef<CrowFliesLineColors>(routeColors);
-  const activePoiKeyRef = useRef<string | null>(activePoiKey);
+  const activePoiKeyRef = useRef<string | null>(effectiveActivePoiKey);
 
   useEffect(() => {
     activeRouteRef.current = activeRoute;
@@ -543,13 +623,16 @@ export function LocationBlock({ data }: LocationBlockProps) {
   }, [routeColors]);
 
   useEffect(() => {
-    activePoiKeyRef.current = activePoiKey;
-  }, [activePoiKey]);
+    activePoiKeyRef.current = effectiveActivePoiKey;
+  }, [effectiveActivePoiKey]);
 
   useEffect(() => {
     return () => {
       if (hoverLeaveTimeoutRef.current) {
         clearTimeout(hoverLeaveTimeoutRef.current);
+      }
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
       }
     };
   }, []);
@@ -559,6 +642,20 @@ export function LocationBlock({ data }: LocationBlockProps) {
     if (!map || mapStatus !== 'ready') return;
     syncCrowFliesLine(map, activeRoute, routeColors);
   }, [activeRoute, routeColors, mapStatus]);
+
+  useEffect(() => {
+    if (mapStatus !== 'ready') return;
+    for (const [poiKey, marker] of poiMarkersRef.current.entries()) {
+      const markerEl = marker.getElement();
+      const isVisible = visiblePoiKeys.has(poiKey);
+      markerEl.style.opacity = isVisible ? '1' : '0.18';
+      markerEl.style.pointerEvents = isVisible ? 'auto' : 'none';
+      markerEl.style.zIndex = isVisible ? '1' : '0';
+      if (!isVisible) {
+        setMarkerPopupOpen(marker, false);
+      }
+    }
+  }, [visiblePoiKeys, mapStatus]);
 
   const closeAllPopups = (exceptMarker?: MapboxMarker | null) => {
     if (projectMarkerRef.current !== exceptMarker) {
@@ -785,11 +882,57 @@ export function LocationBlock({ data }: LocationBlockProps) {
     }
   };
 
+  const handleCopyAddress = async () => {
+    if (!address) return;
+    let copied = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(address);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = address;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      setIsAddressCopied(true);
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = setTimeout(() => {
+        copyTimeoutRef.current = null;
+        setIsAddressCopied(false);
+      }, 2000);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSelectedGroupIndex('ALL');
+    setSearchQuery('');
+    setOnlyHighlighted(false);
+  };
+
   return (
     <section aria-labelledby={headingId} className="bg-tlc-canvas py-14 sm:py-16">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:px-8">
-        <div className="space-y-8 lg:col-span-5">
-          <header className="space-y-4">
+      <div className="mx-auto grid max-w-7xl min-w-0 grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,38%)_minmax(0,62%)] lg:items-stretch lg:gap-8 lg:px-8">
+        <div className="flex min-w-0 flex-col gap-5">
+          <header className="space-y-3">
             {location.tagline && (
               <p className="font-sans text-xs font-medium text-tlc-pine">
                 {location.tagline}
@@ -809,155 +952,87 @@ export function LocationBlock({ data }: LocationBlockProps) {
           </header>
 
           {address && (
-            <div className="rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-pine bg-tlc-surface px-5 py-4">
-              <p className="font-sans text-xs font-medium text-tlc-muted">
-                Địa chỉ thực địa
-              </p>
-              <p className="mt-1.5 font-heading text-base font-medium text-tlc-ink">{address}</p>
-            </div>
-          )}
-
-          {location.poiGroups.length > 0 && (
-            <div className="space-y-6" aria-label="Kết nối khu vực">
-              {location.poiGroups.map((group, groupIndex) => (
-                <div key={`${group.groupName}-${groupIndex}`}>
-                  <h3 className="flex items-center gap-2 font-sans text-xs font-semibold text-tlc-muted">
-                    <Route aria-hidden="true" className="size-4 text-tlc-pine" />
-                    {group.groupName}
-                  </h3>
-                  <ul className="mt-3 divide-y divide-tlc-border">
-                    {group.items.map((item, itemIndex) => {
-                      const poiKey = buildPoiKey(groupIndex, itemIndex);
-                      const isActivePoi = activePoiKey === poiKey;
-                      const distanceLabel = [item.value, item.unit]
-                        .filter(Boolean)
-                        .join(' ');
-                      const canFlyToPoi = Boolean(
-                        item.coordinates && mapStatus === 'ready',
-                      );
-
-                      return (
-                        <li key={`${item.name}-${itemIndex}`}>
-                          {item.coordinates ? (
-                            <button
-                              type="button"
-                              disabled={!canFlyToPoi}
-                              onPointerEnter={(event) => {
-                                if (
-                                  event.pointerType === 'mouse' &&
-                                  canFlyToPoi &&
-                                  item.coordinates
-                                ) {
-                                  handleHoverPoiEnter(poiKey, item.coordinates);
-                                }
-                              }}
-                              onPointerLeave={(event) => {
-                                if (event.pointerType === 'mouse') {
-                                  handleHoverPoiLeave(poiKey);
-                                }
-                              }}
-                              onFocus={() => {
-                                if (canFlyToPoi && item.coordinates) {
-                                  setHoveredPoiKey(poiKey);
-                                }
-                              }}
-                              onBlur={() => {
-                                setHoveredPoiKey((current) =>
-                                  current === poiKey ? null : current,
-                                );
-                              }}
-                              onClick={() =>
-                                item.coordinates &&
-                                handleSelectPoi(poiKey, item.coordinates)
-                              }
-                              aria-pressed={isActivePoi}
-                              className={cn(
-                                'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[4px] px-2 py-3 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-80',
-                                isActivePoi
-                                  ? 'bg-tlc-pine-tint text-tlc-pine'
-                                  : 'hover:bg-tlc-surface',
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  'inline-flex min-w-0 items-center gap-2',
-                                  isActivePoi
-                                    ? 'font-semibold text-tlc-pine'
-                                    : item.highlight
-                                      ? 'font-semibold text-tlc-ink'
-                                      : 'text-tlc-body',
-                                )}
-                              >
-                                <MapPin
-                                  aria-hidden="true"
-                                  className={cn(
-                                    'size-3.5 shrink-0',
-                                    isActivePoi
-                                      ? 'text-tlc-pine'
-                                      : 'text-tlc-muted',
-                                  )}
-                                />
-                                <span className="truncate">{item.name}</span>
-                              </span>
-                              {distanceLabel && (
-                                <span className="metric-value font-sans text-sm font-semibold text-tlc-pine">
-                                  {distanceLabel}
-                                </span>
-                              )}
-                            </button>
-                          ) : (
-                            <div className="flex items-center justify-between gap-5 py-3 text-sm">
-                              <span
-                                className={
-                                  item.highlight
-                                    ? 'font-semibold text-tlc-ink'
-                                    : 'text-tlc-body'
-                                }
-                              >
-                                {item.name}
-                              </span>
-                              {distanceLabel && (
-                                <span className="metric-value font-sans text-sm font-semibold text-tlc-pine">
-                                  {distanceLabel}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {location.highlights.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2" aria-label="Đặc quyền vị trí">
-              {location.highlights.map((highlight, index) => (
-                <div
-                  key={`${highlight.title}-${index}`}
-                  className="rounded-[4px] border border-tlc-border bg-tlc-surface p-4"
+            <div className="flex items-center justify-between gap-3 rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-pine bg-tlc-surface px-3.5 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="font-sans text-[12px] font-medium text-tlc-muted">
+                  Địa chỉ thực địa
+                </p>
+                <p className="mt-0.5 truncate font-sans text-sm font-medium text-tlc-ink" title={address}>
+                  {address}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCopyAddress}
+                  aria-label={isAddressCopied ? 'Đã sao chép địa chỉ' : 'Sao chép địa chỉ'}
+                  className={cn(
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
+                    isAddressCopied
+                      ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-pine'
+                      : 'border-tlc-border bg-tlc-elevated text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-canvas',
+                  )}
                 >
-                  <Sparkles aria-hidden="true" className="size-4 text-tlc-pine" />
-                  {highlight.title && (
-                    <h3 className="mt-2.5 font-heading text-base font-medium text-tlc-ink">
-                      {highlight.title}
-                    </h3>
+                  {isAddressCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Đã chép</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Sao chép</span>
+                    </>
                   )}
-                  {highlight.content && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
-                      {highlight.content}
-                    </p>
-                  )}
-                </div>
-              ))}
+                </button>
+                {externalMapUrl && (
+                  <a
+                    href={externalMapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Mở địa chỉ trên Google Maps"
+                    title="Mở trên Google Maps"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-tlc-border bg-tlc-elevated text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine dark:bg-tlc-canvas"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
+          )}
+
+          {totalPoiCount > 0 && (
+            <LocationPoiPanel
+              poiGroups={location.poiGroups}
+              filteredEntries={filteredEntries}
+              totalPoiCount={totalPoiCount}
+              hasHighlightPois={hasHighlightPois}
+              selectedGroupIndex={selectedGroupIndex}
+              onSelectGroupIndex={setSelectedGroupIndex}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              onlyHighlighted={onlyHighlighted}
+              onToggleOnlyHighlighted={() =>
+                setOnlyHighlighted((prev) => !prev)
+              }
+              onResetFilters={handleResetFilters}
+              activePoiKey={effectiveActivePoiKey}
+              hoveredPoiKey={effectiveHoveredPoiKey}
+              mapReady={mapStatus === 'ready'}
+              onHoverPoiEnter={handleHoverPoiEnter}
+              onHoverPoiLeave={handleHoverPoiLeave}
+              onFocusPoi={setHoveredPoiKey}
+              onBlurPoi={(poiKey) =>
+                setHoveredPoiKey((current) => (current === poiKey ? null : current))
+              }
+              onSelectPoi={handleSelectPoi}
+            />
           )}
         </div>
 
-        <div ref={mapWrapperRef} className="lg:col-span-7">
-          <MapboxViewport
+        <div className="flex min-w-0 flex-col gap-4">
+          <div ref={mapWrapperRef} className="min-w-0 flex-1">
+            <MapboxViewport
             enabled={canRenderMap}
             styleUrl={MAPBOX_STYLE_URLS[activeStyle]}
             center={[
@@ -1030,7 +1105,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
               mapboxModuleRef.current = null;
               mapRef.current = null;
             }}
-            className="h-full min-h-[28rem] rounded-none border border-tlc-border bg-tlc-scrim"
+            className="h-full min-h-[340px] rounded-none border border-tlc-border bg-tlc-scrim lg:min-h-[460px]"
             canvasClassName="absolute inset-0"
           >
             {mapStatus === 'ready' && (
@@ -1043,7 +1118,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   aria-pressed={isSatellite}
                   title="Chuyển nền bản đồ tiêu chuẩn / vệ tinh"
                   className={cn(
-                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[11px] font-medium backdrop-blur-sm transition-colors',
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[12px] font-medium backdrop-blur-sm transition-colors',
                     isSatellite
                       ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
                       : 'border-tlc-border bg-tlc-elevated/95 text-tlc-ink hover:border-tlc-pine hover:text-tlc-pine',
@@ -1057,7 +1132,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
                   type="button"
                   onClick={handleRecenterProject}
                   title="Đưa bản đồ về vị trí dự án"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 text-[11px] font-medium text-tlc-ink backdrop-blur-sm transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 text-[12px] font-medium text-tlc-ink backdrop-blur-sm transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <Compass className="h-3.5 w-3.5 text-tlc-pine" aria-hidden="true" />
                   <span>Về tâm dự án</span>
@@ -1066,13 +1141,47 @@ export function LocationBlock({ data }: LocationBlockProps) {
             )}
 
             {mapStatus === 'ready' && activeCrowFlies && (
-              <div className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex max-w-[calc(100%-9rem)] items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[11px] font-medium text-tlc-ink backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[12px] font-medium text-tlc-ink backdrop-blur-sm sm:max-w-[calc(100%-16rem)]">
                 <Route className="h-3.5 w-3.5 shrink-0 text-tlc-bronze" aria-hidden="true" />
                 <span className="truncate">
                   Chim bay tới {activeCrowFlies.name}:
                 </span>
                 <span className="metric-value font-sans font-semibold text-tlc-bronze">
                   {activeCrowFlies.distanceLabel}
+                </span>
+              </div>
+            )}
+
+            {mapStatus === 'ready' && (
+              <div
+                aria-label="Chú giải bản đồ"
+                className="pointer-events-none absolute right-3 bottom-3 z-10 hidden items-center gap-3 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[12px] font-medium text-tlc-ink backdrop-blur-sm sm:inline-flex"
+              >
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: PROJECT_MARKER_COLOR }}
+                  />
+                  <span>Dự án</span>
+                </span>
+                {hasHighlightPois && (
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: HIGHLIGHT_POI_MARKER_COLOR }}
+                    />
+                    <span>Nổi bật</span>
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: DEFAULT_POI_MARKER_COLOR }}
+                  />
+                  <span>Lân cận</span>
                 </span>
               </div>
             )}
@@ -1124,10 +1233,12 @@ export function LocationBlock({ data }: LocationBlockProps) {
                       .map((poi, idx) => (
                         <span
                           key={`${poi.name}-${idx}`}
-                          className="rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 text-[11px] font-medium text-tlc-body dark:bg-tlc-elevated"
+                          className="rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 text-[12px] font-medium text-tlc-body dark:bg-tlc-elevated"
                         >
                           {poi.name}
-                          {poi.value ? ` · ${poi.value} ${poi.unit}` : ''}
+                          {poi.value
+                            ? ` · ${formatPoiDistance(poi.value, poi.unit)}`
+                            : ''}
                         </span>
                       ))}
                   </div>
@@ -1147,7 +1258,33 @@ export function LocationBlock({ data }: LocationBlockProps) {
               </div>
             </div>
           )}
-          </MapboxViewport>
+            </MapboxViewport>
+          </div>
+
+          {location.highlights.length > 0 && (
+            <div
+              className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2"
+              aria-label="Đặc quyền vị trí"
+            >
+              {location.highlights.map((highlight, index) => (
+                <div
+                  key={`${highlight.title}-${index}`}
+                  className="rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-3"
+                >
+                  {highlight.title && (
+                    <h3 className="font-heading text-sm font-medium text-tlc-ink">
+                      {highlight.title}
+                    </h3>
+                  )}
+                  {highlight.content && (
+                    <p className="mt-1 text-xs leading-relaxed text-tlc-body">
+                      {highlight.content}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

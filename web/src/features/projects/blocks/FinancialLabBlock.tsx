@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { SplitPane } from "@/components/ui/layout-compositions";
+import { ScrollRail } from "@/components/ui/layout-primitives";
 import {
   buildLegacySalesPolicyFromFinancialLab,
   calculateProjectPaymentComparison,
@@ -18,6 +19,7 @@ import {
   buildFinancialLabZaloSummary,
   parseFinancialLabSearchParams,
   type FinancialLabLoanEvaluationMode,
+  type FinancialLabMode,
   type FinancialLabShareScenario,
 } from "@/features/investment/share-params";
 import type { LeadInterestPrimitive } from "@/features/leads/components/PrivateContactFormClient";
@@ -25,15 +27,27 @@ import {
   FinancialLabControlsPanel,
   PAYMENT_OPTION_LABELS,
 } from "@/features/projects/blocks/financial-lab/FinancialLabControlsPanel";
+import { FinancialLabLivingPlaceholder } from "@/features/projects/blocks/financial-lab/FinancialLabLivingPlaceholder";
 import { FinancialLabResultsPanel } from "@/features/projects/blocks/financial-lab/FinancialLabResultsPanel";
 import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
 import type { FinancialLabBlockData } from "@/features/projects/schemas";
+import { cn } from "@/lib/utils";
+
+const FINANCIAL_LAB_MODE_TABS: readonly {
+  id: FinancialLabMode;
+  label: string;
+}[] = [
+  { id: "payment", label: "1. Dòng tiền thanh toán" },
+  { id: "stress", label: "2. Stress-test lãi suất" },
+  { id: "living", label: "3. Chi phí khi ở" },
+];
 
 interface FinancialLabBlockProps {
   data: FinancialLabBlockData;
   units?: readonly FloorPlanSelectableUnit[];
   initialUnitId?: string;
+  unitSelectionNonce?: number;
   leadContext?: ProjectBlockLeadContext;
   salesPolicy?: ProjectSalesPolicyVersion | null;
   activePolicyVersionCode?: string | null;
@@ -43,6 +57,7 @@ export function FinancialLabBlock({
   data,
   units = [],
   initialUnitId,
+  unitSelectionNonce = 0,
   leadContext,
   salesPolicy = null,
   activePolicyVersionCode = null,
@@ -51,12 +66,8 @@ export function FinancialLabBlock({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const resolvedPolicy = useMemo<ProjectSalesPolicyVersion>(
-    () => salesPolicy ?? buildLegacySalesPolicyFromFinancialLab(data),
-    [salesPolicy, data],
-  );
   const defaultOppRate =
-    resolvedPolicy.defaultParams?.defaultOpportunityRatePercent ?? 6;
+    salesPolicy?.defaultParams?.defaultOpportunityRatePercent ?? 6;
   const isStalePolicyVersion = Boolean(
     salesPolicy &&
       activePolicyVersionCode &&
@@ -94,6 +105,13 @@ export function FinancialLabBlock({
       : "";
 
   const [prevInitialUnitId, setPrevInitialUnitId] = useState(initialUnitId);
+  const [prevUnitSelectionNonce, setPrevUnitSelectionNonce] =
+    useState(unitSelectionNonce);
+  const [prevUrlLabMode, setPrevUrlLabMode] = useState(initialScenario.labMode);
+  const [activeMode, setActiveMode] = useState<FinancialLabMode>(
+    initialScenario.labMode ?? "payment",
+  );
+  const [includeRentOffset, setIncludeRentOffset] = useState<boolean>(false);
   const [selectedUnitId, setSelectedUnitId] = useState<string>(
     resolvedInitialUnitId,
   );
@@ -124,7 +142,9 @@ export function FinancialLabBlock({
   const [selectedPaymentOption, setSelectedPaymentOption] =
     useState<ProjectPaymentOptionKey>(initialScenario.selectedOption);
   const [selectedSchemeCode, setSelectedSchemeCode] = useState<string>(
-    initialScenario.schemeCode ?? resolvedPolicy.schemes[0]?.code ?? "htls_loan",
+    initialScenario.schemeCode ??
+      salesPolicy?.schemes[0]?.code ??
+      "htls_loan",
   );
   const [opportunityRatePercent, setOpportunityRatePercent] = useState<number>(
     initialScenario.opportunityRatePercent ?? defaultOppRate,
@@ -160,11 +180,47 @@ export function FinancialLabBlock({
     }
   };
 
-  // Sync external unit selection from FloorPlanBlock without resetting user slider state
-  if (initialUnitId !== prevInitialUnitId) {
+  // Re-sync mode and unit whenever FloorPlanBlock / event triggers a jump to Financial Lab
+  if (unitSelectionNonce !== prevUnitSelectionNonce) {
+    setPrevUnitSelectionNonce(unitSelectionNonce);
     setPrevInitialUnitId(initialUnitId);
+    setPrevUrlLabMode(initialScenario.labMode);
+    setActiveMode("payment");
     applySelectedUnit(initialUnitId ?? "");
+  } else {
+    // Sync external unit selection from FloorPlanBlock without resetting user slider state
+    if (initialUnitId !== prevInitialUnitId) {
+      setPrevInitialUnitId(initialUnitId);
+      applySelectedUnit(initialUnitId ?? "");
+    }
+
+    // Sync URL flTab changes without resetting user state inside an effect
+    if (initialScenario.labMode !== prevUrlLabMode) {
+      setPrevUrlLabMode(initialScenario.labMode);
+      setActiveMode(initialScenario.labMode ?? "payment");
+    }
   }
+
+  const resolvedPolicy = useMemo<ProjectSalesPolicyVersion>(
+    () =>
+      salesPolicy ??
+      buildLegacySalesPolicyFromFinancialLab(data, {
+        earlyDiscountPercent,
+        gracePeriodMonths,
+        maxLtvPercent: ltvPercent,
+        floatingInterestRate,
+        loanTermYears,
+      }),
+    [
+      salesPolicy,
+      data,
+      earlyDiscountPercent,
+      gracePeriodMonths,
+      ltvPercent,
+      floatingInterestRate,
+      loanTermYears,
+    ],
+  );
 
   const activeUnit = useMemo(
     () => units.find((unit) => unit.id === selectedUnitId) ?? null,
@@ -317,6 +373,7 @@ export function FinancialLabBlock({
         ...(activeSchemeCode ? { schemeCode: activeSchemeCode } : {}),
         opportunityRatePercent,
         loanEvaluationMode,
+        labMode: activeMode,
       }),
     [
       shareBasePath,
@@ -334,6 +391,7 @@ export function FinancialLabBlock({
       activeSchemeCode,
       opportunityRatePercent,
       loanEvaluationMode,
+      activeMode,
     ],
   );
 
@@ -357,6 +415,8 @@ export function FinancialLabBlock({
       loanTermYears,
       postGraceMonthlyPayment: result.htlsLoan.postGraceBase.monthlyPayment,
       stress2MonthlyNet: result.htlsLoan.postGracePlus2.netMonthlyCashflow,
+      stress2MonthlyPayment: result.htlsLoan.postGracePlus2.monthlyPayment,
+      includeRentOffset: activeMode !== "stress" || includeRentOffset,
       shareUrl: absoluteUrl,
     });
 
@@ -413,13 +473,52 @@ export function FinancialLabBlock({
           </div>
         )}
 
-        <SplitPane
-          ratio="5-7"
-          splitAt="lg"
-          gap="lg"
-          className="mt-10"
-          primary={
+        <ScrollRail
+          wrapFrom="md"
+          fadeBgClassName="from-tlc-surface"
+          role="tablist"
+          aria-label="Chế độ tính toán tài chính"
+          className="mt-8 border-b border-tlc-border"
+          railClassName="gap-5 pb-0 sm:gap-7"
+        >
+          {FINANCIAL_LAB_MODE_TABS.map((tab) => {
+            const isSelected = activeMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveMode(tab.id)}
+                className={cn(
+                  "cursor-pointer rounded-none border-b-2 px-0.5 py-3 font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tlc-pine",
+                  isSelected
+                    ? "border-tlc-pine font-semibold text-tlc-ink"
+                    : "border-transparent font-medium text-tlc-muted hover:border-tlc-border-strong hover:text-tlc-ink",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </ScrollRail>
+
+        {activeMode === "living" ? (
+          <div className="mt-8">
+            <FinancialLabLivingPlaceholder
+              projectName={leadContext?.projectName}
+              unitLabel={activeUnit ? unitDescriptor : undefined}
+              onSwitchMode={setActiveMode}
+            />
+          </div>
+        ) : activeMode === "payment" ? (
+          <div className="mt-8 space-y-6">
             <FinancialLabControlsPanel
+              layout="bar"
+              hasOfficialSalesPolicy={Boolean(salesPolicy)}
+              mode={activeMode}
+              includeRentOffset={includeRentOffset}
+              onIncludeRentOffsetChange={setIncludeRentOffset}
               data={data}
               units={units}
               selectedUnitId={selectedUnitId}
@@ -475,9 +574,10 @@ export function FinancialLabBlock({
               onMaxMonthlyPaymentBudgetChange={setMaxMonthlyPaymentBudget}
               onLoanEvaluationModeChange={setLoanEvaluationMode}
             />
-          }
-          secondary={
             <FinancialLabResultsPanel
+              mode={activeMode}
+              includeRentOffset={includeRentOffset}
+              onSwitchMode={setActiveMode}
               result={result}
               comparison={policyComparison}
               activeScheme={activeEvaluatedScheme}
@@ -488,6 +588,10 @@ export function FinancialLabBlock({
               riskNotes={data.riskNotes}
               sharePath={sharePath}
               zaloText={buildZaloText}
+              leadContext={leadContext}
+              interestData={interestData}
+              scenarioSummary={scenarioSummary}
+              unitDescriptor={unitDescriptor}
               onSelectSchemeCode={(code) => {
                 setSelectedSchemeCode(code);
                 if (
@@ -499,8 +603,109 @@ export function FinancialLabBlock({
                 }
               }}
             />
-          }
-        />
+          </div>
+        ) : (
+          <SplitPane
+            ratio="5-7"
+            splitAt="lg"
+            gap="lg"
+            className="mt-8"
+            primary={
+              <FinancialLabControlsPanel
+                layout="sidebar"
+                hasOfficialSalesPolicy={Boolean(salesPolicy)}
+                mode={activeMode}
+                includeRentOffset={includeRentOffset}
+                onIncludeRentOffsetChange={setIncludeRentOffset}
+                data={data}
+                units={units}
+                selectedUnitId={selectedUnitId}
+                activeUnit={activeUnit}
+                propertyPrice={propertyPrice}
+                monthlyRent={monthlyRent}
+                opexPercent={opexPercent}
+                ltvPercent={ltvPercent}
+                gracePeriodMonths={gracePeriodMonths}
+                floatingInterestRate={floatingInterestRate}
+                loanTermYears={loanTermYears}
+                earlyDiscountPercent={earlyDiscountPercent}
+                selectedPaymentOption={selectedPaymentOption}
+                evaluatedSchemes={policyComparison.schemes}
+                selectedSchemeCode={
+                  activeEvaluatedScheme?.schemeCode ?? selectedSchemeCode
+                }
+                lowestPvSchemeCode={policyComparison.lowestPvSchemeCode}
+                recommendedFeasibleSchemeCode={
+                  policyComparison.recommendedFeasibleSchemeCode
+                }
+                opportunityRatePercent={opportunityRatePercent}
+                maxEquityBudget={maxEquityBudget}
+                maxMonthlyPaymentBudget={maxMonthlyPaymentBudget}
+                loanEvaluationMode={loanEvaluationMode}
+                result={result}
+                leadContext={leadContext}
+                interestData={interestData}
+                scenarioSummary={scenarioSummary}
+                unitDescriptor={unitDescriptor}
+                onUnitChange={applySelectedUnit}
+                onPropertyPriceChange={setPropertyPrice}
+                onMonthlyRentChange={setMonthlyRent}
+                onLtvPercentChange={setLtvPercent}
+                onGracePeriodChange={setGracePeriodMonths}
+                onFloatingInterestRateChange={setFloatingInterestRate}
+                onLoanTermYearsChange={setLoanTermYears}
+                onEarlyDiscountPercentChange={setEarlyDiscountPercent}
+                onOpexPercentChange={setOpexPercent}
+                onSelectPaymentOption={setSelectedPaymentOption}
+                onSelectSchemeCode={(code) => {
+                  setSelectedSchemeCode(code);
+                  if (
+                    code === "htls_loan" ||
+                    code === "installment" ||
+                    code === "early_payment"
+                  ) {
+                    setSelectedPaymentOption(code);
+                  }
+                }}
+                onOpportunityRateChange={setOpportunityRatePercent}
+                onMaxEquityBudgetChange={setMaxEquityBudget}
+                onMaxMonthlyPaymentBudgetChange={setMaxMonthlyPaymentBudget}
+                onLoanEvaluationModeChange={setLoanEvaluationMode}
+              />
+            }
+            secondary={
+              <FinancialLabResultsPanel
+                mode={activeMode}
+                includeRentOffset={includeRentOffset}
+                onSwitchMode={setActiveMode}
+                result={result}
+                comparison={policyComparison}
+                activeScheme={activeEvaluatedScheme}
+                policyVersionCode={salesPolicy?.versionCode ?? null}
+                projectName={leadContext?.projectName}
+                unitLabel={activeUnit ? unitDescriptor : undefined}
+                floatingInterestRate={floatingInterestRate}
+                riskNotes={data.riskNotes}
+                sharePath={sharePath}
+                zaloText={buildZaloText}
+                leadContext={leadContext}
+                interestData={interestData}
+                scenarioSummary={scenarioSummary}
+                unitDescriptor={unitDescriptor}
+                onSelectSchemeCode={(code) => {
+                  setSelectedSchemeCode(code);
+                  if (
+                    code === "htls_loan" ||
+                    code === "installment" ||
+                    code === "early_payment"
+                  ) {
+                    setSelectedPaymentOption(code);
+                  }
+                }}
+              />
+            }
+          />
+        )}
       </div>
     </section>
   );

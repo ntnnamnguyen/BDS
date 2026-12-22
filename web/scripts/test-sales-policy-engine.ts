@@ -647,3 +647,106 @@ test("Admin UI contract: ProjectSalesPoliciesPanel gates Activate/Archive on can
     "Client Component must not value-import server-only sales-policy.service",
   );
 });
+
+
+// Legacy adapter timingLabel + dynamic overrides
+test("Legacy Financial Lab adapter supports custom timingLabel, month fallback, and policy overrides", () => {
+  const data = financialLabBlockDataSchema.parse({
+    defaultPropertyPrice: 10_000_000_000,
+    defaultMonthlyRent: 35_000_000,
+    paymentOptions: {
+      earlyDiscountPercent: 8,
+      gracePeriodMonths: 24,
+      maxLtvPercent: 70,
+      promoInterestRate: 0,
+      floatingInterestRate: 10.5,
+      loanTermYears: 20,
+      installmentMilestones: [
+        { label: "Đợt 1 — Ký hợp đồng", monthOffset: 0, percent: 25 },
+        { label: "Đợt 2 — Phần thân", monthOffset: 6, percent: 25 },
+        {
+          label: "Đợt 3 — Bàn giao dự kiến",
+          monthOffset: 24,
+          percent: 50,
+          timingLabel: "Dự kiến 12/2029",
+        },
+      ],
+    },
+  });
+
+  const baselinePolicy = buildLegacySalesPolicyFromFinancialLab(data);
+  const baseInstallment = baselinePolicy.schemes.find(
+    (scheme) => scheme.code === "installment",
+  );
+  assert.ok(baseInstallment);
+  assert.equal(baseInstallment.installments[0]?.timing.label, "Ký HĐMB");
+  assert.equal(baseInstallment.installments[1]?.timing.label, "Tháng 6");
+  assert.equal(
+    baseInstallment.installments[2]?.timing.label,
+    "Dự kiến 12/2029",
+  );
+  assert.equal(baseInstallment.installments[0]?.timing.milestoneEvent, undefined);
+  assert.notEqual(
+    baseInstallment.installments[0]?.timing.label,
+    baseInstallment.installments[0]?.label,
+  );
+
+  const evaluatedBaseline = evaluatePaymentScheme({
+    scheme: baseInstallment,
+    listedPriceWithVat: data.defaultPropertyPrice,
+    opportunityRatePercent: 6,
+  });
+  assert.equal(evaluatedBaseline.schedule[0]?.timingLabel, "Ký HĐMB");
+  assert.equal(evaluatedBaseline.schedule[1]?.timingLabel, "Tháng 6");
+  assert.equal(evaluatedBaseline.schedule[2]?.timingLabel, "Dự kiến 12/2029");
+
+  const baseEarly = baselinePolicy.schemes.find(
+    (scheme) => scheme.code === "early_payment",
+  );
+  const baseHtls = baselinePolicy.schemes.find(
+    (scheme) => scheme.code === "htls_loan",
+  );
+  assert.equal(baseEarly?.discounts[0]?.value, 8);
+  assert.equal(baseHtls?.shortLabel, "Vay 70%");
+  assert.equal(baseHtls?.loanConfig?.htlsMonths, 24);
+  assert.equal(baseHtls?.loanConfig?.floatingInterestRate, 10.5);
+  assert.equal(baseHtls?.loanConfig?.loanTermYears, 20);
+
+  const overriddenPolicy = buildLegacySalesPolicyFromFinancialLab(data, {
+    earlyDiscountPercent: 12.5,
+    gracePeriodMonths: 36,
+    maxLtvPercent: 65,
+    floatingInterestRate: 11.2,
+    loanTermYears: 25,
+  });
+  const overriddenEarly = overriddenPolicy.schemes.find(
+    (scheme) => scheme.code === "early_payment",
+  );
+  const overriddenHtls = overriddenPolicy.schemes.find(
+    (scheme) => scheme.code === "htls_loan",
+  );
+  assert.ok(overriddenEarly);
+  assert.ok(overriddenHtls);
+  assert.equal(overriddenEarly.discounts[0]?.value, 12.5);
+  assert.equal(overriddenHtls.shortLabel, "Vay 65%");
+  assert.equal(overriddenHtls.loanConfig?.maxLtvPercent, 65);
+  assert.equal(overriddenHtls.loanConfig?.htlsLtvPercent, 65);
+  assert.equal(overriddenHtls.loanConfig?.htlsMonths, 36);
+  assert.equal(overriddenHtls.loanConfig?.floatingInterestRate, 11.2);
+  assert.equal(overriddenHtls.loanConfig?.loanTermYears, 25);
+  assert.equal(overriddenHtls.installments[1]?.bankPercent, 65);
+  assert.equal(
+    (overriddenHtls.installments[0]?.buyerPercent ?? 0) +
+      (overriddenHtls.installments[1]?.bankPercent ?? 0) +
+      (overriddenHtls.installments[2]?.buyerPercent ?? 0),
+    100,
+  );
+
+  const zeroDiscountPolicy = buildLegacySalesPolicyFromFinancialLab(data, {
+    earlyDiscountPercent: 0,
+  });
+  const zeroDiscountEarly = zeroDiscountPolicy.schemes.find(
+    (scheme) => scheme.code === "early_payment",
+  );
+  assert.equal(zeroDiscountEarly?.discounts.length, 0);
+});

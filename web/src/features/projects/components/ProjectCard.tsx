@@ -264,7 +264,7 @@ export function ProjectCard({
           <span
             className={cn(
               "shrink-0 whitespace-nowrap font-medium",
-              isLowRise ? "text-tlc-bronze" : "text-tlc-pine",
+              isLowRise ? "text-tlc-bronze" : "text-tlc-body",
             )}
           >
             {productTypeLabel}
@@ -278,7 +278,7 @@ export function ProjectCard({
 
         {/* Track 4: Khoảng giá thực tế (Hanken Grotesk 600 tabular-nums) + tối đa 2 nhãn tĩnh nhẹ */}
         <div className="min-w-0 space-y-1.5 px-4 sm:px-5">
-          <p className="metric-value truncate font-sans text-[15px] font-semibold text-tlc-pine sm:text-base">
+          <p className="metric-value truncate font-sans text-base font-semibold text-tlc-ink sm:text-[17px]">
             {price}
           </p>
           {visibleTags.length > 0 && (
@@ -286,13 +286,13 @@ export function ProjectCard({
               {visibleTags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex min-w-0 items-center truncate rounded-[4px] border border-tlc-border bg-tlc-surface/65 px-1.5 py-0.5 text-[11px] font-normal leading-tight text-tlc-muted dark:bg-tlc-canvas/55"
+                  className="inline-flex min-w-0 items-center truncate rounded-[4px] border border-tlc-border bg-tlc-surface/65 px-1.5 py-0.5 text-[12px] font-normal leading-tight text-tlc-muted dark:bg-tlc-canvas/55"
                 >
                   {tag}
                 </span>
               ))}
               {overflowTagCount > 0 && (
-                <span className="inline-flex shrink-0 items-center rounded-[4px] border border-tlc-border bg-tlc-surface/65 px-1.5 py-0.5 text-[11px] font-normal leading-tight text-tlc-muted tabular-nums dark:bg-tlc-canvas/55">
+                <span className="inline-flex shrink-0 items-center rounded-[4px] border border-tlc-border bg-tlc-surface/65 px-1.5 py-0.5 text-[12px] font-normal leading-tight text-tlc-muted tabular-nums dark:bg-tlc-canvas/55">
                   +{overflowTagCount}
                 </span>
               )}

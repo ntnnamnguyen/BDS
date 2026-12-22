@@ -13,6 +13,7 @@ export interface ProjectPaymentInstallmentMilestone {
   label: string;
   monthOffset: number;
   percent: number;
+  timingLabel?: string;
 }
 
 export interface ProjectPaymentComparisonInput {

@@ -31,6 +31,19 @@ Nguồn sự thật duy nhất: `web/src/app/brand-tokens.css` ánh xạ vào `-
 
 * **PDF & In ấn (`@media print`):** Luôn khóa cứng Light Mode nền `#FFFFFF`.
 
+### 2.1. Phân vai màu bắt buộc (Color Role Contract)
+
+Mỗi nhóm màu đảm nhiệm **duy nhất 1 vai trò ngữ nghĩa** trên toàn bộ giao diện công khai (đồng bộ cả Light Mode và Dark Mode):
+
+| Nhóm màu | Token đại diện | Vai trò độc quyền | Không dùng cho |
+| :--- | :--- | :--- | :--- |
+| **Trung tính Ink** | `text-tlc-ink` / `text-tlc-body` / `text-tlc-muted` | Giá tiền, đơn giá, số liệu KPI tĩnh, lợi suất/lãi suất đầu vào trung lập, KPBT, tag tóm tắt trên thẻ danh sách (`ProjectCard`), loại hình `Căn hộ` | Nút hành động chính hoặc chỉ báo rủi ro/ưu đãi |
+| **Brand Pine** | `bg-tlc-pine` / `text-tlc-pine` / `border-tlc-pine` | **Mảng đặc `bg-tlc-pine`:** chỉ dành cho tối đa 1 CTA chính mỗi màn hình (`Trao đổi 1-1`, `Gửi kịch bản`). **Biến thể tint/viền (`bg-tlc-pine-tint border-tlc-pine-border text-tlc-pine`):** đồng bộ cả Light/Dark cho nút lọc/tìm kiếm phụ (`Tìm hồ sơ`, `Tìm trong vùng này`) và bộ chuyển chế độ xem active (`Chia đôi / Danh sách / Bản đồ`). Ngoài ra dùng cho link hành động, gạch chân điều hướng active, hover, Slider, Checkbox, Focus ring | Giá bán hoặc con số tĩnh chỉ để đọc (tránh gây nhầm với phần tử tương tác và tránh chồng sắc xanh cạnh mốc pháp lý `tlc-safe`) |
+| **Architectural Bronze** | `tlc-bronze` / `tlc-brand-gold` | Dấu ấn cố vấn & biên tập tinh tế: gạch nhấn `SectionHeading`, đường trích dẫn `ExpertInsight`, định danh **Thấp tầng (`LOW_RISE`)**, mốc thời gian thực địa, điểm nhấn tối ưu chi phí vốn, thẻ lọc Nhu cầu đang chọn và **cụm tag định vị chân dung khách hàng / phong cách sống trong trang chi tiết dự án (`ProjectDetailTagList`)** | Hover link điều hướng chung, số liệu KPBT tĩnh, hoặc tag trên thẻ lưới danh sách (`ProjectCard`) |
+| **Trạng thái & Cảnh báo** | `tlc-safe` / `tlc-warn` / `tlc-risk` | Ngữ nghĩa tài chính & rủi ro: mốc pháp lý, dòng tiền dương/chiết khấu giảm giá (`tlc-safe`), ngưỡng thận trọng/bước nhảy lãi suất (`tlc-warn`), dòng tiền âm/áp lực cao/`Lưu ý nhanh`/`Không phù hợp nếu…` (`tlc-risk`) | Trang trí không mang nghĩa trạng thái; **cấm dùng token không tồn tại** (`tlc-positive`, `tlc-warning`, `tlc-danger`) |
+
+* **Quy tắc icon (90% trung tính):** Ít nhất 90% icon giao diện dùng màu trung tính (`text-tlc-muted` / `text-tlc-body` / `text-tlc-ink`); chỉ tô màu Pine cho icon gắn hành động/tương tác hoặc `tlc-safe` / `tlc-warn` / `tlc-risk` khi biểu thị trạng thái/cảnh báo, và giữ `tlc-bronze` cực tiết chế cho điểm nhấn biên tập/cố vấn.
+
 ---
 
 ## 3. Phân vai Typography (Nhịp chữ biên tập)
@@ -45,6 +58,20 @@ Nguồn sự thật duy nhất: `web/src/app/brand-tokens.css` ánh xạ vào `-
 * **`IBM Plex Mono` (`--font-mono`) — Chỉ dành cho số liệu tài chính chuyên sâu:**
   * **Không dùng cho nhãn điều hướng, nút bấm, tiêu đề mục hay badge tiếng Việt.**
   * Chỉ dùng trong cột số liệu bảng Financial Lab, bảng so sánh dòng tiền đa cột và mã/URL kỹ thuật.
+
+### 3.1. Thang cỡ chữ & Sàn tối thiểu
+
+Do bộ font `Hanken Grotesk` + `Newsreader` có x-height thấp hơn ~6–8%, thang chữ nền được override trong `@theme inline` (`web/src/app/globals.css`) thay vì đổi `html { font-size }` hoặc dùng `zoom`:
+
+| Token / Mức | Giá trị | Cỡ thực tế | Vai trò chuẩn |
+| :--- | :--- | :---: | :--- |
+| **Sàn tối thiểu** | `text-[12px]` | `12px` | Mức nhỏ nhất cho nhãn phụ, badge và dữ liệu vùng đọc công khai (**không dùng `10px–11px` mới**). |
+| `--text-xs` | `0.8125rem` (`leading 1.45`) | `13px` | Metadata, chú thích phụ, nhãn bảng, dòng tiền phụ. |
+| `--text-sm` | `0.9375rem` (`leading 1.55`) | `15px` | Chữ giao diện chính, link, giá Live Index, menu `xl:`. |
+| `--text-fluid-body` | `clamp(0.9375rem, 0.9rem + 0.15vw, 1rem)` | `15–16px` | Văn bản nội dung đọc chính. |
+| **Giá bán / KPI** | `text-base` → `text-lg` / `text-[17px]` | `16–18px` | Giá bán trên thẻ dự án, giá tham khảo căn nổi bật, khoảng tổng giá, KPI đầu trang. |
+
+* Giữ nguyên `--text-base` (`16px`) trở lên và các token `--text-fluid-hero`, `--text-fluid-hero-compact`, `--text-fluid-h2`, `--text-fluid-h3` để bảo toàn nhịp `<h1>` 1 dòng và khung Hero.
 
 ---
 

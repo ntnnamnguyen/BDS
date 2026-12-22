@@ -8,16 +8,22 @@ import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { AdvisorAssessmentSection } from "@/features/projects/components/detail/AdvisorAssessmentSection";
 import { ConsultationSidebar } from "@/features/projects/components/detail/ConsultationSidebar";
+import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
 import { ProjectHighlightsSection } from "@/features/projects/components/detail/ProjectHighlightsSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
+import { collectFeaturedFloorPlanUnits } from "@/features/projects/floor-plan";
 import {
   normalizeLegalDossier,
   summarizeLegalDossier,
 } from "@/features/projects/legal-dossier";
-import type { ProjectDetail } from "@/features/projects/schemas";
+import type {
+  FloorPlanBlockData,
+  ProjectBlock,
+  ProjectDetail,
+} from "@/features/projects/schemas";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -65,6 +71,14 @@ export function ProjectDetailView({
   };
   const blocks = project.page?.blocks ?? [];
   const hasFinancialLab = blocks.some((block) => block.type === "FINANCIAL_LAB");
+  const featuredUnits = collectFeaturedFloorPlanUnits(
+    blocks
+      .filter(
+        (block): block is Extract<ProjectBlock, { type: "FLOOR_PLAN" }> =>
+          block.type === "FLOOR_PLAN",
+      )
+      .map((block) => block.data as FloorPlanBlockData),
+  );
   const hasDetailTabs = blocks.some(
     (block) =>
       block.type !== "HERO" &&
@@ -85,6 +99,9 @@ export function ProjectDetailView({
     },
     ...(hasAdvisorAssessment
       ? [{ href: "#advisor-assessment", label: "Thẩm định 2 chiều", highlight: false }]
+      : []),
+    ...(featuredUnits.length > 0
+      ? [{ href: "#featured-units", label: "Căn hộ nổi bật", highlight: false }]
       : []),
     ...(hasDetailTabs
       ? [
@@ -131,7 +148,7 @@ export function ProjectDetailView({
         buildTagHref={(tag) => `/projects?tag=${encodeURIComponent(tag)}`}
       />
 
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-10 lg:px-8">
         <nav
           aria-label="Điều hướng nhanh các phần thẩm định"
           className="mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none border-y border-tlc-border py-2.5 text-xs sm:mb-8 sm:gap-2.5 sm:py-3"
@@ -155,49 +172,55 @@ export function ProjectDetailView({
           ))}
         </nav>
 
-        <ProjectHighlightsSection features={features} />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+          <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-8">
+            <ProjectHighlightsSection features={features} />
 
-        <LegalDossierSection
-          legalStatus={project.legalStatus}
-          legalCheckedAt={project.legalCheckedAt}
-          legalSourceUrl={legalSourceUrl}
-          normalizedLegalDossier={normalizedLegalDossier}
-          legalSummary={legalSummary}
-        />
-      </div>
+            <LegalDossierSection
+              legalStatus={project.legalStatus}
+              legalCheckedAt={project.legalCheckedAt}
+              legalSourceUrl={legalSourceUrl}
+              normalizedLegalDossier={normalizedLegalDossier}
+              legalSummary={legalSummary}
+            />
 
-      {/* Desktop grid places consultation sidebar in column 2 row 1 while keeping mobile DOM order natural */}
-      <div className="flex flex-col lg:grid lg:grid-cols-[1fr_minmax(0,calc((min(100%_-_4rem,76rem)_-_2.5rem)_*_2_/_3))_2.5rem_minmax(0,calc((min(100%_-_4rem,76rem)_-_2.5rem)_/_3))_1fr]">
-        <AdvisorAssessmentSection project={project} />
+            <AdvisorAssessmentSection project={project} />
+          </div>
 
-        <div className="lg:col-span-full lg:row-start-2">
-          <ProjectDetailTabs
-            blocks={project.page?.blocks}
-            basePath={`/projects/${project.slug}`}
-            initialTabSlug={initialTabSlug}
-            initialUnitId={initialUnitId}
-            salesPolicy={salesPolicy}
-            activePolicyVersionCode={activePolicyVersionCode}
-            isPreview={preview}
-            leadContext={{
-              projectId: project.id,
-              projectName: project.name,
-              sourcePath: `/projects/${project.slug}`,
-              preview,
-              leadMockConfig,
-              salesStatus: project.salesStatus,
-            }}
-          />
+          <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-24">
+            <ConsultationSidebar
+              projectId={project.id}
+              projectName={project.name}
+              projectSlug={project.slug}
+              preview={preview}
+              leadMockConfig={leadMockConfig}
+            />
+          </div>
         </div>
-
-        <ConsultationSidebar
-          projectId={project.id}
-          projectName={project.name}
-          projectSlug={project.slug}
-          preview={preview}
-          leadMockConfig={leadMockConfig}
-        />
       </div>
+
+      <FeaturedUnitsSection
+        units={featuredUnits}
+        hasFinancialLab={hasFinancialLab}
+      />
+
+      <ProjectDetailTabs
+        blocks={project.page?.blocks}
+        basePath={`/projects/${project.slug}`}
+        initialTabSlug={initialTabSlug}
+        initialUnitId={initialUnitId}
+        salesPolicy={salesPolicy}
+        activePolicyVersionCode={activePolicyVersionCode}
+        isPreview={preview}
+        leadContext={{
+          projectId: project.id,
+          projectName: project.name,
+          sourcePath: `/projects/${project.slug}`,
+          preview,
+          leadMockConfig,
+          salesStatus: project.salesStatus,
+        }}
+      />
 
       <section className="border-t border-tlc-brand-gold/40 bg-tlc-surface px-4 py-10 sm:px-6 lg:px-8">
         <RelatedLinksGrid

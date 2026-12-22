@@ -281,20 +281,31 @@ test("Fixture 6: QuoteExportActions and QuoteSheetPdf satisfy Editorial v4, lazy
     "utf8",
   );
 
+  const pdfShellSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/pdf/PdfDocumentShell.tsx"),
+    "utf8",
+  );
+  const brandContractSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/export/brand-contract.ts"),
+    "utf8",
+  );
+
   assert.ok(actionsUiSrc.includes('"use client"'));
   assert.ok(actionsUiSrc.includes("downloadReactPdfDocument"));
   assert.ok(actionsUiSrc.includes('import("./QuoteSheetPdf")'));
-  assert.ok(actionsUiSrc.includes("SummaryImageButton"));
-  assert.ok(actionsUiSrc.includes("ScenarioShareBar"));
+  assert.ok(actionsUiSrc.includes("ExportShareBar"));
+  assert.ok(!/zalo/i.test(actionsUiSrc));
   assert.ok(!actionsUiSrc.includes("text-white"));
   assert.ok(!actionsUiSrc.includes("bg-white"));
   assert.ok(!actionsUiSrc.includes("rounded-full"));
   assert.ok(!actionsUiSrc.includes("@/server/"));
 
   assert.ok(pdfSrc.includes("PDF_FONT_FAMILY"));
-  assert.ok(pdfSrc.includes('backgroundColor: "#FFFFFF"'));
+  assert.ok(pdfSrc.includes("PdfDocumentShell"));
   assert.ok(pdfSrc.includes("wrap={false}"));
-  assert.ok(pdfSrc.includes("fixed"));
+  assert.ok(pdfShellSrc.includes("EXPORT_PALETTE.card"));
+  assert.ok(brandContractSrc.includes('card: "#FFFFFF"'));
+  assert.ok(pdfShellSrc.includes("fixed"));
 });
 
 // Test 7 — Public /q/[code]/page.tsx contract (force-dynamic, noindex, PII-free metadata, REVOKED/EXPIRED)

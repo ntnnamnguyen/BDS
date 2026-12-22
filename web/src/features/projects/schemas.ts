@@ -131,6 +131,9 @@ export const floorPlanUnitSchema = z
     estimatedPrice: z.number().nonnegative().optional(),
     pricePerSqm: z.number().nonnegative().optional(),
     estimatedRentMonthly: z.number().nonnegative().optional(),
+    isFeatured: z.boolean().optional(),
+    featuredLabel: z.string().optional(),
+    featuredReason: z.string().optional(),
   })
   .catchall(jsonValueSchema);
 
@@ -212,6 +215,8 @@ export const pricingBlockDataSchema = z
     heading: z.string(),
     subHeading: z.string(),
     image: z.string().optional(),
+    vatNote: z.string().optional(),
+    optimizationGuide: z.array(z.string()).optional(),
     priceList: z.array(
       z
         .object({
@@ -219,6 +224,8 @@ export const pricingBlockDataSchema = z
           minPrice: z.number().nonnegative(),
           maxPrice: z.number().nonnegative().optional(),
           areaRange: z.string().optional(),
+          pricePerSqmRange: z.string().optional(),
+          optimizationNote: z.string().optional(),
           status: z.enum(["available", "booking", "sold-out"]),
         })
         .catchall(jsonValueSchema),
@@ -374,6 +381,7 @@ export const financialLabInstallmentSchema = z
     label: z.string().trim().min(1).max(160),
     monthOffset: z.number().int().min(0).max(120),
     percent: z.number().min(0).max(100),
+    timingLabel: z.string().trim().max(120).optional(),
   })
   .catchall(jsonValueSchema);
 

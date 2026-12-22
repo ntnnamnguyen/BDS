@@ -117,8 +117,6 @@ test("Public tables use DataTableShell except explicit sticky/print/legacy allow
   const comparisonPath = "src/features/projects/components/compare/ComparisonTableGroups.tsx";
   const allowlist = new Set([
     comparisonPath,
-    // Existing legacy block outside L4 OWNS; uses overflow-x-auto wrapper directly.
-    "src/features/projects/blocks/PricingBlock.tsx",
     "src/features/investment/components/InvestmentReport.tsx",
   ]);
 
@@ -166,12 +164,13 @@ test("Share bars, CTA panels, and QuoteExportActions follow v5 contracts", async
   for (const relPath of shareBarConsumers) {
     const source = await readText(relPath);
     assert.ok(
-      source.includes("ScenarioShareBar"),
-      `${relPath} must use ScenarioShareBar`,
+      source.includes("ExportShareBar"),
+      `${relPath} must use ExportShareBar`,
     );
+    const headingMatch = source.match(/<ExportShareBar[\s\S]*?heading="([^"]+)"/);
     assert.ok(
-      /heading\s*=/.test(source),
-      `${relPath} must pass heading= to ScenarioShareBar`,
+      headingMatch && !/zalo/i.test(headingMatch[1]),
+      `${relPath} must pass neutral heading= to ExportShareBar`,
     );
   }
 
@@ -190,16 +189,22 @@ test("Share bars, CTA panels, and QuoteExportActions follow v5 contracts", async
     "src/features/quotes/components/QuoteExportActions.tsx",
   );
   assert.ok(
-    quoteExportSource.includes("LuxuryButton"),
-    "QuoteExportActions.tsx must use LuxuryButton",
+    quoteExportSource.includes("ExportShareBar"),
+    "QuoteExportActions.tsx must use ExportShareBar",
+  );
+  assert.ok(
+    !/zalo/i.test(quoteExportSource),
+    "QuoteExportActions.tsx must not reference Zalo in share/export UI",
   );
 
-  for (const prop of ["copyLabel", "zaloLabel"]) {
-    const match = quoteExportSource.match(new RegExp(`${prop}="([^"]*)"`));
-    assert.ok(match, `QuoteExportActions.tsx missing string literal for ${prop}`);
+  for (const prop of ["pdf", "image", "share"]) {
+    const match = quoteExportSource.match(
+      new RegExp(`${prop}=\\{\\{[\\s\\S]*?label:\\s*"([^"]*)"`),
+    );
+    assert.ok(match, `QuoteExportActions.tsx missing label string literal for ${prop}`);
     assert.ok(
       match[1].length <= 16,
-      `QuoteExportActions.tsx ${prop} "${match[1]}" exceeds 16 chars (${match[1].length})`,
+      `QuoteExportActions.tsx ${prop}.label "${match[1]}" exceeds 16 chars (${match[1].length})`,
     );
   }
 });

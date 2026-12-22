@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Calculator, Scale } from "lucide-react";
 
 import { MetaList } from "@/components/ui/layout-primitives";
+import { ShareButton } from "@/components/ui/share-button";
 import { ArticleSourcesSection } from "@/features/insights/components/ArticleSourcesSection";
 import { ArticleToc } from "@/features/insights/components/ArticleToc";
 import { getPostIndexabilityIssues } from "@/features/insights/editorial";
@@ -47,12 +48,12 @@ export const PostLayout = ({
             className="min-w-0 flex-1 text-xs text-tlc-muted"
           >
             <ol className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-              <li className="shrink-0 whitespace-nowrap">
+              <li className="hidden shrink-0 whitespace-nowrap sm:list-item">
                 <Link href="/" className="hover:text-tlc-bronze">
                   Trang chủ
                 </Link>
               </li>
-              <li aria-hidden="true" className="shrink-0">
+              <li aria-hidden="true" className="hidden shrink-0 sm:list-item">
                 /
               </li>
               <li className="shrink-0 whitespace-nowrap">
@@ -72,11 +73,20 @@ export const PostLayout = ({
             </ol>
           </nav>
 
-          <div className="shrink-0 whitespace-nowrap [&>*]:whitespace-nowrap">
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap [&>*]:whitespace-nowrap">
             <DownloadPdfButton
               slug={slug}
               metadata={metadata}
               rawContent={rawContent}
+            />
+            <ShareButton
+              display="icon"
+              label="Chia sẻ"
+              title={metadata.title}
+              path={slug ? `/expert-insights/${slug}` : undefined}
+              size="md"
+              variant="outline"
+              className="h-10 w-10"
             />
           </div>
         </div>

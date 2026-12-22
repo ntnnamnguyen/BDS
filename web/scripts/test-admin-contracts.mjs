@@ -425,17 +425,24 @@ test("PDF & Vite root-cause contracts: 1-click static-font PDFs and pre-scanned 
     "utf8",
   );
   assert.ok(
-    pdfHelper.includes("PlusJakartaSans-Regular.ttf") &&
-      pdfHelper.includes("PlusJakartaSans-SemiBold.ttf") &&
-      pdfHelper.includes("PlusJakartaSans-Bold.ttf") &&
+    pdfHelper.includes("Newsreader-Regular.ttf") &&
+      pdfHelper.includes("HankenGrotesk-Regular.ttf") &&
+      pdfHelper.includes("HankenGrotesk-SemiBold.ttf") &&
+      pdfHelper.includes("HankenGrotesk-Bold.ttf") &&
+      pdfHelper.includes("IBMPlexMono-Regular.ttf") &&
+      pdfHelper.includes("IBMPlexMono-Medium.ttf") &&
       pdfHelper.includes("window.location.origin"),
-    "download-pdf.ts must register static PlusJakartaSans weights with absolute browser origin",
+    "download-pdf.ts must register static Editorial v4 fonts (Newsreader, HankenGrotesk, IBMPlexMono) with absolute browser origin",
   );
 
   for (const fontFile of [
-    "PlusJakartaSans-Regular.ttf",
-    "PlusJakartaSans-SemiBold.ttf",
-    "PlusJakartaSans-Bold.ttf",
+    "Newsreader-Regular.ttf",
+    "Newsreader-SemiBold.ttf",
+    "HankenGrotesk-Regular.ttf",
+    "HankenGrotesk-SemiBold.ttf",
+    "HankenGrotesk-Bold.ttf",
+    "IBMPlexMono-Regular.ttf",
+    "IBMPlexMono-Medium.ttf",
   ]) {
     const buf = await readFile(path.join(root, "public/fonts", fontFile));
     assert.ok(buf.byteLength > 50_000, `Static font ${fontFile} must be present`);
@@ -727,9 +734,20 @@ test("FinancialLab 100% HTLS LTV, dual-theme alignment, and shared ScenarioShare
   );
   assert.ok(
     shareBar.includes("export function ScenarioShareBar") &&
-      shareBar.includes("ActionBar") &&
-      shareBar.includes("ZaloShareButton"),
-    "ScenarioShareBar must wrap ActionBar and ZaloShareButton as a reusable component",
+      shareBar.includes("ExportShareBar"),
+    "ScenarioShareBar must remain a thin compatibility wrapper forwarding to ExportShareBar",
+  );
+
+  const exportShareBar = await readFile(
+    path.join(root, "src/components/ui/export-share-bar.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    exportShareBar.includes("export function ExportShareBar") &&
+      exportShareBar.includes("ActionBar") &&
+      exportShareBar.includes("ShareButton") &&
+      exportShareBar.includes("SummaryImageButton"),
+    "ExportShareBar must wrap ActionBar, SummaryImageButton, and ShareButton as a reusable component",
   );
 
   const forwardPanel = await readFile(
@@ -754,18 +772,22 @@ test("FinancialLab 100% HTLS LTV, dual-theme alignment, and shared ScenarioShare
     "utf8",
   );
   assert.ok(
-    forwardPanel.includes("ScenarioShareBar") &&
-      !forwardPanel.includes("<ZaloShareButton"),
-    "ForwardCalculatorPanel must reuse ScenarioShareBar instead of duplicating ZaloShareButton",
+    forwardPanel.includes("ExportShareBar") &&
+      !forwardPanel.includes("<ZaloShareButton") &&
+      !forwardPanel.includes("<ScenarioShareBar"),
+    "ForwardCalculatorPanel must reuse ExportShareBar instead of legacy share wrappers",
   );
   assert.ok(
-    reversePanel.includes("ScenarioShareBar") &&
-      !reversePanel.includes("<ZaloShareButton"),
-    "ReverseBudgetPanel must reuse ScenarioShareBar instead of duplicating ZaloShareButton",
+    reversePanel.includes("ExportShareBar") &&
+      !reversePanel.includes("<ZaloShareButton") &&
+      !reversePanel.includes("<ScenarioShareBar"),
+    "ReverseBudgetPanel must reuse ExportShareBar instead of legacy share wrappers",
   );
   assert.ok(
-    resultsPanel.includes("ScenarioShareBar"),
-    "FinancialLabResultsPanel must integrate ScenarioShareBar",
+    resultsPanel.includes("ExportShareBar") &&
+      !resultsPanel.includes("<ZaloShareButton") &&
+      !resultsPanel.includes("<ScenarioShareBar"),
+    "FinancialLabResultsPanel must integrate ExportShareBar",
   );
 
   const controlsPanel = await readFile(
@@ -932,24 +954,45 @@ test("SPEC L1 foundation: button fit variants, ActionBar auto-fit, layout compos
     path.join(root, "src/components/ui/scenario-share-bar.tsx"),
     "utf8",
   );
+  const exportShareBarSrc = await readFile(
+    path.join(root, "src/components/ui/export-share-bar.tsx"),
+    "utf8",
+  );
+  const shareButtonSrc = await readFile(
+    path.join(root, "src/components/ui/share-button.tsx"),
+    "utf8",
+  );
   const copyLabelMatch = shareBarSrc.match(/copyLabel\s*=\s*"([^"]+)"/);
-  const zaloLabelMatch = shareBarSrc.match(/zaloLabel\s*=\s*"([^"]+)"/);
+  const shareDefaultLabelMatch = shareButtonSrc.match(/label\s*=\s*"([^"]+)"/);
   assert.ok(
-    copyLabelMatch && copyLabelMatch[1] === "Copy link Zalo" && copyLabelMatch[1].length <= 16,
-    "ScenarioShareBar default copyLabel must be 'Copy link Zalo' (<= 16 chars)",
+    copyLabelMatch &&
+      copyLabelMatch[1] === "Chia sẻ" &&
+      copyLabelMatch[1].length <= 16 &&
+      !/zalo/i.test(copyLabelMatch[1]),
+    "ScenarioShareBar default copyLabel must be neutral 'Chia sẻ' (<= 16 chars)",
   );
   assert.ok(
-    zaloLabelMatch && zaloLabelMatch[1] === "Copy lời nhắn" && zaloLabelMatch[1].length <= 16,
-    "ScenarioShareBar default zaloLabel must be 'Copy lời nhắn' (<= 16 chars)",
+    shareDefaultLabelMatch &&
+      shareDefaultLabelMatch[1] === "Chia sẻ" &&
+      shareDefaultLabelMatch[1].length <= 16 &&
+      !/zalo/i.test(shareDefaultLabelMatch[1]),
+    "ShareButton default label must be neutral 'Chia sẻ' (<= 16 chars)",
   );
   assert.ok(
     shareBarSrc.includes("export function ScenarioShareBar") &&
-      shareBarSrc.includes("ActionBar") &&
-      shareBarSrc.includes("ZaloShareButton") &&
+      shareBarSrc.includes("ExportShareBar") &&
       shareBarSrc.includes("heading?: string") &&
-      shareBarSrc.includes("bordered?: boolean") &&
-      shareBarSrc.includes("@container/share"),
-    "ScenarioShareBar must preserve exports/wrappers and add heading, bordered, and @container/share",
+      shareBarSrc.includes("bordered?: boolean"),
+    "ScenarioShareBar must forward heading/bordered props to ExportShareBar",
+  );
+  assert.ok(
+    exportShareBarSrc.includes("export function ExportShareBar") &&
+      exportShareBarSrc.includes("ActionBar") &&
+      exportShareBarSrc.includes("ShareButton") &&
+      exportShareBarSrc.includes("heading?: string") &&
+      exportShareBarSrc.includes("bordered?: boolean") &&
+      exportShareBarSrc.includes("@container/share"),
+    "ExportShareBar must wrap ActionBar/ShareButton and keep heading, bordered, and @container/share",
   );
 
   const globalsCss = await readFile(
@@ -1011,19 +1054,24 @@ test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use un
     ),
     "utf8",
   );
-  const forwardPngLabel = forwardPanel.match(/label="(Lưu ảnh PNG)"/);
+  const forwardPngLabel = forwardPanel.match(/label:\s*"(Lưu ảnh)"/);
+  const forwardShareLabel = forwardPanel.match(/label:\s*"(Chia sẻ)"/);
   const forwardCtaLabel = forwardPanel.match(/triggerLabel="(Gửi cố vấn)"/);
   assert.ok(
     forwardPanel.includes('size="md"') &&
       forwardPanel.includes('triggerSize="md"') &&
       forwardPanel.includes('triggerFit="truncate"') &&
-      forwardPanel.includes('heading="Chia sẻ kịch bản qua Zalo"') &&
+      forwardPanel.includes("<ExportShareBar") &&
+      forwardPanel.includes('heading="Chia sẻ kịch bản"') &&
       forwardPngLabel &&
       forwardPngLabel[1].length <= 16 &&
+      forwardShareLabel &&
+      forwardShareLabel[1].length <= 16 &&
       forwardCtaLabel &&
       forwardCtaLabel[1].length <= 16 &&
-      !forwardPanel.includes("<ZaloShareButton"),
-    "ForwardCalculatorPanel must align buttons to size='md', keep <=16 char labels, and use ScenarioShareBar heading",
+      !forwardPanel.includes("<ZaloShareButton") &&
+      !forwardPanel.includes("<ScenarioShareBar"),
+    "ForwardCalculatorPanel must align buttons to size='md', keep <=16 char neutral labels, and use ExportShareBar heading",
   );
 
   const reversePanel = await readFile(
@@ -1033,17 +1081,23 @@ test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use un
     ),
     "utf8",
   );
-  const reversePngLabel = reversePanel.match(/label="(Lưu ảnh PNG)"/);
+  const reversePngLabel = reversePanel.match(/label:\s*"(Lưu ảnh)"/);
+  const reverseShareLabel = reversePanel.match(/label:\s*"(Chia sẻ)"/);
   assert.ok(
-    reversePanel.includes('heading="Chia sẻ bài toán qua Zalo"') &&
-      reversePanel.includes("leadingAction={") &&
+    reversePanel.includes("<ExportShareBar") &&
+      reversePanel.includes('heading="Chia sẻ bài toán"') &&
+      reversePanel.includes("image={{") &&
+      reversePanel.includes("share={{") &&
       reversePanel.includes('triggerLabel="Nhờ cố vấn lọc dự án"') &&
       reversePanel.includes('triggerSize="md"') &&
       reversePngLabel &&
       reversePngLabel[1].length <= 16 &&
+      reverseShareLabel &&
+      reverseShareLabel[1].length <= 16 &&
       !reversePanel.includes("sm:flex-row sm:items-center sm:justify-between") &&
-      !reversePanel.includes("<ZaloShareButton"),
-    "ReverseBudgetPanel must split ScenarioShareBar (with heading+leadingAction) and PrivateContactFormClient into 2 tiers",
+      !reversePanel.includes("<ZaloShareButton") &&
+      !reversePanel.includes("<ScenarioShareBar"),
+    "ReverseBudgetPanel must split ExportShareBar (with heading+image+share) and PrivateContactFormClient into 2 tiers",
   );
 
   const resultsPanel = await readFile(
@@ -1054,33 +1108,34 @@ test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use un
     "utf8",
   );
   assert.ok(
-    resultsPanel.includes('heading="Chia sẻ kịch bản qua Zalo"') &&
-      resultsPanel.includes("leadingAction={") &&
-      resultsPanel.includes("<SummaryImageButton") &&
+    resultsPanel.includes("<ExportShareBar") &&
+      resultsPanel.includes('heading="Chia sẻ kịch bản"') &&
+      resultsPanel.includes("image={{") &&
+      resultsPanel.includes("share={{") &&
       resultsPanel.includes("bordered") &&
-      resultsPanel.includes("fullWidthFirst"),
-    "FinancialLabResultsPanel must fold SummaryImageButton into ScenarioShareBar leadingAction with heading",
+      !resultsPanel.includes("<ZaloShareButton") &&
+      !resultsPanel.includes("<ScenarioShareBar"),
+    "FinancialLabResultsPanel must use ExportShareBar with neutral heading, image, and share",
   );
 
   const quoteActions = await readFile(
     path.join(root, "src/features/quotes/components/QuoteExportActions.tsx"),
     "utf8",
   );
-  const quoteZaloLabel = quoteActions.match(/zaloLabel="([^"]+)"/);
-  const quoteCopyLabel = quoteActions.match(/copyLabel="([^"]+)"/);
+  const quoteLabels = [...quoteActions.matchAll(/label:\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
   assert.ok(
-    quoteActions.includes("<LuxuryButton") &&
+    quoteActions.includes("<ExportShareBar") &&
       quoteActions.includes('size="sm"') &&
-      quoteActions.includes('fit="truncate"') &&
-      quoteZaloLabel &&
-      quoteZaloLabel[1].length <= 16 &&
-      quoteCopyLabel &&
-      quoteCopyLabel[1].length <= 16 &&
+      quoteLabels.length >= 3 &&
+      quoteLabels.every((lbl) => lbl.length <= 16 && !/zalo/i.test(lbl)) &&
+      !/zalo/i.test(quoteActions) &&
       !quoteActions.includes("text-white") &&
       !quoteActions.includes("bg-white") &&
       !quoteActions.includes("rounded-full") &&
       !quoteActions.includes("@/server/"),
-    "QuoteExportActions must use LuxuryButton for PDF, keep share labels <=16 chars, and avoid forbidden tokens/imports",
+    "QuoteExportActions must use unified ExportShareBar, keep neutral labels <=16 chars, and avoid forbidden tokens/imports",
   );
 });
 

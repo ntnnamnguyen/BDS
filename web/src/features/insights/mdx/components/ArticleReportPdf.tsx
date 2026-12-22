@@ -1,42 +1,30 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { PostMetadata } from "@/features/insights/schemas";
-import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
+import {
+  EXPORT_BRAND,
+  EXPORT_PALETTE,
+  EXPORT_RADIUS,
+} from "@/lib/export/brand-contract";
+import {
+  PDF_FONT_BODY,
+  PDF_FONT_HEADING,
+  PDF_FONT_MONO,
+} from "@/lib/pdf/download-pdf";
+import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";
 
-// Printable Light-Mode tokens aligned with Gallery Pine & Bronze (#FFFFFF + #183930 Pine + #8E6338/#6B4723 Bronze)
 const styles = StyleSheet.create({
-  page: {
-    paddingTop: 36,
-    paddingBottom: 46,
-    paddingHorizontal: 42,
-    backgroundColor: "#FFFFFF",
-    fontFamily: PDF_FONT_FAMILY,
-    color: "#161817",
+  content: {
+    fontFamily: PDF_FONT_BODY,
+    color: EXPORT_PALETTE.ink,
     lineHeight: 1.45,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#183930",
-    paddingBottom: 10,
-    marginBottom: 14,
-  },
-  brand: { fontSize: 12, fontWeight: 700, color: "#183930" },
-  category: {
-    fontSize: 7.5,
-    fontWeight: 600,
-    color: "#6B4723",
-    textTransform: "uppercase",
-    marginTop: 2,
-  },
-  metaLine: { fontSize: 7.5, color: "#4F4C46" },
   title: {
-    fontSize: 15.5,
-    fontWeight: 700,
-    color: "#161817",
-    lineHeight: 1.32,
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 16,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.ink,
+    lineHeight: 1.3,
     marginBottom: 8,
   },
   bylineBox: {
@@ -45,77 +33,94 @@ const styles = StyleSheet.create({
     gap: 12,
     borderTopWidth: 0.6,
     borderBottomWidth: 0.6,
-    borderColor: "#DED9CE",
+    borderColor: EXPORT_PALETTE.border,
     paddingVertical: 6,
     marginBottom: 12,
   },
+  metaLine: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.8,
+    color: EXPORT_PALETTE.body,
+  },
+  metaValue: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 7.5,
+    color: EXPORT_PALETTE.body,
+  },
   tldrBox: {
-    backgroundColor: "#E8F0ED",
+    backgroundColor: EXPORT_PALETTE.pineTint,
     borderLeftWidth: 3,
-    borderLeftColor: "#183930",
+    borderLeftColor: EXPORT_PALETTE.pine,
     paddingVertical: 9,
     paddingHorizontal: 12,
-    borderRadius: 3,
+    borderRadius: EXPORT_RADIUS.radiusSharp,
     marginBottom: 14,
   },
   tldrLabel: {
-    fontSize: 7.5,
-    fontWeight: 700,
-    color: "#183930",
-    textTransform: "uppercase",
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.8,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
     marginBottom: 3,
   },
-  tldrText: { fontSize: 9, color: "#161817", lineHeight: 1.45 },
+  tldrText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9,
+    color: EXPORT_PALETTE.ink,
+    lineHeight: 1.45,
+  },
   heading2: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: "#183930",
-    marginTop: 10,
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 12,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+    marginTop: 11,
     marginBottom: 5,
   },
   paragraph: {
+    fontFamily: PDF_FONT_BODY,
     fontSize: 9,
-    color: "#161817",
+    color: EXPORT_PALETTE.ink,
     marginBottom: 7,
     lineHeight: 1.5,
   },
   quoteBox: {
-    backgroundColor: "#F5F3EE",
+    backgroundColor: EXPORT_PALETTE.canvas,
     borderLeftWidth: 2.5,
-    borderLeftColor: "#8E6338",
+    borderLeftColor: EXPORT_PALETTE.bronze,
     paddingVertical: 7,
     paddingHorizontal: 10,
+    borderRadius: EXPORT_RADIUS.radiusSharp,
     marginVertical: 6,
   },
-  quoteText: { fontSize: 8.8, fontWeight: 600, color: "#161817" },
+  quoteText: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 9.2,
+    fontWeight: 500,
+    color: EXPORT_PALETTE.ink,
+    lineHeight: 1.45,
+  },
   methodBox: {
     marginTop: 12,
     padding: 10,
-    backgroundColor: "#F5F3EE",
+    backgroundColor: EXPORT_PALETTE.canvas,
     borderWidth: 0.6,
-    borderColor: "#DED9CE",
-    borderRadius: 4,
+    borderColor: EXPORT_PALETTE.border,
+    borderRadius: EXPORT_RADIUS.radiusCard,
   },
   methodTitle: {
-    fontSize: 8,
-    fontWeight: 700,
-    color: "#183930",
-    textTransform: "uppercase",
-    marginBottom: 3,
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 9.5,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+    marginBottom: 4,
   },
-  sourceText: { fontSize: 7.5, color: "#66625B", marginTop: 2 },
-  footer: {
-    position: "absolute",
-    bottom: 20,
-    left: 42,
-    right: 42,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 0.5,
-    borderTopColor: "#DED9CE",
-    paddingTop: 6,
-    fontSize: 6.8,
-    color: "#66625B",
+  sourceText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.5,
+    color: EXPORT_PALETTE.muted,
+    marginTop: 2,
+    lineHeight: 1.38,
   },
 });
 
@@ -130,7 +135,10 @@ function extractReadableBlocks(rawSource: string): ParsedPdfBlock[] {
       /<ExpertInsight[^>]*>([\s\S]*?)<\/ExpertInsight>/gi,
       (_m, inner: string) => `\n>>QUOTE: ${inner.trim().replace(/\s+/g, " ")}\n`,
     )
-    .replace(/<(ChartEngine|DataTable|ProjectHighlight|ContactCta|SafeImage|ImageGallery|div)[\s\S]*?\/>/gi, "\n")
+    .replace(
+      /<(ChartEngine|DataTable|ProjectHighlight|ContactCta|SafeImage|ImageGallery|div)[\s\S]*?\/>/gi,
+      "\n",
+    )
     .replace(/<\/?[A-Za-z][^>]*>/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1");
@@ -160,36 +168,35 @@ export function ArticleReportPdf({
   rawContent,
 }: ArticleReportPdfProps) {
   const blocks = extractReadableBlocks(rawContent);
+  const publishedMeta = `Xuất bản: ${metadata.date}${
+    metadata.updated ? ` · Cập nhật: ${metadata.updated}` : ""
+  }`;
 
   return (
-    <Document title={`${metadata.title} — Thế Nam Advisory`}>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header} wrap={false}>
-          <View>
-            <Text style={styles.brand}>Thế Nam Advisory · Báo cáo Thực địa</Text>
-            <Text style={styles.category}>{metadata.category}</Text>
-          </View>
-          <Text style={styles.metaLine}>
-            Xuất bản: {metadata.date}
-            {metadata.updated ? ` · Cập nhật: ${metadata.updated}` : ""}
-          </Text>
-        </View>
-
+    <PdfDocumentShell
+      title={`${metadata.title} — ${EXPORT_BRAND.name}`}
+      docTypeLabel={`Báo cáo Thực địa · ${metadata.category}`}
+      generatedAt={publishedMeta}
+      disclaimer="Báo cáo lưu trữ cá nhân; vui lòng đối chiếu hồ sơ pháp lý gốc trước khi giao dịch."
+    >
+      <View style={styles.content}>
         <Text style={styles.title}>{metadata.title}</Text>
 
         <View style={styles.bylineBox} wrap={false}>
           <Text style={styles.metaLine}>
-            Tác giả: {metadata.author || "Ban Nghiên cứu Thế Nam Advisory"}
+            Tác giả: {metadata.author || `Ban Nghiên cứu ${EXPORT_BRAND.name}`}
           </Text>
-          {metadata.reviewer && (
+          {metadata.reviewer ? (
             <Text style={styles.metaLine}>Kiểm duyệt: {metadata.reviewer}</Text>
-          )}
-          {metadata.readTime && (
-            <Text style={styles.metaLine}>Thời lượng: {metadata.readTime}</Text>
-          )}
+          ) : null}
+          {metadata.readTime ? (
+            <Text style={styles.metaLine}>
+              Thời lượng: <Text style={styles.metaValue}>{metadata.readTime}</Text>
+            </Text>
+          ) : null}
         </View>
 
-        {(metadata.summary || metadata.excerpt) && (
+        {(metadata.summary || metadata.excerpt) ? (
           <View style={styles.tldrBox} wrap={false}>
             <Text style={styles.tldrLabel}>
               Tóm tắt trọng tâm trong 30 giây (TL;DR)
@@ -198,7 +205,7 @@ export function ArticleReportPdf({
               {metadata.summary || metadata.excerpt}
             </Text>
           </View>
-        )}
+        ) : null}
 
         {blocks.map((block, idx) => {
           if (block.kind === "h2") {
@@ -222,7 +229,7 @@ export function ArticleReportPdf({
           );
         })}
 
-        {(metadata.methodology || metadata.sources.length > 0) && (
+        {(metadata.methodology || metadata.sources.length > 0) ? (
           <View style={styles.methodBox} wrap={false}>
             <Text style={styles.methodTitle}>
               Phương pháp khảo sát &amp; Nguồn đối chiếu
@@ -237,20 +244,8 @@ export function ArticleReportPdf({
               </Text>
             ))}
           </View>
-        )}
-
-        <View style={styles.footer} fixed>
-          <Text>
-            Báo cáo lưu trữ cá nhân từ Thế Nam Advisory; vui lòng đối chiếu hồ sơ
-            pháp lý gốc trước khi giao dịch.
-          </Text>
-          <Text
-            render={({ pageNumber, totalPages }) =>
-              `© Thế Nam Advisory · Trang ${pageNumber} / ${totalPages}`
-            }
-          />
-        </View>
-      </Page>
-    </Document>
+        ) : null}
+      </View>
+    </PdfDocumentShell>
   );
 }

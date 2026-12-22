@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
+import { ExportShareBar } from "@/components/ui/export-share-bar";
 import { CtaPanel } from "@/components/ui/layout-compositions";
 import { ScrollRail } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { SummaryImageButton } from "@/components/ui/summary-image-button";
-import { ZaloShareButton } from "@/components/ui/zalo-share-button";
 import { formatVND } from "@/features/investment/calculator";
 import {
   PrivateContactFormClient,
@@ -31,6 +30,7 @@ import {
   type AvailableCompareOption,
   type GroupKey,
 } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+import { buildExportFileName } from "@/lib/export/brand-contract";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import type { CompareSummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
@@ -207,60 +207,80 @@ export function ProjectComparisonMatrix({
             }
             description="Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
             descriptionClassName="hidden sm:block"
-            actionsLayout="grid-2"
+            actionsLayout="stack"
             className="mb-0 sm:mb-0"
             actions={
-              <>
+              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-10 w-fit items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
                 </Link>
                 {items.length > 0 && (
-                  <ZaloShareButton
-                    label="Copy link so sánh (Zalo)"
-                    path={comparePath}
-                    messagePrefix={`[Thế Nam Advisory] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}`}
-                    toastMessage="Đã copy link so sánh gửi Zalo."
+                  <ExportShareBar
+                    size="md"
+                    pdfAction={
+                      items.length >= 2 ? (
+                        <ComparisonPdfButton
+                          items={items}
+                          benchmark={benchmark}
+                        />
+                      ) : undefined
+                    }
+                    image={
+                      items.length >= 2
+                        ? {
+                            label: "Lưu ảnh",
+                            fileName: buildExportFileName(
+                              "comparison",
+                              items.map((item) => item.slug).join("-vs-"),
+                              "png",
+                            ),
+                            buildPayload: (): CompareSummaryCardPayload => ({
+                              kind: "compare",
+                              title: `So sánh ${items.map((item) => item.name).join(" vs. ")}`,
+                              subtitle:
+                                "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
+                              badge: `So sánh ${items.length} dự án`,
+                              projects: items.slice(0, 3).map((item) => ({
+                                name: item.name,
+                                priceLabel:
+                                  item.priceRange?.trim() ||
+                                  (item.referencePricePerSqm
+                                    ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                                    : "Đang cập nhật"),
+                                legalLabel:
+                                  item.legalVerifiedCount !== null &&
+                                  item.legalApplicableCount !== null
+                                    ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
+                                    : item.legalStatus?.trim() ||
+                                      "Chưa cập nhật hồ sơ",
+                                cautionLabel:
+                                  item.cons[0] ||
+                                  item.notSuitableFor[0] ||
+                                  "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
+                              })),
+                              warning:
+                                "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
+                            }),
+                          }
+                        : undefined
+                    }
+                    share={{
+                      label: "Chia sẻ",
+                      title: `So sánh dự án: ${items.map((item) => item.name).join(" vs ")}`,
+                      path: comparePath,
+                      buildSummaryText: (absoluteUrl) =>
+                        `[Thế Nam Advisory] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}\n${absoluteUrl}`,
+                      copyLinkToast: "Đã sao chép liên kết so sánh dự án.",
+                      copySummaryToast:
+                        "Đã sao chép tóm tắt so sánh kèm liên kết.",
+                    }}
                   />
                 )}
-                {items.length >= 2 && (
-                  <SummaryImageButton
-                    label="Lưu ảnh tóm tắt"
-                    variant="subtle"
-                    fileName={`the-nam-so-sanh-${items.map((item) => item.slug).join("-vs-")}.png`}
-                    buildPayload={(): CompareSummaryCardPayload => ({
-                      kind: "compare",
-                      title: `So sánh ${items.map((item) => item.name).join(" vs. ")}`,
-                      subtitle:
-                        "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
-                      badge: `So sánh ${items.length} dự án`,
-                      projects: items.slice(0, 3).map((item) => ({
-                        name: item.name,
-                        priceLabel:
-                          item.priceRange?.trim() ||
-                          (item.referencePricePerSqm
-                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
-                            : "Đang cập nhật"),
-                        legalLabel:
-                          item.legalVerifiedCount !== null &&
-                          item.legalApplicableCount !== null
-                            ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
-                            : item.legalStatus?.trim() || "Chưa cập nhật hồ sơ",
-                        cautionLabel:
-                          item.cons[0] ||
-                          item.notSuitableFor[0] ||
-                          "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
-                      })),
-                      warning:
-                        "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
-                    })}
-                  />
-                )}
-                <ComparisonPdfButton items={items} benchmark={benchmark} />
-              </>
+              </div>
             }
           />
         </header>

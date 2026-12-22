@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, ChevronDown } from "lucide-react";
 
+import { ExportShareBar } from "@/components/ui/export-share-bar";
 import { Label } from "@/components/ui/label";
 import {
   ActionBar,
@@ -10,8 +11,6 @@ import {
   MetricRow,
   ScrollRail,
 } from "@/components/ui/layout-primitives";
-import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
-import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import {
   ANALYSIS_PARAM_BOUNDS,
   formatVND,
@@ -30,6 +29,7 @@ import {
 } from "@/features/leads/components/BudgetAlertCard";
 import { PrivateContactFormClient } from "@/features/leads/components/PrivateContactFormClient";
 import { resolveBudgetBucketForPrice } from "@/features/projects/filters";
+import { buildExportFileName } from "@/lib/export/brand-contract";
 import { formatCompactVnd } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import type { SummaryCardPayload } from "@/lib/share/summary-card";
@@ -137,7 +137,7 @@ export function ForwardCalculatorControls({
               </Label>
             }
             value={formatVND(input.price)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá trị tài sản"
@@ -190,7 +190,7 @@ export function ForwardCalculatorControls({
                   </Label>
                 }
                 value={`${input.interest.toFixed(1)}%/năm`}
-                valueClassName="text-xs font-bold text-tlc-pine"
+                valueClassName="text-xs font-bold text-tlc-ink"
               />
               <StepperSlider
                 ariaLabel="Lãi suất năm"
@@ -240,7 +240,7 @@ export function ForwardCalculatorControls({
             }
             hint="(0 nếu ở thực)"
             value={formatVND(input.rent)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá thuê mỗi tháng"
@@ -441,7 +441,7 @@ export function ForwardCalculatorResults({
     {
       label: "Lợi suất thuê",
       value: `${results.annualYield.toFixed(2)}%/năm`,
-      valueClassName: "text-tlc-pine",
+      valueClassName: "text-tlc-ink",
     },
   ];
 
@@ -635,20 +635,16 @@ export function ForwardCalculatorResults({
           </p>
         </div>
 
-        <ActionBar mobileLayout="grid-2" fullWidthFirst>
+        <ActionBar mobileLayout="grid-2">
           <LazyReportDownloadButton
             data={reportData}
-            fileName={`Bao-cao-dau-tu-${input.forecastYears}-nam.pdf`}
+            fileName={buildExportFileName(
+              "analysis",
+              `bao-cao-dau-tu-${input.forecastYears}-nam`,
+              "pdf",
+            )}
             size="md"
             fit="truncate"
-            className="w-full"
-          />
-          <SummaryImageButton
-            buildPayload={buildSummaryPayload}
-            fileName={`the-nam-stress-test-${Math.round(input.price / 1_000_000_000)}ty.png`}
-            label="Lưu ảnh PNG"
-            variant="subtle"
-            size="md"
             className="w-full"
           />
           <PrivateContactFormClient
@@ -665,12 +661,27 @@ export function ForwardCalculatorResults({
           />
         </ActionBar>
 
-        <ScenarioShareBar
-          heading="Chia sẻ kịch bản qua Zalo"
+        <ExportShareBar
+          heading="Chia sẻ kịch bản"
           bordered
-          sharePath={sharePath}
-          zaloText={buildZaloText}
-          copyVariant="subtle"
+          size="md"
+          image={{
+            label: "Lưu ảnh",
+            fileName: buildExportFileName(
+              "analysis",
+              `stress-test-${Math.round(input.price / 1_000_000_000)}ty`,
+              "png",
+            ),
+            buildPayload: buildSummaryPayload,
+          }}
+          share={{
+            label: "Chia sẻ",
+            title: "Kịch bản dòng tiền Stress-Test",
+            path: sharePath,
+            buildSummaryText: buildZaloText,
+            copyLinkToast: "Đã sao chép liên kết kịch bản.",
+            copySummaryToast: "Đã sao chép tóm tắt kịch bản kèm liên kết.",
+          }}
         />
       </div>
 

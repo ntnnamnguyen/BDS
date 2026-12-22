@@ -450,7 +450,7 @@ export function ProjectsExplorer({
                   >
                     <button
                       type="submit"
-                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-pine bg-tlc-pine px-3.5 font-sans text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover dark:border-tlc-pine-border dark:bg-tlc-surface dark:text-tlc-pine dark:hover:border-tlc-pine dark:hover:bg-tlc-pine-tint"
+                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-pine-border bg-tlc-pine-tint px-3.5 font-sans text-xs font-medium text-tlc-pine transition-colors hover:border-tlc-pine hover:bg-tlc-pine hover:text-tlc-pine-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
                     >
                       <span>{isSplitView ? "Tìm hồ sơ" : "Lọc"}</span>
                       {isSplitView && (

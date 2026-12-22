@@ -11,12 +11,14 @@ import {
 import { usePdfDownload } from "@/components/ui/use-pdf-download";
 import type { InvestmentReportData } from "@/features/investment/calculator";
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
+import { buildExportFileName } from "@/lib/export/brand-contract";
 import { downloadReactPdfDocument } from "@/lib/pdf/download-pdf";
 import { cn } from "@/lib/utils";
 
 interface LazyReportDownloadButtonProps {
   data: InvestmentReportData;
   fileName: string;
+  label?: string;
   size?: LuxuryButtonSize;
   fit?: LuxuryButtonFit;
   className?: string;
@@ -25,11 +27,20 @@ interface LazyReportDownloadButtonProps {
 export function LazyReportDownloadButton({
   data,
   fileName,
+  label = "Tải PDF",
   size = "lg",
   fit = "nowrap",
   className,
 }: LazyReportDownloadButtonProps) {
   const { isGenerating, runDownload } = usePdfDownload();
+
+  const normalizedFileName = /^the-nam-[a-z0-9-]+\.pdf$/i.test(fileName)
+    ? fileName
+    : buildExportFileName(
+        "analysis",
+        fileName.replace(/\.pdf$/i, ""),
+        "pdf",
+      );
 
   const handleDownload = () => {
     void runDownload(
@@ -39,7 +50,7 @@ export function LazyReportDownloadButton({
             "@/features/investment/components/InvestmentReport"
           );
           return createElement(InvestmentReport, { data });
-        }, fileName);
+        }, normalizedFileName);
 
         trackAnalyticsEventOnce("investment-pdf", "download_report", {
           report_type: "investment_scenario",
@@ -72,12 +83,12 @@ export function LazyReportDownloadButton({
             className="h-4 w-4 shrink-0 animate-spin"
             aria-hidden="true"
           />
-          <span>Đang tạo &amp; tải file PDF...</span>
+          <span>Đang xuất PDF...</span>
         </>
       ) : (
         <>
           <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Tải báo cáo PDF dòng tiền</span>
+          <span>{label}</span>
         </>
       )}
     </LuxuryButton>

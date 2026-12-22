@@ -1,4 +1,5 @@
 import type { PublicQuoteSnapshot } from "@/features/quotes/schemas";
+import { EXPORT_BRAND, buildExportFileName } from "@/lib/export/brand-contract";
 import { formatCompactVnd, formatViDate, slugifyVietnamese } from "@/lib/format";
 import type {
   QuoteSummaryCardPayload,
@@ -86,15 +87,15 @@ export function buildQuoteSummaryCardPayload(
       : `Lộ trình thanh toán (${schedule.length} đợt)`,
     scheduleRows,
     warning: warningParts.length > 0 ? warningParts.join(" ") : undefined,
-    footerNote: "Thế Nam Advisory · hanoiestate.vn",
+    footerNote: EXPORT_BRAND.footerLine,
     generatedAt: formatViDate(quote.createdAt),
   };
 }
 
 /**
- * Builds a concise Zalo share message for a public quote link (never contains internalNote).
+ * Builds a concise share summary message for a public quote link (never contains internalNote).
  */
-export function buildQuoteZaloMessage(
+export function buildQuoteShareSummary(
   quote: PublicQuoteSnapshot,
   absoluteUrl: string,
 ): string {
@@ -113,6 +114,9 @@ export function buildQuoteZaloMessage(
   return lines.join("\n");
 }
 
+/** @deprecated Use `buildQuoteShareSummary` instead. Kept for backward compatibility. */
+export const buildQuoteZaloMessage = buildQuoteShareSummary;
+
 /**
  * Generates an ASCII-safe filename for exporting a quote sheet as PNG or PDF.
  */
@@ -122,5 +126,5 @@ export function buildQuoteFileName(
 ): string {
   const projectSlug = slugifyVietnamese(quote.projectSlug || quote.projectName) || "du-an";
   const unitSlug = slugifyVietnamese(quote.unitCode) || "can";
-  return `phieu-tinh-gia-${projectSlug}-${unitSlug}-${quote.shortCode}.${ext}`;
+  return buildExportFileName("quote", `${projectSlug}-${unitSlug}-${quote.shortCode}`, ext);
 }

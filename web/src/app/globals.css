@@ -13,11 +13,15 @@
   --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', monospace;
 
   /* --- FLUID TYPOGRAPHY SCALE (rem + clamp) --- */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
   --text-fluid-hero: clamp(1.25rem, 0.85rem + 1.8vw, 2.375rem);
   --text-fluid-hero-compact: clamp(1.5rem, 1.15rem + 1.1vw, 2.125rem);
   --text-fluid-h2: clamp(1.25rem, 1.08rem + 0.75vw, 1.625rem);
   --text-fluid-h3: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
-  --text-fluid-body: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
+  --text-fluid-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
 
   /* --- THẾ NAM ADVISORY DUAL-THEME SEMANTIC TOKENS (MAPPED FROM brand-tokens.css) --- */
   --color-tlc-canvas: var(--tlc-canvas);

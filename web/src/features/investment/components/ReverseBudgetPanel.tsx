@@ -2,10 +2,9 @@
 
 import { ArrowRight, ShieldCheck } from "lucide-react";
 
+import { ExportShareBar } from "@/components/ui/export-share-bar";
 import { Label } from "@/components/ui/label";
 import { MetaList, MetricRow, ScrollRail } from "@/components/ui/layout-primitives";
-import { ScenarioShareBar } from "@/components/ui/scenario-share-bar";
-import { SummaryImageButton } from "@/components/ui/summary-image-button";
 import {
   ANALYSIS_PARAM_BOUNDS,
   formatBudgetRangeLabel,
@@ -20,6 +19,7 @@ import {
 } from "@/features/leads/components/BudgetAlertCard";
 import { PrivateContactFormClient } from "@/features/leads/components/PrivateContactFormClient";
 import { resolveBudgetBucketForPrice } from "@/features/projects/filters";
+import { buildExportFileName } from "@/lib/export/brand-contract";
 import { formatCompactVnd } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import type { SummaryCardPayload } from "@/lib/share/summary-card";
@@ -93,7 +93,7 @@ export function ReverseBudgetControls({
               </Label>
             }
             value={formatVND(equity)}
-            valueClassName="text-base font-bold text-tlc-pine"
+            valueClassName="text-base font-bold text-tlc-ink"
           />
           <ScrollRail
             wrapFrom="sm"
@@ -167,7 +167,7 @@ export function ReverseBudgetControls({
               </Label>
             }
             value={`${stressRate.toFixed(1)}%/năm`}
-            valueClassName="text-xs font-bold text-tlc-pine"
+            valueClassName="text-xs font-bold text-tlc-ink"
           />
           <div className="grid grid-cols-3 gap-2">
             {REVERSE_STRESS_RATE_OPTIONS.map((option) => {
@@ -237,7 +237,7 @@ export function ReverseBudgetControls({
             }
             hint="(tùy chọn)"
             value={formatVND(reverseRent)}
-            valueClassName="text-sm font-bold text-tlc-pine"
+            valueClassName="text-sm font-bold text-tlc-ink"
           />
           <StepperSlider
             ariaLabel="Giá thuê dự kiến mỗi tháng"
@@ -315,7 +315,7 @@ export function ReverseBudgetResults({
       label: "Lãi suất test",
       value: `${stressRate.toFixed(1)}%`,
       suffix: `/${loanTerm}n`,
-      valueClassName: "text-tlc-pine",
+      valueClassName: "text-tlc-ink",
     },
     {
       label: "LTV trần dòng tiền",
@@ -468,24 +468,27 @@ export function ReverseBudgetResults({
           )}
         </div>
 
-        <ScenarioShareBar
-          heading="Chia sẻ bài toán qua Zalo"
+        <ExportShareBar
+          heading="Chia sẻ bài toán"
           bordered
-          sharePath={sharePath}
-          zaloText={buildZaloText}
-          copyVariant="outline"
-          copyToastMessage="Đã copy link bài toán tầm giá an toàn gửi Zalo."
-          zaloToastMessage="Đã copy lời nhắn kèm link tầm giá an toàn gửi Zalo."
-          fullWidthFirst
-          leadingAction={
-            <SummaryImageButton
-              buildPayload={buildSummaryPayload}
-              fileName={`the-nam-tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty.png`}
-              label="Lưu ảnh PNG"
-              variant="subtle"
-              size="sm"
-            />
-          }
+          size="sm"
+          image={{
+            label: "Lưu ảnh",
+            fileName: buildExportFileName(
+              "analysis",
+              `tam-gia-an-toan-${Math.round(equity / 1_000_000_000)}ty`,
+              "png",
+            ),
+            buildPayload: buildSummaryPayload,
+          }}
+          share={{
+            label: "Chia sẻ",
+            title: "Bài toán tầm giá mua an toàn",
+            path: sharePath,
+            buildSummaryText: buildZaloText,
+            copyLinkToast: "Đã sao chép liên kết bài toán.",
+            copySummaryToast: "Đã sao chép tóm tắt bài toán kèm liên kết.",
+          }}
         />
 
         <div className="flex flex-col items-stretch border-t border-tlc-border pt-3 sm:flex-row sm:items-center sm:justify-end">

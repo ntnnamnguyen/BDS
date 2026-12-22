@@ -11,6 +11,7 @@ import {
 } from "@/features/projects/blocks/floor-plan/FloorPlanTowerHeader";
 import {
   FloorPlanOverviewViews,
+  FloorPlanUnitControlBar,
   FloorPlanUnitSidebar,
   FloorPlanUnitStage,
 } from "@/features/projects/blocks/floor-plan/FloorPlanViews";
@@ -24,8 +25,30 @@ import {
 import type {
   FloorPlanBlockData,
   FloorPlanTower,
+  FloorPlanZone,
 } from "@/features/projects/schemas";
 import { cn } from "@/lib/utils";
+
+function findUnitLocation(
+  zones: readonly FloorPlanZone[],
+  unitId?: string,
+): { zoneIdx: number; towerIdx: number; planIdx: number } | null {
+  const targetId = unitId?.trim();
+  if (!targetId) return null;
+
+  for (let zoneIdx = 0; zoneIdx < zones.length; zoneIdx += 1) {
+    const towers = zones[zoneIdx]?.towers ?? [];
+    for (let towerIdx = 0; towerIdx < towers.length; towerIdx += 1) {
+      const plans = towers[towerIdx]?.plans ?? [];
+      const planIdx = plans.findIndex((plan) => plan.id === targetId);
+      if (planIdx >= 0) {
+        return { zoneIdx, towerIdx, planIdx };
+      }
+    }
+  }
+
+  return null;
+}
 
 function resolveEffectiveViewMode(
   requested: BlueprintViewMode,
@@ -62,23 +85,48 @@ function buildTowerSpecs(tower: FloorPlanTower) {
 
 export function FloorPlanBlock({
   data,
+  selectedUnitId,
+  unitSelectionNonce = 0,
   onSelectUnitForFinancialLab,
   leadContext,
 }: {
   data: FloorPlanBlockData;
+  selectedUnitId?: string;
+  unitSelectionNonce?: number;
   onSelectUnitForFinancialLab?: (unit: FloorPlanSelectableUnit) => void;
   leadContext?: ProjectBlockLeadContext;
 }) {
   const zones = useMemo(() => normalizeFloorPlanZones(data), [data]);
 
-  const [activeZoneIdx, setActiveZoneIdx] = useState(0);
-  const [activeTowerIdx, setActiveTowerIdx] = useState(0);
+  const selectionKey = `${selectedUnitId ?? ""}:${unitSelectionNonce}`;
+  const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
+  const [activeZoneIdx, setActiveZoneIdx] = useState(
+    () => findUnitLocation(zones, selectedUnitId)?.zoneIdx ?? 0,
+  );
+  const [activeTowerIdx, setActiveTowerIdx] = useState(
+    () => findUnitLocation(zones, selectedUnitId)?.towerIdx ?? 0,
+  );
   const [activeUnitType, setActiveUnitType] = useState<string>("ALL");
-  const [activePlanIdx, setActivePlanIdx] = useState(0);
+  const [activePlanIdx, setActivePlanIdx] = useState(
+    () => findUnitLocation(zones, selectedUnitId)?.planIdx ?? 0,
+  );
   const [activePlateIdx, setActivePlateIdx] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [requestedViewMode, setRequestedViewMode] =
     useState<BlueprintViewMode>("unit");
+
+  if (selectionKey !== prevSelectionKey) {
+    setPrevSelectionKey(selectionKey);
+    const nextLocation = findUnitLocation(zones, selectedUnitId);
+    if (nextLocation) {
+      setActiveZoneIdx(nextLocation.zoneIdx);
+      setActiveTowerIdx(nextLocation.towerIdx);
+      setActiveUnitType("ALL");
+      setActivePlanIdx(nextLocation.planIdx);
+      setActiveImageIdx(0);
+      setRequestedViewMode("unit");
+    }
+  }
 
   const currentZone = zones[activeZoneIdx] ?? zones[0];
   const towers = currentZone?.towers ?? [];
@@ -280,32 +328,43 @@ export function FloorPlanBlock({
         )}
 
         {effectiveViewMode === "unit" && currentPlan && (
-          <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-            <FloorPlanUnitSidebar
-              hasMultipleZones={hasMultipleZones}
+          <>
+            <FloorPlanUnitControlBar
               currentZone={currentZone}
               currentTower={currentTower}
               unitTypes={unitTypes}
               effectiveUnitType={effectiveUnitType}
               filteredPlans={filteredPlans}
               activePlanIdx={activePlanIdx}
-              currentPlan={currentPlan}
               hasFloorPlates={floorPlates.length > 0}
               onSelectUnitType={handleSelectUnitType}
               onSelectPlan={handleSelectPlan}
               onShowFloorPlates={() => setRequestedViewMode("floorPlate")}
-              onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
-              leadContext={leadContext}
             />
 
-            <FloorPlanUnitStage
-              currentTower={currentTower}
-              currentPlan={currentPlan}
-              planImages={planImages}
-              activeImageIdx={activeImageIdx}
-              onSelectImage={setActiveImageIdx}
-            />
-          </div>
+            <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-6">
+              <FloorPlanUnitSidebar
+                hasMultipleZones={hasMultipleZones}
+                currentZone={currentZone}
+                currentTower={currentTower}
+                currentPlan={currentPlan}
+                onSelectUnitForFinancialLab={onSelectUnitForFinancialLab}
+                leadContext={leadContext}
+              />
+
+              <FloorPlanUnitStage
+                currentTower={currentTower}
+                currentPlan={currentPlan}
+                planImages={planImages}
+                activeImageIdx={
+                  activeImageIdx >= 0 && activeImageIdx < planImages.length
+                    ? activeImageIdx
+                    : 0
+                }
+                onSelectImage={setActiveImageIdx}
+              />
+            </div>
+          </>
         )}
       </div>
     </section>

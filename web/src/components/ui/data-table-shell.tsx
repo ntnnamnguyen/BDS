@@ -1,13 +1,15 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { Maximize2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export type DataTableShellSurface = "elevated" | "surface" | "canvas";
@@ -18,19 +20,27 @@ export interface DataTableShellProps {
   showScrollHint?: boolean;
   stickyFirstColumn?: boolean;
   surface?: DataTableShellSurface;
+  darkSurface?: DataTableShellSurface;
   framed?: boolean;
   className?: string;
   scrollerClassName?: string;
+  expandable?: boolean;
+  alwaysShowExpand?: boolean;
+  expandTitle?: string;
+  expandSubtitle?: string;
+  renderExpanded?: () => ReactNode;
 }
 
-type DataTableShellStyle = CSSProperties & {
-  "--data-table-sticky-bg": string;
+const STICKY_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "[--data-table-sticky-bg:var(--tlc-elevated)]",
+  surface: "[--data-table-sticky-bg:var(--tlc-surface)]",
+  canvas: "[--data-table-sticky-bg:var(--tlc-canvas)]",
 };
 
-const SURFACE_BG_VARS: Record<DataTableShellSurface, string> = {
-  elevated: "var(--tlc-elevated)",
-  surface: "var(--tlc-surface)",
-  canvas: "var(--tlc-canvas)",
+const DARK_STICKY_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:[--data-table-sticky-bg:var(--tlc-elevated)]",
+  surface: "dark:[--data-table-sticky-bg:var(--tlc-surface)]",
+  canvas: "dark:[--data-table-sticky-bg:var(--tlc-canvas)]",
 };
 
 const SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
@@ -39,10 +49,22 @@ const SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
   canvas: "bg-tlc-canvas",
 };
 
+const DARK_SURFACE_BG_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:bg-tlc-elevated",
+  surface: "dark:bg-tlc-surface",
+  canvas: "dark:bg-tlc-canvas",
+};
+
 const SURFACE_FADE_CLASSES: Record<DataTableShellSurface, string> = {
   elevated: "from-tlc-elevated",
   surface: "from-tlc-surface",
   canvas: "from-tlc-canvas",
+};
+
+const DARK_SURFACE_FADE_CLASSES: Record<DataTableShellSurface, string> = {
+  elevated: "dark:from-tlc-elevated",
+  surface: "dark:from-tlc-surface",
+  canvas: "dark:from-tlc-canvas",
 };
 
 /**
@@ -58,11 +80,18 @@ export function DataTableShell({
   showScrollHint = true,
   stickyFirstColumn = false,
   surface = "elevated",
+  darkSurface,
   framed = false,
   className,
   scrollerClassName,
+  expandable = true,
+  alwaysShowExpand = false,
+  expandTitle,
+  expandSubtitle,
+  renderExpanded,
 }: DataTableShellProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [scrollState, setScrollState] = useState({
     isOverflowing: false,
     canScrollRight: false,
@@ -112,30 +141,45 @@ export function DataTableShell({
     };
   }, []);
 
-  const shellStyle: DataTableShellStyle = {
-    "--data-table-sticky-bg": SURFACE_BG_VARS[surface],
-  };
+  const showHint = showScrollHint && scrollState.isOverflowing;
+  const showExpandButton =
+    expandable !== false && (scrollState.isOverflowing || alwaysShowExpand);
 
   return (
     <div
-      style={shellStyle}
       className={cn(
         "min-w-0",
+        STICKY_BG_CLASSES[surface],
+        darkSurface && DARK_STICKY_BG_CLASSES[darkSurface],
         framed && [
           "overflow-hidden rounded-[4px] border border-tlc-border",
           SURFACE_BG_CLASSES[surface],
+          darkSurface && DARK_SURFACE_BG_CLASSES[darkSurface],
         ],
         className,
       )}
     >
-      {showScrollHint && scrollState.isOverflowing ? (
+      {showHint || showExpandButton ? (
         <div
           className={cn(
-            "flex items-center justify-end text-xs font-medium text-tlc-muted",
+            "no-print flex items-center gap-3 text-xs font-medium text-tlc-muted",
+            showHint ? "justify-between" : "justify-end",
             framed ? "border-b border-tlc-border px-3 py-1.5" : "mb-1.5",
           )}
         >
-          <span>{scrollHint}</span>
+          {showHint ? (
+            <span className="min-w-0 truncate">{scrollHint}</span>
+          ) : null}
+          {showExpandButton ? (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(true)}
+              className="no-print inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+            >
+              <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Mở rộng</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -156,10 +200,55 @@ export function DataTableShell({
             className={cn(
               "pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent",
               SURFACE_FADE_CLASSES[surface],
+              darkSurface && DARK_SURFACE_FADE_CLASSES[darkSurface],
             )}
           />
         ) : null}
       </div>
+
+      {expandable !== false ? (
+        <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
+          {isExpanded ? (
+            <DialogContent
+              className={cn(
+                "flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col gap-3 rounded-none border-tlc-border bg-tlc-elevated p-3 text-tlc-ink sm:h-auto sm:max-h-[90dvh] sm:w-[96vw] sm:max-w-6xl sm:rounded-[4px] sm:p-6",
+                SURFACE_BG_CLASSES[surface],
+                darkSurface && DARK_SURFACE_BG_CLASSES[darkSurface],
+              )}
+            >
+              <DialogHeader className="shrink-0 pr-10 text-left">
+                <DialogTitle className="font-heading text-lg font-medium text-tlc-ink">
+                  {expandTitle ?? "Chi tiết bảng số liệu"}
+                </DialogTitle>
+                {expandSubtitle ? (
+                  <DialogDescription className="text-xs text-tlc-muted">
+                    {expandSubtitle}
+                  </DialogDescription>
+                ) : (
+                  <DialogDescription className="sr-only">
+                    Chế độ xem mở rộng toàn bộ các cột của bảng số liệu.
+                  </DialogDescription>
+                )}
+              </DialogHeader>
+              <div
+                className={cn(
+                  "min-h-0 min-w-0 flex-1 overflow-auto",
+                  !renderExpanded && [
+                    "rounded-[4px] border border-tlc-border",
+                    SURFACE_BG_CLASSES[surface],
+                    darkSurface && DARK_SURFACE_BG_CLASSES[darkSurface],
+                  ],
+                  STICKY_BG_CLASSES[surface],
+                  darkSurface && DARK_STICKY_BG_CLASSES[darkSurface],
+                  stickyFirstColumn && "data-table-sticky-first",
+                )}
+              >
+                {renderExpanded ? renderExpanded() : children}
+              </div>
+            </DialogContent>
+          ) : null}
+        </Dialog>
+      ) : null}
     </div>
   );
 }

@@ -1,110 +1,100 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { InvestmentReportData } from "@/features/investment/calculator";
+import {
+  EXPORT_BRAND,
+  EXPORT_PALETTE,
+  EXPORT_RADIUS,
+} from "@/lib/export/brand-contract";
 import { formatViDate } from "@/lib/format";
-import { PDF_FONT_FAMILY } from "@/lib/pdf/download-pdf";
+import {
+  PDF_FONT_BODY,
+  PDF_FONT_HEADING,
+  PDF_FONT_MONO,
+} from "@/lib/pdf/download-pdf";
+import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";
 
-// Printable Light-Mode tokens aligned with Gallery Pine & Bronze (#FFFFFF + #183930 Pine + #6B4723 Bronze)
 const styles = StyleSheet.create({
-  page: {
-    paddingTop: 34,
-    paddingBottom: 46,
-    paddingHorizontal: 40,
-    backgroundColor: "#FFFFFF",
-    fontFamily: PDF_FONT_FAMILY,
-    color: "#161817",
+  content: {
+    fontFamily: PDF_FONT_BODY,
+    color: EXPORT_PALETTE.ink,
     lineHeight: 1.4,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#183930",
-    paddingBottom: 10,
-    marginBottom: 16,
-  },
-  brandGroup: { flexDirection: "column" },
-  brandName: {
-    fontSize: 13,
-    fontWeight: 700,
-    color: "#183930",
-    letterSpacing: 0.5,
-  },
-  reportTag: {
-    fontSize: 7.5,
-    fontWeight: 600,
-    color: "#6B4723",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-    marginTop: 2,
-  },
-  date: { fontSize: 8, color: "#4F4C46" },
-
-  section: { marginBottom: 13 },
+  section: { marginBottom: 14 },
   sectionHeading: {
-    fontSize: 8.5,
-    color: "#183930",
-    fontWeight: 700,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 10,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
     marginBottom: 6,
-    backgroundColor: "#E8F0ED",
-    paddingVertical: 4,
+    backgroundColor: EXPORT_PALETTE.pineTint,
+    paddingVertical: 4.5,
     paddingHorizontal: 8,
     borderLeftWidth: 2.5,
-    borderLeftColor: "#183930",
+    borderLeftColor: EXPORT_PALETTE.pine,
   },
-
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 5.5,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#DED9CE",
+    borderBottomColor: EXPORT_PALETTE.border,
   },
-  label: { fontSize: 8.5, color: "#4F4C46" },
-  value: { fontSize: 9, color: "#161817", fontWeight: 600 },
-
+  label: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8.5,
+    color: EXPORT_PALETTE.body,
+  },
+  value: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 8.4,
+    fontWeight: 500,
+    color: EXPORT_PALETTE.ink,
+  },
   cashflowCard: {
     marginTop: 8,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    backgroundColor: "#183930",
-    borderRadius: 4,
+    backgroundColor: EXPORT_PALETTE.pine,
+    borderRadius: EXPORT_RADIUS.radiusCard,
   },
   cashflowLabel: {
-    fontSize: 7.5,
-    color: "#DDE6E2",
-    fontWeight: 600,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8,
+    fontWeight: 500,
+    color: EXPORT_PALETTE.onPineSoft,
   },
   cashflowValue: {
-    fontSize: 16,
-    color: "#FFFFFF",
-    fontWeight: 700,
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 15,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.onPine,
     marginTop: 3,
   },
-
   statsContainer: { flexDirection: "row", gap: 10, marginTop: 6 },
   statBox: {
     flex: 1,
     padding: 10,
     borderWidth: 0.75,
-    borderColor: "#E5D4BD",
-    backgroundColor: "#F5F3EE",
-    borderRadius: 4,
+    borderColor: EXPORT_PALETTE.warnBorder,
+    backgroundColor: EXPORT_PALETTE.canvas,
+    borderRadius: EXPORT_RADIUS.radiusCard,
   },
   statLabel: {
-    fontSize: 7,
-    fontWeight: 600,
-    color: "#4F4C46",
-    textTransform: "uppercase",
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.4,
+    fontWeight: 500,
+    color: EXPORT_PALETTE.body,
     marginBottom: 3,
   },
-  statValue: { fontSize: 12, color: "#183930", fontWeight: 700 },
-
+  statValue: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 11.2,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+  },
+  summaryRows: { marginTop: 8 },
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -112,24 +102,19 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1.25,
-    borderTopColor: "#183930",
+    borderTopColor: EXPORT_PALETTE.pine,
   },
-  totalLabel: { fontSize: 9.5, fontWeight: 700, color: "#183930" },
-  totalValue: { fontSize: 13.5, fontWeight: 700, color: "#6B4723" },
-
-  footer: {
-    position: "absolute",
-    bottom: 20,
-    left: 40,
-    right: 40,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    fontSize: 7,
-    color: "#66625B",
-    borderTopWidth: 0.5,
-    borderTopColor: "#DED9CE",
-    paddingTop: 7,
+  totalLabel: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 10,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.pine,
+  },
+  totalValue: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 13,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.bronzeText,
   },
 });
 
@@ -140,18 +125,13 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
     : "0";
 
   return (
-    <Document title={`Báo cáo dòng tiền BĐS ${data.forecastYears} năm — Thế Nam Advisory`}>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header} wrap={false}>
-          <View style={styles.brandGroup}>
-            <Text style={styles.brandName}>Thế Nam Advisory</Text>
-            <Text style={styles.reportTag}>
-              Báo cáo Thẩm định Dòng tiền &amp; Stress-Test Lãi vay
-            </Text>
-          </View>
-          <Text style={styles.date}>Ngày lập: {formattedDate}</Text>
-        </View>
-
+    <PdfDocumentShell
+      title={`Báo cáo dòng tiền BĐS ${data.forecastYears} năm — ${EXPORT_BRAND.name}`}
+      docTypeLabel="Báo cáo Thẩm định Dòng tiền & Stress-Test Lãi vay"
+      generatedAt={`Ngày lập: ${formattedDate}`}
+      disclaimer="Báo cáo mô phỏng dựa trên giả định tài chính cá nhân; không thay thế cam kết tín dụng ngân hàng."
+    >
+      <View style={styles.content}>
         {/* 1. THÔNG SỐ ĐẦU VÀO */}
         <View style={styles.section} wrap={false}>
           <Text style={styles.sectionHeading}>
@@ -225,7 +205,7 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
             </View>
           </View>
 
-          <View style={{ marginTop: 8 }}>
+          <View style={styles.summaryRows}>
             <View style={styles.row}>
               <Text style={styles.label}>Lợi nhuận gộp từ tăng giá vốn</Text>
               <Text style={styles.value}>{data.formatCapitalGain}</Text>
@@ -237,25 +217,13 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
 
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>
-                TỔNG LỢI NHUẬN RÒNG DỰ KIẾN ({data.forecastYears} NĂM)
+                Tổng lợi nhuận ròng dự kiến ({data.forecastYears} năm)
               </Text>
               <Text style={styles.totalValue}>{data.formatTotalProfit}</Text>
             </View>
           </View>
         </View>
-
-        <View style={styles.footer} fixed>
-          <Text>
-            Báo cáo mô phỏng dựa trên giả định tài chính cá nhân; không thay thế
-            cam kết tín dụng ngân hàng.
-          </Text>
-          <Text
-            render={({ pageNumber, totalPages }) =>
-              `© Thế Nam Advisory · Trang ${pageNumber} / ${totalPages}`
-            }
-          />
-        </View>
-      </Page>
-    </Document>
+      </View>
+    </PdfDocumentShell>
   );
 };

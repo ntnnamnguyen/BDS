@@ -1204,13 +1204,66 @@ export function comparePolicySchemes(
   };
 }
 
+export interface LegacySalesPolicyOverrides {
+  earlyDiscountPercent?: number;
+  gracePeriodMonths?: number;
+  maxLtvPercent?: number;
+  floatingInterestRate?: number;
+  loanTermYears?: number;
+}
+
 /**
  * Backward-compatibility adapter converting legacy FinancialLabBlockData into a 3-scheme policy version.
  */
 export function buildLegacySalesPolicyFromFinancialLab(
   data: Readonly<FinancialLabBlockData>,
+  overrides?: Readonly<LegacySalesPolicyOverrides>,
 ): ProjectSalesPolicyVersion {
   const opts = data.paymentOptions;
+  const earlyDiscountPercent = clampFinite(
+    typeof overrides?.earlyDiscountPercent === "number" &&
+      Number.isFinite(overrides.earlyDiscountPercent)
+      ? overrides.earlyDiscountPercent
+      : opts.earlyDiscountPercent,
+    0,
+    50,
+  );
+  const gracePeriodMonths = Math.round(
+    clampFinite(
+      typeof overrides?.gracePeriodMonths === "number" &&
+        Number.isFinite(overrides.gracePeriodMonths)
+        ? overrides.gracePeriodMonths
+        : opts.gracePeriodMonths,
+      0,
+      120,
+    ),
+  );
+  const htlsLtv = clampFinite(
+    typeof overrides?.maxLtvPercent === "number" &&
+      Number.isFinite(overrides.maxLtvPercent)
+      ? overrides.maxLtvPercent
+      : opts.maxLtvPercent,
+    0,
+    100,
+  );
+  const floatingInterestRate = clampFinite(
+    typeof overrides?.floatingInterestRate === "number" &&
+      Number.isFinite(overrides.floatingInterestRate)
+      ? overrides.floatingInterestRate
+      : opts.floatingInterestRate,
+    0,
+    30,
+  );
+  const loanTermYears = Math.round(
+    clampFinite(
+      typeof overrides?.loanTermYears === "number" &&
+        Number.isFinite(overrides.loanTermYears)
+        ? overrides.loanTermYears
+        : opts.loanTermYears,
+      1,
+      40,
+    ),
+  );
   const milestones =
     opts.installmentMilestones && opts.installmentMilestones.length > 0
       ? opts.installmentMilestones
@@ -1219,7 +1272,6 @@ export function buildLegacySalesPolicyFromFinancialLab(
     (max, item) => Math.max(max, item.monthOffset),
     24,
   );
-  const htlsLtv = clampFinite(opts.maxLtvPercent, 0, 100);
   const equityAfterLoan = Math.max(0, 100 - htlsLtv);
   const firstEquity = Math.round(Math.min(15, equityAfterLoan) * 100) / 100;
   const secondEquity = Math.round(Math.max(0, equityAfterLoan - firstEquity) * 100) / 100;
@@ -1246,13 +1298,13 @@ export function buildLegacySalesPolicyFromFinancialLab(
         kpbtPercent: 2,
         kpbtBase: "BEFORE_VAT_LIST",
         discounts:
-          opts.earlyDiscountPercent > 0
+          earlyDiscountPercent > 0
             ? [
                 {
                   order: 1,
                   label: "Chiết khấu thanh toán sớm",
                   kind: "PERCENT",
-                  value: opts.earlyDiscountPercent,
+                  value: earlyDiscountPercent,
                   base: "WITH_VAT",
                 },
               ]
@@ -1296,19 +1348,29 @@ export function buildLegacySalesPolicyFromFinancialLab(
         kpbtBase: "BEFORE_VAT_LIST",
         discounts: [],
         loanConfig: null,
-        installments: milestones.map((item, idx) => ({
-          order: idx + 1,
-          label: item.label,
-          timing: {
-            kind: "MILESTONE_EVENT",
-            monthOffset: item.monthOffset,
-            milestoneEvent: item.label,
-          },
-          buyerPercent: item.percent,
-          bankPercent: 0,
-          includeKpbt: idx === milestones.length - 1,
-          isHandoverMilestone: idx === milestones.length - 1,
-        })),
+        installments: milestones.map((item, idx) => {
+          const customTimingLabel =
+            "timingLabel" in item && typeof item.timingLabel === "string"
+              ? item.timingLabel.trim()
+              : "";
+          return {
+            order: idx + 1,
+            label: item.label,
+            timing: {
+              kind: "MILESTONE_EVENT",
+              monthOffset: item.monthOffset,
+              label:
+                customTimingLabel ||
+                (item.monthOffset === 0
+                  ? "Ký HĐMB"
+                  : `Tháng ${item.monthOffset}`),
+            },
+            buyerPercent: item.percent,
+            bankPercent: 0,
+            includeKpbt: idx === milestones.length - 1,
+            isHandoverMilestone: idx === milestones.length - 1,
+          };
+        }),
         notes: [],
       },
       {
@@ -1326,10 +1388,10 @@ export function buildLegacySalesPolicyFromFinancialLab(
         loanConfig: {
           maxLtvPercent: htlsLtv,
           htlsLtvPercent: htlsLtv,
-          htlsMonths: opts.gracePeriodMonths,
+          htlsMonths: gracePeriodMonths,
           htlsRate: opts.promoInterestRate,
-          floatingInterestRate: opts.floatingInterestRate,
-          loanTermYears: opts.loanTermYears,
+          floatingInterestRate,
+          loanTermYears,
           prepaymentFeePercent: 0,
         },
         installments: [

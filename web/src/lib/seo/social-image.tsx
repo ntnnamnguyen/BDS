@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
 
-import { siteConfig } from "@/config/site";
+import {
+  EXPORT_BRAND,
+  EXPORT_PALETTE,
+  EXPORT_RADIUS,
+} from "@/lib/export/brand-contract";
 
-export const socialImageAlt =
-  "Thế Nam Advisory — Thẩm định độc lập & công cụ ra quyết định bất động sản Hà Nội";
+export const socialImageAlt = `${EXPORT_BRAND.name} — Thẩm định độc lập & công cụ ra quyết định bất động sản Hà Nội`;
 
 export const socialImageSize = {
   width: 1200,
@@ -27,19 +30,6 @@ export interface SocialImageOptions {
 const DEFAULT_TITLE = "Thẩm định độc lập & Công cụ ra quyết định BĐS Hà Nội";
 const DEFAULT_SUBTITLE =
   "Pháp lý minh bạch · Stress-Test dòng tiền · Theo dõi không làm phiền";
-
-// Thế Nam Advisory — Gallery Pine & Bronze OG Palette
-const OG_COLORS = {
-  background: "#F5F3EE",
-  pine: "#183930",
-  bronze: "#8E6338",
-  bronzeText: "#6B4723",
-  ink: "#161817",
-  secondary: "#4F4C46",
-  border: "#DED9CE",
-  card: "#FFFFFF",
-  badgeBg: "#ECE9E2",
-} as const;
 
 export function sanitizeOgText(
   value: string | null | undefined,
@@ -115,7 +105,7 @@ function renderHeader(eyebrow: string, badge?: string) {
             width: 36,
             height: 4,
             display: "flex",
-            background: OG_COLORS.bronze,
+            background: EXPORT_PALETTE.bronze,
           }}
         />
         <div
@@ -125,7 +115,7 @@ function renderHeader(eyebrow: string, badge?: string) {
             fontWeight: 700,
             letterSpacing: "0.18em",
             textTransform: "uppercase",
-            color: OG_COLORS.pine,
+            color: EXPORT_PALETTE.pine,
           }}
         >
           {eyebrow}
@@ -138,12 +128,12 @@ function renderHeader(eyebrow: string, badge?: string) {
             display: "flex",
             alignItems: "center",
             padding: "8px 20px",
-            borderRadius: 999,
-            background: OG_COLORS.badgeBg,
-            border: `1px solid ${OG_COLORS.border}`,
+            borderRadius: EXPORT_RADIUS.radiusCard,
+            background: EXPORT_PALETTE.surface,
+            border: `1px solid ${EXPORT_PALETTE.border}`,
             fontSize: 18,
             fontWeight: 600,
-            color: OG_COLORS.pine,
+            color: EXPORT_PALETTE.pine,
           }}
         >
           {badge}
@@ -171,10 +161,10 @@ function renderMetricsGrid(metrics: readonly SocialImageMetric[]) {
             display: "flex",
             flexDirection: "column",
             gap: 8,
-            background: OG_COLORS.card,
-            border: `1px solid ${OG_COLORS.border}`,
-            borderLeft: `4px solid ${OG_COLORS.pine}`,
-            borderRadius: 10,
+            background: EXPORT_PALETTE.card,
+            border: `1px solid ${EXPORT_PALETTE.border}`,
+            borderLeft: `4px solid ${EXPORT_PALETTE.pine}`,
+            borderRadius: EXPORT_RADIUS.radiusCard,
             padding: "18px 22px",
           }}
         >
@@ -185,7 +175,7 @@ function renderMetricsGrid(metrics: readonly SocialImageMetric[]) {
               fontWeight: 700,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: OG_COLORS.bronzeText,
+              color: EXPORT_PALETTE.bronzeText,
             }}
           >
             {metric.label}
@@ -195,7 +185,7 @@ function renderMetricsGrid(metrics: readonly SocialImageMetric[]) {
               display: "flex",
               fontSize: metrics.length === 3 ? 24 : 28,
               fontWeight: 700,
-              color: OG_COLORS.ink,
+              color: EXPORT_PALETTE.ink,
             }}
           >
             {metric.value}
@@ -214,7 +204,7 @@ function renderFooter() {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        borderTop: `1px solid ${OG_COLORS.border}`,
+        borderTop: `1px solid ${EXPORT_PALETTE.border}`,
         paddingTop: 22,
       }}
     >
@@ -223,20 +213,20 @@ function renderFooter() {
           display: "flex",
           fontSize: 20,
           fontWeight: 600,
-          color: OG_COLORS.pine,
+          color: EXPORT_PALETTE.pine,
         }}
       >
-        {siteConfig.name} · {siteConfig.areaServed}
+        {EXPORT_BRAND.name} · {EXPORT_BRAND.areaServed}
       </div>
       <div
         style={{
           display: "flex",
           fontSize: 18,
           fontWeight: 600,
-          color: OG_COLORS.bronzeText,
+          color: EXPORT_PALETTE.bronzeText,
         }}
       >
-        Theo dõi dự án không làm phiền · Tư vấn chuyên sâu
+        {EXPORT_BRAND.tagline}
       </div>
     </div>
   );
@@ -244,7 +234,7 @@ function renderFooter() {
 
 export function createSocialImage(options?: SocialImageOptions): ImageResponse {
   const eyebrow =
-    sanitizeOgText(options?.eyebrow, 48) ?? siteConfig.name.toUpperCase();
+    sanitizeOgText(options?.eyebrow, 48) ?? EXPORT_BRAND.name.toUpperCase();
   const title = sanitizeOgText(options?.title, 110) ?? DEFAULT_TITLE;
   const subtitle = sanitizeOgText(options?.subtitle, 180) ?? DEFAULT_SUBTITLE;
   const badge = sanitizeOgText(options?.badge, 42);
@@ -266,9 +256,9 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: OG_COLORS.background,
-          color: OG_COLORS.ink,
-          border: `1px solid ${OG_COLORS.border}`,
+          background: EXPORT_PALETTE.canvas,
+          color: EXPORT_PALETTE.ink,
+          border: `1px solid ${EXPORT_PALETTE.border}`,
         }}
       >
         <div
@@ -276,7 +266,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
             width: "100%",
             height: 16,
             display: "flex",
-            background: OG_COLORS.pine,
+            background: EXPORT_PALETTE.pine,
           }}
         >
           <div
@@ -284,7 +274,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
               width: 240,
               height: "100%",
               display: "flex",
-              background: OG_COLORS.bronze,
+              background: EXPORT_PALETTE.bronze,
             }}
           />
         </div>
@@ -316,7 +306,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
                 fontSize: titleFontSize,
                 lineHeight: 1.14,
                 fontWeight: 700,
-                color: OG_COLORS.ink,
+                color: EXPORT_PALETTE.ink,
               }}
             >
               {title}
@@ -327,7 +317,7 @@ export function createSocialImage(options?: SocialImageOptions): ImageResponse {
                 maxWidth: 980,
                 fontSize: 25,
                 lineHeight: 1.38,
-                color: OG_COLORS.secondary,
+                color: EXPORT_PALETTE.body,
               }}
             >
               {subtitle}
