@@ -65,7 +65,7 @@ function handleBasicAuth(request: NextRequest): NextResponse {
     )
   ) {
     return noStoreTextResponse("Authentication required.", 401, {
-      "www-authenticate": 'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
+      "www-authenticate": 'Basic realm="Hồ Sơ Chung Cư Admin", charset="UTF-8"',
     });
   }
 

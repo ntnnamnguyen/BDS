@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { BrandMark3B } from "@/components/brand/BrandLogo";
 import { ActionBar, MetaList } from "@/components/ui/layout-primitives";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 export interface RouteStatusQuickLink {
@@ -41,21 +43,8 @@ export function RouteStatusView({
             href="/"
             className="inline-flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-tlc-ink transition-colors hover:text-tlc-pine focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tlc-pine"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/mark-light.svg"
-              alt=""
-              aria-hidden="true"
-              className="h-5 w-5 shrink-0 dark:hidden"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/mark-dark.svg"
-              alt=""
-              aria-hidden="true"
-              className="hidden h-5 w-5 shrink-0 dark:block"
-            />
-            <span className="truncate">Thế Nam Advisory</span>
+            <BrandMark3B size={20} variant="micro" />
+            <span className="truncate font-heading">{siteConfig.name}</span>
           </Link>
 
           <span

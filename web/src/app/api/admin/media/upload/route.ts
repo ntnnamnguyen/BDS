@@ -64,7 +64,7 @@ function enforceBasicAuthTransitionalMode(
       401,
       {
         "www-authenticate":
-          'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
+          'Basic realm="Hồ Sơ Chung Cư Admin", charset="UTF-8"',
       },
     );
   }

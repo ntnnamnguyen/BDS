@@ -18,13 +18,13 @@ const DEFAULT_EDITORIAL_SOURCES = [
   {
     title: "Cổng thông tin Quy hoạch & Kiến trúc Hà Nội",
     url: "https://hanoiestate.vn/methodology",
-    publisher: "Sở QHKT Hà Nội · Lưu trữ Thế Nam Advisory",
+    publisher: "Sở QHKT Hà Nội · Lưu trữ Hồ Sơ Chung Cư",
     accessedAt: "2026-12-01",
   },
   {
     title: "Khảo sát thực địa & Rổ hàng chuyển nhượng Tây Hồ Q4/2026",
     url: "https://hanoiestate.vn/projects",
-    publisher: "Thế Nam Advisory Research",
+    publisher: "Hồ Sơ Chung Cư Research",
     accessedAt: "2026-12-05",
   },
 ];
@@ -42,7 +42,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     category: "Thị trường",
     author: "Nguyễn Thế Nam",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Thế Nam Advisory",
+    reviewer: "Ban Biên tập Hồ Sơ Chung Cư",
     reviewerUrl: "/methodology",
     readTime: "11 phút đọc",
     excerpt:
@@ -86,7 +86,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-12-09",
     updated: "2026-12-14",
     category: "Quy hoạch",
-    author: "Ban Pháp lý Thế Nam Advisory",
+    author: "Ban Pháp lý Hồ Sơ Chung Cư",
     authorUrl: "/about",
     reviewer: "LS. Trần Quang Minh",
     reviewerUrl: "/methodology",
@@ -96,7 +96,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     summary:
       "Hạ tầng kết nối trục Bắc – Tây Bắc sông Hồng đang tái định giá quỹ đất có pháp lý sạch, đồng thời Luật Kinh doanh BĐS 2023 và Luật Đất đai 2024 siết chặt trần đặt cọc 5% và bắt buộc hoàn thành nghĩa vụ tài chính đất đai trước khi ký HĐMB.",
     methodology:
-      "Đối chiếu tiến độ giải phóng mặt bằng các dự án hạ tầng trọng điểm Hà Nội 2024–2026 cùng 60 hồ sơ pháp lý dự án thương mại được thẩm định nội bộ tại Thế Nam Advisory.",
+      "Đối chiếu tiến độ giải phóng mặt bằng các dự án hạ tầng trọng điểm Hà Nội 2024–2026 cùng 60 hồ sơ pháp lý dự án thương mại được thẩm định nội bộ tại Hồ Sơ Chung Cư.",
     sources: DEFAULT_EDITORIAL_SOURCES,
     indexable: true,
     cover:
@@ -111,7 +111,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     category: "Thị trường",
     author: "Nguyễn Thế Nam",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Thế Nam Advisory",
+    reviewer: "Ban Biên tập Hồ Sơ Chung Cư",
     reviewerUrl: "/methodology",
     readTime: "10 phút đọc",
     excerpt:
@@ -155,7 +155,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-11-18",
     updated: "2026-12-05",
     category: "Pháp lý",
-    author: "Ban Pháp lý Thế Nam Advisory",
+    author: "Ban Pháp lý Hồ Sơ Chung Cư",
     authorUrl: "/about",
     reviewer: "LS. Trần Quang Minh",
     reviewerUrl: "/methodology",
@@ -178,7 +178,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-11-05",
     updated: "2026-12-02",
     category: "Quy hoạch",
-    author: "Thế Nam Advisory Research",
+    author: "Hồ Sơ Chung Cư Research",
     authorUrl: "/about",
     reviewer: "Nguyễn Thế Nam",
     reviewerUrl: "/methodology",
@@ -201,9 +201,9 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-10-22",
     updated: "2026-11-25",
     category: "Quy hoạch",
-    author: "Thế Nam Advisory Research",
+    author: "Hồ Sơ Chung Cư Research",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Thế Nam Advisory",
+    reviewer: "Ban Biên tập Hồ Sơ Chung Cư",
     reviewerUrl: "/methodology",
     readTime: "8 phút đọc",
     excerpt:
@@ -226,7 +226,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     category: "Phong cách sống",
     author: "KTS. Phạm Minh Đức",
     authorUrl: "/about",
-    reviewer: "Ban Biên tập Thế Nam Advisory",
+    reviewer: "Ban Biên tập Hồ Sơ Chung Cư",
     reviewerUrl: "/methodology",
     readTime: "6 phút đọc",
     excerpt:
@@ -247,7 +247,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     date: "2026-09-28",
     updated: "2026-11-15",
     category: "Đầu tư",
-    author: "Thế Nam Advisory",
+    author: "Hồ Sơ Chung Cư",
     authorUrl: "/about",
     reviewer: "Nguyễn Thế Nam",
     reviewerUrl: "/methodology",
@@ -434,7 +434,7 @@ Với một căn hộ 3 phòng ngủ chuẩn tại khu vực Tây Hồ hoặc C�
 
 ## Stress-Test 3 ngưỡng lãi suất sau khi hết ân hạn 0%
 
-Giả sử nhà đầu tư chọn gói vay **70% giá trị căn hộ (10,5 tỷ đồng)** kỳ hạn 20 năm, miễn lãi 24 tháng đầu. Khi bước sang tháng thứ 25, áp lực trả nợ gốc + lãi hàng tháng theo phương pháp dư nợ giảm dần đều tăng đột biến so với mức tiền thuê ròng ước tính **42 triệu/tháng** (đã trừ 10% phí môi giới/bảo trì).
+Giả sử nhà đầu tư chọn gói vay **70% giá trị căn hộ (10,5 tỷ đồng)** kỳ hạn 20 năm, miễn lãi 24 tháng đầu. Khi bước sang tháng thứ 25, áp lực trả nợ gốc + lãi hàng tháng theo phương pháp dư nợ giảm dần đều tăng đột biến so với mức tiền thuê ròng ước tính **42 triệu/tháng** (đã trừ 10% chi phí tìm khách thuê/bảo trì).
 
 <ChartEngine
   type="bar"
@@ -517,7 +517,7 @@ Dữ liệu giao dịch 24 tháng qua cho thấy mức tăng giá không diễn 
 
 ## Tỷ trọng các nhóm rủi ro pháp lý gặp nhiều nhất khi thẩm định năm 2026
 
-Qua hơn 60 hồ sơ dự án và sản phẩm chuyển nhượng được đội ngũ Thế Nam Advisory rà soát trong năm 2026, phần lớn tranh chấp hoặc chậm bàn giao không đến từ việc dự án "ma", mà tập trung vào 4 nhóm thiếu sót pháp lý cốt lõi dưới đây.
+Qua hơn 60 hồ sơ dự án và sản phẩm chuyển nhượng được đội ngũ Hồ Sơ Chung Cư rà soát trong năm 2026, phần lớn tranh chấp hoặc chậm bàn giao không đến từ việc dự án "ma", mà tập trung vào 4 nhóm thiếu sót pháp lý cốt lõi dưới đây.
 
 <ChartEngine
   type="pie"
@@ -570,7 +570,7 @@ Anh/chị có thể tra cứu nhanh tiến độ **6 cột mốc pháp lý gốc
 
 <ContactCta
   title="Cần kiểm tra chéo hồ sơ pháp lý một dự án cụ thể tại Hà Nội?"
-  description="Gửi tên dự án hoặc hợp đồng dự thảo — Ban Pháp lý Thế Nam Advisory sẽ rà soát 6 cột mốc gốc và gửi nhận xét khách quan."
+  description="Gửi tên dự án hoặc hợp đồng dự thảo — Ban Pháp lý Hồ Sơ Chung Cư sẽ rà soát 6 cột mốc gốc và gửi nhận xét khách quan."
 />
 `,
 };
@@ -611,7 +611,7 @@ ${post.excerpt}
 
 ${post.summary}
 
-<ExpertInsight name="${post.reviewer || "Ban Biên tập Thế Nam Advisory"}">
+<ExpertInsight name="${post.reviewer || "Ban Biên tập Hồ Sơ Chung Cư"}">
   ${custom.insight}
 </ExpertInsight>
 

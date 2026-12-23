@@ -82,7 +82,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
         <h1 className="text-xl font-bold text-slate-900">
           {mode === "bootstrap"
             ? "Khởi tạo tài khoản ADMIN đầu tiên"
-            : "Đăng nhập Quản trị Thế Nam Advisory"}
+            : "Đăng nhập Quản trị Hồ Sơ Chung Cư"}
         </h1>
         <p className="text-xs text-slate-500">
           Phiên làm việc được bảo vệ bằng cookie HttpOnly và phân quyền RBAC.
@@ -105,7 +105,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
               value={name}
               disabled={isPending}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Quản trị viên Thế Nam Advisory"
+              placeholder="Quản trị viên Hồ Sơ Chung Cư"
               className={adminInputClass}
             />
           </div>
@@ -123,7 +123,7 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             value={email}
             disabled={isPending}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="admin@hanoiestate.vn"
+            placeholder="admin@hosochungcu.com"
             className={adminInputClass}
           />
         </div>

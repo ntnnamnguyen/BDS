@@ -149,7 +149,7 @@ export function buildShareMessage(
       ctx.reverseResult.safeBudgetMax,
     );
     return [
-      `[Thế Nam Advisory] Tầm giá mua an toàn${refSuffix}`,
+      `[Hồ Sơ Chung Cư] Tầm giá mua an toàn${refSuffix}`,
       `• Khung giá an toàn: ${budgetRange} (Vốn tự có ${formatCompactVnd(ctx.equity)})`,
       `• Vay khuyến nghị (LTV ≤ 50%): ${formatCompactVnd(ctx.reverseResult.recommendedLoan)} · Trần dòng tiền: ${formatCompactVnd(ctx.reverseResult.maxSafeLoan)}`,
       `• Năng lực trả góp: ${formatCompactVnd(ctx.maxMonthlyPayment)}/tháng · Stress-Test ${ctx.stressRate.toFixed(1)}%/năm (${ctx.loanTerm} năm)`,
@@ -165,7 +165,7 @@ export function buildShareMessage(
       : "tự cân bằng";
 
   return [
-    `[Thế Nam Advisory] Stress-Test dòng tiền${refSuffix}`,
+    `[Hồ Sơ Chung Cư] Stress-Test dòng tiền${refSuffix}`,
     `• Giá tài sản: ${formatCompactVnd(input.price)} (Vay ${input.loanPcnt}% · ${input.loanTerm} năm · Vốn tự có ${formatCompactVnd(results.equity)})`,
     `• Trả NH (${input.interest.toFixed(1)}%): ${formatCompactVnd(results.totalMonthlyPayment)}/th · Dòng tiền ròng: ${formatCompactVnd(results.netCashflow)}/th`,
     `• Stress-Test 11%: ${stress11Note} · ROE ${results.roe.toFixed(1)}%/năm (${input.forecastYears} năm)`,

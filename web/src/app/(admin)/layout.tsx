@@ -9,7 +9,7 @@ import { getCurrentAdminActor } from "@/lib/admin-access.server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Thế Nam Advisory - Admin Panel",
+  title: "Hồ Sơ Chung Cư - Admin Panel",
   description: "Hệ thống quản trị bất động sản hạng sang",
   robots: {
     index: false,

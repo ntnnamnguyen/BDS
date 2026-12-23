@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://hanoiestate.vn";
+const DEFAULT_SITE_URL = "https://hosochungcu.com";
 
 function resolveSiteUrl(): URL {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -50,22 +50,37 @@ export interface SocialLinkItem {
   ariaLabel: string;
 }
 
+const DEFAULT_PHONE_DISPLAY = "0817 130 369";
+const DEFAULT_PHONE_RAW = "0817130369";
+const DEFAULT_PHONE_E164 = "+84817130369";
+const DEFAULT_ZALO_URL = `https://zalo.me/${DEFAULT_PHONE_RAW}`;
+
+const resolvedZaloUrl =
+  resolveOptionalExternalUrl(process.env.NEXT_PUBLIC_SOCIAL_ZALO_URL) ??
+  DEFAULT_ZALO_URL;
+
 export const siteConfig = {
-  name: "Thế Nam Advisory",
+  name: "Hồ Sơ Chung Cư",
+  author: "Nguyễn Thế Nam",
   locale: "vi_VN",
   language: "vi",
   url: siteUrl.origin,
   metadataBase: siteUrl,
   description:
-    "Thẩm định độc lập, công tâm pháp lý và dòng tiền bất động sản Hà Nội — cung cấp công cụ ra quyết định, theo dõi dự án không làm phiền và tư vấn chuyên sâu.",
+    "Khảo sát thực địa, đối chiếu 6 mốc pháp lý gốc và Stress-Test dòng tiền chung cư Hà Nội — dữ liệu rõ ràng để người mua tự ra quyết định.",
   areaServed: "Hà Nội",
+  contact: {
+    phoneDisplay: DEFAULT_PHONE_DISPLAY,
+    phoneRaw: DEFAULT_PHONE_RAW,
+    phoneE164: DEFAULT_PHONE_E164,
+    telHref: `tel:${DEFAULT_PHONE_RAW}`,
+    zaloUrl: resolvedZaloUrl,
+  },
   social: {
     facebookUrl: resolveOptionalExternalUrl(
       process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK_URL,
     ),
-    zaloUrl: resolveOptionalExternalUrl(
-      process.env.NEXT_PUBLIC_SOCIAL_ZALO_URL,
-    ),
+    zaloUrl: resolvedZaloUrl,
   },
 } as const;
 
@@ -74,9 +89,9 @@ export function getConfiguredSocialLinks(): SocialLinkItem[] {
   if (siteConfig.social.zaloUrl) {
     links.push({
       id: "zalo",
-      label: "Zalo",
+      label: `Zalo ${siteConfig.contact.phoneDisplay}`,
       href: siteConfig.social.zaloUrl,
-      ariaLabel: "Nhắn Zalo Thế Nam Advisory (mở tab mới)",
+      ariaLabel: `Nhắn Zalo ${siteConfig.name} (${siteConfig.contact.phoneDisplay}, mở tab mới)`,
     });
   }
   if (siteConfig.social.facebookUrl) {
@@ -84,7 +99,7 @@ export function getConfiguredSocialLinks(): SocialLinkItem[] {
       id: "facebook",
       label: "Facebook",
       href: siteConfig.social.facebookUrl,
-      ariaLabel: "Facebook Thế Nam Advisory (mở tab mới)",
+      ariaLabel: `Facebook ${siteConfig.name} (mở tab mới)`,
     });
   }
   return links;

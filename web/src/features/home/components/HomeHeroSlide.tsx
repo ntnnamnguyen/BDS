@@ -90,7 +90,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
   return (
     <section
       className="bg-tlc-canvas pb-6 pt-3 sm:pb-10 sm:pt-5 lg:pb-12 lg:pt-6"
-      aria-label="Giới thiệu Thế Nam Advisory và ảnh thực địa"
+      aria-label="Giới thiệu Hồ Sơ Chung Cư và ảnh thực địa"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative isolate flex min-h-[430px] flex-col justify-between overflow-hidden rounded-none border border-tlc-border bg-tlc-scrim sm:min-h-[490px] lg:min-h-[540px]">

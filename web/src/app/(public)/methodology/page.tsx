@@ -8,7 +8,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:
-    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Thế Nam Advisory sử dụng khi thẩm định độc lập bất động sản Hà Nội.",
+    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Hồ Sơ Chung Cư sử dụng khi thẩm định độc lập bất động sản Hà Nội.",
   path: "/methodology",
 });
 
@@ -80,7 +80,7 @@ export default function MethodologyPage() {
           </ol>
         </section>
 
-        {/* Thang 6 mốc pháp lý chuẩn Thế Nam Advisory */}
+        {/* Thang 6 mốc pháp lý chuẩn Hồ Sơ Chung Cư */}
         <section
           className="mt-10 rounded-[4px] border border-tlc-border bg-tlc-surface p-5 sm:mt-12 sm:p-8"
           aria-labelledby="legal-scale-heading"

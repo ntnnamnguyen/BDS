@@ -23,7 +23,7 @@
   --text-fluid-h3: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
   --text-fluid-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
 
-  /* --- THẾ NAM ADVISORY DUAL-THEME SEMANTIC TOKENS (MAPPED FROM brand-tokens.css) --- */
+  /* --- HỒ SƠ CHUNG CƯ (PHƯƠNG ÁN 3B) DUAL-THEME SEMANTIC TOKENS (MAPPED FROM brand-tokens.css) --- */
   --color-tlc-canvas: var(--tlc-canvas);
   --color-tlc-surface: var(--tlc-surface);
   --color-tlc-elevated: var(--tlc-elevated);
@@ -177,7 +177,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Thế Nam Advisory — Gallery Pine & Bronze Dark Mode (#101211 canvas / #1E2220 elevated / #242927 soft border / #63A68D pine / #D4AE76 bronze) */
+  /* Hồ Sơ Chung Cư (Phương án 3B) — Gallery Pine & Bronze Dark Mode (#101211 canvas / #1E2220 elevated / #242927 soft border / #63A68D pine / #D4AE76 bronze) */
   --tlc-canvas: var(--bg-canvas);
   --tlc-surface: #171A19;
   --tlc-elevated: var(--bg-surface);

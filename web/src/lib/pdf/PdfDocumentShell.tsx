@@ -1,4 +1,12 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Rect,
+  StyleSheet,
+  Svg,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 
 import { EXPORT_BRAND, EXPORT_PALETTE } from "@/lib/export/brand-contract";
@@ -41,8 +49,14 @@ const styles = StyleSheet.create({
     borderBottomColor: EXPORT_PALETTE.pine,
   },
   mastheadLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     flexShrink: 1,
     paddingRight: 16,
+  },
+  mastheadBrandText: {
+    flexShrink: 1,
   },
   brandName: {
     fontFamily: PDF_FONT_HEADING,
@@ -111,6 +125,30 @@ const styles = StyleSheet.create({
   },
 });
 
+function PdfBrandMark3B({ size = 26 }: { size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={Math.round(size * 0.96)}
+      viewBox="0 0 100 96"
+    >
+      <Rect x={2} y={89.5} width={96} height={6.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={9} y={4} width={6.5} height={86} fill={EXPORT_PALETTE.pine} />
+      <Rect x={9} y={4} width={52.5} height={6.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={55} y={4} width={6.5} height={86} fill={EXPORT_PALETTE.pine} />
+      <Rect x={15.5} y={27.5} width={39.5} height={4.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={15.5} y={48.5} width={39.5} height={4.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={15.5} y={69.5} width={39.5} height={4.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={20} y={36} width={30.5} height={8.5} fill={EXPORT_PALETTE.bronze} />
+      <Rect x={32.5} y={74} width={5.5} height={15.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={61.5} y={27.5} width={29.5} height={6.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={84.5} y={27.5} width={6.5} height={62.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={61.5} y={48.5} width={23} height={4.5} fill={EXPORT_PALETTE.pine} />
+      <Rect x={61.5} y={69.5} width={23} height={4.5} fill={EXPORT_PALETTE.pine} />
+    </Svg>
+  );
+}
+
 export function PdfDocumentShell({
   title,
   docTypeLabel,
@@ -125,14 +163,17 @@ export function PdfDocumentShell({
   return (
     <Document
       title={title}
-      author={author ?? EXPORT_BRAND.name}
+      author={author ?? `${EXPORT_BRAND.name} (${EXPORT_BRAND.author})`}
       subject={subject ?? docTypeLabel}
     >
       <Page size="A4" orientation={orientation} style={styles.page}>
         <View style={styles.masthead}>
           <View style={styles.mastheadLeft}>
-            <Text style={styles.brandName}>{EXPORT_BRAND.name}</Text>
-            <Text style={styles.docTypeLabel}>{docTypeLabel}</Text>
+            <PdfBrandMark3B size={26} />
+            <View style={styles.mastheadBrandText}>
+              <Text style={styles.brandName}>{EXPORT_BRAND.name}</Text>
+              <Text style={styles.docTypeLabel}>{docTypeLabel}</Text>
+            </View>
           </View>
           {generatedAt || docCode ? (
             <View style={styles.mastheadRight}>
@@ -151,7 +192,7 @@ export function PdfDocumentShell({
             <Text style={styles.footerDisclaimer}>
               {disclaimer ?? EXPORT_BRAND.disclaimerShort}
             </Text>
-            <Text style={styles.footerDomain}>{EXPORT_BRAND.domainLabel}</Text>
+            <Text style={styles.footerDomain}>{EXPORT_BRAND.footerLine}</Text>
           </View>
           <Text
             style={styles.pageNumber}

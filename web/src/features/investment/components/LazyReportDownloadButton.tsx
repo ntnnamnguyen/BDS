@@ -34,7 +34,7 @@ export function LazyReportDownloadButton({
 }: LazyReportDownloadButtonProps) {
   const { isGenerating, runDownload } = usePdfDownload();
 
-  const normalizedFileName = /^the-nam-[a-z0-9-]+\.pdf$/i.test(fileName)
+  const normalizedFileName = /^ho-so-chung-cu-[a-z0-9-]+\.pdf$/i.test(fileName)
     ? fileName
     : buildExportFileName(
         "analysis",

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata({
   title: "Trao đổi 1-1 & Nhận bảng tính dòng tiền",
   description:
-    "Gửi nhu cầu dự án, vốn tự có hoặc chọn chế độ chỉ gửi PDF qua Zalo không gọi điện làm phiền trên Thế Nam Advisory.",
+    "Gửi nhu cầu dự án, vốn tự có hoặc chọn chế độ chỉ gửi PDF qua Zalo không gọi điện làm phiền trên Hồ Sơ Chung Cư.",
   path: "/contact",
 });
 

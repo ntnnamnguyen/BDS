@@ -40,18 +40,35 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/brand/favicon.svg",
+        url: "/favicon.svg",
         type: "image/svg+xml",
       },
       {
-        url: "/brand/mark-light.svg",
+        url: "/brand/mark-3b-micro-light.svg",
         media: "(prefers-color-scheme: light)",
         type: "image/svg+xml",
       },
       {
-        url: "/brand/mark-dark.svg",
+        url: "/brand/mark-3b-micro-dark.svg",
         media: "(prefers-color-scheme: dark)",
         type: "image/svg+xml",
+      },
+      {
+        url: "/favicon-32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: "/favicon-16x16.png",
+        sizes: "16x16",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/apple-touch-icon-180x180.png",
+        sizes: "180x180",
+        type: "image/png",
       },
     ],
   },

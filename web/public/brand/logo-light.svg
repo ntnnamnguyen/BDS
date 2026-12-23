@@ -1,18 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" role="img" aria-label="Thế Nam Advisory Logo (Light Mode)">
-  <g transform="translate(0, 4)">
-    <rect x="0" y="0" width="90.61" height="3.86" fill="#1F3A32"/>
-    <rect x="86.75" y="0" width="3.86" height="56" fill="#1F3A32"/>
-    <rect x="0" y="0" width="3.86" height="56" fill="#1F3A32"/>
-    <rect x="0" y="52.14" width="8.15" height="3.86" fill="#1F3A32"/>
-    <rect x="16.32" y="52.14" width="74.29" height="3.86" fill="#1F3A32"/>
-    <rect x="8.91" y="12.02" width="38.09" height="2.39" fill="#1F3A32"/>
-    <rect x="20.2" y="19.46" width="2.39" height="27.63" fill="#1F3A32"/>
-    <rect x="54.07" y="3.86" width="3.86" height="43.23" fill="#8C6239"/>
-    <rect x="76.2" y="3.86" width="2.39" height="32.68" fill="#1F3A32"/>
-    <rect x="62.98" y="41.59" width="23.77" height="2.39" fill="#1F3A32"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" width="360" height="64" role="img" aria-label="Hồ Sơ Chung Cư Logo (Light Mode)">
+  <g transform="translate(2, 5) scale(0.56)">
+    <rect x="2" y="89.5" width="96" height="6.5" fill="#183930"/>
+    <rect x="9" y="4" width="6.5" height="86" fill="#183930"/>
+    <rect x="9" y="4" width="52.5" height="6.5" fill="#183930"/>
+    <rect x="55" y="4" width="6.5" height="86" fill="#183930"/>
+    <rect x="15.5" y="27.5" width="39.5" height="4.5" fill="#183930"/>
+    <rect x="15.5" y="48.5" width="39.5" height="4.5" fill="#183930"/>
+    <rect x="15.5" y="69.5" width="39.5" height="4.5" fill="#183930"/>
+    <rect x="20" y="36" width="30.5" height="8.5" fill="#8E6338"/>
+    <rect x="32.5" y="74" width="5.5" height="15.5" fill="#183930"/>
+    <rect x="61.5" y="27.5" width="29.5" height="6.5" fill="#183930"/>
+    <rect x="84.5" y="27.5" width="6.5" height="62.5" fill="#183930"/>
+    <rect x="61.5" y="48.5" width="23" height="4.5" fill="#183930"/>
+    <rect x="61.5" y="69.5" width="23" height="4.5" fill="#183930"/>
   </g>
-  <g>
-    <text x="112" y="34" fill="#1F3A32" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.02em">Thế Nam</text>
-    <text x="113.5" y="54" fill="#8C6239" font-family="'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" letter-spacing="0.34em">ADVISORY</text>
-  </g>
+  <rect x="72" y="10" width="1.2" height="44" fill="#8E6338" opacity="0.55"/>
+  <text x="88" y="37" fill="#183930" font-family="'Newsreader', Georgia, serif" font-size="31" font-weight="500" letter-spacing="-0.3">Hồ Sơ Chung Cư</text>
+  <text x="89" y="55" fill="#8E6338" font-family="'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.2" font-weight="600" letter-spacing="1.5">THỰC ĐỊA &amp; DÒNG TIỀN · HÀ NỘI</text>
 </svg>

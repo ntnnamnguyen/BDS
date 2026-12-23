@@ -1,18 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" role="img" aria-label="Thế Nam Advisory Watermark">
-  <g transform="translate(0, 4)" opacity="0.6">
-    <rect x="0" y="0" width="90.61" height="3.86" fill="#FFFFFF"/>
-    <rect x="86.75" y="0" width="3.86" height="56" fill="#FFFFFF"/>
-    <rect x="0" y="0" width="3.86" height="56" fill="#FFFFFF"/>
-    <rect x="0" y="52.14" width="8.15" height="3.86" fill="#FFFFFF"/>
-    <rect x="16.32" y="52.14" width="74.29" height="3.86" fill="#FFFFFF"/>
-    <rect x="8.91" y="12.02" width="38.09" height="2.39" fill="#FFFFFF"/>
-    <rect x="20.2" y="19.46" width="2.39" height="27.63" fill="#FFFFFF"/>
-    <rect x="54.07" y="3.86" width="3.86" height="43.23" fill="#FFFFFF"/>
-    <rect x="76.2" y="3.86" width="2.39" height="32.68" fill="#FFFFFF"/>
-    <rect x="62.98" y="41.59" width="23.77" height="2.39" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 44" width="420" height="44" role="img" aria-label="Hồ Sơ Chung Cư Watermark">
+  <g transform="translate(2, 8) scale(0.28)" opacity="0.92">
+    <rect x="2" y="89.5" width="96" height="6.5" fill="#FFFFFF"/>
+    <rect x="9" y="4" width="6.5" height="86" fill="#FFFFFF"/>
+    <rect x="9" y="4" width="52.5" height="6.5" fill="#FFFFFF"/>
+    <rect x="55" y="4" width="6.5" height="86" fill="#FFFFFF"/>
+    <rect x="15.5" y="27.5" width="39.5" height="4.5" fill="#FFFFFF"/>
+    <rect x="15.5" y="48.5" width="39.5" height="4.5" fill="#FFFFFF"/>
+    <rect x="15.5" y="69.5" width="39.5" height="4.5" fill="#FFFFFF"/>
+    <rect x="20" y="36" width="30.5" height="8.5" fill="#D4AE76"/>
+    <rect x="32.5" y="74" width="5.5" height="15.5" fill="#FFFFFF"/>
+    <rect x="61.5" y="27.5" width="29.5" height="6.5" fill="#FFFFFF"/>
+    <rect x="84.5" y="27.5" width="6.5" height="62.5" fill="#FFFFFF"/>
+    <rect x="61.5" y="48.5" width="23" height="4.5" fill="#FFFFFF"/>
+    <rect x="61.5" y="69.5" width="23" height="4.5" fill="#FFFFFF"/>
   </g>
-  <g opacity="0.6">
-    <text x="112" y="34" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.02em">Thế Nam</text>
-    <text x="113.5" y="54" fill="#FFFFFF" font-family="'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" letter-spacing="0.34em">ADVISORY</text>
-  </g>
+  <text x="38" y="27" fill="#FFFFFF" opacity="0.94" font-family="'Newsreader', Georgia, serif" font-size="17" font-weight="500">Hồ Sơ Chung Cư</text>
+  <text x="174" y="26" fill="#D4AE76" opacity="0.92" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="500">·  hosochungcu.com  ·  0817 130 369</text>
 </svg>

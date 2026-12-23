@@ -248,7 +248,7 @@ export function FinancialLabResultsPanel({
                 ? stressWarningMessage
                 : result.htlsLoan.warningMessage) || undefined
             : undefined,
-      footerNote: "Số liệu mô phỏng tham khảo · Thế Nam Advisory",
+      footerNote: "Số liệu mô phỏng tham khảo · Hồ Sơ Chung Cư",
     };
   };
 

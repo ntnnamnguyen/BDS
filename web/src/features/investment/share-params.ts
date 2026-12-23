@@ -765,7 +765,7 @@ export function buildFinancialLabShareSummary(
         : "tự cân bằng";
 
   const lines = [
-    `[Thế Nam Advisory] Bài toán dòng tiền dự án${headerSuffix}`,
+    `[Hồ Sơ Chung Cư] Bài toán dòng tiền dự án${headerSuffix}`,
     `• Giá căn: ${formatCompactVnd(safePrice)} · Vay HTLS ${safeLtv}% (Vốn tự có ${formatCompactVnd(equityAmount)})`,
     `• Ân hạn ${safeGrace} tháng · Thả nổi ${safeFloat.toFixed(1)}%/năm (${safeTerm} năm)`,
     `• Sau ân hạn: trả ${formatCompactVnd(safePostGracePayment)}/tháng · Stress +2% (${stress2Rate}%): ${stress2Label}`,

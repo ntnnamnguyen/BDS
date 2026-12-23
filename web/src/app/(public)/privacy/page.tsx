@@ -7,7 +7,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Chính sách bảo mật thông tin",
   description:
-    "Cách Thế Nam Advisory thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu thẩm định hoặc đăng ký theo dõi dự án.",
+    "Cách Hồ Sơ Chung Cư thu thập, sử dụng và bảo vệ thông tin khi người dùng gửi yêu cầu thẩm định hoặc đăng ký theo dõi dự án.",
   path: "/privacy",
 });
 
@@ -22,7 +22,7 @@ const sections = [
   ],
   [
     "Cam kết không bán data",
-    "Thế Nam Advisory tuyệt đối không bán, chia sẻ hay chuyển nhượng thông tin liên hệ cho đội ngũ môi giới đại trà hay bên thứ ba quảng cáo.",
+    "Hồ Sơ Chung Cư tuyệt đối không bán, chia sẻ hay chuyển nhượng thông tin liên hệ cho bên thứ ba tiếp thị hay gọi điện làm phiền.",
   ],
   [
     "Thời gian lưu & Quyền xóa dữ liệu",

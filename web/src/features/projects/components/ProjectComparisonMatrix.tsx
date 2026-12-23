@@ -273,7 +273,7 @@ export function ProjectComparisonMatrix({
                       title: `So sánh dự án: ${items.map((item) => item.name).join(" vs ")}`,
                       path: comparePath,
                       buildSummaryText: (absoluteUrl) =>
-                        `[Thế Nam Advisory] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}\n${absoluteUrl}`,
+                        `[Hồ Sơ Chung Cư] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}\n${absoluteUrl}`,
                       copyLinkToast: "Đã sao chép liên kết so sánh dự án.",
                       copySummaryToast:
                         "Đã sao chép tóm tắt so sánh kèm liên kết.",

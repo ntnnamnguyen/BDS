@@ -228,6 +228,35 @@ function resolveContentBottomLimit(warning?: string): number {
   return warning ? CARD_HEIGHT - 248 : CARD_HEIGHT - 122;
 }
 
+function drawBrandMark3B(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+) {
+  const s = size / 100;
+  const drawRect = (rx: number, ry: number, rw: number, rh: number) => {
+    ctx.fillRect(x + rx * s, y + ry * s, rw * s, rh * s);
+  };
+
+  ctx.fillStyle = EXPORT_PALETTE.onPine;
+  drawRect(2, 89.5, 96, 6.5);
+  drawRect(9, 4, 6.5, 86);
+  drawRect(9, 4, 52.5, 6.5);
+  drawRect(55, 4, 6.5, 86);
+  drawRect(15.5, 27.5, 39.5, 4.5);
+  drawRect(15.5, 48.5, 39.5, 4.5);
+  drawRect(15.5, 69.5, 39.5, 4.5);
+  drawRect(32.5, 74, 5.5, 15.5);
+  drawRect(61.5, 27.5, 29.5, 6.5);
+  drawRect(84.5, 27.5, 6.5, 62.5);
+  drawRect(61.5, 48.5, 23, 4.5);
+  drawRect(61.5, 69.5, 23, 4.5);
+
+  ctx.fillStyle = "#D4AE76";
+  drawRect(20, 36, 30.5, 8.5);
+}
+
 function drawHeaderBanner(ctx: CanvasRenderingContext2D, badge?: string) {
   ctx.fillStyle = EXPORT_PALETTE.pine;
   ctx.fillRect(0, 0, CARD_WIDTH, 168);
@@ -235,14 +264,31 @@ function drawHeaderBanner(ctx: CanvasRenderingContext2D, badge?: string) {
   ctx.fillStyle = EXPORT_PALETTE.bronze;
   ctx.fillRect(0, 168, CARD_WIDTH, 6);
 
+  drawBrandMark3B(ctx, PAD_X, 52, 62);
+
+  const brandTextX = PAD_X + 78;
+  const maxBrandTextWidth = badge ? CONTENT_WIDTH - 430 : CONTENT_WIDTH - 78;
+
   ctx.fillStyle = EXPORT_PALETTE.onPine;
   ctx.font = `700 28px ${FONT_SANS}`;
   ctx.textBaseline = "top";
-  ctx.fillText(EXPORT_BRAND.name.toUpperCase(), PAD_X, 44);
+  ctx.fillText(
+    truncateTextToWidth(ctx, EXPORT_BRAND.name.toUpperCase(), maxBrandTextWidth),
+    brandTextX,
+    46,
+  );
 
   ctx.fillStyle = EXPORT_PALETTE.onPineSoft;
-  ctx.font = `500 18px ${FONT_SANS}`;
-  ctx.fillText(EXPORT_BRAND.tagline.toUpperCase(), PAD_X, 86);
+  ctx.font = `500 17px ${FONT_SANS}`;
+  ctx.fillText(
+    truncateTextToWidth(
+      ctx,
+      EXPORT_BRAND.tagline.toUpperCase(),
+      badge ? CONTENT_WIDTH - 78 : maxBrandTextWidth,
+    ),
+    brandTextX,
+    88,
+  );
 
   if (!badge) return;
 

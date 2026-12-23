@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
 
+import { BrandMark3B } from "@/components/brand/BrandLogo";
 import { siteConfig } from "@/config/site";
 import { SocialLinks } from "@/components/ui/social-links";
 
@@ -17,28 +18,25 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 border-b border-tlc-border pb-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <div className="flex items-center gap-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/mark-light.svg"
-                alt=""
-                aria-hidden="true"
-                className="h-7 w-auto shrink-0 dark:hidden"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/mark-dark.svg"
-                alt=""
-                aria-hidden="true"
-                className="hidden h-7 w-auto shrink-0 dark:block"
-              />
+              <BrandMark3B size={28} />
               <span className="font-heading text-lg font-medium tracking-tight text-tlc-ink">
                 {siteConfig.name}
               </span>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-tlc-body">
-              Thẩm định độc lập bất động sản Hà Nội — pháp lý gốc, so sánh dự án và Stress-Test dòng tiền.
+              Khảo sát thực địa chung cư Hà Nội — đối chiếu 6 mốc pháp lý gốc, so sánh dự án và Stress-Test dòng tiền.
             </p>
-            <SocialLinks variant="compact" className="pt-1" />
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href={siteConfig.contact.telHref}
+                aria-label={`Gọi ${siteConfig.contact.phoneDisplay}`}
+                className="metric-value inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-tlc-pine" aria-hidden="true" />
+                <span>{siteConfig.contact.phoneDisplay}</span>
+              </a>
+              <SocialLinks variant="compact" />
+            </div>
           </div>
 
           <div className="space-y-3 lg:col-span-3">
@@ -99,7 +97,7 @@ export default function Footer() {
                   href="/about"
                   className="transition-colors hover:text-tlc-pine"
                 >
-                  Về Nguyễn Thế Nam &amp; Thế Nam Advisory
+                  Về {siteConfig.author} &amp; {siteConfig.name}
                 </Link>
               </li>
               <li>
@@ -140,10 +138,10 @@ export default function Footer() {
 
         <div className="flex flex-col justify-between gap-4 pt-6 text-xs text-tlc-muted sm:flex-row sm:items-center">
           <p>
-            © 2026 Thế Nam Advisory · Nguyễn Thế Nam · Dữ liệu thẩm định BĐS Hà Nội.
+            © 2026 {siteConfig.name} · {siteConfig.author} · {siteConfig.contact.phoneDisplay}
           </p>
           <p>
-            Thông tin tham khảo độc lập, không thay thế tư vấn pháp lý chính thức.
+            Thông tin tham khảo từ dữ liệu thực địa, không thay thế tư vấn pháp lý chính thức.
           </p>
         </div>
       </div>

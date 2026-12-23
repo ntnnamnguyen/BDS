@@ -4,7 +4,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Miễn trừ trách nhiệm về thông tin đầu tư",
   description:
-    "Phạm vi tham khảo, giới hạn dữ liệu và trách nhiệm của người đọc khi sử dụng báo cáo, công cụ dòng tiền và nội dung bất động sản trên Thế Nam Advisory.",
+    "Phạm vi tham khảo, giới hạn dữ liệu và trách nhiệm của người đọc khi sử dụng báo cáo, công cụ dòng tiền và nội dung bất động sản trên Hồ Sơ Chung Cư.",
   path: "/disclaimer",
 });
 

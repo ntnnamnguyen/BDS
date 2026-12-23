@@ -1,6 +1,6 @@
 export const ExpertInsight = ({
   children,
-  name = "Thế Nam Advisory Expert",
+  name = "Hồ Sơ Chung Cư",
 }: {
   children: React.ReactNode;
   name?: string;

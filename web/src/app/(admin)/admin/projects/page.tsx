@@ -94,7 +94,7 @@ export default async function ProjectListPage({
     <div className="space-y-6">
       <AdminPageHeader
         title="Danh sách Dự án"
-        description="Quản lý nội dung, checklist xuất bản và cấu trúc trang dự án Thế Nam Advisory"
+        description="Quản lý nội dung, checklist xuất bản và cấu trúc trang dự án Hồ Sơ Chung Cư"
         usingMock={showMockData}
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">

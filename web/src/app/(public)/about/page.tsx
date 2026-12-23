@@ -7,9 +7,9 @@ import { SocialLinks } from "@/components/ui/social-links";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = createPageMetadata({
-  title: "Người xây dựng Thế Nam Advisory",
+  title: "Người xây dựng Hồ Sơ Chung Cư",
   description:
-    "Tìm hiểu người xây dựng Thế Nam Advisory và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích bất động sản Hà Nội.",
+    "Tìm hiểu người xây dựng Hồ Sơ Chung Cư và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích bất động sản Hà Nội.",
   path: "/about",
 });
 
@@ -19,7 +19,7 @@ export default function AboutPage() {
       <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           as="h1"
-          subtitle="Người xây dựng Thế Nam Advisory"
+          subtitle="Người xây dựng Hồ Sơ Chung Cư"
           title="Nguyễn Thế Nam"
           description="Kết hợp tư duy phân tích dữ liệu với khảo sát thực địa bất động sản Hà Nội — cung cấp công cụ thẩm định độc lập, minh bạch và không làm phiền."
           className="mb-8 sm:mb-10"
