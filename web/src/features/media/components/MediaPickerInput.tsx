@@ -4,10 +4,9 @@ import React, { useRef, useState, useTransition } from "react";
 import { CloudUpload, FileText, FolderOpen, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  listMediaAction,
-  uploadMediaAction,
-} from "@/features/media/actions";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
+import { listMediaAction } from "@/features/media/actions";
+import { compressMediaFileForUpload } from "@/features/media/client-compress";
 import { MediaLibraryModal } from "@/features/media/components/MediaLibraryModal";
 import type { MediaItem } from "@/features/media/schemas";
 import {
@@ -34,6 +33,19 @@ const ACCEPT_ATTR_BY_KIND: Record<
   all: "image/jpeg,image/png,image/webp,image/avif,image/gif,application/pdf",
 };
 
+interface MediaUploadApiResponse {
+  success?: boolean;
+  media?: MediaItem;
+  error?: string;
+}
+
+function formatSavedBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
+}
+
 export function MediaPickerInput({
   value,
   onChange,
@@ -50,7 +62,7 @@ export function MediaPickerInput({
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
   const [isLoadingLibrary, startLibraryTransition] = useTransition();
-  const [isUploading, startUploadTransition] = useTransition();
+  const [isUploading, setIsUploading] = useState(false);
 
   const clearFileInput = () => {
     if (fileInputRef.current) {
@@ -90,7 +102,7 @@ export function MediaPickerInput({
     loadLibrary({ folder: activeFolderFilter, search: searchQuery, page: 1 });
   };
 
-  const handleDirectUpload = (file: File | undefined) => {
+  const handleDirectUpload = async (file: File | undefined) => {
     if (!file || isUploading) return;
 
     if (isSvgFile(file)) {
@@ -107,45 +119,64 @@ export function MediaPickerInput({
       return;
     }
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("folder", folder);
+    setIsUploading(true);
+    try {
+      const compressed = await compressMediaFileForUpload(file, folder);
+      const formData = new FormData();
+      formData.append("file", compressed.file);
+      formData.append("folder", folder);
 
-    startUploadTransition(async () => {
-      const result = await uploadMediaAction(formData);
-      clearFileInput();
+      const response = await fetch("/api/admin/media/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const result = (await response
+        .json()
+        .catch(() => null)) as MediaUploadApiResponse | null;
 
-      if (result.success) {
-        onChange(result.media.url);
+      if (response.ok && result?.success && result.media) {
+        const uploaded = result.media;
+        onChange(uploaded.url);
         setLibraryItems((prev) =>
-          prev.some((existing) => existing.id === result.media.id)
+          prev.some((existing) => existing.id === uploaded.id)
             ? prev
-            : [result.media, ...prev],
+            : [uploaded, ...prev],
         );
         setTotalItems((prev) => prev + 1);
+        const savedNote =
+          compressed.savedBytes > 0
+            ? ` (tiết kiệm ${formatSavedBytes(compressed.savedBytes)})`
+            : "";
         toast.success(
-          `Đã tải lên "${result.media.fileName || file.name}" và gán vào trường dữ liệu.`,
+          `Đã tải lên "${uploaded.fileName || file.name}" và gán vào trường dữ liệu${savedNote}.`,
         );
         return;
       }
 
-      toast.error(result.error);
-    });
+      toast.error(result?.error || "Không thể tải tệp lên Cloudflare R2.");
+    } catch {
+      toast.error("Không thể kết nối máy chủ khi tải tệp lên.");
+    } finally {
+      clearFileInput();
+      setIsUploading(false);
+    }
   };
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
         {value && (
-          <div className="w-9 h-9 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+          <div className="relative w-9 h-9 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
             {isPdfMediaUrl(value) ? (
               <FileText size={16} className="text-red-500" aria-hidden="true" />
             ) : isPreviewableImageUrl(value) ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <ResponsiveImage
                 src={value}
                 alt="Preview"
-                className="w-full h-full object-cover"
+                preset="thumb"
+                fill
+                sizes="36px"
+                className="object-cover"
               />
             ) : (
               <FileText size={16} className="text-indigo-600" aria-hidden="true" />

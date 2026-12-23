@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 
@@ -22,14 +22,12 @@ export const SafeImage = ({
   hdSrc,
   alt,
   caption,
-  blurDataURL,
   className,
   imageClassName,
 }: SafeImageProps) => {
   const [open, setOpen] = useState(false);
   const [loadedHD, setLoadedHD] = useState(false);
 
-  const ref = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -58,24 +56,6 @@ export const SafeImage = ({
   }, [preloadHD]);
 
   useEffect(() => {
-    if (!ref.current || typeof IntersectionObserver === "undefined") return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          preloadHD();
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "200px" },
-    );
-
-    observer.observe(ref.current);
-
-    return () => observer.disconnect();
-  }, [preloadHD]);
-
-  useEffect(() => {
     if (open) {
       wasOpenRef.current = true;
       closeButtonRef.current?.focus();
@@ -96,7 +76,7 @@ export const SafeImage = ({
   }, [open]);
 
   return (
-    <figure ref={ref} className={cn("group my-10", className)}>
+    <figure className={cn("group my-10", className)}>
       <div
         ref={triggerRef}
         role="button"
@@ -113,13 +93,13 @@ export const SafeImage = ({
         }}
         className="relative cursor-zoom-in overflow-hidden rounded-sm bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
       >
-        <Image
+        <ResponsiveImage
           src={src}
           alt={alt}
+          preset="hero"
+          sizes="(min-width: 1024px) 960px, 100vw"
           width={1200}
           height={800}
-          placeholder={blurDataURL ? "blur" : "empty"}
-          blurDataURL={blurDataURL}
           className={cn(
             "h-auto w-full object-cover transition-transform duration-700 group-hover:scale-105",
             imageClassName,
@@ -203,17 +183,21 @@ export const SafeImage = ({
                       wrapperStyle={{ width: "100vw", height: "100vh" }}
                     >
                       <div className="relative">
-                        <Image
+                        <ResponsiveImage
                           src={src}
                           alt=""
+                          preset="thumb"
                           fill
+                          loading="eager"
                           sizes="100vw"
-                          className="absolute inset-0 h-full w-full scale-110 object-contain opacity-70 blur-xl"
+                          className="scale-110 object-contain opacity-70 blur-xl"
                         />
 
-                        <Image
+                        <ResponsiveImage
                           src={hdSrc || src}
                           alt={alt}
+                          preset="original"
+                          loading="eager"
                           width={2400}
                           height={1600}
                           onLoad={() => setLoadedHD(true)}

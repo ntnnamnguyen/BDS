@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import Link from "next/link";
 import { ArrowRight, Check, Scale, X } from "lucide-react";
 
@@ -50,11 +50,12 @@ export function MapHoverTooltipCard({
     >
       <div className="flex gap-3 p-3">
         <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-none bg-tlc-media">
-          <Image
+          <ResponsiveImage
             src={getProjectImageSource(
               item.project.thumbnailUrl || "/images/project-fallback.svg",
             )}
             alt={item.project.name}
+            preset="thumb"
             fill
             sizes="80px"
             className="object-cover"
@@ -130,11 +131,12 @@ export function MapSelectedProjectCard({
 
       <div className="flex gap-3 pr-7">
         <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-none bg-tlc-media">
-          <Image
+          <ResponsiveImage
             src={getProjectImageSource(
               item.project.thumbnailUrl || "/images/project-fallback.svg",
             )}
             alt={item.project.name}
+            preset="thumb"
             fill
             sizes="96px"
             className="object-cover"

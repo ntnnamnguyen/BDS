@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { ResponsiveImage } from '@/components/ui/responsive-image';
 import { motion, AnimatePresence } from 'framer-motion';
 import Zoom from 'react-medium-image-zoom';
 import 'react-medium-image-zoom/dist/styles.css';
@@ -100,9 +100,10 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                   <div className="overflow-hidden rounded-none bg-tlc-surface">
                     <Zoom>
                       <div className={`relative w-full ${layout === 'masonry' ? 'h-auto' : ratioClass}`}>
-                        <Image
+                        <ResponsiveImage
                           src={getProjectImageSource(img.url)}
                           alt={img.alt}
+                          preset="hero"
                           width={layout === 'masonry' ? 800 : undefined}
                           height={layout === 'masonry' ? 600 : undefined}
                           fill={layout !== 'masonry'}

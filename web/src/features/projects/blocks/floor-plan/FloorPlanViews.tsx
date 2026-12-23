@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import Link from "next/link";
 import {
   Bath,
@@ -879,9 +879,10 @@ export function FloorPlanUnitStage({
             aria-label={`Phóng to hình ảnh: ${activeImageCaption || activeImageAlt}`}
             className="group relative block aspect-[16/11] w-full flex-1 cursor-zoom-in overflow-hidden rounded-none border border-tlc-border bg-tlc-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine lg:aspect-auto lg:min-h-[420px] dark:bg-tlc-surface"
           >
-            <Image
+            <ResponsiveImage
               src={activeImageSrc}
               alt={activeImageAlt}
+              preset="hero"
               fill
               sizes="(min-width: 1024px) 62vw, calc(100vw - 48px)"
               className="rounded-none object-contain transition-transform duration-300 group-hover:scale-[1.015]"
@@ -937,9 +938,10 @@ export function FloorPlanUnitStage({
                     )}
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-none bg-tlc-canvas">
-                      <Image
+                      <ResponsiveImage
                         src={getProjectImageSource(imageItem.src)}
                         alt={imageItem.alt || thumbLabel}
+                        preset="thumb"
                         fill
                         sizes="112px"
                         className="rounded-none object-cover"
@@ -1005,10 +1007,12 @@ export function FloorPlanUnitStage({
           </DialogHeader>
 
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas sm:aspect-[16/10] sm:max-h-[65dvh]">
-            <Image
+            <ResponsiveImage
               src={activeImageSrc}
               alt={activeImageAlt}
+              preset="original"
               fill
+              loading="eager"
               sizes="(min-width: 1024px) 848px, calc(100vw - 64px)"
               className="rounded-none object-contain"
             />

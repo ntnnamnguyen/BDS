@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import type { MediaItem } from "@/features/media/schemas";
 import { isPdfMediaUrl } from "@/features/media/utils";
 import { formatRelativeTimeVi } from "@/lib/format";
@@ -80,12 +81,13 @@ export function MediaAssetCard({
             </span>
           </div>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <ResponsiveImage
             src={item.url}
             alt={displayName}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
+            preset="thumb"
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         )}
 

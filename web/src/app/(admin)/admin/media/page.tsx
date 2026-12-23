@@ -20,6 +20,7 @@ interface AdminMediaPageProps {
   searchParams?: Promise<{
     folder?: string;
     search?: string;
+    usage?: string;
     page?: string;
   }>;
 }
@@ -30,6 +31,9 @@ export default async function AdminMediaPage({
   const resolvedParams = (await searchParams) ?? {};
   const activeFolder = resolvedParams.folder?.trim() || undefined;
   const searchQuery = resolvedParams.search?.trim() || undefined;
+  const activeUsage: "all" | "unused" =
+    resolvedParams.usage === "unused" ? "unused" : "all";
+  const usageParam = activeUsage === "unused" ? "unused" : undefined;
   const parsedPage = Number(resolvedParams.page);
   const currentPage =
     Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -46,6 +50,7 @@ export default async function AdminMediaPage({
       limit: 24,
       folder: activeFolder,
       search: searchQuery,
+      usage: activeUsage,
     });
     items = result.response.data;
     totalItems = result.response.meta.total;
@@ -72,6 +77,9 @@ export default async function AdminMediaPage({
             {activeFolder && (
               <input type="hidden" name="folder" value={activeFolder} />
             )}
+            {usageParam && (
+              <input type="hidden" name="usage" value={usageParam} />
+            )}
             <div className="relative">
               <Search
                 size={16}
@@ -93,7 +101,7 @@ export default async function AdminMediaPage({
             >
               Tìm
             </button>
-            {(activeFolder || searchQuery) && (
+            {(activeFolder || searchQuery || usageParam) && (
               <Link
                 href="/admin/media"
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
@@ -105,33 +113,72 @@ export default async function AdminMediaPage({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={buildQueryHref("/admin/media", { search: searchQuery })}
-          className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-            !activeFolder
-              ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
-              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          Tất cả thư mục
-        </Link>
-        {MEDIA_FOLDERS.map((folder) => {
-          const isActive = activeFolder === folder;
-          return (
-            <Link
-              key={folder}
-              href={buildQueryHref("/admin/media", { folder, search: searchQuery })}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-                isActive
-                  ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              {MEDIA_FOLDER_LABELS[folder]}
-            </Link>
-          );
-        })}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={buildQueryHref("/admin/media", {
+              search: searchQuery,
+              usage: usageParam,
+            })}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
+              !activeFolder
+                ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Tất cả thư mục
+          </Link>
+          {MEDIA_FOLDERS.map((folder) => {
+            const isActive = activeFolder === folder;
+            return (
+              <Link
+                key={folder}
+                href={buildQueryHref("/admin/media", {
+                  folder,
+                  search: searchQuery,
+                  usage: usageParam,
+                })}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
+                  isActive
+                    ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {MEDIA_FOLDER_LABELS[folder]}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={buildQueryHref("/admin/media", {
+              folder: activeFolder,
+              search: searchQuery,
+            })}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
+              activeUsage === "all"
+                ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Tất cả
+          </Link>
+          <Link
+            href={buildQueryHref("/admin/media", {
+              folder: activeFolder,
+              search: searchQuery,
+              usage: "unused",
+            })}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
+              activeUsage === "unused"
+                ? "bg-amber-700 text-white border-amber-700 shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Chưa sử dụng
+          </Link>
+        </div>
       </div>
 
       {backendError && (
@@ -142,7 +189,7 @@ export default async function AdminMediaPage({
       )}
 
       <MediaLibraryClient
-        key={`${currentPage}-${activeFolder ?? "all"}-${searchQuery ?? ""}-${items.length}`}
+        key={`${currentPage}-${activeFolder ?? "all"}-${activeUsage}-${searchQuery ?? ""}-${items.length}`}
         initialItems={items}
       />
 
@@ -155,6 +202,7 @@ export default async function AdminMediaPage({
           buildQueryHref("/admin/media", {
             folder: activeFolder,
             search: searchQuery,
+            usage: usageParam,
             page,
           })
         }

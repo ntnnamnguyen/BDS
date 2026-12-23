@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import Link from "next/link";
 import { ChevronDown, ShieldAlert } from "lucide-react";
 
@@ -91,9 +91,10 @@ export function ComparisonTableGroups({
                   <div className="space-y-1.5 md:space-y-2.5">
                     <div className="flex items-start gap-2.5">
                       <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-none bg-tlc-media sm:block">
-                        <Image
+                        <ResponsiveImage
                           src={getProjectImageSource(item.thumbnailUrl)}
                           alt={item.name}
+                          preset="thumb"
                           fill
                           sizes="44px"
                           className="rounded-none object-cover"

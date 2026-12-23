@@ -26,7 +26,9 @@ function getR2Bucket(): R2Bucket {
 }
 
 function buildPublicMediaUrl(objectKey: string): string {
-  const configuredBase = getWorkerEnvString("R2_PUBLIC_BASE_URL");
+  const configuredBase =
+    getWorkerEnvString("NEXT_PUBLIC_R2_PUBLIC_BASE_URL") ||
+    getWorkerEnvString("R2_PUBLIC_BASE_URL");
   if (configuredBase) {
     return `${configuredBase.replace(/\/+$/, "")}/${objectKey}`;
   }

@@ -69,11 +69,14 @@ function findMockMediaItem(id: string, notFoundMessage: string): MediaItem {
 }
 
 function getMockMediaList(query: MediaListQuery): MediaListResponse {
+  const filterUnusedOnly = query.usage === "unused";
+  const shouldComputeUsage = filterUnusedOnly || query.includeUsage !== false;
+
   let items = [...mockUploadedMedia, ...MOCK_MEDIA_ITEMS]
     .filter((item) => !mockDeletedMediaIds.has(item.id))
     .map((item) => ({
       ...item,
-      usageCount: findMockReferences(item).length,
+      usageCount: shouldComputeUsage ? findMockReferences(item).length : 0,
     }));
 
   if (query.status) {
@@ -94,6 +97,10 @@ function getMockMediaList(query: MediaListQuery): MediaListResponse {
         .filter((val): val is string => typeof val === "string")
         .some((val) => val.toLocaleLowerCase("vi").includes(search)),
     );
+  }
+
+  if (filterUnusedOnly) {
+    items = items.filter((item) => (item.usageCount ?? 0) === 0);
   }
 
   return paginateMockItems(items, query.page ?? 1, query.limit ?? 24);

@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { ResponsiveImage } from '@/components/ui/responsive-image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -43,9 +43,10 @@ export function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
           {image && (
             <div className="relative w-full lg:w-1/2">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-none border border-tlc-border">
-                <Image
+                <ResponsiveImage
                   src={getProjectImageSource(image)}
                   alt={heading}
+                  preset="hero"
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"
                   className="rounded-none object-cover transition-transform duration-700 hover:scale-105"

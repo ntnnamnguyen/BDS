@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { MetaList } from "@/components/ui/layout-primitives";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { cn } from "@/lib/utils";
 
 export interface HomeHeroSlideItem {
@@ -39,7 +39,10 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
   const safeSlides: HomeHeroSlideItem[] =
     slides.length > 0 ? slides : [FALLBACK_SLIDE];
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [slideState, setSlideState] = useState<{
+    activeIndex: number;
+    previousIndex: number | null;
+  }>({ activeIndex: 0, previousIndex: null });
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
@@ -57,13 +60,32 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
   useEffect(() => {
     if (slideCount <= 1 || isPaused || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % slideCount);
+      setSlideState((prev) => {
+        const prevCurrent = prev.activeIndex % slideCount;
+        return {
+          activeIndex: (prevCurrent + 1) % slideCount,
+          previousIndex: prevCurrent,
+        };
+      });
     }, SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [slideCount, isPaused, prefersReducedMotion]);
 
-  const currentIndex = activeIndex % slideCount;
+  const currentIndex = slideState.activeIndex % slideCount;
+  const previousIndex =
+    slideState.previousIndex !== null
+      ? slideState.previousIndex % slideCount
+      : null;
+  const nextIndex = slideCount > 1 ? (currentIndex + 1) % slideCount : null;
   const activeSlide = safeSlides[currentIndex] ?? FALLBACK_SLIDE;
+
+  const selectSlide = (index: number) => {
+    setSlideState((prev) => {
+      const prevCurrent = prev.activeIndex % slideCount;
+      if (prevCurrent === index) return prev;
+      return { activeIndex: index, previousIndex: prevCurrent };
+    });
+  };
 
   return (
     <section
@@ -76,6 +98,9 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
           <div className="pointer-events-none absolute inset-0 -z-20">
             {safeSlides.map((slide, index) => {
               const isActive = index === currentIndex;
+              const isPrevious = previousIndex !== null && index === previousIndex;
+              const isNext = nextIndex !== null && index === nextIndex;
+              if (!isActive && !isPrevious && !isNext) return null;
               return (
                 <div
                   key={slide.id}
@@ -85,11 +110,13 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                     isActive ? "opacity-100" : "opacity-0",
                   )}
                 >
-                  <Image
+                  <ResponsiveImage
                     src={slide.imageUrl}
                     alt={`Ảnh thực địa dự án ${slide.name} tại ${slide.location}`}
+                    preset="hero"
                     fill
                     priority={index === 0}
+                    loading={isActive || isNext ? "eager" : "lazy"}
                     sizes="(max-width: 1280px) 100vw, 1280px"
                     className="object-cover object-center"
                   />
@@ -153,7 +180,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                           role="tab"
                           aria-selected={isActive}
                           aria-label={`Xem ảnh thực địa ${slide.name}`}
-                          onClick={() => setActiveIndex(index)}
+                          onClick={() => selectSlide(index)}
                           className="group flex h-6 cursor-pointer items-center py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-on-scrim"
                         >
                           <span

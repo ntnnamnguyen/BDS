@@ -13,18 +13,25 @@ interface MediaUploadDropzoneProps {
   selectedFolder: MediaFolderPreset;
   onSelectFolder: (folder: MediaFolderPreset) => void;
   isUploading: boolean;
+  uploadProgress: { completed: number; total: number } | null;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  onFileSelected: (file: File | undefined) => void;
+  onFilesSelected: (files: FileList | File[]) => void;
 }
 
 export function MediaUploadDropzone({
   selectedFolder,
   onSelectFolder,
   isUploading,
+  uploadProgress,
   fileInputRef,
-  onFileSelected,
+  onFilesSelected,
 }: MediaUploadDropzoneProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+
+  const progressText =
+    uploadProgress && uploadProgress.total > 0
+      ? `Đang tối ưu & tải lên ${uploadProgress.completed}/${uploadProgress.total} tệp...`
+      : "Đang tối ưu & tải lên...";
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -66,20 +73,24 @@ export function MediaUploadDropzone({
 
       <button
         type="button"
+        disabled={isUploading}
+        aria-busy={isUploading}
         onDragOver={(event) => {
           event.preventDefault();
-          setIsDraggingOver(true);
+          if (!isUploading) setIsDraggingOver(true);
         }}
         onDragLeave={() => setIsDraggingOver(false)}
         onDrop={(event) => {
           event.preventDefault();
           setIsDraggingOver(false);
-          onFileSelected(event.dataTransfer.files?.[0]);
+          if (!isUploading && event.dataTransfer.files?.length > 0) {
+            onFilesSelected(event.dataTransfer.files);
+          }
         }}
         onClick={() => {
           if (!isUploading) fileInputRef.current?.click();
         }}
-        className={`w-full border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center transition-all cursor-pointer ${
+        className={`w-full border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-80 ${
           isDraggingOver
             ? "border-[#1F3A32] bg-[#EDF3F0]/80"
             : "border-slate-200 bg-slate-50/50 hover:border-[#8DB3A4] hover:bg-[#EDF3F0]/50"
@@ -88,9 +99,14 @@ export function MediaUploadDropzone({
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           accept="image/jpeg,image/png,image/webp,image/avif,image/gif,application/pdf"
           className="hidden"
-          onChange={(event) => onFileSelected(event.target.files?.[0])}
+          onChange={(event) => {
+            if (event.target.files?.length) {
+              onFilesSelected(event.target.files);
+            }
+          }}
         />
 
         <div className="w-12 h-12 rounded-full bg-[#EDF3F0] text-[#1F3A32] flex items-center justify-center">
@@ -104,8 +120,8 @@ export function MediaUploadDropzone({
         <div>
           <p className="text-sm font-semibold text-slate-700">
             {isUploading
-              ? "Đang kiểm tra chữ ký tệp và tải lên..."
-              : "Kéo thả tệp vào đây hoặc nhấn để chọn tệp từ máy tính"}
+              ? progressText
+              : "Kéo thả một hoặc nhiều tệp vào đây hoặc nhấn để chọn từ máy tính"}
           </p>
           <p className="text-xs text-slate-400 mt-1">
             Tệp sẽ được lưu vào thư mục{" "}

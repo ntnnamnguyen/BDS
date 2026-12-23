@@ -79,6 +79,8 @@ export const mediaListQuerySchema = z
     folder: z.string().max(120).optional(),
     search: z.string().max(160).optional(),
     status: z.enum(MEDIA_STATUSES).optional(),
+    includeUsage: z.boolean().optional(),
+    usage: z.enum(["all", "unused"]).optional(),
   })
   .strict();
 

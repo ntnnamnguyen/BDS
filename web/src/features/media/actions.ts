@@ -40,7 +40,14 @@ export type ListMediaActionResult =
 export async function listMediaAction(
   input?:
     | string
-    | { folder?: string; search?: string; page?: number; limit?: number },
+    | {
+        folder?: string;
+        search?: string;
+        page?: number;
+        limit?: number;
+        includeUsage?: boolean;
+        usage?: "all" | "unused";
+      },
 ): Promise<ListMediaActionResult> {
   const params = typeof input === "string" ? { folder: input } : (input ?? {});
   return runActionResult(async (): Promise<ListMediaActionResult> => {
@@ -49,6 +56,8 @@ export async function listMediaAction(
       limit: params.limit ?? 24,
       folder: params.folder?.trim() || undefined,
       search: params.search?.trim() || undefined,
+      includeUsage: params.includeUsage ?? false,
+      usage: params.usage,
     });
     return {
       success: true,

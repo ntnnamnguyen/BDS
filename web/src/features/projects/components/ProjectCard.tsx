@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type MouseEvent, type TouchEvent } from "react";
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 
@@ -49,6 +49,7 @@ interface ProjectProps {
   notSuitableFor?: string | null;
   enableCompare?: boolean;
   isHighlighted?: boolean;
+  priority?: boolean;
   onHoverChange?: (hovered: boolean) => void;
 }
 
@@ -69,6 +70,7 @@ export function ProjectCard({
   notSuitableFor,
   enableCompare = false,
   isHighlighted = false,
+  priority = false,
   onHoverChange,
 }: ProjectProps) {
   const tray = useOptionalCompareTray();
@@ -185,12 +187,14 @@ export function ProjectCard({
           }}
           className="block h-full w-full cursor-pointer"
         >
-          <Image
+          <ResponsiveImage
             key={currentImage}
             src={currentImage}
             alt=""
+            preset="card"
             fill
-            loading={safeImageIndex === 0 ? "eager" : "lazy"}
+            priority={Boolean(priority && safeImageIndex === 0)}
+            loading={priority && safeImageIndex === 0 ? "eager" : "lazy"}
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />

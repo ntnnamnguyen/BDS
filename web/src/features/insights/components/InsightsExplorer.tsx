@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Image from 'next/image';
+import { ResponsiveImage } from '@/components/ui/responsive-image';
 import Link from 'next/link';
 import { ArrowRight, Calendar, Clock, Search, X } from 'lucide-react';
 
@@ -123,9 +123,10 @@ export function InsightsExplorer({ initialPosts }: Props) {
               className="group grid grid-cols-1 overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated transition-colors hover:border-tlc-border-strong lg:grid-cols-12 dark:bg-tlc-surface"
             >
               <div className="relative aspect-[16/9] overflow-hidden rounded-none bg-tlc-media lg:col-span-6 lg:aspect-auto lg:min-h-[340px]">
-                <Image
+                <ResponsiveImage
                   src={getProjectImageSource(featuredPost.cover)}
                   alt={featuredPost.title}
+                  preset="hero"
                   fill
                   priority
                   sizes="(min-width: 1024px) 50vw, 100vw"
@@ -199,9 +200,10 @@ export function InsightsExplorer({ initialPosts }: Props) {
                   className="group grid grid-cols-[104px_1fr] items-center gap-x-3.5 overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated p-3 transition-colors hover:border-tlc-border-strong md:row-span-5 md:grid-cols-1 md:grid-rows-subgrid md:items-stretch md:gap-y-3 md:p-0 dark:bg-tlc-surface"
                 >
                   <div className="relative h-24 w-full overflow-hidden rounded-none bg-tlc-media md:h-auto md:aspect-[16/10]">
-                    <Image
+                    <ResponsiveImage
                       src={getProjectImageSource(post.cover)}
                       alt={post.title}
+                      preset="card"
                       fill
                       sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 104px"
                       className="rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"

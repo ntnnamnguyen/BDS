@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
+import { ResponsiveImage } from '@/components/ui/responsive-image';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -187,9 +187,10 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                       className="group relative aspect-[3/2] w-28 shrink-0 cursor-zoom-in overflow-hidden rounded-none border border-tlc-border bg-tlc-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine focus-visible:ring-offset-2 focus-visible:ring-offset-tlc-canvas sm:w-36"
                       aria-label={`Xem ảnh lớn: ${step.title}`}
                     >
-                      <Image
+                      <ResponsiveImage
                         src={getProjectImageSource(step.image)}
                         alt={step.title}
+                        preset="card"
                         fill
                         sizes="(min-width: 640px) 144px, 112px"
                         className={`rounded-none object-cover transition-all duration-300 ${
@@ -249,9 +250,10 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                 </DialogHeader>
 
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas sm:aspect-[16/10] sm:max-h-[65dvh]">
-                  <Image
+                  <ResponsiveImage
                     src={getProjectImageSource(activeStep.image)}
                     alt={activeStep.title}
+                    preset="hero"
                     fill
                     sizes="(min-width: 1024px) 848px, calc(100vw - 64px)"
                     className="rounded-none object-contain"

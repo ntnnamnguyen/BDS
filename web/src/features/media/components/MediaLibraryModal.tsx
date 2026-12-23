@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import {
   MEDIA_FOLDER_LABELS,
   MEDIA_FOLDERS,
@@ -191,15 +192,17 @@ export function MediaLibraryModal({
                         : "border-slate-200 hover:border-indigo-300 bg-white"
                     }`}
                   >
-                    <div className="aspect-video bg-slate-100 flex items-center justify-center overflow-hidden">
+                    <div className="relative aspect-video bg-slate-100 flex items-center justify-center overflow-hidden">
                       {isPdf ? (
                         <FileText size={28} className="text-red-500" aria-hidden="true" />
                       ) : canPreviewImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <ResponsiveImage
                           src={item.url}
                           alt={item.fileName || item.publicId}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          preset="thumb"
+                          fill
+                          sizes="(min-width: 768px) 180px, (min-width: 640px) 33vw, 50vw"
+                          className="object-cover group-hover:scale-105 transition-transform"
                         />
                       ) : (
                         <FileText size={28} className="text-indigo-600" aria-hidden="true" />

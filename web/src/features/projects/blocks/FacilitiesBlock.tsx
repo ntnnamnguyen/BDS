@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { ResponsiveImage } from '@/components/ui/responsive-image';
 import {
   ChevronLeft,
   ChevronRight,
@@ -445,9 +445,10 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden rounded-none bg-tlc-surface dark:bg-tlc-canvas">
                     {item.image?.trim() ? (
-                      <Image
+                      <ResponsiveImage
                         src={getProjectImageSource(item.image)}
                         alt={item.title}
+                        preset="card"
                         fill
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         className="rounded-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -585,9 +586,10 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
 
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas">
               {selectedEntry.item.image?.trim() ? (
-                <Image
+                <ResponsiveImage
                   src={getProjectImageSource(selectedEntry.item.image)}
                   alt={selectedEntry.item.title}
+                  preset="hero"
                   fill
                   sizes="(min-width: 768px) 720px, calc(100vw - 48px)"
                   className="rounded-none object-cover"

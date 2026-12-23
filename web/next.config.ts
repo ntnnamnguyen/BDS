@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 function getConfiguredR2Hostname(): string | null {
-  const raw = process.env.R2_PUBLIC_BASE_URL?.trim();
+  const raw =
+    process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL?.trim() ||
+    process.env.R2_PUBLIC_BASE_URL?.trim();
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
@@ -43,6 +45,11 @@ if (
 }
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "16mb",
+    },
+  },
   async redirects() {
     return [
       {

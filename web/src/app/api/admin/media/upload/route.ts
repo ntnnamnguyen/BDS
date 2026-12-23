@@ -1,0 +1,186 @@
+import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+
+import { uploadAdminMedia } from "@/features/media/api.server";
+import {
+  isSvgFile,
+  MAX_MEDIA_FILE_SIZE_BYTES,
+} from "@/features/media/utils";
+import { isBasicAuthTransitionalMode } from "@/lib/admin-auth-config";
+import {
+  getAdminUiCredentials,
+  isAdminUiAuthRequired,
+  isValidAdminAuthorization,
+} from "@/lib/admin-basic-auth";
+import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+
+const NO_STORE_HEADER = "private, no-store";
+
+function jsonNoStore(
+  body: unknown,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "cache-control": NO_STORE_HEADER,
+      ...extraHeaders,
+    },
+  });
+}
+
+function enforceBasicAuthTransitionalMode(
+  request: Request,
+): NextResponse | null {
+  if (!isBasicAuthTransitionalMode() || !isAdminUiAuthRequired()) {
+    return null;
+  }
+
+  const credentials = getAdminUiCredentials();
+  if (!credentials) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "ADMIN_AUTH_UNCONFIGURED",
+        error: "Admin UI is not configured.",
+      },
+      503,
+    );
+  }
+
+  if (
+    !isValidAdminAuthorization(
+      request.headers.get("authorization"),
+      credentials,
+    )
+  ) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "ADMIN_AUTH_REQUIRED",
+        error: "Authentication required.",
+      },
+      401,
+      {
+        "www-authenticate":
+          'Basic realm="Thế Nam Advisory Admin", charset="UTF-8"',
+      },
+    );
+  }
+
+  return null;
+}
+
+function hasValidSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host;
+    const requestHost =
+      request.headers.get("x-forwarded-host")?.trim() ||
+      request.headers.get("host")?.trim();
+    return Boolean(requestHost && originHost === requestHost);
+  } catch {
+    return false;
+  }
+}
+
+export async function POST(request: Request): Promise<NextResponse> {
+  if (!hasValidSameOrigin(request)) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "CSRF_ORIGIN_MISMATCH",
+        error: "CSRF origin check failed.",
+      },
+      403,
+    );
+  }
+
+  const basicAuthResponse = enforceBasicAuthTransitionalMode(request);
+  if (basicAuthResponse) {
+    return basicAuthResponse;
+  }
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "INVALID_FORM_DATA",
+        error: "Dữ liệu biểu mẫu không hợp lệ.",
+      },
+      400,
+    );
+  }
+
+  const fileEntry = formData.get("file");
+  const folderEntry = formData.get("folder");
+  const folder =
+    typeof folderEntry === "string" && folderEntry.trim().length > 0
+      ? folderEntry.trim()
+      : undefined;
+
+  if (!(fileEntry instanceof File) || fileEntry.size <= 0) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "MEDIA_FILE_EMPTY",
+        error: "Vui lòng chọn một tệp hình ảnh hoặc PDF hợp lệ để tải lên.",
+      },
+      400,
+    );
+  }
+
+  if (fileEntry.size > MAX_MEDIA_FILE_SIZE_BYTES) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "MEDIA_FILE_TOO_LARGE",
+        error: "Dung lượng tệp vượt quá giới hạn 15MB.",
+      },
+      413,
+    );
+  }
+
+  if (isSvgFile(fileEntry)) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: "MEDIA_UNSUPPORTED_TYPE",
+        error:
+          "Định dạng SVG đã bị tắt vì lý do bảo mật. Vui lòng dùng JPG, PNG, WEBP, AVIF, GIF hoặc PDF.",
+      },
+      400,
+    );
+  }
+
+  try {
+    const media = await uploadAdminMedia(fileEntry, folder);
+    revalidatePath("/admin/media");
+    return jsonNoStore(
+      {
+        success: true,
+        media,
+      },
+      201,
+    );
+  } catch (error: unknown) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: isApiError(error)
+          ? (error.code ?? "MEDIA_UPLOAD_FAILED")
+          : "MEDIA_UPLOAD_FAILED",
+        error: getApiErrorMessage(
+          error,
+          "Không thể tải tệp lên Cloudflare R2 lúc này. Vui lòng kiểm tra cấu hình.",
+        ),
+      },
+      isApiError(error) ? error.status : 500,
+    );
+  }
+}

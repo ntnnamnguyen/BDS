@@ -307,10 +307,11 @@ export function ProjectsExplorerInteractive({
                     : "lg:grid-cols-3 lg:gap-x-7",
                 )}
               >
-                {visibleProjects.map((project) => (
+                {visibleProjects.map((project, index) => (
                   <ProjectCard
                     key={project.id}
                     projectId={project.id}
+                    priority={index < 2}
                     title={project.name}
                     location={project.location || "Hà Nội"}
                     price={project.priceRange || "Đang cập nhật giá thực tế"}

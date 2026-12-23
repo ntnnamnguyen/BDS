@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -82,9 +82,10 @@ export function ProjectHeroGallery({
               key={item.id}
               className="relative aspect-[16/10] w-full shrink-0 snap-center bg-tlc-media sm:aspect-[4/3]"
             >
-              <Image
+              <ResponsiveImage
                 src={item.url}
                 alt={item.alt}
+                preset="hero"
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover select-none"
@@ -181,9 +182,10 @@ export function ProjectHeroGallery({
                     : "border-tlc-border opacity-70 hover:opacity-100",
                 )}
               >
-                <Image
+                <ResponsiveImage
                   src={item.url}
                   alt={item.alt}
+                  preset="thumb"
                   fill
                   sizes="72px"
                   className="object-cover"

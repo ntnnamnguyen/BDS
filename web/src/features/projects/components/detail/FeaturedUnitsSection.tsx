@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-
+import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { MetaList } from "@/components/ui/layout-primitives";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
 import { getProjectImageSource } from "@/features/projects/image";
@@ -83,9 +82,10 @@ export function FeaturedUnitsSection({
                   aria-label={`Xem mặt bằng ${unit.unitTitle}`}
                   className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-none border border-tlc-border/70 bg-tlc-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine focus-visible:ring-offset-2"
                 >
-                  <Image
+                  <ResponsiveImage
                     src={thumbnailSrc}
                     alt={`Mặt bằng ${unit.unitTitle}`}
+                    preset="card"
                     fill
                     sizes={imageSizes}
                     className="rounded-none object-cover transition-transform duration-300 group-hover:scale-[1.02]"

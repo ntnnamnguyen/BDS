@@ -9,7 +9,6 @@ import {
 } from "@/features/media/schemas";
 import { MediaStatus, type Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
-import { paginateItems } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
@@ -101,51 +100,103 @@ export async function listMediaItems(
   const prisma = getPrisma();
   const page = query.page ?? 1;
   const limit = query.limit ?? 24;
+  const folderFilter = query.folder?.trim();
+  const searchFilter = query.search?.trim();
+
+  const andFilters: Prisma.MediaWhereInput[] = [];
+  if (folderFilter) {
+    andFilters.push({
+      folder: { contains: folderFilter },
+    });
+  }
+  if (searchFilter) {
+    andFilters.push({
+      OR: [
+        { fileName: { contains: searchFilter } },
+        { publicId: { contains: searchFilter } },
+        { folder: { contains: searchFilter } },
+      ],
+    });
+  }
 
   const where: Prisma.MediaWhereInput = {
     ...(query.status ? { status: query.status } : {}),
+    ...(andFilters.length > 0 ? { AND: andFilters } : {}),
   };
 
-  const folderFilter = query.folder?.trim().toLocaleLowerCase("vi");
-  const searchFilter = query.search?.trim().toLocaleLowerCase("vi");
+  const filterUnusedOnly = query.usage === "unused";
+  const shouldLoadUsage = filterUnusedOnly || query.includeUsage !== false;
 
-  const [rows, targets] = await Promise.all([
+  if (filterUnusedOnly) {
+    const [allRows, targets] = await Promise.all([
+      prisma.media.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+      }),
+      loadMediaUsageTargets(prisma),
+    ]);
+
+    const unusedRows = allRows.filter(
+      (item) =>
+        findMediaReferencesInContent(item, targets.projects, targets.articles)
+          .length === 0,
+    );
+
+    const total = unusedRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const data = unusedRows
+      .slice(start, start + limit)
+      .map((item) => serializeMediaItem(item, 0));
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
+  }
+
+  const [total, rows] = await Promise.all([
+    prisma.media.count({ where }),
     prisma.media.findMany({
       where,
       orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
     }),
-    loadMediaUsageTargets(prisma),
   ]);
 
-  const filtered = rows.filter((item) => {
-    if (
-      folderFilter &&
-      !item.folder?.toLocaleLowerCase("vi").includes(folderFilter)
-    ) {
-      return false;
-    }
-    if (searchFilter) {
-      const matched = [item.fileName, item.publicId, item.folder]
-        .filter((v): v is string => typeof v === "string")
-        .some((v) => v.toLocaleLowerCase("vi").includes(searchFilter));
-      if (!matched) return false;
-    }
-    return true;
+  const targets =
+    shouldLoadUsage && rows.length > 0
+      ? await loadMediaUsageTargets(prisma)
+      : null;
+
+  const data = rows.map((item) => {
+    const usageCount = targets
+      ? findMediaReferencesInContent(item, targets.projects, targets.articles)
+          .length
+      : 0;
+    return serializeMediaItem(item, usageCount);
   });
 
-  const paged = paginateItems(filtered, page, limit);
-  const data = paged.data.map((item) => {
-    const refs = findMediaReferencesInContent(
-      item,
-      targets.projects,
-      targets.articles,
-    );
-    return serializeMediaItem(item, refs.length);
-  });
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return {
     data,
-    meta: paged.meta,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    },
   };
 }
 

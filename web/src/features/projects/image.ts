@@ -10,6 +10,7 @@ function isAllowedRemoteHostname(hostname: string): boolean {
   if (hostname.endsWith(".r2.dev")) return true;
 
   for (const rawEnvUrl of [
+    process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL,
     process.env.R2_PUBLIC_BASE_URL,
     process.env.NEXT_PUBLIC_SITE_URL,
   ]) {
