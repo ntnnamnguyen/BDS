@@ -5,6 +5,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  CLIENT_COMPRESS_CONFIG,
+  compressMediaFileForUpload,
+} from "../src/features/media/client-compress";
+import {
   buildCloudflareImageUrl,
   buildResponsiveImageAttrs,
   IMAGE_PRESET_QUALITY,
@@ -24,7 +28,7 @@ async function readText(relPath: string): Promise<string> {
 test("1) IMAGE_PRESET_WIDTHS & buildResponsiveImageAttrs enforce bounded 1/2/3/0 widths", () => {
   assert.deepEqual([...IMAGE_PRESET_WIDTHS.thumb], [480]);
   assert.deepEqual([...IMAGE_PRESET_WIDTHS.card], [480, 960]);
-  assert.deepEqual([...IMAGE_PRESET_WIDTHS.hero], [480, 960, 1600]);
+  assert.deepEqual([...IMAGE_PRESET_WIDTHS.hero], [480, 960, 1920]);
   assert.deepEqual([...IMAGE_PRESET_WIDTHS.original], []);
 
   const thumb = buildResponsiveImageAttrs(SAMPLE_R2_IMAGE, {
@@ -69,13 +73,13 @@ test("1) IMAGE_PRESET_WIDTHS & buildResponsiveImageAttrs enforce bounded 1/2/3/0
   assert.equal(hero.transformed, true);
   assert.ok(hero.srcSet, "hero must emit srcSet");
   const heroEntries = hero.srcSet.split(", ");
-  const [hero480, hero960, hero1600] = heroEntries;
+  const [hero480, hero960, hero1920] = heroEntries;
   assert.equal(heroEntries.length, 3);
-  assert.ok(hero480 && hero960 && hero1600);
+  assert.ok(hero480 && hero960 && hero1920);
   assert.ok(hero480.endsWith(" 480w"));
   assert.ok(hero960.endsWith(" 960w"));
-  assert.ok(hero1600.endsWith(" 1600w"));
-  assert.equal(hero.src, hero1600.replace(/ 1600w$/, ""));
+  assert.ok(hero1920.endsWith(" 1920w"));
+  assert.equal(hero.src, hero1920.replace(/ 1920w$/, ""));
 
   const original = buildResponsiveImageAttrs(SAMPLE_R2_IMAGE, {
     preset: "original",
@@ -98,7 +102,7 @@ test("2) Cloudflare transform URLs include required flags and exact preset quali
   });
   assert.equal(
     directUrl,
-    `${CUSTOM_R2_BASE_URL}/cdn-cgi/image/width=960,quality=78,format=auto,fit=scale-down,onerror=redirect/projects/tay-ho-villa/hero.webp?v=2`,
+    `${CUSTOM_R2_BASE_URL}/cdn-cgi/image/width=960,quality=82,format=auto,fit=scale-down,onerror=redirect/projects/tay-ho-villa/hero.webp?v=2`,
   );
 
   for (const preset of ["thumb", "card", "hero"] as const) {
@@ -134,9 +138,9 @@ test("2) Cloudflare transform URLs include required flags and exact preset quali
     }
   }
 
-  assert.equal(IMAGE_PRESET_QUALITY.thumb, 72);
-  assert.equal(IMAGE_PRESET_QUALITY.card, 78);
-  assert.equal(IMAGE_PRESET_QUALITY.hero, 80);
+  assert.equal(IMAGE_PRESET_QUALITY.thumb, 75);
+  assert.equal(IMAGE_PRESET_QUALITY.card, 82);
+  assert.equal(IMAGE_PRESET_QUALITY.hero, 85);
 });
 
 test("3) Kill-switch disables Cloudflare transforms and returns original URL", () => {
@@ -434,4 +438,43 @@ test("7) SEO social-image and all 4 PDF templates never emit /cdn-cgi/image", as
       `${relPath} must not reference /cdn-cgi/image`,
     );
   }
+});
+
+test("8) Retina client compression thresholds and preserveOriginal bypass hold", async () => {
+  assert.equal(CLIENT_COMPRESS_CONFIG.defaultMaxEdge, 2400);
+  assert.equal(CLIENT_COMPRESS_CONFIG.defaultWebpQuality, 0.88);
+  assert.equal(CLIENT_COMPRESS_CONFIG.floorPlanMaxEdge, 3600);
+  assert.equal(CLIENT_COMPRESS_CONFIG.floorPlanWebpQuality, 0.94);
+  assert.equal(
+    CLIENT_COMPRESS_CONFIG.floorPlanPngKeepLimitBytes,
+    2.5 * 1024 * 1024,
+  );
+
+  const sampleFile = new File([new Uint8Array(2048)], "master-plan.png", {
+    type: "image/png",
+  });
+  const preserved = await compressMediaFileForUpload(sampleFile, "projects", {
+    preserveOriginal: true,
+  });
+  assert.equal(preserved.skipped, true);
+  assert.equal(preserved.file, sampleFile);
+  assert.equal(preserved.savedBytes, 0);
+  assert.equal(preserved.originalSize, sampleFile.size);
+  assert.equal(preserved.compressedSize, sampleFile.size);
+
+  const [dropzoneSrc, librarySrc] = await Promise.all([
+    readText("src/app/(admin)/admin/media/_components/MediaUploadDropzone.tsx"),
+    readText("src/app/(admin)/admin/media/_components/MediaLibraryClient.tsx"),
+  ]);
+  assert.ok(
+    dropzoneSrc.includes("preserveOriginal") &&
+      dropzoneSrc.includes("media-preserve-original") &&
+      dropzoneSrc.includes('type="checkbox"'),
+    "MediaUploadDropzone must expose preserveOriginal checkbox control",
+  );
+  assert.ok(
+    librarySrc.includes("preserveOriginal") &&
+      librarySrc.includes("onPreserveOriginalChange"),
+    "MediaLibraryClient must wire preserveOriginal into upload flow",
+  );
 });

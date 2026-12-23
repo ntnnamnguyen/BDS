@@ -3,14 +3,14 @@ export type ResponsiveImagePreset = "thumb" | "card" | "hero" | "original";
 export const IMAGE_PRESET_WIDTHS = {
   thumb: [480],
   card: [480, 960],
-  hero: [480, 960, 1600],
+  hero: [480, 960, 1920],
   original: [],
 } as const;
 
 export const IMAGE_PRESET_QUALITY = {
-  thumb: 72,
-  card: 78,
-  hero: 80,
+  thumb: 75,
+  card: 82,
+  hero: 85,
   original: 100,
 } as const;
 

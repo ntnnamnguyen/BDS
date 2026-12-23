@@ -46,9 +46,12 @@ function formatSavedBytes(bytes: number): string {
 async function uploadSingleMediaFile(
   file: File,
   folder: MediaFolderPreset,
+  preserveOriginal: boolean,
 ): Promise<SingleUploadOutcome> {
   try {
-    const compressed = await compressMediaFileForUpload(file, folder);
+    const compressed = await compressMediaFileForUpload(file, folder, {
+      preserveOriginal,
+    });
     const formData = new FormData();
     formData.append("file", compressed.file);
     formData.append("folder", folder);
@@ -93,6 +96,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
   const [items, setItems] = useState<MediaItem[]>(initialItems);
   const [selectedFolder, setSelectedFolder] =
     useState<MediaFolderPreset>("projects");
+  const [preserveOriginal, setPreserveOriginal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reconcilingId, setReconcilingId] = useState<string | null>(null);
@@ -144,6 +148,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
 
     try {
       const targetFolder = selectedFolder;
+      const keepOriginal = preserveOriginal;
       let nextIndex = 0;
       let completed = 0;
       let totalSavedBytes = 0;
@@ -156,7 +161,11 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
           nextIndex += 1;
           const file = validFiles[currentIndex];
           if (!file) continue;
-          const outcome = await uploadSingleMediaFile(file, targetFolder);
+          const outcome = await uploadSingleMediaFile(
+            file,
+            targetFolder,
+            keepOriginal,
+          );
           completed += 1;
           setUploadProgress({ completed, total });
 
@@ -308,6 +317,8 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
       <MediaUploadDropzone
         selectedFolder={selectedFolder}
         onSelectFolder={setSelectedFolder}
+        preserveOriginal={preserveOriginal}
+        onPreserveOriginalChange={setPreserveOriginal}
         isUploading={isUploading}
         uploadProgress={uploadProgress}
         fileInputRef={fileInputRef}

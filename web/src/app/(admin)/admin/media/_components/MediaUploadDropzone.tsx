@@ -12,6 +12,8 @@ import {
 interface MediaUploadDropzoneProps {
   selectedFolder: MediaFolderPreset;
   onSelectFolder: (folder: MediaFolderPreset) => void;
+  preserveOriginal: boolean;
+  onPreserveOriginalChange: (preserve: boolean) => void;
   isUploading: boolean;
   uploadProgress: { completed: number; total: number } | null;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -21,6 +23,8 @@ interface MediaUploadDropzoneProps {
 export function MediaUploadDropzone({
   selectedFolder,
   onSelectFolder,
+  preserveOriginal,
+  onPreserveOriginalChange,
   isUploading,
   uploadProgress,
   fileInputRef,
@@ -28,10 +32,11 @@ export function MediaUploadDropzone({
 }: MediaUploadDropzoneProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
 
+  const actionVerb = preserveOriginal ? "Đang tải lên ảnh gốc" : "Đang tối ưu & tải lên";
   const progressText =
     uploadProgress && uploadProgress.total > 0
-      ? `Đang tối ưu & tải lên ${uploadProgress.completed}/${uploadProgress.total} tệp...`
-      : "Đang tối ưu & tải lên...";
+      ? `${actionVerb} ${uploadProgress.completed}/${uploadProgress.total} tệp...`
+      : `${actionVerb}...`;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -45,29 +50,51 @@ export function MediaUploadDropzone({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <label
-            htmlFor="media-folder-select"
-            className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1"
+            htmlFor="media-preserve-original"
+            title="Bỏ qua bước nén WebP phía trình duyệt — dùng cho tổng mặt bằng đại đô thị siêu nét hoặc ảnh bảng giá nhiều chữ nhỏ"
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors select-none ${
+              preserveOriginal
+                ? "border-[#1F3A32] bg-[#EDF3F0] text-[#1F3A32]"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+            } ${isUploading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
           >
-            <Folder size={14} className="text-[#1F3A32]" aria-hidden="true" />
-            Thư mục đích:
+            <input
+              id="media-preserve-original"
+              type="checkbox"
+              checked={preserveOriginal}
+              disabled={isUploading}
+              onChange={(event) => onPreserveOriginalChange(event.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-300 accent-[#1F3A32] cursor-pointer disabled:cursor-not-allowed"
+            />
+            <span>Giữ nguyên ảnh gốc (không nén)</span>
           </label>
-          <select
-            id="media-folder-select"
-            value={selectedFolder}
-            disabled={isUploading}
-            onChange={(event) =>
-              onSelectFolder(event.target.value as MediaFolderPreset)
-            }
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#1F3A32] focus:outline-none"
-          >
-            {MEDIA_FOLDERS.map((folder) => (
-              <option key={folder} value={folder}>
-                {MEDIA_FOLDER_LABELS[folder]} ({folder})
-              </option>
-            ))}
-          </select>
+
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="media-folder-select"
+              className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1"
+            >
+              <Folder size={14} className="text-[#1F3A32]" aria-hidden="true" />
+              Thư mục đích:
+            </label>
+            <select
+              id="media-folder-select"
+              value={selectedFolder}
+              disabled={isUploading}
+              onChange={(event) =>
+                onSelectFolder(event.target.value as MediaFolderPreset)
+              }
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#1F3A32] focus:outline-none"
+            >
+              {MEDIA_FOLDERS.map((folder) => (
+                <option key={folder} value={folder}>
+                  {MEDIA_FOLDER_LABELS[folder]} ({folder})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

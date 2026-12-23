@@ -1,11 +1,23 @@
 import { isSvgFile } from "@/features/media/utils";
 
 const FLOOR_PLAN_FOLDER = "floor-plans";
-const FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES = 1.5 * 1024 * 1024;
-const FLOOR_PLAN_MAX_EDGE = 2800;
-const FLOOR_PLAN_WEBP_QUALITY = 0.92;
-const DEFAULT_MAX_EDGE = 1920;
-const DEFAULT_WEBP_QUALITY = 0.84;
+const FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES = 2.5 * 1024 * 1024;
+const FLOOR_PLAN_MAX_EDGE = 3600;
+const FLOOR_PLAN_WEBP_QUALITY = 0.94;
+const DEFAULT_MAX_EDGE = 2400;
+const DEFAULT_WEBP_QUALITY = 0.88;
+
+export const CLIENT_COMPRESS_CONFIG = {
+  defaultMaxEdge: DEFAULT_MAX_EDGE,
+  defaultWebpQuality: DEFAULT_WEBP_QUALITY,
+  floorPlanMaxEdge: FLOOR_PLAN_MAX_EDGE,
+  floorPlanWebpQuality: FLOOR_PLAN_WEBP_QUALITY,
+  floorPlanPngKeepLimitBytes: FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES,
+} as const;
+
+export interface ClientCompressOptions {
+  preserveOriginal?: boolean;
+}
 
 export interface ClientCompressResult {
   file: File;
@@ -82,8 +94,11 @@ async function encodeBitmapToWebp(
 export async function compressMediaFileForUpload(
   file: File,
   folder?: string,
+  options?: ClientCompressOptions,
 ): Promise<ClientCompressResult> {
-  if (file.size <= 0) return makeSkippedResult(file);
+  if (file.size <= 0 || options?.preserveOriginal) {
+    return makeSkippedResult(file);
+  }
 
   const mime = (file.type ?? "").trim().toLowerCase();
   const name = (file.name ?? "").trim().toLowerCase();
