@@ -33,6 +33,13 @@ pnpm dev
 
 Mặc định dev server chạy tại `http://localhost:3001`.
 
+## Vận hành D1 Migrations & Dữ liệu thật
+
+- **Local D1:** Dùng `pnpm d1:init:local` (idempotent, tự đồng bộ bảng `d1_migrations`, hỗ trợ `--db <path>` cho kiểm thử) hoặc `pnpm d1:migrations:list:local` / `pnpm d1:migrate:local`.
+- **Production D1 (`hanoi-estate-db`):** Kiểm tra trạng thái bằng `pnpm d1:migrations:list:remote`, sau đó áp dụng bằng `pnpm d1:migrate:remote`.
+- **Quy tắc sinh migration mới (`pnpm d1:diff-init`):** Luôn đổi `DEFAULT []` → `DEFAULT '[]'` và `DEFAULT {}` → `DEFAULT '{}'` trước khi lưu vào `prisma/migrations/`, vì SQLite lưu `DEFAULT []` không dấu nháy thành chuỗi rỗng `''`.
+- **Chuyển sang dữ liệu thật:** Đặt `API_ENABLE_MOCK_FALLBACK=false` và `NEXT_PUBLIC_UI_ENABLE_MOCKS=false` trong `.env.local`, kiểm tra `/api/health`, rồi bootstrap tài khoản `ADMIN` đầu tiên tại `/admin/login`.
+
 ### Các biến môi trường chính (`.env.example`)
 
 - `DATABASE_URL`: Đường dẫn SQLite phục vụ Prisma CLI ở local (`file:./prisma/dev.db`); runtime Workers dùng D1 binding `DB` khai báo trong `cloudflare.config.ts`.

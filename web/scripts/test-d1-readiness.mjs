@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+
+const root = process.cwd();
+const migrationsDir = path.join(root, "prisma", "migrations");
+
+function listMigrationFiles() {
+  return fs
+    .readdirSync(migrationsDir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+}
+
+function applyAllMigrations(db) {
+  const migrationFiles = listMigrationFiles();
+  for (const file of migrationFiles) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+    db.exec(sql);
+  }
+  return migrationFiles;
+}
+
+test("migrations contain no unquoted DEFAULT [] or DEFAULT {} syntax", () => {
+  const migrationFiles = listMigrationFiles();
+  assert.ok(migrationFiles.length > 0, "Expected SQL migrations in prisma/migrations");
+
+  for (const file of migrationFiles) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+    assert.ok(
+      !/\bDEFAULT\s+(\[\]|\{\})/i.test(sql),
+      `${file} contains unquoted DEFAULT [] or DEFAULT {}`,
+    );
+  }
+});
+
+test("all migrations apply cleanly on SQLite and create required tables and columns", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    applyAllMigrations(db);
+
+    const existingTables = new Set(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all()
+        .map((row) => String(row.name)),
+    );
+
+    const requiredTables = [
+      "customer",
+      "projects",
+      "project_pages",
+      "project_sales_policies",
+      "project_quote_snapshots",
+      "articles",
+      "Media",
+      "media_reconciliations",
+      "leads",
+      "lead_activities",
+      "admin_users",
+      "admin_sessions",
+      "audit_logs",
+      "poi_landmarks",
+    ];
+
+    for (const table of requiredTables) {
+      assert.ok(existingTables.has(table), `Missing table ${table}`);
+    }
+
+    const projectColumns = new Set(
+      db
+        .prepare('PRAGMA table_info("projects")')
+        .all()
+        .map((column) => String(column.name)),
+    );
+    const requiredProjectColumns = [
+      "legal_dossier",
+      "product_type",
+      "min_price_billion",
+      "max_price_billion",
+      "photo_taken_at",
+      "tags",
+      "handover_time",
+    ];
+    for (const column of requiredProjectColumns) {
+      assert.ok(
+        projectColumns.has(column),
+        `Missing projects.${column} column`,
+      );
+    }
+
+    const leadColumns = new Set(
+      db
+        .prepare('PRAGMA table_info("leads")')
+        .all()
+        .map((column) => String(column.name)),
+    );
+    for (const column of ["intent", "watchlist_topics"]) {
+      assert.ok(leadColumns.has(column), `Missing leads.${column} column`);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("minimal inserts produce valid JSON array defaults and empty string leads.phone", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    applyAllMigrations(db);
+    const now = "2026-12-24T00:00:00.000Z";
+
+    db.prepare(
+      'INSERT INTO "projects" ("id", "name", "slug", "updated_at") VALUES (?, ?, ?, ?)',
+    ).run("proj-1", "Test Project", "test-project", now);
+
+    db.prepare(
+      'INSERT INTO "project_pages" ("id", "project_id") VALUES (?, ?)',
+    ).run("page-1", "proj-1");
+
+    db.prepare(
+      'INSERT INTO "articles" ("id", "slug", "title", "category", "content", "updated_at") VALUES (?, ?, ?, ?, ?, ?)',
+    ).run("art-1", "test-article", "Test Article", "Pháp lý", "Nội dung mẫu", now);
+
+    db.prepare(
+      'INSERT INTO "leads" ("id", "full_name", "updated_at") VALUES (?, ?, ?)',
+    ).run("lead-1", "Nguyen Van A", now);
+
+    const project = db
+      .prepare('SELECT "features", "tags" FROM "projects" WHERE "id" = ?')
+      .get("proj-1");
+    assert.equal(project.features, "[]");
+    assert.deepEqual(JSON.parse(project.features), []);
+    assert.equal(project.tags, "[]");
+    assert.deepEqual(JSON.parse(project.tags), []);
+
+    const projectPage = db
+      .prepare('SELECT "blocks" FROM "project_pages" WHERE "id" = ?')
+      .get("page-1");
+    assert.equal(projectPage.blocks, "[]");
+    assert.deepEqual(JSON.parse(projectPage.blocks), []);
+
+    const article = db
+      .prepare('SELECT "sources" FROM "articles" WHERE "id" = ?')
+      .get("art-1");
+    assert.equal(article.sources, "[]");
+    assert.deepEqual(JSON.parse(article.sources), []);
+
+    const lead = db
+      .prepare('SELECT "phone" FROM "leads" WHERE "id" = ?')
+      .get("lead-1");
+    assert.equal(lead.phone, "");
+  } finally {
+    db.close();
+  }
+});
+
+test("init-local-d1.mjs is idempotent across consecutive runs and records d1_migrations", () => {
+  const migrationFiles = listMigrationFiles();
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "bds-d1-readiness-"));
+  const tmpDb = path.join(tmpDir, "local-d1.sqlite");
+  let db = null;
+
+  try {
+    execFileSync(
+      process.execPath,
+      ["scripts/init-local-d1.mjs", "--db", tmpDb],
+      { cwd: root, encoding: "utf8" },
+    );
+    execFileSync(
+      process.execPath,
+      ["scripts/init-local-d1.mjs", "--db", tmpDb],
+      { cwd: root, encoding: "utf8" },
+    );
+
+    db = new DatabaseSync(tmpDb);
+    const rows = db
+      .prepare('SELECT "name" FROM "d1_migrations" ORDER BY "name"')
+      .all()
+      .map((row) => String(row.name));
+
+    assert.equal(rows.length, migrationFiles.length);
+    assert.deepEqual(rows, migrationFiles);
+  } finally {
+    if (db) {
+      db.close();
+    }
+    fs.rmSync(`${tmpDb}-wal`, { force: true });
+    fs.rmSync(`${tmpDb}-shm`, { force: true });
+    fs.rmSync(tmpDb, { force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("package.json defines cf d1 migration scripts pointing to hanoi-estate-db and prisma/migrations", () => {
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8"),
+  );
+  const scripts = pkg.scripts ?? {};
+
+  const expectedScripts = [
+    "d1:migrate:local",
+    "d1:migrate:remote",
+    "d1:migrations:list:local",
+    "d1:migrations:list:remote",
+  ];
+
+  for (const name of expectedScripts) {
+    const command = scripts[name];
+    assert.equal(typeof command, "string", `Missing script ${name}`);
+    assert.ok(
+      command.includes("hanoi-estate-db"),
+      `Script ${name} must target hanoi-estate-db`,
+    );
+    assert.ok(
+      command.includes("--dir prisma/migrations"),
+      `Script ${name} must pass --dir prisma/migrations`,
+    );
+    if (name.endsWith(":local")) {
+      assert.ok(
+        command.includes("--local"),
+        `Local script ${name} must include --local`,
+      );
+    } else {
+      assert.ok(
+        !command.includes("--local"),
+        `Remote script ${name} must not include --local`,
+      );
+    }
+  }
+});

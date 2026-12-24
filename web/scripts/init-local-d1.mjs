@@ -2,31 +2,110 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const root = process.cwd();
-const d1StateDir = path.join(
-  root,
-  ".cloudflare",
-  "state",
-  "v3",
-  "d1",
-  "miniflare-D1DatabaseObject",
-);
+function parseDbArg(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--db") {
+      const value = argv[i + 1];
+      if (!value || value.startsWith("-")) {
+        console.error("Missing path value after --db.");
+        process.exit(1);
+      }
+      return value;
+    }
+    if (arg.startsWith("--db=")) {
+      const value = arg.slice("--db=".length);
+      if (!value) {
+        console.error("Missing path value for --db=<path>.");
+        process.exit(1);
+      }
+      return value;
+    }
+  }
+  return null;
+}
 
-if (!fs.existsSync(d1StateDir)) {
-  console.error(
-    "Local Miniflare D1 directory not found. Run `pnpm dev` or `pnpm start` once first to initialize `.cloudflare/state`.",
+function resolveTargetDatabases(baseDir, dbArg) {
+  if (dbArg !== null) {
+    const resolvedDbPath = path.resolve(baseDir, dbArg);
+    fs.mkdirSync(path.dirname(resolvedDbPath), { recursive: true });
+    return [resolvedDbPath];
+  }
+
+  const d1StateDir = path.join(
+    baseDir,
+    ".cloudflare",
+    "state",
+    "v3",
+    "d1",
+    "miniflare-D1DatabaseObject",
   );
-  process.exit(1);
+
+  if (!fs.existsSync(d1StateDir)) {
+    console.error(
+      "Local Miniflare D1 directory not found. Run `pnpm dev` or `pnpm start` once first to initialize `.cloudflare/state`.",
+    );
+    process.exit(1);
+  }
+
+  const sqliteFiles = fs
+    .readdirSync(d1StateDir)
+    .filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite");
+
+  if (sqliteFiles.length === 0) {
+    console.error("No Miniflare D1 .sqlite database file found under", d1StateDir);
+    process.exit(1);
+  }
+
+  return sqliteFiles.map((name) => path.join(d1StateDir, name));
 }
 
-const sqliteFiles = fs
-  .readdirSync(d1StateDir)
-  .filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite");
-
-if (sqliteFiles.length === 0) {
-  console.error("No Miniflare D1 .sqlite database file found under", d1StateDir);
-  process.exit(1);
+function hasTable(db, tableName) {
+  return Boolean(
+    db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(tableName),
+  );
 }
+
+function hasColumn(db, tableName, columnName) {
+  if (!hasTable(db, tableName)) {
+    return false;
+  }
+  return db
+    .prepare(`PRAGMA table_info("${tableName}")`)
+    .all()
+    .some((column) => String(column.name) === columnName);
+}
+
+function shouldSkipLegacyMigration(db, file) {
+  switch (file) {
+    case "0001_init.sql":
+      return hasTable(db, "projects");
+    case "0003_legal_dossier_and_suitability.sql":
+      return hasColumn(db, "projects", "legal_dossier");
+    case "0004_lead_intent_watchlist.sql":
+      return hasColumn(db, "leads", "intent");
+    case "0005_product_type_and_price_bounds.sql":
+      return hasColumn(db, "projects", "product_type");
+    case "0006_project_lifestyle_tags.sql":
+      return hasColumn(db, "projects", "tags");
+    case "0007_poi_landmarks.sql":
+      return hasTable(db, "poi_landmarks");
+    case "0008_project_handover_time.sql":
+      return hasColumn(db, "projects", "handover_time");
+    case "0009_project_sales_policies.sql":
+      return hasTable(db, "project_sales_policies");
+    case "0010_project_quote_snapshots.sql":
+      return hasTable(db, "project_quote_snapshots");
+    default:
+      return false;
+  }
+}
+
+const root = process.cwd();
+const dbArg = parseDbArg(process.argv.slice(2));
+const targetDbPaths = resolveTargetDatabases(root, dbArg);
 
 const migrationsDir = path.join(root, "prisma", "migrations");
 const migrationFiles = fs
@@ -34,61 +113,58 @@ const migrationFiles = fs
   .filter((name) => name.endsWith(".sql"))
   .sort();
 
-for (const dbFile of sqliteFiles) {
-  const dbPath = path.join(d1StateDir, dbFile);
+for (const dbPath of targetDbPaths) {
   const db = new DatabaseSync(dbPath);
-  const hasProjects = Boolean(
-    db
-      .prepare(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'",
-      )
-      .get(),
-  );
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "d1_migrations" (
+        "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "name" TEXT UNIQUE NOT NULL,
+        "applied_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
-  const projectColumns = new Set(
-    db
-      .prepare('PRAGMA table_info("projects")')
-      .all()
-      .map((column) => String(column.name)),
-  );
-  const leadColumns = new Set(
-    db
-      .prepare('PRAGMA table_info("leads")')
-      .all()
-      .map((column) => String(column.name)),
-  );
+    const appliedMigrations = new Set(
+      db
+        .prepare('SELECT "name" FROM "d1_migrations"')
+        .all()
+        .map((row) => String(row.name)),
+    );
+    const recordMigration = db.prepare(
+      'INSERT OR IGNORE INTO "d1_migrations" ("name") VALUES (?)',
+    );
 
-  for (const file of migrationFiles) {
-    if (file === "0001_init.sql" && hasProjects) {
-      continue;
+    for (const file of migrationFiles) {
+      if (appliedMigrations.has(file)) {
+        continue;
+      }
+      if (!shouldSkipLegacyMigration(db, file)) {
+        const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+        db.exec(sql);
+      }
+      recordMigration.run(file);
+      appliedMigrations.add(file);
     }
-    if (
-      file === "0003_legal_dossier_and_suitability.sql" &&
-      projectColumns.has("legal_dossier")
-    ) {
-      continue;
-    }
-    if (
-      file === "0004_lead_intent_watchlist.sql" &&
-      leadColumns.has("intent")
-    ) {
-      continue;
-    }
-    if (
-      file === "0005_product_type_and_price_bounds.sql" &&
-      projectColumns.has("product_type")
-    ) {
-      continue;
-    }
-    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
-    db.exec(sql);
+
+    const counts = {
+      migrationsApplied: db
+        .prepare('SELECT COUNT(*) AS c FROM "d1_migrations"')
+        .get().c,
+      projects: db.prepare('SELECT COUNT(*) AS c FROM "projects"').get().c,
+      articles: db.prepare('SELECT COUNT(*) AS c FROM "articles"').get().c,
+      adminUsers: db.prepare('SELECT COUNT(*) AS c FROM "admin_users"').get().c,
+      poiLandmarks: db
+        .prepare('SELECT COUNT(*) AS c FROM "poi_landmarks"')
+        .get().c,
+      salesPolicies: db
+        .prepare('SELECT COUNT(*) AS c FROM "project_sales_policies"')
+        .get().c,
+      quoteSnapshots: db
+        .prepare('SELECT COUNT(*) AS c FROM "project_quote_snapshots"')
+        .get().c,
+    };
+    console.log(`Initialized local D1 (${path.basename(dbPath)}):`, counts);
+  } finally {
+    db.close();
   }
-
-  const counts = {
-    projects: db.prepare('SELECT COUNT(*) AS c FROM "projects"').get().c,
-    articles: db.prepare('SELECT COUNT(*) AS c FROM "articles"').get().c,
-    adminUsers: db.prepare('SELECT COUNT(*) AS c FROM "admin_users"').get().c,
-  };
-  db.close();
-  console.log(`Initialized local D1 (${dbFile}):`, counts);
 }

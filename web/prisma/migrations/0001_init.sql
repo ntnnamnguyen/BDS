@@ -30,7 +30,7 @@ CREATE TABLE "projects" (
     "reviewer_name" TEXT,
     "commercial_disclosure" TEXT,
     "image_rights_confirmed" BOOLEAN NOT NULL DEFAULT false,
-    "features" JSONB NOT NULL DEFAULT [],
+    "features" JSONB NOT NULL DEFAULT '[]',
     "analysis" JSONB,
     "featured" BOOLEAN NOT NULL DEFAULT false,
     "sort_order" INTEGER NOT NULL DEFAULT 0,
@@ -45,7 +45,7 @@ CREATE TABLE "projects" (
 CREATE TABLE "project_pages" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "project_id" TEXT NOT NULL,
-    "blocks" JSONB NOT NULL DEFAULT [],
+    "blocks" JSONB NOT NULL DEFAULT '[]',
     "version" INTEGER NOT NULL DEFAULT 1,
     CONSTRAINT "project_pages_project_id_fkey" FOREIGN KEY ("project_id") REFERENCES "projects" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -66,7 +66,7 @@ CREATE TABLE "articles" (
     "author_url" TEXT,
     "reviewer" TEXT,
     "reviewer_url" TEXT,
-    "sources" JSONB NOT NULL DEFAULT [],
+    "sources" JSONB NOT NULL DEFAULT '[]',
     "indexable" BOOLEAN NOT NULL DEFAULT false,
     "status" TEXT NOT NULL DEFAULT 'DRAFT',
     "published_at" DATETIME,
@@ -113,7 +113,7 @@ CREATE TABLE "leads" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "legacy_customer_id" INTEGER,
     "full_name" TEXT NOT NULL,
-    "phone" TEXT NOT NULL,
+    "phone" TEXT NOT NULL DEFAULT '',
     "email" TEXT,
     "message" TEXT,
     "project_id" TEXT,
