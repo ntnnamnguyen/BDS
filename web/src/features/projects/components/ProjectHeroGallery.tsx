@@ -80,7 +80,7 @@ export function ProjectHeroGallery({
           {safeImages.map((item, index) => (
             <div
               key={item.id}
-              className="relative aspect-[16/10] w-full shrink-0 snap-center bg-tlc-media sm:aspect-[4/3]"
+              className="relative aspect-[16/10] w-full shrink-0 snap-center bg-tlc-media"
             >
               <ResponsiveImage
                 src={item.url}

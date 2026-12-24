@@ -13,6 +13,10 @@ interface SafeImageProps {
   alt: string;
   caption?: string;
   blurDataURL?: string;
+  fit?: "cover" | "contain";
+  aspectClassName?: string;
+  frameClassName?: string;
+  sizes?: string;
   className?: string;
   imageClassName?: string;
 }
@@ -22,6 +26,10 @@ export const SafeImage = ({
   hdSrc,
   alt,
   caption,
+  fit = "cover",
+  aspectClassName,
+  frameClassName,
+  sizes = "(min-width: 1024px) 960px, 100vw",
   className,
   imageClassName,
 }: SafeImageProps) => {
@@ -91,20 +99,51 @@ export const SafeImage = ({
             openModal();
           }
         }}
-        className="relative cursor-zoom-in overflow-hidden rounded-sm bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+        className={cn(
+          aspectClassName
+            ? cn(
+                "relative cursor-zoom-in overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                aspectClassName,
+                fit === "contain"
+                  ? "bg-tlc-elevated dark:bg-tlc-canvas"
+                  : "bg-tlc-media",
+              )
+            : "relative cursor-zoom-in overflow-hidden rounded-sm bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+          frameClassName,
+        )}
       >
-        <ResponsiveImage
-          src={src}
-          alt={alt}
-          preset="hero"
-          sizes="(min-width: 1024px) 960px, 100vw"
-          width={1200}
-          height={800}
-          className={cn(
-            "h-auto w-full object-cover transition-transform duration-700 group-hover:scale-105",
-            imageClassName,
-          )}
-        />
+        {aspectClassName ? (
+          <ResponsiveImage
+            src={src}
+            alt={alt}
+            preset="hero"
+            fill
+            sizes={sizes}
+            className={cn(
+              "transition-transform duration-700",
+              fit === "contain"
+                ? "object-contain p-2 sm:p-3 group-hover:scale-[1.01]"
+                : "object-cover group-hover:scale-105",
+              imageClassName,
+            )}
+          />
+        ) : (
+          <ResponsiveImage
+            src={src}
+            alt={alt}
+            preset="hero"
+            sizes={sizes}
+            width={1200}
+            height={800}
+            className={cn(
+              "h-auto w-full transition-transform duration-700",
+              fit === "contain"
+                ? "object-contain group-hover:scale-[1.01]"
+                : "object-cover group-hover:scale-105",
+              imageClassName,
+            )}
+          />
+        )}
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-all duration-500 group-hover:bg-black/20">
           <Plus className="text-white opacity-0 transition-all group-hover:opacity-100" />

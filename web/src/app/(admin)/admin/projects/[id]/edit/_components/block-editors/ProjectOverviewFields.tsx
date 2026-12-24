@@ -3,7 +3,10 @@
 import { Plus, Trash2 } from "lucide-react";
 
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
-import type { ProjectOverviewBlockData } from "@/features/projects/schemas";
+import type {
+  ProjectImageFit,
+  ProjectOverviewBlockData,
+} from "@/features/projects/schemas";
 import { splitNonEmptyLines } from "@/lib/format";
 
 import { removeItemAt, setOptionalProp, updateItemAt } from "./array-helpers";
@@ -78,6 +81,9 @@ export function ProjectOverviewFields({
           <MediaPickerInput
             value={data.image ?? ""}
             folder="projects"
+            recommendedAspect={
+              data.imageFit === "contain" ? "contain-any" : "landscape-16-10"
+            }
             onChange={(url) => onChange({ ...data, image: url })}
           />
         </div>
@@ -93,6 +99,27 @@ export function ProjectOverviewFields({
             className={inputClass}
           />
         </div>
+      </div>
+
+      <div>
+        <label className={labelClass}>Chế độ hiển thị ảnh</label>
+        <select
+          value={data.imageFit ?? "cover"}
+          onChange={(event) =>
+            onChange({
+              ...data,
+              imageFit: event.target.value as ProjectImageFit,
+            })
+          }
+          className={inputClass}
+        >
+          <option value="cover">
+            Lấp đầy khung 16:10 — Ảnh phối cảnh / thực địa sạch
+          </option>
+          <option value="contain">
+            Hiển thị nguyên ảnh — Sơ đồ quy hoạch / slide có chữ (không cắt mép)
+          </option>
+        </select>
       </div>
 
       <div className="space-y-3">

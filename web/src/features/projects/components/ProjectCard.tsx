@@ -171,7 +171,7 @@ export function ProjectCard({
     >
       {/* Track 1: Ảnh thực địa sạch 100% sắc góc 0px — hỗ trợ lướt nhanh ảnh thực địa */}
       <div
-        className="relative min-w-0 aspect-[16/9] overflow-hidden rounded-none bg-tlc-media sm:aspect-[4/3]"
+        className="relative min-w-0 aspect-[16/10] overflow-hidden rounded-none bg-tlc-media"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >

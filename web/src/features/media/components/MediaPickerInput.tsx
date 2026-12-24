@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useRef, useState, useTransition } from "react";
-import { CloudUpload, FileText, FolderOpen, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  CloudUpload,
+  FileText,
+  FolderOpen,
+  Loader2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { ResponsiveImage } from "@/components/ui/responsive-image";
@@ -16,12 +22,20 @@ import {
   MAX_MEDIA_FILE_SIZE_BYTES,
 } from "@/features/media/utils";
 
+import {
+  evaluateImageAspectMatch,
+  MEDIA_ASPECT_PRESETS,
+  type MediaAspectPresetKey,
+} from "@/lib/media/aspect-ratio";
+
 interface MediaPickerInputProps {
   value: string;
   onChange: (url: string) => void;
   folder?: string;
   placeholder?: string;
   accept?: "image" | "pdf" | "all";
+  recommendedAspect?: MediaAspectPresetKey;
+  hint?: string;
 }
 
 const ACCEPT_ATTR_BY_KIND: Record<
@@ -52,6 +66,8 @@ export function MediaPickerInput({
   folder = "projects",
   placeholder = "/api/media/... hoặc URL ảnh",
   accept = "image",
+  recommendedAspect,
+  hint,
 }: MediaPickerInputProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
@@ -63,6 +79,25 @@ export function MediaPickerInput({
   const [totalItems, setTotalItems] = useState<number>(0);
   const [isLoadingLibrary, startLibraryTransition] = useTransition();
   const [isUploading, setIsUploading] = useState(false);
+  const [detectedDimensions, setDetectedDimensions] = useState<{
+    forUrl: string;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  const isImageValue = accept !== "pdf" && !isPdfMediaUrl(value);
+  const activeDimensions =
+    isImageValue && detectedDimensions?.forUrl === value
+      ? detectedDimensions
+      : null;
+  const aspectMatch =
+    recommendedAspect && activeDimensions
+      ? evaluateImageAspectMatch(
+          activeDimensions.width,
+          activeDimensions.height,
+          recommendedAspect,
+        )
+      : null;
 
   const clearFileInput = () => {
     if (fileInputRef.current) {
@@ -136,6 +171,18 @@ export function MediaPickerInput({
 
       if (response.ok && result?.success && result.media) {
         const uploaded = result.media;
+        if (
+          uploaded.width &&
+          uploaded.height &&
+          accept !== "pdf" &&
+          !isPdfMediaUrl(uploaded.url)
+        ) {
+          setDetectedDimensions({
+            forUrl: uploaded.url,
+            width: uploaded.width,
+            height: uploaded.height,
+          });
+        }
         onChange(uploaded.url);
         setLibraryItems((prev) =>
           prev.some((existing) => existing.id === uploaded.id)
@@ -177,6 +224,21 @@ export function MediaPickerInput({
                 fill
                 sizes="36px"
                 className="object-cover"
+                onLoad={(event) => {
+                  if (!isImageValue) return;
+                  const width = event.currentTarget.naturalWidth;
+                  const height = event.currentTarget.naturalHeight;
+                  if (width > 0 && height > 0) {
+                    setDetectedDimensions((prev) =>
+                      prev &&
+                      prev.forUrl === value &&
+                      prev.width === width &&
+                      prev.height === height
+                        ? prev
+                        : { forUrl: value, width, height },
+                    );
+                  }
+                }}
               />
             ) : (
               <FileText size={16} className="text-indigo-600" aria-hidden="true" />
@@ -225,6 +287,30 @@ export function MediaPickerInput({
           <span className="hidden sm:inline">Thư viện</span>
         </button>
       </div>
+
+      {recommendedAspect && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] leading-snug text-slate-500">
+            <span>{hint ?? MEDIA_ASPECT_PRESETS[recommendedAspect].guidance}</span>
+            {activeDimensions && aspectMatch?.status === "ok" && (
+              <span className="shrink-0 font-mono text-[10px] text-emerald-700 tabular-nums">
+                {activeDimensions.width}×{activeDimensions.height}px ·{" "}
+                {(activeDimensions.width / activeDimensions.height).toFixed(2)}:1
+              </span>
+            )}
+          </div>
+          {aspectMatch?.status === "mismatch" && aspectMatch.message && (
+            <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
+              <AlertTriangle
+                size={13}
+                className="mt-0.5 shrink-0 text-amber-600"
+                aria-hidden="true"
+              />
+              <span>{aspectMatch.message}</span>
+            </p>
+          )}
+        </div>
+      )}
 
       <MediaLibraryModal
         open={isLibraryOpen}

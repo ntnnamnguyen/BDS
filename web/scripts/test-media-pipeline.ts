@@ -391,12 +391,15 @@ test("6) Public & Admin UI surfaces use ResponsiveImage with safe loading & 2-st
     "src/features/projects/blocks/GalleryBlock.tsx",
     "src/features/projects/blocks/floor-plan/FloorPlanViews.tsx",
     "src/features/projects/blocks/FacilitiesBlock.tsx",
-    "src/features/projects/blocks/SalesPolicyBlock.tsx",
     "src/features/projects/blocks/TimelineBlock.tsx",
     "src/features/projects/components/detail/FeaturedUnitsSection.tsx",
     "src/features/projects/components/map/MapPreviewCards.tsx",
     "src/features/projects/components/compare/ComparisonTableGroups.tsx",
     "src/features/insights/components/InsightsExplorer.tsx",
+  ];
+
+  const safeImageWrappedSurfaces = [
+    "src/features/projects/blocks/SalesPolicyBlock.tsx",
   ];
 
   const adminSurfaces = [
@@ -410,6 +413,22 @@ test("6) Public & Admin UI surfaces use ResponsiveImage with safe loading & 2-st
     assert.ok(
       /<ResponsiveImage\b/.test(source),
       `${relPath} must render <ResponsiveImage>`,
+    );
+    assert.ok(
+      !source.includes("next/image"),
+      `${relPath} must not import next/image`,
+    );
+    assert.ok(
+      !/<img(?:\s|\/?>)/.test(source),
+      `${relPath} must not render raw <img> for media`,
+    );
+  }
+
+  for (const relPath of safeImageWrappedSurfaces) {
+    const source = await readText(relPath);
+    assert.ok(
+      /<SafeImage\b/.test(source),
+      `${relPath} must render <SafeImage> (wrapping <ResponsiveImage>)`,
     );
     assert.ok(
       !source.includes("next/image"),

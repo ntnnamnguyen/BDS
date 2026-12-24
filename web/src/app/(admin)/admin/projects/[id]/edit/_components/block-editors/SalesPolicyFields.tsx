@@ -3,7 +3,10 @@
 import { Plus, Trash2 } from "lucide-react";
 
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
-import type { SalesPolicyBlockData } from "@/features/projects/schemas";
+import type {
+  ProjectImageFit,
+  SalesPolicyBlockData,
+} from "@/features/projects/schemas";
 
 import { removeItemAt, setOptionalProp, updateItemAt } from "./array-helpers";
 import {
@@ -54,6 +57,44 @@ export function SalesPolicyFields({
               onChange(setOptionalProp(data, "policyFileUrl", val || undefined))
             }
           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>
+            Ảnh minh họa / Bảng chính sách (URL / R2)
+          </label>
+          <MediaPickerInput
+            value={data.image ?? ""}
+            folder="projects"
+            recommendedAspect={
+              data.imageFit === "contain" ? "contain-any" : "landscape-16-10"
+            }
+            onChange={(url) =>
+              onChange(setOptionalProp(data, "image", url || undefined))
+            }
+          />
+        </div>
+        <div>
+          <label className={labelClass}>Chế độ hiển thị ảnh</label>
+          <select
+            value={data.imageFit ?? "cover"}
+            onChange={(event) =>
+              onChange({
+                ...data,
+                imageFit: event.target.value as ProjectImageFit,
+              })
+            }
+            className={inputClass}
+          >
+            <option value="cover">
+              Lấp đầy khung 16:10 — Ảnh phối cảnh / thực địa sạch
+            </option>
+            <option value="contain">
+              Hiển thị nguyên ảnh — Sơ đồ quy hoạch / slide có chữ (không cắt mép)
+            </option>
+          </select>
         </div>
       </div>
 

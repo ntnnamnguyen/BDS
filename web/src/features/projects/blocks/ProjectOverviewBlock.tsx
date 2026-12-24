@@ -23,6 +23,7 @@ export function ProjectOverviewBlock({
     leadParagraph,
     content,
     image,
+    imageFit = 'cover',
     imageAlt,
     keyFacts = [],
     highlights = [],
@@ -147,8 +148,12 @@ export function ProjectOverviewBlock({
                   <SafeImage
                     src={getProjectImageSource(image)}
                     alt={imageCaption || heading}
+                    fit={imageFit}
+                    aspectClassName="aspect-[16/10]"
+                    sizes="(min-width: 1024px) 580px, 100vw"
                     className="my-0 rounded-none"
-                    imageClassName="aspect-[16/10] w-full rounded-none object-cover"
+                    frameClassName="rounded-none"
+                    imageClassName="rounded-none"
                   />
                   {imageCaption && (
                     <figcaption className="border-t border-tlc-border bg-tlc-surface/70 px-5 py-2 font-heading text-[12px] italic text-tlc-muted dark:bg-tlc-surface/40">

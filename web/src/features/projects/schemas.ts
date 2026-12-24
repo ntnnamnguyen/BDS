@@ -233,11 +233,15 @@ export const pricingBlockDataSchema = z
   })
   .catchall(jsonValueSchema);
 
+export const projectImageFitSchema = z.enum(["cover", "contain"]);
+export type ProjectImageFit = z.output<typeof projectImageFitSchema>;
+
 export const salesPolicyBlockDataSchema = z
   .object({
     heading: z.string(),
     subHeading: z.string(),
     image: z.string().optional(),
+    imageFit: projectImageFitSchema.optional(),
     policies: z.array(
       z
         .object({
@@ -362,6 +366,7 @@ export const projectOverviewBlockDataSchema = z
     leadParagraph: z.string().default(""),
     content: z.string().default(""),
     image: z.string().optional(),
+    imageFit: projectImageFitSchema.optional(),
     imageAlt: z.string().optional(),
     keyFacts: z.array(projectOverviewFactItemSchema).default([]),
     highlights: z.array(z.string()).default([]),

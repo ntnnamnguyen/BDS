@@ -1,6 +1,6 @@
 'use client';
 
-import { ResponsiveImage } from '@/components/ui/responsive-image';
+import { SafeImage } from '@/components/ui/safe-image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -33,7 +33,14 @@ function PolicyIcon({ name }: { name: string }) {
 }
 
 export function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
-  const { heading, subHeading, image, policies, policyFileUrl } = data;
+  const {
+    heading,
+    subHeading,
+    image,
+    imageFit = 'cover',
+    policies,
+    policyFileUrl,
+  } = data;
   const safePolicyHref = resolveSafeDocumentHref(policyFileUrl);
 
   return (
@@ -42,16 +49,16 @@ export function SalesPolicyBlock({ data }: { data: SalesPolicyBlockData }) {
         <div className="flex flex-col items-center gap-12 lg:flex-row lg:gap-16">
           {image && (
             <div className="relative w-full lg:w-1/2">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-none border border-tlc-border">
-                <ResponsiveImage
-                  src={getProjectImageSource(image)}
-                  alt={heading}
-                  preset="hero"
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="rounded-none object-cover transition-transform duration-700 hover:scale-105"
-                />
-              </div>
+              <SafeImage
+                src={getProjectImageSource(image)}
+                alt={heading}
+                fit={imageFit}
+                aspectClassName="aspect-[16/10]"
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="my-0 rounded-none"
+                frameClassName="rounded-none border border-tlc-border"
+                imageClassName="rounded-none"
+              />
             </div>
           )}
 

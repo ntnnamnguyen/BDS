@@ -147,6 +147,7 @@ export function ProjectIdentityCard({
           value={thumbnailUrl}
           onChange={onThumbnailChange}
           folder="projects"
+          recommendedAspect="landscape-16-10"
           placeholder="Chọn từ Thư viện hoặc Tải ảnh lên..."
         />
       </div>

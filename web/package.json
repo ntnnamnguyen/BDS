@@ -11,7 +11,7 @@
     "deploy": "vinext-cloudflare deploy",
     "lint": "eslint",
     "typecheck": "prisma generate && cf workers types && tsc --noEmit",
-    "test": "node --test scripts/test-admin-contracts.mjs && tsx --test scripts/test-domain-services.ts && tsx --test scripts/test-sales-policy-engine.ts && tsx --test scripts/test-quotes.ts && node --test scripts/test-layout-contracts.mjs && node --test scripts/test-export-contracts.mjs && tsx --test scripts/test-media-pipeline.ts && node --test scripts/test-d1-readiness.mjs && tsx --test scripts/test-error-diagnostics.ts",
+    "test": "node --test scripts/test-admin-contracts.mjs && tsx --test scripts/test-domain-services.ts && tsx --test scripts/test-sales-policy-engine.ts && tsx --test scripts/test-quotes.ts && node --test scripts/test-layout-contracts.mjs && node --test scripts/test-export-contracts.mjs && tsx --test scripts/test-media-pipeline.ts && node --test scripts/test-d1-readiness.mjs && tsx --test scripts/test-error-diagnostics.ts && tsx --test scripts/test-image-presentation.ts",
     "seo:release-check": "node scripts/verify-seo-release.mjs",
     "layout:check": "node scripts/verify-layout-invariants.mjs",
     "dev:vinext": "prisma generate && vite dev --port 3001",
