@@ -7,7 +7,10 @@ import type { AdminActorProfile, AdminRole } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { hashPassword } from "@/server/auth/password";
 import { getPrisma } from "@/server/db/prisma";
-import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 
 type PrismaClientInstance = ReturnType<typeof getPrisma>;
 
@@ -134,7 +137,9 @@ export async function createAdminUser(
 
     return serializeAdminUser(created);
   } catch (error: unknown) {
-    if (hasPrismaCode(error, "P2002")) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (isPrismaUniqueConstraintError(error)) {
       throw new ApiError(
         "Email này đã được đăng ký cho tài khoản quản trị khác.",
         { status: 409, code: "ADMIN_USER_EMAIL_CONFLICT" },

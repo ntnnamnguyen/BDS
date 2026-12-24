@@ -19,7 +19,10 @@ import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
-import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 import {
   applyPublicationTransition,
   resolvePublicationAuditAction,
@@ -347,7 +350,9 @@ export async function updateArticle(
 
     return serializeArticle(updated);
   } catch (error: unknown) {
-    if (hasPrismaCode(error, "P2002")) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (isPrismaUniqueConstraintError(error)) {
       throw new ApiError("Slug bài viết đã tồn tại.", {
         status: 409,
         code: "ARTICLE_SLUG_CONFLICT",

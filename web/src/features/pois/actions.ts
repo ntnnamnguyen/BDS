@@ -20,7 +20,11 @@ import {
   type UpdatePoiLandmarkInput,
 } from "@/features/pois/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isApiError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 import {
   createPoiLandmark,
   deletePoiLandmark,
@@ -59,7 +63,12 @@ export type RecalculateProjectPoiDistancesActionResult =
   | { success: true; data: PoiDistanceEstimate[] }
   | PoiActionFailure;
 
-function toActionFailure(error: unknown, fallback: string): PoiActionFailure {
+function toActionFailure(
+  error: unknown,
+  fallback: string,
+  context = "poisAction",
+): PoiActionFailure {
+  logUnexpectedActionError(context, error);
   return {
     success: false,
     error: getApiErrorMessage(error, fallback),
@@ -84,7 +93,11 @@ export async function listPoiLandmarksAction(
     const data = await listPoiLandmarks(parsed.data);
     return { success: true, data };
   } catch (error: unknown) {
-    return toActionFailure(error, "Không thể tải danh mục địa điểm POI.");
+    return toActionFailure(
+      error,
+      "Không thể tải danh mục địa điểm POI.",
+      "listPoiLandmarksAction",
+    );
   }
 }
 
@@ -108,7 +121,11 @@ export async function createPoiLandmarkAction(
     revalidatePath("/admin/pois");
     return { success: true, data };
   } catch (error: unknown) {
-    return toActionFailure(error, "Không thể tạo địa điểm POI mới.");
+    return toActionFailure(
+      error,
+      "Không thể tạo địa điểm POI mới.",
+      "createPoiLandmarkAction",
+    );
   }
 }
 
@@ -142,7 +159,11 @@ export async function updatePoiLandmarkAction(
     revalidatePath("/admin/pois");
     return { success: true, data };
   } catch (error: unknown) {
-    return toActionFailure(error, "Không thể cập nhật địa điểm POI.");
+    return toActionFailure(
+      error,
+      "Không thể cập nhật địa điểm POI.",
+      "updatePoiLandmarkAction",
+    );
   }
 }
 
@@ -164,7 +185,11 @@ export async function deletePoiLandmarkAction(
     revalidatePath("/admin/pois");
     return { success: true, id: deleted.id };
   } catch (error: unknown) {
-    return toActionFailure(error, "Không thể xóa địa điểm POI.");
+    return toActionFailure(
+      error,
+      "Không thể xóa địa điểm POI.",
+      "deletePoiLandmarkAction",
+    );
   }
 }
 
@@ -231,7 +256,11 @@ export async function suggestPoisForProjectAction(
       routingSource: hasMapboxResult ? "mapbox" : "estimate",
     };
   } catch (error: unknown) {
-    return toActionFailure(error, "Không thể tính gợi ý địa điểm quanh dự án.");
+    return toActionFailure(
+      error,
+      "Không thể tính gợi ý địa điểm quanh dự án.",
+      "suggestPoisForProjectAction",
+    );
   }
 }
 
@@ -260,6 +289,7 @@ export async function recalculateProjectPoiDistancesAction(
     return toActionFailure(
       error,
       "Không thể tính lại khoảng cách/thời gian di chuyển cho các POI.",
+      "recalculateProjectPoiDistancesAction",
     );
   }
 }

@@ -12,7 +12,13 @@ import {
   isAdminUiAuthRequired,
   isValidAdminAuthorization,
 } from "@/lib/admin-basic-auth";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  D1_SCHEMA_NOT_READY_MESSAGE,
+  getApiErrorMessage,
+  isApiError,
+  isDatabaseSchemaNotReadyError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 
 const NO_STORE_HEADER = "private, no-store";
 
@@ -169,6 +175,17 @@ export async function POST(request: Request): Promise<NextResponse> {
       201,
     );
   } catch (error: unknown) {
+    logUnexpectedActionError("POST /api/admin/media/upload", error);
+    if (isDatabaseSchemaNotReadyError(error)) {
+      return jsonNoStore(
+        {
+          success: false,
+          code: "D1_SCHEMA_NOT_READY",
+          error: D1_SCHEMA_NOT_READY_MESSAGE,
+        },
+        503,
+      );
+    }
     return jsonNoStore(
       {
         success: false,

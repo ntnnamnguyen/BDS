@@ -9,7 +9,11 @@ import {
   type CreateQuoteSnapshotInput,
 } from "@/features/quotes/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isApiError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 import {
   createProjectQuoteSnapshot,
   deleteRevokedQuoteSnapshot,
@@ -24,6 +28,19 @@ type QuoteActionResult =
 type DeleteQuoteActionResult =
   | { success: true; id: string }
   | { success: false; error: string; code?: string };
+
+function toQuoteActionFailure(
+  context: string,
+  error: unknown,
+  fallback: string,
+) {
+  logUnexpectedActionError(context, error);
+  return {
+    success: false as const,
+    code: isApiError(error) ? error.code : undefined,
+    error: getApiErrorMessage(error, fallback),
+  };
+}
 
 function invalidateQuotePaths(shortCode: string) {
   updateTag("admin-quotes");
@@ -49,14 +66,11 @@ export async function createProjectQuoteSnapshotAction(
     invalidateQuotePaths(result.quote.shortCode);
     return { success: true, quote: result.quote };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể tạo phiếu tính giá lúc này.",
-      ),
-    };
+    return toQuoteActionFailure(
+      "createProjectQuoteSnapshotAction",
+      error,
+      "Không thể tạo phiếu tính giá lúc này.",
+    );
   }
 }
 
@@ -78,14 +92,11 @@ export async function revokeProjectQuoteSnapshotAction(
     invalidateQuotePaths(result.quote.shortCode);
     return { success: true, quote: result.quote };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể thu hồi phiếu tính giá lúc này.",
-      ),
-    };
+    return toQuoteActionFailure(
+      "revokeProjectQuoteSnapshotAction",
+      error,
+      "Không thể thu hồi phiếu tính giá lúc này.",
+    );
   }
 }
 
@@ -107,14 +118,11 @@ export async function restoreProjectQuoteSnapshotAction(
     invalidateQuotePaths(result.quote.shortCode);
     return { success: true, quote: result.quote };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể mở lại phiếu tính giá lúc này.",
-      ),
-    };
+    return toQuoteActionFailure(
+      "restoreProjectQuoteSnapshotAction",
+      error,
+      "Không thể mở lại phiếu tính giá lúc này.",
+    );
   }
 }
 
@@ -136,13 +144,10 @@ export async function deleteRevokedQuoteSnapshotAction(
     invalidateQuotePaths(result.shortCode);
     return { success: true, id: result.id };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể xóa phiếu tính giá lúc này.",
-      ),
-    };
+    return toQuoteActionFailure(
+      "deleteRevokedQuoteSnapshotAction",
+      error,
+      "Không thể xóa phiếu tính giá lúc này.",
+    );
   }
 }

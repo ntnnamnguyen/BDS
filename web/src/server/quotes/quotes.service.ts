@@ -36,6 +36,10 @@ import { buildPaginationMeta } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
+import {
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 import { getActiveProjectSalesPolicy } from "@/server/projects/sales-policy.service";
 
 const ENTITY_TYPE = "ProjectQuoteSnapshot";
@@ -67,11 +71,6 @@ export function generateQuoteShortCode(): string {
   return generateShortCodeFromBytes((size) =>
     crypto.getRandomValues(new Uint8Array(size)),
   );
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  return (error as { code?: unknown }).code === "P2002";
 }
 
 function parseOptionalDate(value?: string | null): Date | null {
@@ -302,8 +301,10 @@ export async function createProjectQuoteSnapshot(
       });
       break;
     } catch (error: unknown) {
+      const dbError = toDiagnosticDatabaseError(error);
+      if (dbError) throw dbError;
       lastError = error;
-      if (!isUniqueConstraintError(error)) {
+      if (!isPrismaUniqueConstraintError(error)) {
         throw error;
       }
     }

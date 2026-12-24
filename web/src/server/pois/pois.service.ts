@@ -24,7 +24,11 @@ import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getWorkerEnvString } from "@/server/cloudflare-env";
 import { getPrisma } from "@/server/db/prisma";
-import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  hasPrismaCode,
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 
 const MAPBOX_MATRIX_BASE_URL =
   "https://api.mapbox.com/directions-matrix/v1/mapbox/driving";
@@ -94,7 +98,9 @@ function rethrowKnownPoiError(error: unknown): never {
   if (error instanceof ApiError) {
     throw error;
   }
-  if (hasPrismaCode(error, "P2002")) {
+  const dbError = toDiagnosticDatabaseError(error);
+  if (dbError) throw dbError;
+  if (isPrismaUniqueConstraintError(error)) {
     throw new ApiError("Slug địa điểm đã tồn tại trong danh mục.", {
       status: 409,
       code: "POI_SLUG_CONFLICT",

@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isApiError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 import type { ActionResult } from "@/lib/api/schemas";
 import {
   getMockLeadResult,
@@ -98,6 +102,7 @@ async function persistPublicLead(
     if (isApiError(error) && error.status === 409) {
       return { success: false, error: messages.duplicate };
     }
+    logUnexpectedActionError("persistPublicLead", error);
     return {
       success: false,
       error: getApiErrorMessage(error, messages.fallback),
@@ -121,6 +126,7 @@ async function runAdminLeadMutation(
     revalidatePath(`/admin/leads/${cleanId}`);
     return { success: true };
   } catch (error: unknown) {
+    logUnexpectedActionError("runAdminLeadMutation", error);
     return {
       success: false,
       error: getApiErrorMessage(error, messages.fallback),

@@ -12,7 +12,11 @@ import {
   type UpdateProjectSalesPolicyDraftInput,
 } from "@/features/investment/policy-schema";
 import { requireAdminPermission } from "@/lib/admin-access.server";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isApiError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 import {
   activateProjectSalesPolicy,
   archiveProjectSalesPolicy,
@@ -30,6 +34,19 @@ type PolicyActionResult<T = ProjectSalesPolicyRecord> =
 type DeletePolicyActionResult =
   | { success: true; id: string }
   | { success: false; error: string; code?: string };
+
+function toSalesPolicyActionFailure(
+  context: string,
+  error: unknown,
+  fallback: string,
+) {
+  logUnexpectedActionError(context, error);
+  return {
+    success: false as const,
+    code: isApiError(error) ? error.code : undefined,
+    error: getApiErrorMessage(error, fallback),
+  };
+}
 
 function invalidateSalesPolicyPaths(projectId: string, projectSlug?: string) {
   updateTag("admin-projects");
@@ -60,14 +77,11 @@ export async function createProjectSalesPolicyDraftAction(
     invalidateSalesPolicyPaths(result.policy.projectId, result.projectSlug);
     return { success: true, policy: result.policy };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể tạo bản nháp chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "createProjectSalesPolicyDraftAction",
+      error,
+      "Không thể tạo bản nháp chính sách bán hàng lúc này.",
+    );
   }
 }
 
@@ -104,14 +118,11 @@ export async function updateProjectSalesPolicyDraftAction(
     invalidateSalesPolicyPaths(result.policy.projectId, result.projectSlug);
     return { success: true, policy: result.policy };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể cập nhật bản nháp chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "updateProjectSalesPolicyDraftAction",
+      error,
+      "Không thể cập nhật bản nháp chính sách bán hàng lúc này.",
+    );
   }
 }
 
@@ -147,14 +158,11 @@ export async function cloneProjectSalesPolicyAction(
     invalidateSalesPolicyPaths(result.policy.projectId, result.projectSlug);
     return { success: true, policy: result.policy };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể nhân bản chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "cloneProjectSalesPolicyAction",
+      error,
+      "Không thể nhân bản chính sách bán hàng lúc này.",
+    );
   }
 }
 
@@ -176,14 +184,11 @@ export async function activateProjectSalesPolicyAction(
     invalidateSalesPolicyPaths(result.policy.projectId, result.projectSlug);
     return { success: true, policy: result.policy };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể kích hoạt phiên bản chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "activateProjectSalesPolicyAction",
+      error,
+      "Không thể kích hoạt phiên bản chính sách bán hàng lúc này.",
+    );
   }
 }
 
@@ -205,14 +210,11 @@ export async function archiveProjectSalesPolicyAction(
     invalidateSalesPolicyPaths(result.policy.projectId, result.projectSlug);
     return { success: true, policy: result.policy };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể lưu trữ phiên bản chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "archiveProjectSalesPolicyAction",
+      error,
+      "Không thể lưu trữ phiên bản chính sách bán hàng lúc này.",
+    );
   }
 }
 
@@ -234,13 +236,10 @@ export async function deleteDraftProjectSalesPolicyAction(
     invalidateSalesPolicyPaths(result.projectId, result.projectSlug);
     return { success: true, id: result.id };
   } catch (error: unknown) {
-    return {
-      success: false,
-      code: isApiError(error) ? error.code : undefined,
-      error: getApiErrorMessage(
-        error,
-        "Không thể xóa bản nháp chính sách bán hàng lúc này.",
-      ),
-    };
+    return toSalesPolicyActionFailure(
+      "deleteDraftProjectSalesPolicyAction",
+      error,
+      "Không thể xóa bản nháp chính sách bán hàng lúc này.",
+    );
   }
 }

@@ -34,7 +34,11 @@ import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
-import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  hasPrismaCode,
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 import {
   resolvePublicationTransition,
   type ProjectPublicationAction,
@@ -215,6 +219,9 @@ function serializeProjectDetail(
 function rethrowKnownProjectError(error: unknown): never {
   if (error instanceof ApiError) throw error;
 
+  const dbError = toDiagnosticDatabaseError(error);
+  if (dbError) throw dbError;
+
   if (hasPrismaCode(error, "P2034")) {
     throw new ApiError(
       "Dự án đang được cập nhật đồng thời; vui lòng tải lại trước khi lưu.",
@@ -222,7 +229,7 @@ function rethrowKnownProjectError(error: unknown): never {
     );
   }
 
-  if (hasPrismaCode(error, "P2002")) {
+  if (isPrismaUniqueConstraintError(error)) {
     throw new ApiError("Slug dự án đã tồn tại.", {
       status: 409,
       code: "PROJECT_SLUG_CONFLICT",

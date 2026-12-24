@@ -25,7 +25,10 @@ import { buildPaginationMeta, paginateItems } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
-import { hasPrismaCode } from "@/server/db/prisma-errors";
+import {
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 import {
   resolveLeadReopen,
   resolveLeadStatusTransition,
@@ -226,7 +229,9 @@ export async function createPublicLead(
 
     return serializeLeadCreated(created);
   } catch (error: unknown) {
-    if (input.clientRequestId && hasPrismaCode(error, "P2002")) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (input.clientRequestId && isPrismaUniqueConstraintError(error)) {
       const existing = await prisma.lead.findUniqueOrThrow({
         where: { clientRequestId: input.clientRequestId },
         select: publicLeadSelect,

@@ -20,6 +20,10 @@ import { ApiError } from "@/lib/api/errors";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
+import {
+  isPrismaUniqueConstraintError,
+  toDiagnosticDatabaseError,
+} from "@/server/db/prisma-errors";
 
 const ENTITY_TYPE = "ProjectSalesPolicy";
 
@@ -75,12 +79,6 @@ function serializeSalesPolicy(
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = (error as { code?: unknown }).code;
-  return code === "P2002";
 }
 
 function summarizePolicyForAudit(policy: ProjectSalesPolicyRecord) {
@@ -177,7 +175,9 @@ export async function createProjectSalesPolicyDraft(
       },
     });
   } catch (error: unknown) {
-    if (isUniqueConstraintError(error)) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (isPrismaUniqueConstraintError(error)) {
       throw new ApiError(
         `Phiên bản CSBH '${input.versionCode}' đã tồn tại trong dự án này.`,
         { status: 409, code: "SALES_POLICY_VERSION_EXISTS" },
@@ -260,7 +260,9 @@ export async function updateProjectSalesPolicyDraft(
       data,
     });
   } catch (error: unknown) {
-    if (isUniqueConstraintError(error)) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (isPrismaUniqueConstraintError(error)) {
       throw new ApiError(
         `Phiên bản CSBH '${input.versionCode}' đã tồn tại trong dự án này.`,
         { status: 409, code: "SALES_POLICY_VERSION_EXISTS" },
@@ -324,7 +326,9 @@ export async function cloneProjectSalesPolicy(
       },
     });
   } catch (error: unknown) {
-    if (isUniqueConstraintError(error)) {
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
+    if (isPrismaUniqueConstraintError(error)) {
       throw new ApiError(
         `Phiên bản CSBH '${input.versionCode}' đã tồn tại trong dự án này.`,
         { status: 409, code: "SALES_POLICY_VERSION_EXISTS" },
@@ -462,6 +466,8 @@ export async function activateProjectSalesPolicy(
         ),
       );
     }
+    const dbError = toDiagnosticDatabaseError(error);
+    if (dbError) throw dbError;
     throw error;
   }
 

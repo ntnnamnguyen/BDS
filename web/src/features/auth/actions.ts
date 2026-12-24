@@ -10,7 +10,10 @@ import {
   getAdminSessionCookieValue,
   setAdminSessionCookie,
 } from "@/lib/admin-session.server";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { ADMIN_ROLES, type AdminRole } from "@/lib/rbac";
 import { resolveClientIpFromHeaders } from "@/lib/request-ip.server";
@@ -67,6 +70,7 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     await setAdminSessionCookie(result.sessionToken);
     return { success: true, redirectTo: nextPath };
   } catch (error: unknown) {
+    logUnexpectedActionError("loginAction", error);
     return {
       success: false,
       error: getApiErrorMessage(error, "Email hoặc mật khẩu không chính xác."),
@@ -93,6 +97,7 @@ export async function bootstrapAdminAction(
     await bootstrapFirstAdmin(parsed.data);
     return loginAction(formData);
   } catch (error: unknown) {
+    logUnexpectedActionError("bootstrapAdminAction", error);
     return {
       success: false,
       error: getApiErrorMessage(

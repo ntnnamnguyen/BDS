@@ -13,7 +13,11 @@ import {
   type ProjectPageContent,
   type UpdateProjectEditorInput,
 } from "@/features/projects/schemas";
-import { getApiErrorMessage, isApiError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isApiError,
+  logUnexpectedActionError,
+} from "@/lib/api/errors";
 
 type SaveProjectPageInput = UpdateProjectEditorInput;
 
@@ -43,11 +47,12 @@ export async function createProjectAction(
     revalidatePath("/admin/projects");
     return { success: true, id: project.id };
   } catch (error: unknown) {
+    logUnexpectedActionError("createProjectAction", error);
     return {
       success: false,
       error: getApiErrorMessage(
         error,
-        "Không thể tạo dự án. Tên hoặc slug có thể đã tồn tại.",
+        "Không thể tạo dự án lúc này. Vui lòng kiểm tra log máy chủ hoặc thử lại.",
       ),
     };
   }
@@ -104,6 +109,7 @@ export async function saveProjectPageAction(
       };
     }
 
+    logUnexpectedActionError("saveProjectPageAction", error);
     return {
       success: false,
       code: isApiError(error) ? error.code : undefined,

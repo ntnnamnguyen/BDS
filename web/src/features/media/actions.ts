@@ -22,6 +22,7 @@ import {
 import {
   getApiErrorMessage,
   isApiError,
+  logUnexpectedActionError,
   runActionResult,
 } from "@/lib/api/errors";
 import type { ActionResult, PaginationMeta } from "@/lib/api/schemas";
@@ -64,7 +65,7 @@ export async function listMediaAction(
       items: result.response.data,
       meta: result.response.meta,
     };
-  }, "Không thể tải danh sách thư viện Media.");
+  }, "Không thể tải danh sách thư viện Media.", "listMediaAction");
 }
 
 export type UploadMediaActionResult =
@@ -121,6 +122,7 @@ export async function uploadMediaAction(
       media,
     };
   } catch (error: unknown) {
+    logUnexpectedActionError("uploadMediaAction", error);
     return {
       success: false,
       code: isApiError(error) ? error.code : undefined,
@@ -146,7 +148,7 @@ export async function getMediaUsageAction(
   return runActionResult(async (): Promise<MediaUsageActionResult> => {
     const usage = await getAdminMediaUsage(cleanId);
     return { success: true, usage };
-  }, "Không thể kiểm tra mức độ sử dụng media.");
+  }, "Không thể kiểm tra mức độ sử dụng media.", "getMediaUsageAction");
 }
 
 export type DeleteMediaActionResult =
@@ -192,6 +194,7 @@ export async function deleteMediaAction(
     revalidatePath("/admin/media");
     return { success: true };
   } catch (error: unknown) {
+    logUnexpectedActionError("deleteMediaAction", error);
     return {
       success: false,
       code: isApiError(error) ? error.code : undefined,
@@ -210,5 +213,5 @@ export async function reconcileMediaAction(id: string): Promise<ActionResult> {
     await reconcileAdminMedia(cleanId);
     revalidatePath("/admin/media");
     return { success: true };
-  }, "Không thể đồng bộ xóa tệp media lúc này.");
+  }, "Không thể đồng bộ xóa tệp media lúc này.", "reconcileMediaAction");
 }
