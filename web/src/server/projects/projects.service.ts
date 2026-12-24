@@ -410,8 +410,9 @@ function buildCandidateSummaryForCompleteness(
 }
 
 /**
- * Persists page blocks first and project metadata second inside `$transaction`,
- * with compensating page rollback so partial state cannot persist on D1 when transactions are emulated.
+ * Persists page blocks first and project metadata second with optimistic concurrency checks
+ * and compensating page rollback. Interactive `prisma.$transaction(async ...)` is intentionally
+ * avoided because Cloudflare D1 + Prisma 7 rejects interactive transactions at runtime.
  */
 async function persistProjectEditorAtomically(input: {
   prisma: PrismaClientInstance;
@@ -437,50 +438,16 @@ async function persistProjectEditorAtomically(input: {
   let pageMutated = false;
 
   try {
-    await prisma.$transaction(async (tx) => {
-      if (currentPage) {
-        const pageUpdate = await tx.projectPage.updateMany({
-          where: { projectId: id, version: expectedPageVersion },
-          data: {
-            blocks: blocks as unknown as Prisma.InputJsonValue,
-            version: { increment: 1 },
-          },
-        });
-        if (pageUpdate.count !== 1) {
-          const latest = await tx.project.findUnique({
-            where: { id },
-            select: {
-              contentVersion: true,
-              page: { select: { version: true } },
-            },
-          });
-          throw projectVersionConflict(
-            latest?.contentVersion ?? expectedProjectVersion,
-            latest?.page?.version ?? expectedPageVersion,
-          );
-        }
-      } else {
-        await tx.projectPage.create({
-          data: {
-            projectId: id,
-            blocks: blocks as unknown as Prisma.InputJsonValue,
-            version: expectedPageVersion + 1,
-          },
-        });
-      }
-      pageMutated = true;
-
-      const projectUpdate = await tx.project.updateMany({
-        where: { id, contentVersion: expectedProjectVersion },
+    if (currentPage) {
+      const pageUpdate = await prisma.projectPage.updateMany({
+        where: { projectId: id, version: expectedPageVersion },
         data: {
-          ...metadata,
-          ...transition,
-          contentVersion: { increment: 1 },
+          blocks: blocks as unknown as Prisma.InputJsonValue,
+          version: { increment: 1 },
         },
       });
-
-      if (projectUpdate.count !== 1) {
-        const latest = await tx.project.findUnique({
+      if (pageUpdate.count !== 1) {
+        const latest = await prisma.project.findUnique({
           where: { id },
           select: {
             contentVersion: true,
@@ -492,7 +459,39 @@ async function persistProjectEditorAtomically(input: {
           latest?.page?.version ?? expectedPageVersion,
         );
       }
+    } else {
+      await prisma.projectPage.create({
+        data: {
+          projectId: id,
+          blocks: blocks as unknown as Prisma.InputJsonValue,
+          version: expectedPageVersion + 1,
+        },
+      });
+    }
+    pageMutated = true;
+
+    const projectUpdate = await prisma.project.updateMany({
+      where: { id, contentVersion: expectedProjectVersion },
+      data: {
+        ...metadata,
+        ...transition,
+        contentVersion: { increment: 1 },
+      },
     });
+
+    if (projectUpdate.count !== 1) {
+      const latest = await prisma.project.findUnique({
+        where: { id },
+        select: {
+          contentVersion: true,
+          page: { select: { version: true } },
+        },
+      });
+      throw projectVersionConflict(
+        latest?.contentVersion ?? expectedProjectVersion,
+        latest?.page?.version ?? expectedPageVersion,
+      );
+    }
   } catch (error) {
     if (pageMutated) {
       if (currentPage) {

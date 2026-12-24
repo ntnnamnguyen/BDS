@@ -190,3 +190,38 @@ test("contract guard: misleading fallback removed, health checks sqlite_master, 
     );
   }
 });
+
+function collectSourceFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectSourceFiles(fullPath));
+    } else if (entry.isFile() && /\.(ts|tsx|mjs|js)$/.test(entry.name)) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+test("D1 compatibility guard: server code never uses interactive prisma.$transaction callbacks", () => {
+  const serverDir = path.join(root, "src/server");
+  const files = collectSourceFiles(serverDir);
+  assert.ok(files.length > 0, "Expected server source files under src/server");
+
+  const interactiveTxPattern = /\$transaction\s*\(\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>|\$transaction\s*\(\s*(?:async\s+)?function\b/;
+  const offenders: string[] = [];
+
+  for (const file of files) {
+    const source = fs.readFileSync(file, "utf8");
+    if (interactiveTxPattern.test(source)) {
+      offenders.push(path.relative(root, file));
+    }
+  }
+
+  assert.deepEqual(
+    offenders,
+    [],
+    `Cloudflare D1 rejects interactive Prisma $transaction callbacks: ${offenders.join(", ")}`,
+  );
+});

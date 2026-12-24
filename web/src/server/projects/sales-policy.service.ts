@@ -389,59 +389,59 @@ export async function activateProjectSalesPolicy(
   let updated: PrismaProjectSalesPolicy;
 
   try {
-    updated = await prisma.$transaction(async (tx) => {
-      previouslyActive = await tx.projectSalesPolicy.findMany({
+    // Cloudflare D1 + Prisma 7 rejects interactive `$transaction(async ...)`; run sequentially
+    // and rely on the compensating rollback in `catch` if activation fails.
+    previouslyActive = await prisma.projectSalesPolicy.findMany({
+      where: {
+        projectId: target.projectId,
+        status: "ACTIVE",
+        id: { not: target.id },
+      },
+      select: { id: true, archivedAt: true, updatedBy: true },
+    });
+    previouslyActiveIds = previouslyActive.map((item) => item.id);
+
+    if (previouslyActiveIds.length > 0) {
+      await prisma.projectSalesPolicy.updateMany({
         where: {
-          projectId: target.projectId,
+          id: { in: previouslyActiveIds },
           status: "ACTIVE",
-          id: { not: target.id },
         },
-        select: { id: true, archivedAt: true, updatedBy: true },
-      });
-      previouslyActiveIds = previouslyActive.map((item) => item.id);
-
-      if (previouslyActiveIds.length > 0) {
-        await tx.projectSalesPolicy.updateMany({
-          where: {
-            id: { in: previouslyActiveIds },
-            status: "ACTIVE",
-          },
-          data: {
-            status: "ARCHIVED",
-            archivedAt: now,
-            updatedBy: actor.id,
-          },
-        });
-        archivedMutated = true;
-      }
-
-      const activation = await tx.projectSalesPolicy.updateMany({
-        where: { id: target.id },
         data: {
-          status: "ACTIVE",
-          publishedAt: now,
-          archivedAt: null,
+          status: "ARCHIVED",
+          archivedAt: now,
           updatedBy: actor.id,
         },
       });
-      if (activation.count !== 1) {
-        throw new ApiError("Không thể kích hoạt phiên bản CSBH lúc này.", {
-          status: 409,
-          code: "SALES_POLICY_ACTIVATION_CONFLICT",
-        });
-      }
+      archivedMutated = true;
+    }
 
-      const refreshed = await tx.projectSalesPolicy.findUnique({
-        where: { id: target.id },
-      });
-      if (!refreshed) {
-        throw new ApiError("Không tìm thấy phiên bản CSBH sau khi kích hoạt.", {
-          status: 404,
-          code: "SALES_POLICY_NOT_FOUND",
-        });
-      }
-      return refreshed;
+    const activation = await prisma.projectSalesPolicy.updateMany({
+      where: { id: target.id },
+      data: {
+        status: "ACTIVE",
+        publishedAt: now,
+        archivedAt: null,
+        updatedBy: actor.id,
+      },
     });
+    if (activation.count !== 1) {
+      throw new ApiError("Không thể kích hoạt phiên bản CSBH lúc này.", {
+        status: 409,
+        code: "SALES_POLICY_ACTIVATION_CONFLICT",
+      });
+    }
+
+    const refreshed = await prisma.projectSalesPolicy.findUnique({
+      where: { id: target.id },
+    });
+    if (!refreshed) {
+      throw new ApiError("Không tìm thấy phiên bản CSBH sau khi kích hoạt.", {
+        status: 404,
+        code: "SALES_POLICY_NOT_FOUND",
+      });
+    }
+    updated = refreshed;
   } catch (error: unknown) {
     if (archivedMutated && previouslyActive.length > 0) {
       await Promise.all(
