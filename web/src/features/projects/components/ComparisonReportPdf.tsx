@@ -5,6 +5,15 @@ import type {
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
+import {
+  COMPARE_PAYMENT_MODE_LABELS,
+  formatCashflowBillion,
+  formatCashflowMonthlyMillions,
+  formatCashflowPercent,
+  type ComparePaymentMode,
+  type ProjectComparisonCashflowResult,
+  type ProjectComparisonCashflowWinners,
+} from "@/features/projects/compare-cashflow";
 import { getSalesStatusLabel } from "@/features/projects/schemas";
 import {
   EXPORT_BRAND,
@@ -259,6 +268,9 @@ interface ComparisonReportPdfProps {
   items: readonly ProjectComparisonItem[];
   benchmark: ProjectComparisonBenchmark;
   unitCategoryLabel?: string | null;
+  paymentMode?: ComparePaymentMode;
+  cashflowBySlug?: Readonly<Record<string, ProjectComparisonCashflowResult>>;
+  cashflowWinners?: ProjectComparisonCashflowWinners;
 }
 
 function SafeBadge({ label }: { label: string }) {
@@ -273,16 +285,31 @@ export function ComparisonReportPdf({
   items,
   benchmark,
   unitCategoryLabel = null,
+  paymentMode = "none",
+  cashflowBySlug,
+  cashflowWinners,
 }: ComparisonReportPdfProps) {
   const generatedAt = new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "medium",
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date());
+  const isCashflowActive =
+    Boolean(unitCategoryLabel) &&
+    paymentMode !== "none" &&
+    Boolean(cashflowBySlug);
+  const startRestWithAlt =
+    Boolean(unitCategoryLabel) &&
+    !(isCashflowActive && paymentMode !== "htls_loan");
+  const payModeLabel = isCashflowActive
+    ? COMPARE_PAYMENT_MODE_LABELS[paymentMode]
+    : null;
   const showBenchmarkBox =
     benchmark.averagePricePerSqm !== null &&
     (!unitCategoryLabel || benchmark.itemsWithPriceCount >= 2);
   const titleText = `So sánh ${items.length} dự án lựa chọn${
-    unitCategoryLabel ? ` · Phân khúc ${unitCategoryLabel}` : ""
+    unitCategoryLabel
+      ? ` · Phân khúc ${unitCategoryLabel}${payModeLabel ? ` · ${payModeLabel}` : ""}`
+      : ""
   }`;
   const isCompactSummaryPair =
     showBenchmarkBox && benchmark.highlights.length === 1;
@@ -296,7 +323,11 @@ export function ComparisonReportPdf({
       docTypeLabel="Bảng So Sánh Dự Án · Bản in Light Mode chuẩn"
       orientation="landscape"
       generatedAt={`Ngày xuất: ${generatedAt}`}
-      disclaimer="Tài liệu tổng hợp phục vụ đối chiếu cá nhân; không thay thế tư vấn pháp lý hoặc tài chính chính thức."
+      disclaimer={
+        isCashflowActive
+          ? "Số liệu dòng tiền mô phỏng tham khảo theo căn mẫu và CSBH đang chọn; không thay thế Phiếu tính giá chính thức (/q/[code]) hoặc tư vấn pháp lý/tài chính."
+          : "Tài liệu tổng hợp phục vụ đối chiếu cá nhân; không thay thế tư vấn pháp lý hoặc tài chính chính thức."
+      }
     >
       <View style={styles.content}>
         <Text style={styles.title}>{titleText}</Text>
@@ -409,8 +440,194 @@ export function ComparisonReportPdf({
           </View>
         ) : null}
 
+        {isCashflowActive && cashflowBySlug ? (
+          <>
+            <View style={[styles.row, styles.rowAlt]} wrap={false}>
+              <View style={styles.labelCol}>
+                <Text style={styles.labelText}>Căn &amp; gói mô phỏng</Text>
+              </View>
+              {items.map((item) => {
+                const cf = cashflowBySlug[item.slug];
+                return (
+                  <View key={item.slug} style={styles.itemCol}>
+                    {!item.activeUnitBreakdown ? (
+                      <Text style={styles.mutedText}>
+                        {`Không có loại căn ${unitCategoryLabel}`}
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.cellStrong}>
+                          {cf?.unit?.label || `Căn mẫu ${unitCategoryLabel}`}
+                        </Text>
+                        {cf?.schemeName ? (
+                          <Text style={styles.mutedText}>{cf.schemeName}</Text>
+                        ) : null}
+                        {cf?.policyLabel ? (
+                          <Text style={styles.mutedText}>{cf.policyLabel}</Text>
+                        ) : null}
+                        {cf?.unavailableReason ? (
+                          <Text style={styles.mutedText}>
+                            {cf.unavailableReason}
+                          </Text>
+                        ) : null}
+                      </>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+
+            <View style={styles.row} wrap={false}>
+              <View style={styles.labelCol}>
+                <Text style={styles.labelText}>Giá thực trả (+ KPBT)</Text>
+              </View>
+              {items.map((item) => {
+                const cf = cashflowBySlug[item.slug];
+                const isBest =
+                  item.slug === cashflowWinners?.bestEffectivePriceSlug;
+                return (
+                  <View key={item.slug} style={styles.itemCol}>
+                    {!item.activeUnitBreakdown ? (
+                      <Text style={styles.mutedText}>
+                        {`Không có loại căn ${unitCategoryLabel}`}
+                      </Text>
+                    ) : !cf ||
+                      cf.unavailableReason ||
+                      cf.totalPayableWithKpbt === null ? (
+                      <Text style={styles.mutedText}>
+                        {cf?.unavailableReason || "Chưa đủ dữ liệu"}
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.cellMono}>
+                          {formatCashflowBillion(cf.totalPayableWithKpbt)}
+                        </Text>
+                        {cf.listedPriceWithVat !== null ? (
+                          <Text style={styles.mutedText}>
+                            {`Niêm yết ${formatCashflowBillion(cf.listedPriceWithVat)}${
+                              cf.discountPercentLabel
+                                ? ` · ${cf.discountPercentLabel}`
+                                : ""
+                            }`}
+                          </Text>
+                        ) : null}
+                        {isBest ? <SafeBadge label="Thực trả thấp nhất" /> : null}
+                      </>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+
+            <View style={[styles.row, styles.rowAlt]} wrap={false}>
+              <View style={styles.labelCol}>
+                <Text style={styles.labelText}>
+                  {paymentMode === "early_payment"
+                    ? "Vốn TTS cần sẵn (≤ 60 ngày)"
+                    : "Vốn tự có đến ký HĐMB"}
+                </Text>
+              </View>
+              {items.map((item) => {
+                const cf = cashflowBySlug[item.slug];
+                const isBestEquity =
+                  paymentMode !== "early_payment" &&
+                  item.slug === cashflowWinners?.bestEquitySlug;
+                return (
+                  <View key={item.slug} style={styles.itemCol}>
+                    {!item.activeUnitBreakdown ? (
+                      <Text style={styles.mutedText}>
+                        {`Không có loại căn ${unitCategoryLabel}`}
+                      </Text>
+                    ) : !cf ||
+                      cf.unavailableReason ||
+                      cf.primaryEquityRequired === null ? (
+                      <Text style={styles.mutedText}>
+                        {cf?.unavailableReason || "Chưa đủ dữ liệu"}
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.cellMono}>
+                          {formatCashflowBillion(cf.primaryEquityRequired)}
+                        </Text>
+                        {cf.equityNote ? (
+                          <Text style={styles.mutedText}>{cf.equityNote}</Text>
+                        ) : null}
+                        {paymentMode === "htls_loan" &&
+                        cf.htlsMonths !== null &&
+                        cf.htlsLtvPercent !== null ? (
+                          <Text style={styles.mutedText}>
+                            {`Vay ${formatCashflowPercent(cf.htlsLtvPercent)}% · HTLS ${formatCashflowPercent(cf.htlsRate ?? 0)}% (${cf.htlsMonths} tháng)`}
+                          </Text>
+                        ) : null}
+                        {isBestEquity ? (
+                          <SafeBadge label="Vốn ký HĐMB thấp nhất" />
+                        ) : null}
+                      </>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+
+            {paymentMode === "htls_loan" ? (
+              <View style={styles.row} wrap={false}>
+                <View style={styles.labelCol}>
+                  <Text style={styles.labelText}>Áp lực trả góp / tháng</Text>
+                </View>
+                {items.map((item) => {
+                  const cf = cashflowBySlug[item.slug];
+                  const isBestMonthly =
+                    item.slug === cashflowWinners?.bestMonthlyPaymentSlug;
+                  return (
+                    <View key={item.slug} style={styles.itemCol}>
+                      {!item.activeUnitBreakdown ? (
+                        <Text style={styles.mutedText}>
+                          {`Không có loại căn ${unitCategoryLabel}`}
+                        </Text>
+                      ) : !cf ||
+                        cf.unavailableReason ||
+                        cf.postGraceMonthlyPayment === null ? (
+                        <Text style={styles.mutedText}>
+                          {cf?.unavailableReason || "Chưa có dữ liệu vay"}
+                        </Text>
+                      ) : (
+                        <>
+                          <Text style={styles.cellMono}>
+                            {formatCashflowMonthlyMillions(
+                              cf.postGraceMonthlyPayment,
+                            )}
+                          </Text>
+                          {cf.stressPlus2MonthlyPayment !== null ? (
+                            <Text style={styles.mutedText}>
+                              {`Stress-test (+2%): ${formatCashflowMonthlyMillions(cf.stressPlus2MonthlyPayment)}`}
+                            </Text>
+                          ) : null}
+                          {cf.estimatedRentMonthly !== null &&
+                          cf.netMonthlyRent !== null &&
+                          cf.netMonthlyCashflowBase !== null ? (
+                            <Text style={styles.mutedText}>
+                              {`Thuê ròng ${formatCashflowMonthlyMillions(cf.netMonthlyRent, true)} (−10% VH) · ${
+                                cf.netMonthlyCashflowBase < 0
+                                  ? `Bù ${formatCashflowMonthlyMillions(Math.abs(cf.netMonthlyCashflowBase), true)}`
+                                  : `Dư ${formatCashflowMonthlyMillions(cf.netMonthlyCashflowBase, true)}`
+                              }`}
+                            </Text>
+                          ) : null}
+                          {isBestMonthly ? (
+                            <SafeBadge label="Trả góp nhẹ nhất" />
+                          ) : null}
+                        </>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
         <View
-          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          style={startRestWithAlt ? [styles.row, styles.rowAlt] : styles.row}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -429,7 +646,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          style={startRestWithAlt ? styles.row : [styles.row, styles.rowAlt]}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -479,7 +696,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          style={startRestWithAlt ? [styles.row, styles.rowAlt] : styles.row}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -516,7 +733,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          style={startRestWithAlt ? styles.row : [styles.row, styles.rowAlt]}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -535,7 +752,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          style={startRestWithAlt ? [styles.row, styles.rowAlt] : styles.row}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -559,7 +776,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          style={startRestWithAlt ? styles.row : [styles.row, styles.rowAlt]}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -594,7 +811,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          style={startRestWithAlt ? [styles.row, styles.rowAlt] : styles.row}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -619,7 +836,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          style={startRestWithAlt ? styles.row : [styles.row, styles.rowAlt]}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -648,7 +865,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          style={startRestWithAlt ? [styles.row, styles.rowAlt] : styles.row}
           wrap={false}
         >
           <View style={styles.labelCol}>
@@ -670,7 +887,7 @@ export function ComparisonReportPdf({
         </View>
 
         <View
-          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          style={startRestWithAlt ? styles.row : [styles.row, styles.rowAlt]}
           wrap={false}
         >
           <View style={styles.labelCol}>

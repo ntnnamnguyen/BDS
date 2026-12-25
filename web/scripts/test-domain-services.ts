@@ -3584,3 +3584,402 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath handle flTab 
   assert.ok(!pureDebtZalo.includes("bù "));
   assert.ok(!pureDebtZalo.includes("dương +"));
 });
+
+test("SPEC 2 (compare-cashflow): URL normalizers, href pruning, and backward compatibility", async () => {
+  const { buildCompareProjectsHref } = await import("@/features/projects/compare");
+  const {
+    normalizeComparePaymentMode,
+    normalizeCompareSchemeOverrides,
+    normalizeCompareUnitOverrides,
+  } = await import("@/features/projects/compare-cashflow");
+
+  assert.equal(normalizeComparePaymentMode("HTLS_LOAN"), "htls_loan");
+  assert.equal(normalizeComparePaymentMode("early_payment"), "early_payment");
+  assert.equal(normalizeComparePaymentMode("installment"), "installment");
+  assert.equal(normalizeComparePaymentMode("bogus"), "none");
+  assert.equal(normalizeComparePaymentMode(undefined), "none");
+
+  assert.deepEqual(
+    normalizeCompareUnitOverrides("starlake-k8:u1,heritage:u2,bad entry,x:u 3,extra:u4,fourth:u5"),
+    {
+      "starlake-k8": "u1",
+      heritage: "u2",
+      extra: "u4",
+    },
+  );
+  assert.deepEqual(normalizeCompareUnitOverrides("malformed"), {});
+
+  assert.deepEqual(
+    normalizeCompareSchemeOverrides("Starlake:htls_24m,heritage:bad space,proj-b:tts-95,proj-c:td_12,proj-d:skip"),
+    {
+      starlake: "htls_24m",
+      "proj-b": "tts-95",
+      "proj-c": "td_12",
+    },
+  );
+
+  // Backward compatibility
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"]),
+    "/projects/compare?slugs=a,b",
+  );
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"], "2pn"),
+    "/projects/compare?slugs=a,b&unit=2pn",
+  );
+  // Omit pay/units/schemes when unitCategory === "all" or pay === "none"
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"], "all", "htls_loan", { a: "u1" }, { a: "s1" }),
+    "/projects/compare?slugs=a,b",
+  );
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"], "2pn", "none", { a: "u1" }, { a: "s1" }),
+    "/projects/compare?slugs=a,b&unit=2pn",
+  );
+  // Prune stale slugs not in active list
+  assert.equal(
+    buildCompareProjectsHref(
+      ["a", "b"],
+      "2pn",
+      "htls_loan",
+      { a: "u1", removed: "u9", b: "u2" },
+      { removed: "s9", b: "htls_24m" },
+    ),
+    "/projects/compare?slugs=a,b&unit=2pn&pay=htls_loan&units=a:u1,b:u2&schemes=b:htls_24m",
+  );
+});
+
+test("SPEC 2 (compare-cashflow): ACTIVE_POLICY evaluation, tie-breakers, overrides, opex 10%, fallback & winners", async () => {
+  const { projectSalesPolicyVersionSchema } = await import(
+    "@/features/investment/policy-schema"
+  );
+  const { financialLabBlockDataSchema } = await import("@/features/projects/schemas");
+  const {
+    buildCompareSummaryCashflowLine,
+    computeCashflowWinners,
+    evaluateComparisonItemCashflow,
+  } = await import("@/features/projects/compare-cashflow");
+
+  const activePolicy = projectSalesPolicyVersionSchema.parse({
+    versionCode: "CSBH-2026-Q4",
+    title: "CSBH Q4/2026",
+    status: "ACTIVE",
+    schemes: [
+      {
+        code: "tts_70",
+        name: "TTS 70%",
+        shortLabel: "TTS 70%",
+        category: "EARLY_PAYMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        discounts: [
+          { order: 1, label: "CK 5%", kind: "PERCENT", value: 5, base: "WITH_VAT" },
+        ],
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 20, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — Đóng sớm", timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 }, buyerPercent: 50 },
+          { order: 3, label: "Đợt 3 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 18 }, buyerPercent: 25, includeKpbt: true, isHandoverMilestone: true },
+          { order: 4, label: "Đợt 4 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "tts_95",
+        name: "TTS 95%",
+        shortLabel: "TTS 95%",
+        category: "EARLY_PAYMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        discounts: [
+          { order: 1, label: "CK 10%", kind: "PERCENT", value: 10, base: "WITH_VAT" },
+        ],
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 25, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — Đóng sớm", timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 }, buyerPercent: 70, includeKpbt: true, isHandoverMilestone: true },
+          { order: 3, label: "Đợt 3 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "td_std",
+        name: "Tiến độ chuẩn",
+        category: "INSTALLMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        installments: [
+          { order: 1, label: "Đợt 1 — VBTT", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 10 },
+          { order: 2, label: "Đợt 2 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 3 }, buyerPercent: 15, isContractSigningMilestone: true },
+          { order: 3, label: "Đợt 3 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 18 }, buyerPercent: 70, includeKpbt: true, isHandoverMilestone: true },
+          { order: 4, label: "Đợt 4 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "td_light",
+        name: "Tiến độ giãn vốn",
+        category: "INSTALLMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 15, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 80, includeKpbt: true, isHandoverMilestone: true },
+          { order: 3, label: "Đợt 3 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 30 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "htls_18m_70",
+        name: "Vay 70% HTLS 18 tháng",
+        category: "HTLS_LOAN",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        loanConfig: {
+          maxLtvPercent: 70,
+          htlsLtvPercent: 70,
+          htlsMonths: 18,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 20, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — NH giải ngân", timing: { kind: "MILESTONE_EVENT", monthOffset: 1 }, buyerPercent: 0, bankPercent: 70 },
+          { order: 3, label: "Đợt 3 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 18 }, buyerPercent: 5, includeKpbt: true, isHandoverMilestone: true },
+          { order: 4, label: "Đợt 4 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "htls_24m_65",
+        name: "Vay 65% HTLS 24 tháng",
+        category: "HTLS_LOAN",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        loanConfig: {
+          maxLtvPercent: 65,
+          htlsLtvPercent: 65,
+          htlsMonths: 24,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 15, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — NH giải ngân", timing: { kind: "MILESTONE_EVENT", monthOffset: 1 }, buyerPercent: 0, bankPercent: 65 },
+          { order: 3, label: "Đợt 3 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 18 }, buyerPercent: 15, includeKpbt: true, isHandoverMilestone: true },
+          { order: 4, label: "Đợt 4 — Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5 },
+        ],
+      },
+      {
+        code: "only_2pn_plus",
+        name: "Gói riêng 2PN+",
+        category: "HTLS_LOAN",
+        applicableUnitTypes: ["2PN+"],
+        loanConfig: {
+          maxLtvPercent: 70,
+          htlsLtvPercent: 70,
+          htlsMonths: 36,
+          htlsRate: 0,
+          floatingInterestRate: 10,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          { order: 1, label: "Đợt 1 — Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 20, isContractSigningMilestone: true },
+          { order: 2, label: "Đợt 2 — NH giải ngân", timing: { kind: "MILESTONE_EVENT", monthOffset: 1 }, buyerPercent: 0, bankPercent: 70 },
+          { order: 3, label: "Đợt 3 — Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 18 }, buyerPercent: 10, includeKpbt: true, isHandoverMilestone: true },
+        ],
+      },
+    ],
+  });
+
+  const units = [
+    {
+      id: "u-2pn-rent",
+      label: "A-01 · 2PN (75 m²)",
+      unitCode: "A-01",
+      unitType: "2 Phòng ngủ",
+      areaNet: "75 m²",
+      areaSqm: 75,
+      estimatedPrice: 10_000_000_000,
+      pricePerSqm: null,
+      estimatedRentMonthly: 30_000_000,
+      isFeatured: true,
+    },
+    {
+      id: "u-2pn-norent",
+      label: "A-02 · 2PN (80 m²)",
+      unitCode: "A-02",
+      unitType: "2 Phòng ngủ",
+      areaNet: "80 m²",
+      areaSqm: 80,
+      estimatedPrice: 12_000_000_000,
+      pricePerSqm: null,
+      estimatedRentMonthly: null,
+      isFeatured: false,
+    },
+  ];
+
+  // 1) early_payment tie-breaker picks tts_95 (lowest totalPayableWithKpbt), override switches to tts_70
+  const earlyDefault = evaluateComparisonItemCashflow({
+    policySource: { activePolicy, financialLabData: null },
+    selectableUnits: units,
+    paymentMode: "early_payment",
+  });
+  assert.equal(earlyDefault.source, "ACTIVE_POLICY");
+  assert.equal(earlyDefault.policyLabel, "CSBH: CSBH-2026-Q4");
+  assert.equal(earlyDefault.schemeCode, "tts_95");
+  assert.equal(earlyDefault.availableSchemes.length, 2);
+  assert.equal(earlyDefault.earlyPaymentUpfrontPercent, 95);
+  assert.equal(earlyDefault.earlyPaymentIncludesKpbt, true);
+  assert.ok(earlyDefault.presentValueCost !== null && earlyDefault.presentValueCost > 0);
+  assert.ok(buildCompareSummaryCashflowLine(earlyDefault, "early_payment")?.includes("TTS cần sẵn"));
+
+  const earlyOverride = evaluateComparisonItemCashflow({
+    policySource: { activePolicy, financialLabData: null },
+    selectableUnits: units,
+    paymentMode: "early_payment",
+    schemeOverrideCode: "tts_70",
+  });
+  assert.equal(earlyOverride.schemeCode, "tts_70");
+  assert.equal(earlyOverride.earlyPaymentUpfrontPercent, 70);
+  assert.equal(earlyOverride.earlyPaymentIncludesKpbt, false);
+  assert.equal(earlyOverride.primaryEquityRequired, 6_650_000_000);
+
+  // 2) installment tie-breaker picks td_light (15% < 25% đến ký HĐMB)
+  const instDefault = evaluateComparisonItemCashflow({
+    policySource: { activePolicy, financialLabData: null },
+    selectableUnits: units,
+    paymentMode: "installment",
+  });
+  assert.equal(instDefault.schemeCode, "td_light");
+  assert.equal(instDefault.primaryEquityRequired, 1_500_000_000);
+  assert.equal(instDefault.contractSigningBuyerPercent, 15);
+  assert.ok(
+    instDefault.equityUntilHandover !== null &&
+      instDefault.equityUntilHandover > instDefault.primaryEquityRequired!,
+  );
+
+  // 3) htls_loan ignores ineligible "only_2pn_plus" for "2 Phòng ngủ", picks htls_24m_65 (24m > 18m),
+  // computes netMonthlyCashflowBase with 10% opex, and never falls back to defaultMonthlyRent when unit has no rent
+  const htlsWithRent = evaluateComparisonItemCashflow({
+    policySource: { activePolicy, financialLabData: null },
+    selectableUnits: units,
+    paymentMode: "htls_loan",
+  });
+  assert.equal(htlsWithRent.schemeCode, "htls_24m_65");
+  assert.equal(htlsWithRent.availableSchemes.length, 2);
+  assert.equal(htlsWithRent.primaryEquityRequired, 1_500_000_000);
+  assert.equal(htlsWithRent.netMonthlyRent, 27_000_000);
+  assert.ok(
+    htlsWithRent.postGraceMonthlyPayment !== null &&
+      htlsWithRent.stressPlus2MonthlyPayment !== null &&
+      htlsWithRent.stressPlus2MonthlyPayment > htlsWithRent.postGraceMonthlyPayment,
+  );
+  assert.equal(
+    htlsWithRent.netMonthlyCashflowBase,
+    htlsWithRent.netMonthlyRent! - htlsWithRent.postGraceMonthlyPayment!,
+  );
+
+  const htlsNoRent = evaluateComparisonItemCashflow({
+    policySource: {
+      activePolicy,
+      financialLabData: financialLabBlockDataSchema.parse({
+        defaultMonthlyRent: 45_000_000,
+      }),
+    },
+    selectableUnits: units,
+    paymentMode: "htls_loan",
+    unitOverrideId: "u-2pn-norent",
+    schemeOverrideCode: "htls_18m_70",
+  });
+  assert.equal(htlsNoRent.unit?.id, "u-2pn-norent");
+  assert.equal(htlsNoRent.schemeCode, "htls_18m_70");
+  assert.equal(htlsNoRent.estimatedRentMonthly, null);
+  assert.equal(htlsNoRent.netMonthlyRent, null);
+  assert.equal(htlsNoRent.netMonthlyCashflowBase, null);
+
+  // 4) FINANCIAL_LAB fallback & NONE / ineligible unit type
+  const flFallback = evaluateComparisonItemCashflow({
+    policySource: {
+      activePolicy: null,
+      financialLabData: financialLabBlockDataSchema.parse({
+        defaultPropertyPrice: 8_000_000_000,
+        defaultMonthlyRent: 35_000_000,
+      }),
+    },
+    selectableUnits: [
+      { ...units[1]!, id: "u-fl", estimatedPrice: 8_000_000_000, estimatedRentMonthly: null },
+    ],
+    paymentMode: "htls_loan",
+  });
+  assert.equal(flFallback.source, "FINANCIAL_LAB");
+  assert.equal(flFallback.policyLabel, "Ước tính sơ bộ (Financial Lab)");
+  assert.equal(flFallback.estimatedRentMonthly, null);
+  assert.ok(flFallback.primaryEquityRequired !== null && flFallback.primaryEquityRequired > 0);
+
+  const noneResult = evaluateComparisonItemCashflow({
+    policySource: { activePolicy: null, financialLabData: null },
+    selectableUnits: units,
+    paymentMode: "htls_loan",
+  });
+  assert.equal(noneResult.source, "NONE");
+  assert.equal(noneResult.unavailableReason, "Chưa đủ dữ liệu dòng tiền");
+
+  const ineligibleOnly = evaluateComparisonItemCashflow({
+    policySource: {
+      activePolicy: projectSalesPolicyVersionSchema.parse({
+        versionCode: "ONLY-2PN-PLUS",
+        title: "Chỉ 2PN+",
+        status: "ACTIVE",
+        schemes: [activePolicy.schemes[6]!],
+      }),
+      financialLabData: null,
+    },
+    selectableUnits: [units[0]!],
+    paymentMode: "htls_loan",
+  });
+  assert.ok(ineligibleOnly.unavailableReason?.includes("2PN+"));
+
+  // 5) computeCashflowWinners strict rules
+  const earlyWinners = computeCashflowWinners(
+    [
+      { slug: "a", cashflow: earlyDefault },
+      { slug: "b", cashflow: earlyOverride },
+    ],
+    "early_payment",
+  );
+  assert.equal(earlyWinners.bestEffectivePriceSlug, "a");
+  assert.equal(earlyWinners.bestEquitySlug, null);
+  assert.equal(earlyWinners.bestMonthlyPaymentSlug, null);
+
+  const htlsWinners = computeCashflowWinners(
+    [
+      { slug: "a", cashflow: htlsWithRent },
+      { slug: "b", cashflow: htlsNoRent },
+    ],
+    "htls_loan",
+  );
+  assert.equal(htlsWinners.bestEquitySlug, "a");
+  assert.equal(htlsWinners.bestMonthlyPaymentSlug, "a");
+
+  // Ties and single valid candidate produce null winners
+  const tiedWinners = computeCashflowWinners(
+    [
+      { slug: "a", cashflow: htlsWithRent },
+      { slug: "b", cashflow: htlsWithRent },
+    ],
+    "htls_loan",
+  );
+  assert.equal(tiedWinners.bestEffectivePriceSlug, null);
+  assert.equal(tiedWinners.bestEquitySlug, null);
+  assert.equal(tiedWinners.bestMonthlyPaymentSlug, null);
+
+  const singleWinners = computeCashflowWinners(
+    [
+      { slug: "a", cashflow: htlsWithRent },
+      { slug: "b", cashflow: noneResult },
+    ],
+    "htls_loan",
+  );
+  assert.equal(singleWinners.bestEffectivePriceSlug, null);
+  assert.equal(singleWinners.bestEquitySlug, null);
+  assert.equal(singleWinners.bestMonthlyPaymentSlug, null);
+});

@@ -31,6 +31,7 @@ export interface CompareSummaryCardProject {
   name: string;
   priceLabel: string;
   legalLabel: string;
+  cashflowLabel?: string;
   cautionLabel: string;
 }
 
@@ -548,6 +549,7 @@ function drawCompareProjectCard(
   index: number,
   y: number,
   cardHeight: number,
+  projectCount: number,
 ) {
   drawRoundedRect(ctx, PAD_X, y, CONTENT_WIDTH, cardHeight, EXPORT_RADIUS.radiusCard);
   ctx.fillStyle = EXPORT_PALETTE.card;
@@ -611,18 +613,39 @@ function drawCompareProjectCard(
     bodyY + 24,
   );
 
-  const cautionY = bodyY + 68;
+  const hasCashflowLine = Boolean(project.cashflowLabel?.trim());
+  const isCompactCashflowCard = hasCashflowLine && projectCount >= 3;
+
+  if (hasCashflowLine && project.cashflowLabel) {
+    ctx.fillStyle = EXPORT_PALETTE.pine;
+    ctx.font = `600 ${isCompactCashflowCard ? 16 : 17}px ${FONT_SANS}`;
+    ctx.fillText(
+      truncateTextToWidth(ctx, project.cashflowLabel.trim(), CONTENT_WIDTH - 48),
+      PAD_X + 24,
+      bodyY + (isCompactCashflowCard ? 52 : 56),
+    );
+  }
+
+  const cautionY = hasCashflowLine
+    ? bodyY + (isCompactCashflowCard ? 85 : 92)
+    : bodyY + 68;
   ctx.fillStyle = EXPORT_PALETTE.border;
-  ctx.fillRect(PAD_X + 24, cautionY - 10, CONTENT_WIDTH - 48, 1);
+  ctx.fillRect(PAD_X + 24, cautionY - 8, CONTENT_WIDTH - 48, 1);
 
   ctx.fillStyle = EXPORT_PALETTE.riskText;
-  ctx.font = `700 15px ${FONT_SANS}`;
-  ctx.fillText("ĐIỂM CẦN LƯU Ý", PAD_X + 24, cautionY + 2);
+  ctx.font = `700 ${isCompactCashflowCard ? 14 : 15}px ${FONT_SANS}`;
+  ctx.fillText("ĐIỂM CẦN LƯU Ý", PAD_X + 24, cautionY + 1);
 
   ctx.fillStyle = EXPORT_PALETTE.body;
-  ctx.font = `500 19px ${FONT_SANS}`;
-  const maxCautionLines = cardHeight >= 235 ? 2 : 1;
-  let cy = cautionY + 26;
+  ctx.font = `500 ${isCompactCashflowCard ? 18 : 19}px ${FONT_SANS}`;
+  const maxCautionLines = hasCashflowLine
+    ? projectCount >= 3 || cardHeight < 265
+      ? 1
+      : 2
+    : cardHeight >= 235
+      ? 2
+      : 1;
+  let cy = cautionY + (isCompactCashflowCard ? 21 : 25);
   for (const line of wrapTextLines(
     ctx,
     project.cautionLabel,
@@ -630,7 +653,7 @@ function drawCompareProjectCard(
     maxCautionLines,
   )) {
     ctx.fillText(line, PAD_X + 24, cy);
-    cy += 26;
+    cy += isCompactCashflowCard ? 23 : 26;
   }
 }
 
@@ -658,7 +681,7 @@ function drawCompareBody(
 
   let y = startY;
   projects.forEach((project, idx) => {
-    drawCompareProjectCard(ctx, project, idx, y, cardHeight);
+    drawCompareProjectCard(ctx, project, idx, y, cardHeight, projects.length);
     y += cardHeight + cardGap;
   });
 }

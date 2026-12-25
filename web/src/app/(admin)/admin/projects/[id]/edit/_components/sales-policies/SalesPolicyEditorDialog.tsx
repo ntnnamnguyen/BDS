@@ -289,6 +289,23 @@ function SalesPolicyEditorForm({
     }));
   };
 
+  const handleToggleContractSigningMilestone = (
+    idx: number,
+    checked: boolean,
+  ) => {
+    updateActiveScheme((current) => ({
+      ...current,
+      installments: current.installments.map((item, i) => ({
+        ...item,
+        isContractSigningMilestone: checked
+          ? i === idx
+          : i === idx
+            ? false
+            : item.isContractSigningMilestone,
+      })),
+    }));
+  };
+
   const handleAddInstallment = () => {
     updateActiveScheme((current) => {
       const nextOrder = current.installments.length + 1;
@@ -1243,7 +1260,7 @@ function SalesPolicyEditorForm({
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="w-full min-w-[780px] text-left text-xs">
+              <table className="w-full min-w-[840px] text-left text-xs">
                 <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-2 py-2 w-10">#</th>
@@ -1252,6 +1269,7 @@ function SalesPolicyEditorForm({
                     <th className="px-2 py-2 w-36">Giá trị mốc</th>
                     <th className="px-2 py-2 w-20">Khách %</th>
                     <th className="px-2 py-2 w-20">NH %</th>
+                    <th className="px-2 py-2 w-14 text-center" title="Mốc ký HĐMB">HĐMB</th>
                     <th className="px-2 py-2 w-14 text-center">KPBT</th>
                     <th className="px-2 py-2 w-14 text-center">BG</th>
                     <th className="px-2 py-2 w-10" />
@@ -1454,6 +1472,21 @@ function SalesPolicyEditorForm({
                       <td className="px-2 py-1.5 text-center">
                         <input
                           type="checkbox"
+                          checked={Boolean(row.isContractSigningMilestone)}
+                          title="Mốc ký HĐMB"
+                          onChange={(event) =>
+                            handleToggleContractSigningMilestone(
+                              idx,
+                              event.target.checked,
+                            )
+                          }
+                          aria-label={`Mốc ký HĐMB đợt ${idx + 1}`}
+                          className="h-3.5 w-3.5 rounded border-slate-300"
+                        />
+                      </td>
+                      <td className="px-2 py-1.5 text-center">
+                        <input
+                          type="checkbox"
                           checked={row.includeKpbt}
                           onChange={(event) =>
                             handleUpdateInstallment(idx, {
@@ -1541,7 +1574,7 @@ function SalesPolicyEditorForm({
             </div>
 
             {livePreview.ok ? (
-              <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-4">
+              <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Giá sau chiết khấu
@@ -1581,6 +1614,49 @@ function SalesPolicyEditorForm({
                     <p className="text-[10px] text-amber-700">
                       Tạm tính theo giá trước VAT ước tính
                     </p>
+                  )}
+                </div>
+                <div>
+                  {activeScheme.category === "EARLY_PAYMENT" ? (
+                    <>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Vốn TTS cần sẵn (≤ 60 ngày)
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-[#1F3A32] tabular-nums">
+                        {formatPolicyVnd(
+                          livePreview.evaluated.earlyPaymentUpfrontEquity ??
+                            livePreview.evaluated.equityRequiredUntilHandover,
+                        )}
+                      </p>
+                      <p className="text-[10px] text-slate-600 tabular-nums">
+                        {livePreview.evaluated.earlyPaymentUpfrontPercent ?? 0}% giá trị
+                        {livePreview.evaluated.earlyPaymentIncludesKpbt
+                          ? " · gồm KPBT"
+                          : ""}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Vốn đến ký HĐMB
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-[#1F3A32] tabular-nums">
+                        {formatPolicyVnd(
+                          livePreview.evaluated.equityRequiredUntilContract ?? 0,
+                        )}
+                      </p>
+                      <p className="text-[10px] text-slate-600 tabular-nums">
+                        {livePreview.evaluated.contractSigningBuyerPercent ?? 0}% ·{" "}
+                        {livePreview.evaluated.contractSigningMilestoneSource ===
+                        "EXPLICIT"
+                          ? "Mốc đã chọn"
+                          : livePreview.evaluated
+                                .contractSigningMilestoneSource ===
+                              "INFERRED_LABEL"
+                            ? "Tự nhận diện nhãn HĐMB"
+                            : "Mặc định đợt 1"}
+                      </p>
+                    </>
                   )}
                 </div>
               </div>

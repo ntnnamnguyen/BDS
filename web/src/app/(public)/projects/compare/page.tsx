@@ -11,6 +11,12 @@ import {
   normalizeCompareSlugs,
   normalizeCompareUnitCategory,
 } from "@/features/projects/compare";
+import {
+  COMPARE_PAYMENT_MODE_LABELS,
+  normalizeComparePaymentMode,
+  normalizeCompareSchemeOverrides,
+  normalizeCompareUnitOverrides,
+} from "@/features/projects/compare-cashflow";
 import { ProjectComparisonMatrix } from "@/features/projects/components/ProjectComparisonMatrix";
 import {
   getMockLeadResult,
@@ -30,6 +36,9 @@ interface ProjectComparePageProps {
   searchParams?: Promise<{
     slugs?: string | string[];
     unit?: string | string[];
+    pay?: string | string[];
+    units?: string | string[];
+    schemes?: string | string[];
   }>;
 }
 
@@ -41,6 +50,11 @@ export async function generateMetadata({
   const unitCategory = normalizeCompareUnitCategory(resolved.unit);
   const unitLabel =
     unitCategory !== "all" ? COMPARE_UNIT_CATEGORY_LABELS[unitCategory] : null;
+  const rawPayMode = normalizeComparePaymentMode(resolved.pay);
+  const activePayMode =
+    unitCategory !== "all" && rawPayMode !== "none" ? rawPayMode : "none";
+  const payLabel =
+    activePayMode !== "none" ? COMPARE_PAYMENT_MODE_LABELS[activePayMode] : null;
 
   let comparedNames: string[] = [];
   if (slugs.length >= 2) {
@@ -55,28 +69,40 @@ export async function generateMetadata({
   const hasComparisonPair = comparedNames.length >= 2;
   const namesJoined = comparedNames.join(" vs. ");
   const title = hasComparisonPair
-    ? unitLabel
-      ? `So sánh ${namesJoined} (${unitLabel}) · Pháp lý & Giá thực tế`
-      : `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
+    ? unitLabel && payLabel
+      ? `So sánh ${namesJoined} · ${unitLabel} · ${payLabel}`
+      : unitLabel
+        ? `So sánh ${namesJoined} (${unitLabel}) · Pháp lý & Giá thực tế`
+        : `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
     : "So sánh dự án bất động sản Hà Nội";
   const description = hasComparisonPair
-    ? `Đặt lên cùng một bàn cân ${namesJoined}${unitLabel ? ` (phân khúc ${unitLabel})` : ""}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
+    ? `Đặt lên cùng một bàn cân ${namesJoined}${unitLabel ? ` (phân khúc ${unitLabel}${payLabel ? ` · ${payLabel}` : ""})` : ""}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
     : "Đối chiếu song song đơn giá, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và lưu ý rủi ro giữa các dự án tại Hà Nội.";
   const ogImage = buildOgImagePath(
     hasComparisonPair
       ? {
           title: unitLabel
-            ? `So sánh ${namesJoined} · ${unitLabel}`
+            ? payLabel
+              ? `So sánh ${namesJoined} · ${unitLabel} · ${payLabel}`
+              : `So sánh ${namesJoined} · ${unitLabel}`
             : `So sánh ${namesJoined}`,
-          subtitle:
-            "Đối chiếu đơn giá thực tế · Hồ sơ pháp lý 6 mốc · Mật độ & Điểm trừ",
-          badge: `So sánh ${comparedNames.length} dự án`,
+          subtitle: payLabel
+            ? `Đối chiếu ${unitLabel} (${payLabel}) · Vốn tự có · Pháp lý 6 mốc & Điểm trừ`
+            : "Đối chiếu đơn giá thực tế · Hồ sơ pháp lý 6 mốc · Mật độ & Điểm trừ",
+          badge: payLabel
+            ? `${comparedNames.length} dự án · ${payLabel}`
+            : `So sánh ${comparedNames.length} dự án`,
           metrics: [
             {
               label: "Dự án đối chiếu",
               value: `${comparedNames.length} dự án Hà Nội`,
             },
-            { label: "Tiêu chí thẩm định", value: "Giá · Pháp lý · Mật độ" },
+            {
+              label: "Tiêu chí thẩm định",
+              value: payLabel
+                ? `Dòng tiền · ${payLabel}`
+                : "Giá · Pháp lý · Mật độ",
+            },
           ],
         }
       : {
@@ -112,6 +138,11 @@ export default async function ProjectComparePage({
   const resolved = (await searchParams) ?? {};
   const slugs = normalizeCompareSlugs(resolved.slugs);
   const initialUnitCategory = normalizeCompareUnitCategory(resolved.unit);
+  const initialPaymentMode = normalizeComparePaymentMode(resolved.pay);
+  const initialUnitOverrides = normalizeCompareUnitOverrides(resolved.units);
+  const initialSchemeOverrides = normalizeCompareSchemeOverrides(
+    resolved.schemes,
+  );
 
   const [projects, catalogResponse] = await Promise.all([
     getProjectsBySlugsForComparison(slugs),
@@ -148,6 +179,9 @@ export default async function ProjectComparePage({
       benchmark={benchmark}
       availableProjects={availableProjects}
       initialUnitCategory={initialUnitCategory}
+      initialPaymentMode={initialPaymentMode}
+      initialUnitOverrides={initialUnitOverrides}
+      initialSchemeOverrides={initialSchemeOverrides}
       showMockData={isPublicMockBadgeEnabled()}
       leadMockConfig={{
         enabled: isApiMockFallbackEnabled(),

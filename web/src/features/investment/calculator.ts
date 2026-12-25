@@ -53,6 +53,7 @@ export {
 
 export {
   cloneProjectSalesPolicyInputSchema,
+  contractSigningMilestoneSourceSchema,
   createProjectSalesPolicyDraftInputSchema,
   discountBaseSchema,
   discountKindSchema,
@@ -70,6 +71,7 @@ export {
   scheduleTimingKindSchema,
   updateProjectSalesPolicyDraftInputSchema,
   type CloneProjectSalesPolicyInput,
+  type ContractSigningMilestoneSource,
   type CreateProjectSalesPolicyDraftInput,
   type DiscountBase,
   type DiscountKind,
@@ -94,6 +96,7 @@ export {
   calculatePresentValueCost,
   calculateSchemePricing,
   comparePolicySchemes,
+  EARLY_PAYMENT_UPFRONT_MAX_MONTH_OFFSET,
   evaluatePaymentScheme,
   type AppliedDiscountDetail,
   type ComparePolicySchemesInput,
@@ -106,3 +109,8 @@ export {
   type PolicyPricingBreakdown,
   type YearlyPaymentSummary,
 } from "@/features/investment/policy-engine";
+
+export {
+  isUnitTypeMatchingApplicable,
+  type UnitTypeEligibilityResult,
+} from "@/features/investment/unit-type-match";

@@ -23,6 +23,11 @@ export const scheduleTimingKindSchema = z.enum([
   "DAYS_AFTER_PREV",
   "MILESTONE_EVENT",
 ]);
+export const contractSigningMilestoneSourceSchema = z.enum([
+  "EXPLICIT",
+  "INFERRED_LABEL",
+  "FIRST_INSTALLMENT",
+]);
 
 export const policyDiscountSchema = z
   .object({
@@ -66,6 +71,7 @@ export const paymentInstallmentSchema = z.object({
   buyerPercent: z.number().finite().min(0).max(100).default(0),
   bankPercent: z.number().finite().min(0).max(100).default(0),
   includeKpbt: z.boolean().default(false),
+  isContractSigningMilestone: z.boolean().optional(),
   isHandoverMilestone: z.boolean().optional(),
   note: z.string().trim().max(240).optional(),
 });
@@ -230,6 +236,9 @@ export type DiscountBase = z.output<typeof discountBaseSchema>;
 export type KpbtBase = z.output<typeof kpbtBaseSchema>;
 export type PaymentSchemeCategory = z.output<typeof paymentSchemeCategorySchema>;
 export type ScheduleTimingKind = z.output<typeof scheduleTimingKindSchema>;
+export type ContractSigningMilestoneSource = z.output<
+  typeof contractSigningMilestoneSourceSchema
+>;
 export type PolicyDiscount = z.output<typeof policyDiscountSchema>;
 export type PaymentInstallmentTiming = z.output<
   typeof paymentInstallmentTimingSchema

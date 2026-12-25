@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  contractSigningMilestoneSourceSchema,
   discountBaseSchema,
   discountKindSchema,
   kpbtBaseSchema,
@@ -204,6 +205,12 @@ export const evaluatedPaymentSchemeSchema = z.object({
   yearlySummary: z.array(yearlyPaymentSummarySchema),
   totalBuyerEquity: z.number().finite(),
   equityRequiredUntilHandover: z.number().finite(),
+  equityRequiredUntilContract: z.number().finite().optional(),
+  contractSigningBuyerPercent: z.number().finite().optional(),
+  contractSigningMilestoneSource: contractSigningMilestoneSourceSchema.optional(),
+  earlyPaymentUpfrontEquity: z.number().finite().nullable().optional(),
+  earlyPaymentUpfrontPercent: z.number().finite().nullable().optional(),
+  earlyPaymentIncludesKpbt: z.boolean().optional(),
   loan: policyLoanBreakdownSchema.nullable(),
   buyerCashflows: z.array(policyCashflowPointSchema),
   earlyPayoffCashflows: z.array(policyCashflowPointSchema).nullable(),

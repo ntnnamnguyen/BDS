@@ -5,6 +5,7 @@ import {
 } from "@/features/investment/amortization";
 import type { StressTestScenarioResult } from "@/features/investment/payment-comparison";
 import type {
+  ContractSigningMilestoneSource,
   DiscountBase,
   DiscountKind,
   KpbtBase,
@@ -14,7 +15,15 @@ import type {
   ProjectSalesPolicyVersion,
 } from "@/features/investment/policy-schema";
 import { projectSalesPolicyVersionSchema } from "@/features/investment/policy-schema";
+import { isUnitTypeMatchingApplicable } from "@/features/investment/unit-type-match";
 import type { FinancialLabBlockData } from "@/features/projects/schemas";
+
+export type { ContractSigningMilestoneSource } from "@/features/investment/policy-schema";
+
+export const EARLY_PAYMENT_UPFRONT_MAX_MONTH_OFFSET = 2;
+
+const CONTRACT_SIGNING_LABEL_REGEX =
+  /hđmb|hdmb|hợp\s*đồng\s*mua\s*bán|hop\s*dong\s*mua\s*ban/i;
 
 export interface PolicyCashflowPoint {
   monthOffset: number;
@@ -128,6 +137,12 @@ export interface EvaluatedPaymentScheme {
   yearlySummary: YearlyPaymentSummary[];
   totalBuyerEquity: number;
   equityRequiredUntilHandover: number;
+  equityRequiredUntilContract?: number;
+  contractSigningBuyerPercent?: number;
+  contractSigningMilestoneSource?: ContractSigningMilestoneSource;
+  earlyPaymentUpfrontEquity?: number | null;
+  earlyPaymentUpfrontPercent?: number | null;
+  earlyPaymentIncludesKpbt?: boolean;
   loan: PolicyLoanBreakdown | null;
   buyerCashflows: PolicyCashflowPoint[];
   earlyPayoffCashflows: PolicyCashflowPoint[] | null;
@@ -617,20 +632,31 @@ function isUnitTypeEligible(
   applicableUnitTypes: readonly string[],
   unitType?: string | null,
 ): { isEligible: boolean; reason: string | null } {
-  if (applicableUnitTypes.length === 0 || !unitType || !unitType.trim()) {
-    return { isEligible: true, reason: null };
-  }
-  const normalizedTarget = unitType.trim().toLowerCase();
-  const matched = applicableUnitTypes.some(
-    (item) => item.trim().toLowerCase() === normalizedTarget,
+  return isUnitTypeMatchingApplicable(applicableUnitTypes, unitType);
+}
+
+function resolveContractSigningInstallmentIndex(
+  orderedInstallments: readonly PaymentInstallment[],
+): { index: number; source: ContractSigningMilestoneSource } {
+  const explicitIndex = orderedInstallments.findIndex(
+    (item) => item.isContractSigningMilestone === true,
   );
-  if (matched) {
-    return { isEligible: true, reason: null };
+  if (explicitIndex >= 0) {
+    return { index: explicitIndex, source: "EXPLICIT" };
   }
-  return {
-    isEligible: false,
-    reason: `Chỉ áp dụng cho loại căn: ${applicableUnitTypes.join(", ")}.`,
-  };
+
+  const inferredIndex = orderedInstallments.findIndex((item) =>
+    [item.label, item.timing.milestoneEvent, item.timing.label].some(
+      (candidate) =>
+        typeof candidate === "string" &&
+        CONTRACT_SIGNING_LABEL_REGEX.test(candidate),
+    ),
+  );
+  if (inferredIndex >= 0) {
+    return { index: inferredIndex, source: "INFERRED_LABEL" };
+  }
+
+  return { index: 0, source: "FIRST_INSTALLMENT" };
 }
 
 /**
@@ -810,6 +836,62 @@ export function evaluatePaymentScheme(
   const equityRequiredUntilHandover = schedule
     .filter((row) => row.monthOffset <= resolvedHandoverOffset)
     .reduce((sum, row) => sum + row.buyerAmount + row.kpbtAmount, 0);
+
+  const depositRowOffset = shouldDeductDeposit ? 1 : 0;
+  const contractSigning =
+    resolveContractSigningInstallmentIndex(orderedInstallments);
+  const contractScheduleEndIndex = Math.min(
+    schedule.length - 1,
+    contractSigning.index + depositRowOffset,
+  );
+  const contractRows =
+    contractScheduleEndIndex >= 0
+      ? schedule.slice(0, contractScheduleEndIndex + 1)
+      : [];
+  const equityRequiredUntilContract = contractRows.reduce(
+    (sum, row) => sum + row.buyerAmount + row.kpbtAmount,
+    0,
+  );
+  const contractSigningBuyerPercent =
+    Math.round(
+      contractRows.reduce((sum, row) => sum + row.buyerPercent, 0) * 100,
+    ) / 100;
+  const contractSigningMilestoneSource = contractSigning.source;
+
+  let earlyPaymentUpfrontEquity: number | null = null;
+  let earlyPaymentUpfrontPercent: number | null = null;
+  let earlyPaymentIncludesKpbt = false;
+  if (scheme.category === "EARLY_PAYMENT") {
+    const firstNonDepositRow = schedule.find((row) => !row.isDeposit);
+    const upfrontCutoffOffset =
+      (firstNonDepositRow?.monthOffset ?? 0) +
+      EARLY_PAYMENT_UPFRONT_MAX_MONTH_OFFSET;
+    const upfrontRows = schedule.filter(
+      (row) => row.isDeposit || row.monthOffset <= upfrontCutoffOffset,
+    );
+    const hasNonDepositUpfront = upfrontRows.some((row) => !row.isDeposit);
+    if (hasNonDepositUpfront) {
+      earlyPaymentUpfrontEquity = upfrontRows.reduce(
+        (sum, row) => sum + row.buyerAmount + row.kpbtAmount,
+        0,
+      );
+      earlyPaymentUpfrontPercent =
+        Math.round(
+          upfrontRows.reduce((sum, row) => sum + row.buyerPercent, 0) * 100,
+        ) / 100;
+      earlyPaymentIncludesKpbt = upfrontRows.some((row) => row.kpbtAmount > 0);
+    } else {
+      const handoverRows = schedule.filter(
+        (row) => row.monthOffset <= resolvedHandoverOffset,
+      );
+      earlyPaymentUpfrontEquity = equityRequiredUntilHandover;
+      earlyPaymentUpfrontPercent =
+        Math.round(
+          handoverRows.reduce((sum, row) => sum + row.buyerPercent, 0) * 100,
+        ) / 100;
+      earlyPaymentIncludesKpbt = handoverRows.some((row) => row.kpbtAmount > 0);
+    }
+  }
 
   let loan: PolicyLoanBreakdown | null = null;
   let earlyPayoffCashflows: PolicyCashflowPoint[] | null = null;
@@ -1112,6 +1194,12 @@ export function evaluatePaymentScheme(
     yearlySummary: buildYearlySummary(schedule),
     totalBuyerEquity,
     equityRequiredUntilHandover,
+    equityRequiredUntilContract,
+    contractSigningBuyerPercent,
+    contractSigningMilestoneSource,
+    earlyPaymentUpfrontEquity,
+    earlyPaymentUpfrontPercent,
+    earlyPaymentIncludesKpbt,
     loan,
     buyerCashflows,
     earlyPayoffCashflows,
@@ -1318,6 +1406,7 @@ export function buildLegacySalesPolicyFromFinancialLab(
             buyerPercent: 95,
             bankPercent: 0,
             includeKpbt: false,
+            isContractSigningMilestone: true,
           },
           {
             order: 2,
@@ -1368,6 +1457,7 @@ export function buildLegacySalesPolicyFromFinancialLab(
             buyerPercent: item.percent,
             bankPercent: 0,
             includeKpbt: idx === milestones.length - 1,
+            isContractSigningMilestone: idx === 0,
             isHandoverMilestone: idx === milestones.length - 1,
           };
         }),
@@ -1402,6 +1492,7 @@ export function buildLegacySalesPolicyFromFinancialLab(
             buyerPercent: firstEquity,
             bankPercent: 0,
             includeKpbt: false,
+            isContractSigningMilestone: true,
           },
           {
             order: 2,

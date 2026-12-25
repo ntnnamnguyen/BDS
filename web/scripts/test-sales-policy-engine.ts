@@ -8,10 +8,13 @@ import {
   calculateBreakEvenRatePercent,
   calculatePresentValueCost,
   comparePolicySchemes,
+  EARLY_PAYMENT_UPFRONT_MAX_MONTH_OFFSET,
   evaluatePaymentScheme,
+  isUnitTypeMatchingApplicable,
   paymentSchemeSchema,
 } from "@/features/investment/calculator";
 import { financialLabBlockDataSchema } from "@/features/projects/schemas";
+import { evaluatedPaymentSchemeSchema } from "@/features/quotes/schemas";
 
 // Fixture 1 — Starlake The Prime (K8C-1105)
 test("Fixture 1: Starlake The Prime (K8C-1105) exact deposit deduction and KPBT estimation", () => {
@@ -749,4 +752,657 @@ test("Legacy Financial Lab adapter supports custom timingLabel, month fallback, 
     (scheme) => scheme.code === "early_payment",
   );
   assert.equal(zeroDiscountEarly?.discounts.length, 0);
+});
+
+// SPEC 1 — Contract signing milestone (EXPLICIT), deposit non-double-counting & defaults
+test("SPEC 1: EXPLICIT contract signing milestone deducts deposit without double-counting and defaults set flag on Đợt 1", async () => {
+  const scheme = paymentSchemeSchema.parse({
+    code: "explicit_hdmb",
+    name: "Tiến độ có VBTT trước HĐMB",
+    category: "INSTALLMENT",
+    depositAmount: 200_000_000,
+    deductDepositFromFirstInstallment: true,
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký VBTT",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0, milestoneEvent: "VBTT" },
+        buyerPercent: 10,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 3, milestoneEvent: "Ký HĐMB" },
+        buyerPercent: 15,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Thi công",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 9 },
+        buyerPercent: 25,
+      },
+      {
+        order: 4,
+        label: "Đợt 4 — Bàn giao & KPBT",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 18 },
+        buyerPercent: 45,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 5,
+        label: "Đợt 5 — Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  const evaluated = evaluatePaymentScheme({
+    scheme,
+    listedPriceWithVat: 10_000_000_000,
+    opportunityRatePercent: 6,
+  });
+
+  assert.equal(evaluated.schedule[0]?.isDeposit, true);
+  assert.equal(evaluated.schedule[0]?.buyerAmount, 200_000_000);
+  assert.equal(evaluated.schedule[1]?.buyerAmount, 800_000_000);
+  assert.equal(evaluated.schedule[2]?.buyerAmount, 1_500_000_000);
+  assert.equal(evaluated.equityRequiredUntilContract, 2_500_000_000);
+  assert.equal(evaluated.contractSigningBuyerPercent, 25);
+  assert.equal(evaluated.contractSigningMilestoneSource, "EXPLICIT");
+
+  // Legacy adapter must mark installment 1 as contract signing milestone on all 3 schemes
+  const legacyPolicy = buildLegacySalesPolicyFromFinancialLab(
+    financialLabBlockDataSchema.parse({}),
+  );
+  for (const s of legacyPolicy.schemes) {
+    assert.equal(
+      s.installments[0]?.isContractSigningMilestone,
+      true,
+      `Legacy scheme ${s.code} must flag Đợt 1 with isContractSigningMilestone`,
+    );
+  }
+
+  // Admin form defaults must mark installment 1 as contract signing milestone
+  const {
+    createDefaultPaymentScheme,
+    buildBlankSalesPolicyDraftSchemes,
+  } = await import(
+    "@/app/(admin)/admin/projects/[id]/edit/_components/sales-policies/policy-form-defaults"
+  );
+  for (const category of [
+    "EARLY_PAYMENT",
+    "HTLS_LOAN",
+    "INSTALLMENT",
+    "CUSTOM",
+  ] as const) {
+    const defaultScheme = createDefaultPaymentScheme(category, 1);
+    assert.equal(
+      defaultScheme.installments[0]?.isContractSigningMilestone,
+      true,
+      `Default scheme ${category} must flag Đợt 1 with isContractSigningMilestone`,
+    );
+  }
+  const blankSchemes = buildBlankSalesPolicyDraftSchemes();
+  assert.equal(blankSchemes[0]?.installments[0]?.isContractSigningMilestone, true);
+});
+
+// SPEC 2 — Contract signing milestone (INFERRED_LABEL & FIRST_INSTALLMENT)
+test("SPEC 2: INFERRED_LABEL and FIRST_INSTALLMENT contract signing milestone fallbacks", () => {
+  const inferredByLabel = paymentSchemeSchema.parse({
+    code: "inferred_label",
+    name: "Chính sách cũ không gắn cờ",
+    category: "INSTALLMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký VBTT",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 5,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 2 },
+        buyerPercent: 15,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 18 },
+        buyerPercent: 80,
+        isHandoverMilestone: true,
+      },
+    ],
+  });
+
+  const evalInferredLabel = evaluatePaymentScheme({
+    scheme: inferredByLabel,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalInferredLabel.contractSigningMilestoneSource, "INFERRED_LABEL");
+  assert.equal(evalInferredLabel.contractSigningBuyerPercent, 20);
+  assert.equal(evalInferredLabel.equityRequiredUntilContract, 2_000_000_000);
+
+  const inferredByTiming = paymentSchemeSchema.parse({
+    code: "inferred_timing",
+    name: "Nhận diện từ timing.milestoneEvent và timing.label",
+    category: "INSTALLMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Đặt chỗ",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0, milestoneEvent: "VBTT" },
+        buyerPercent: 5,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Đóng bổ sung",
+        timing: {
+          kind: "MILESTONE_EVENT",
+          monthOffset: 2,
+          milestoneEvent: "Ký Hợp đồng mua bán",
+        },
+        buyerPercent: 10,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Còn lại",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 12 },
+        buyerPercent: 85,
+      },
+    ],
+  });
+
+  const evalInferredTiming = evaluatePaymentScheme({
+    scheme: inferredByTiming,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalInferredTiming.contractSigningMilestoneSource, "INFERRED_LABEL");
+  assert.equal(evalInferredTiming.contractSigningBuyerPercent, 15);
+  assert.equal(evalInferredTiming.equityRequiredUntilContract, 1_500_000_000);
+
+  const inferredByTimingLabel = paymentSchemeSchema.parse({
+    code: "inferred_timing_label",
+    name: "Nhận diện từ timing.label",
+    category: "INSTALLMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Đợt đầu",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0, label: "Ký hop dong mua ban" },
+        buyerPercent: 18,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 12 },
+        buyerPercent: 82,
+      },
+    ],
+  });
+  const evalInferredTimingLabel = evaluatePaymentScheme({
+    scheme: inferredByTimingLabel,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalInferredTimingLabel.contractSigningMilestoneSource, "INFERRED_LABEL");
+  assert.equal(evalInferredTimingLabel.contractSigningBuyerPercent, 18);
+
+  const fallbackFirst = paymentSchemeSchema.parse({
+    code: "fallback_first",
+    name: "Không có nhãn HĐMB",
+    category: "INSTALLMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Thanh toán lần đầu",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 12,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Thanh toán còn lại",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 12 },
+        buyerPercent: 88,
+      },
+    ],
+  });
+
+  const evalFallback = evaluatePaymentScheme({
+    scheme: fallbackFirst,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalFallback.contractSigningMilestoneSource, "FIRST_INSTALLMENT");
+  assert.equal(evalFallback.contractSigningBuyerPercent, 12);
+  assert.equal(evalFallback.equityRequiredUntilContract, 1_200_000_000);
+});
+
+// SPEC 3 — Early payment upfront equity (TTS 95%, TTS 70%, and non-early schemes)
+test("SPEC 3: earlyPaymentUpfrontEquity separates <= 60d upfront cash from later handover/pink-book installments", () => {
+  assert.equal(EARLY_PAYMENT_UPFRONT_MAX_MONTH_OFFSET, 2);
+
+  const tts95 = paymentSchemeSchema.parse({
+    code: "tts_95_kpbt",
+    name: "TTS 95% gồm KPBT",
+    category: "EARLY_PAYMENT",
+    depositAmount: 100_000_000,
+    deductDepositFromFirstInstallment: true,
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    discounts: [
+      { order: 1, label: "CK TTS 8%", kind: "PERCENT", value: 8, base: "WITH_VAT" },
+    ],
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 25,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Đóng sớm 70% + KPBT",
+        timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 },
+        buyerPercent: 70,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Nhận sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  const evalTts95 = evaluatePaymentScheme({
+    scheme: tts95,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(
+    evalTts95.earlyPaymentUpfrontEquity,
+    Math.round(evalTts95.pricing.effectivePriceWithVat * 0.95) +
+      evalTts95.pricing.kpbtAmount,
+  );
+  assert.equal(evalTts95.earlyPaymentUpfrontPercent, 95);
+  assert.equal(evalTts95.earlyPaymentIncludesKpbt, true);
+
+  const tts70 = paymentSchemeSchema.parse({
+    code: "tts_70_no_kpbt",
+    name: "TTS 70% không gồm KPBT bàn giao M18",
+    category: "EARLY_PAYMENT",
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    discounts: [
+      { order: 1, label: "CK TTS 5%", kind: "PERCENT", value: 5, base: "WITH_VAT" },
+    ],
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 20,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Đóng sớm 50%",
+        timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 },
+        buyerPercent: 50,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Bàn giao & KPBT",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 18 },
+        buyerPercent: 25,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 4,
+        label: "Đợt 4 — Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  const evalTts70 = evaluatePaymentScheme({
+    scheme: tts70,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(
+    evalTts70.earlyPaymentUpfrontEquity,
+    Math.round(evalTts70.pricing.effectivePriceWithVat * 0.7),
+  );
+  assert.equal(evalTts70.earlyPaymentUpfrontPercent, 70);
+  assert.equal(evalTts70.earlyPaymentIncludesKpbt, false);
+
+  // FIXED_DATE future schedule without referenceDate still separates <= 60d upfront from handover
+  const tts70FixedDate = paymentSchemeSchema.parse({
+    code: "tts_70_fixed_date_future",
+    name: "TTS 70% theo ngày cố định 2027",
+    category: "EARLY_PAYMENT",
+    depositAmount: 100_000_000,
+    deductDepositFromFirstInstallment: true,
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    discounts: [
+      { order: 1, label: "CK TTS 5%", kind: "PERCENT", value: 5, base: "WITH_VAT" },
+    ],
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "FIXED_DATE", fixedDate: "2027-01-15" },
+        buyerPercent: 20,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Thanh toán sớm 50%",
+        timing: { kind: "FIXED_DATE", fixedDate: "2027-02-15" },
+        buyerPercent: 50,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Bàn giao & KPBT",
+        timing: { kind: "FIXED_DATE", fixedDate: "2028-06-15" },
+        buyerPercent: 25,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 4,
+        label: "Đợt 4 — Sổ hồng",
+        timing: { kind: "FIXED_DATE", fixedDate: "2028-12-15" },
+        buyerPercent: 5,
+      },
+    ],
+  });
+  const evalTts70FixedDate = evaluatePaymentScheme({
+    scheme: tts70FixedDate,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(
+    evalTts70FixedDate.earlyPaymentUpfrontEquity,
+    Math.round(evalTts70FixedDate.pricing.effectivePriceWithVat * 0.7),
+  );
+  assert.equal(evalTts70FixedDate.earlyPaymentUpfrontPercent, 70);
+  assert.equal(evalTts70FixedDate.earlyPaymentIncludesKpbt, false);
+
+  const installmentScheme = paymentSchemeSchema.parse({
+    code: "td_check_null",
+    name: "Tiến độ chuẩn",
+    category: "INSTALLMENT",
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 100,
+      },
+    ],
+  });
+  const evalInstallment = evaluatePaymentScheme({
+    scheme: installmentScheme,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalInstallment.earlyPaymentUpfrontEquity, null);
+  assert.equal(evalInstallment.earlyPaymentUpfrontPercent, null);
+  assert.equal(evalInstallment.earlyPaymentIncludesKpbt, false);
+
+  const htlsScheme = paymentSchemeSchema.parse({
+    code: "htls_check_null",
+    name: "Vay HTLS",
+    category: "HTLS_LOAN",
+    loanConfig: {
+      maxLtvPercent: 70,
+      htlsLtvPercent: 70,
+      htlsMonths: 24,
+      htlsRate: 0,
+      floatingInterestRate: 10.5,
+      loanTermYears: 20,
+      prepaymentFeePercent: 0,
+    },
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 30,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Giải ngân NH",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+        buyerPercent: 0,
+        bankPercent: 70,
+      },
+    ],
+  });
+  const evalHtls = evaluatePaymentScheme({
+    scheme: htlsScheme,
+    listedPriceWithVat: 10_000_000_000,
+  });
+  assert.equal(evalHtls.earlyPaymentUpfrontEquity, null);
+  assert.equal(evalHtls.earlyPaymentUpfrontPercent, null);
+  assert.equal(evalHtls.earlyPaymentIncludesKpbt, false);
+});
+
+// SPEC 4 — Subtype-safe unit type matching
+test("SPEC 4: isUnitTypeMatchingApplicable enforces one-way semantic subtype rules", () => {
+  // Empty rules or empty/null unitType are always eligible
+  assert.equal(isUnitTypeMatchingApplicable([], "2 Phòng ngủ").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], null).isEligible, true);
+
+  // Broad bedroom rule matches standard + subtypes, rejects different bedroom count
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "2 Phòng ngủ").isEligible, true);
+  assert.equal(
+    isUnitTypeMatchingApplicable(["2PN"], "Căn hộ 2 phòng ngủ").isEligible,
+    true,
+  );
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "2PN + 1").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "2PN góc").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "2PN2WC").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN"], "2PN1WC").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["3PN"], "3PN2VS").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN+"], "2PN + 2WC").isEligible, false);
+  assert.equal(
+    isUnitTypeMatchingApplicable(["2PN"], "3 Phòng ngủ").isEligible,
+    false,
+  );
+
+  // Dual-key one-way subtype rules
+  assert.equal(
+    isUnitTypeMatchingApplicable(["4PN"], "Căn hộ 4 phòng ngủ Dual-key").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["4PN Dual-key"], "Căn hộ 4 phòng ngủ Dual-key")
+      .isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["4PN Dual-key"], "4 Phòng ngủ").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["4PN Dual-key"], "3PN Dual-key").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Dual-key"], "Căn hộ 4 phòng ngủ Dual-key")
+      .isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Dual-key"], "4 Phòng ngủ").isEligible,
+    false,
+  );
+
+  // Narrow "+1" rule only matches "+1" subtypes, rejects standard and corner-only
+  assert.equal(isUnitTypeMatchingApplicable(["2PN+"], "2PN + 1").isEligible, true);
+  assert.equal(isUnitTypeMatchingApplicable(["2PN+"], "2PN+1").isEligible, true);
+  assert.equal(
+    isUnitTypeMatchingApplicable(["2PN+"], "2 Phòng ngủ + 1").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["2PN+"], "2 Phòng ngủ").isEligible,
+    false,
+  );
+  assert.equal(isUnitTypeMatchingApplicable(["2PN+"], "2PN góc").isEligible, false);
+  assert.equal(isUnitTypeMatchingApplicable(["1PN+1"], "1PN+").isEligible, true);
+  assert.equal(
+    isUnitTypeMatchingApplicable(["1PN+1"], "1 Phòng ngủ + 1").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["1PN+1"], "1 Phòng ngủ").isEligible,
+    false,
+  );
+
+  // Specialized property types do not bleed into bedroom counts or each other
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Penthouse"], "Penthouse").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Penthouse"], "4 Phòng ngủ").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự"], "Biệt thự Đơn lập").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự"], "Biệt thự Song lập").isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự"], "Boutique Shophouse").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự"], "Sky Villa").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự Đơn lập"], "Biệt thự Đơn lập")
+      .isEligible,
+    true,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự Đơn lập"], "Biệt thự").isEligible,
+    false,
+  );
+  assert.equal(
+    isUnitTypeMatchingApplicable(["Biệt thự Đơn lập"], "Biệt thự Song lập")
+      .isEligible,
+    false,
+  );
+
+  // Integration check through evaluatePaymentScheme
+  const scheme2pnPlus = paymentSchemeSchema.parse({
+    code: "only_2pn_plus",
+    name: "Gói riêng căn 2PN+",
+    category: "INSTALLMENT",
+    applicableUnitTypes: ["2PN+"],
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 100,
+      },
+    ],
+  });
+  assert.equal(
+    evaluatePaymentScheme({
+      scheme: scheme2pnPlus,
+      listedPriceWithVat: 5_000_000_000,
+      unitType: "2 Phòng ngủ",
+    }).isEligible,
+    false,
+  );
+  assert.equal(
+    evaluatePaymentScheme({
+      scheme: scheme2pnPlus,
+      listedPriceWithVat: 5_000_000_000,
+      unitType: "2PN + 1",
+    }).isEligible,
+    true,
+  );
+});
+
+// SPEC 5 — Backward compatibility of evaluatedPaymentSchemeSchema
+test("SPEC 5: evaluatedPaymentSchemeSchema parses both legacy snapshots and new milestone fields", () => {
+  const scheme = paymentSchemeSchema.parse({
+    code: "snapshot_compat",
+    name: "Kiểm tra tương thích snapshot",
+    category: "EARLY_PAYMENT",
+    kpbtPercent: 2,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 95,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+    ],
+  });
+
+  const fullResult = evaluatePaymentScheme({
+    scheme,
+    listedPriceWithVat: 10_000_000_000,
+  });
+
+  // New payload preserves all 6 new fields
+  const parsedNew = evaluatedPaymentSchemeSchema.parse(fullResult);
+  assert.equal(parsedNew.equityRequiredUntilContract, fullResult.equityRequiredUntilContract);
+  assert.equal(parsedNew.contractSigningBuyerPercent, 95);
+  assert.equal(parsedNew.contractSigningMilestoneSource, "EXPLICIT");
+  assert.equal(parsedNew.earlyPaymentUpfrontEquity, fullResult.earlyPaymentUpfrontEquity);
+  assert.equal(parsedNew.earlyPaymentUpfrontPercent, 95);
+  assert.equal(parsedNew.earlyPaymentIncludesKpbt, false);
+
+  // Legacy payload missing all 6 new fields parses cleanly
+  const legacyPayload = { ...fullResult };
+  delete legacyPayload.equityRequiredUntilContract;
+  delete legacyPayload.contractSigningBuyerPercent;
+  delete legacyPayload.contractSigningMilestoneSource;
+  delete legacyPayload.earlyPaymentUpfrontEquity;
+  delete legacyPayload.earlyPaymentUpfrontPercent;
+  delete legacyPayload.earlyPaymentIncludesKpbt;
+
+  const parsedLegacy = evaluatedPaymentSchemeSchema.parse(legacyPayload);
+  assert.equal(parsedLegacy.schemeCode, "snapshot_compat");
+  assert.equal(parsedLegacy.equityRequiredUntilContract, undefined);
+  assert.equal(parsedLegacy.contractSigningMilestoneSource, undefined);
+  assert.equal(parsedLegacy.earlyPaymentUpfrontEquity, undefined);
 });

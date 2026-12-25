@@ -1,4 +1,12 @@
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
+import {
+  isValidSchemeCode,
+  isValidUnitOverrideId,
+  sanitizeCompareOverridesForSlugs,
+  type ComparePaymentMode,
+  type ProjectComparisonCashflowPolicySource,
+  type ProjectComparisonSelectableUnit,
+} from "@/features/projects/compare-cashflow";
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
 import {
@@ -6,6 +14,7 @@ import {
   getProductTypeLabel,
   getSalesStatusLabel,
   isProjectBlock,
+  type FinancialLabBlockData,
   type FloorPlanBlockData,
   type PricingBlockData,
   type ProjectBlock,
@@ -54,6 +63,7 @@ export interface ProjectComparisonUnitBreakdown {
   areaRangeSqm: { min: number; max: number } | null;
   areaRangeLabel: string | null;
   representativeUnitId: string | null;
+  selectableUnits: ProjectComparisonSelectableUnit[];
   source: "FLOOR_PLAN" | "PRICING_TABLE" | "COMBINED";
 }
 
@@ -116,6 +126,7 @@ export interface ProjectComparisonItem {
   areaRangeLabel: string | null;
   unitTypes: string[];
   hasFinancialLab: boolean;
+  cashflowPolicySource?: ProjectComparisonCashflowPolicySource | null;
   unitBreakdowns: Partial<
     Record<SpecificCompareUnitCategory, ProjectComparisonUnitBreakdown>
   >;
@@ -487,10 +498,13 @@ export function normalizeCompareSlugs(
   return result;
 }
 
-/** Builds a `/projects/compare` href from up to `MAX_COMPARE_PROJECTS` normalized slugs and optional unit category. */
+/** Builds a `/projects/compare` href from up to `MAX_COMPARE_PROJECTS` normalized slugs and optional unit/payment/override filters. */
 export function buildCompareProjectsHref(
   slugs: readonly string[],
   unitCategory?: CompareUnitCategory,
+  paymentMode?: ComparePaymentMode,
+  unitOverrides?: Readonly<Record<string, string>>,
+  schemeOverrides?: Readonly<Record<string, string>>,
 ): string {
   const clean = slugs
     .map((slug) => slug.trim())
@@ -498,10 +512,40 @@ export function buildCompareProjectsHref(
     .slice(0, MAX_COMPARE_PROJECTS);
   if (clean.length === 0) return "/projects/compare";
   const slugsParam = clean.map((slug) => encodeURIComponent(slug)).join(",");
+  const params = [`slugs=${slugsParam}`];
+
   if (unitCategory && unitCategory !== "all") {
-    return `/projects/compare?slugs=${slugsParam}&unit=${encodeURIComponent(unitCategory)}`;
+    params.push(`unit=${encodeURIComponent(unitCategory)}`);
+    if (paymentMode && paymentMode !== "none") {
+      params.push(`pay=${encodeURIComponent(paymentMode)}`);
+      const cleanUnits = sanitizeCompareOverridesForSlugs(
+        unitOverrides,
+        clean,
+        isValidUnitOverrideId,
+      );
+      const unitEntries = Object.entries(cleanUnits).map(
+        ([slug, unitId]) =>
+          `${encodeURIComponent(slug)}:${encodeURIComponent(unitId)}`,
+      );
+      if (unitEntries.length > 0) {
+        params.push(`units=${unitEntries.join(",")}`);
+      }
+      const cleanSchemes = sanitizeCompareOverridesForSlugs(
+        schemeOverrides,
+        clean,
+        isValidSchemeCode,
+      );
+      const schemeEntries = Object.entries(cleanSchemes).map(
+        ([slug, schemeCode]) =>
+          `${encodeURIComponent(slug)}:${encodeURIComponent(schemeCode)}`,
+      );
+      if (schemeEntries.length > 0) {
+        params.push(`schemes=${schemeEntries.join(",")}`);
+      }
+    }
   }
-  return `/projects/compare?slugs=${slugsParam}`;
+
+  return `/projects/compare?${params.join("&")}`;
 }
 
 function uniqueNonEmpty(values: Array<string | undefined>): string[] {
@@ -516,14 +560,44 @@ function uniqueNonEmpty(values: Array<string | undefined>): string[] {
   return out;
 }
 
+function buildSelectableUnitLabel(input: {
+  unitCode?: string | null;
+  title?: string | null;
+  areaNet?: string | null;
+}): string {
+  const code = input.unitCode?.trim() || "";
+  const title = input.title?.trim() || "";
+  const area = input.areaNet?.trim() || "";
+  const base =
+    code && title && !title.toLowerCase().includes(code.toLowerCase())
+      ? `${code} · ${title}`
+      : code || title || "Căn hộ mẫu";
+  const areaKey = area.toLowerCase().replace(/\s+/g, "");
+  const baseKey = base.toLowerCase().replace(/\s+/g, "");
+  return area && !baseKey.includes(areaKey) ? `${base} (${area})` : base;
+}
+
 export function extractProjectComparisonMetrics(
   project: ProjectDetail,
   activePolicy?: ProjectSalesPolicyVersion | null,
 ): ProjectComparisonItem {
   const safeBlocks = (project.page?.blocks ?? []).filter(isProjectBlock);
-  const hasFinancialLab = safeBlocks.some(
-    (block) => block.type === "FINANCIAL_LAB",
+  const financialLabBlock = safeBlocks.find(
+    (block): block is Extract<typeof block, { type: "FINANCIAL_LAB" }> =>
+      block.type === "FINANCIAL_LAB",
   );
+  const hasFinancialLab = Boolean(financialLabBlock);
+  const financialLabData = financialLabBlock
+    ? (structuredClone(financialLabBlock.data) as FinancialLabBlockData)
+    : null;
+  const serializedActivePolicy =
+    activePolicy && activePolicy.schemes.length > 0
+      ? structuredClone(activePolicy)
+      : null;
+  const cashflowPolicySource: ProjectComparisonCashflowPolicySource = {
+    activePolicy: serializedActivePolicy,
+    financialLabData,
+  };
   const floorPlanBlocks = safeBlocks
     .filter(
       (block): block is Extract<typeof block, { type: "FLOOR_PLAN" }> =>
@@ -546,7 +620,12 @@ export function extractProjectComparisonMetrics(
     ptPrices: number[];
     ptPricePerSqm: number[];
     ptAreas: number[];
-    units: Array<{ id: string; isFeatured: boolean; price: number | null }>;
+    units: Array<{
+      id: string;
+      isFeatured: boolean;
+      price: number | null;
+      selectable: ProjectComparisonSelectableUnit;
+    }>;
   };
 
   const buckets = new Map<SpecificCompareUnitCategory, CategoryAccumulator>();
@@ -629,10 +708,39 @@ export function extractProjectComparisonMetrics(
               bucket.fpPrices.push(derivedTotalPrice);
             }
             if (plan.id) {
+              const rentMonthly =
+                typeof plan.estimatedRentMonthly === "number" &&
+                Number.isFinite(plan.estimatedRentMonthly) &&
+                plan.estimatedRentMonthly > 0
+                  ? Math.round(plan.estimatedRentMonthly)
+                  : null;
               bucket.units.push({
                 id: plan.id,
                 isFeatured: Boolean(plan.isFeatured),
                 price: derivedTotalPrice,
+                selectable: {
+                  id: plan.id,
+                  label: buildSelectableUnitLabel({
+                    unitCode: plan.unitCode,
+                    title: plan.title,
+                    areaNet: plan.areaNet,
+                  }),
+                  unitCode: plan.unitCode?.trim() || null,
+                  unitType: plan.unitType?.trim() || null,
+                  areaNet: plan.areaNet?.trim() || null,
+                  areaSqm: areaNum,
+                  estimatedPrice:
+                    typeof plan.estimatedPrice === "number" &&
+                    plan.estimatedPrice > 0
+                      ? Math.round(plan.estimatedPrice)
+                      : null,
+                  pricePerSqm:
+                    derivedPricePerSqm !== null
+                      ? Math.round(derivedPricePerSqm)
+                      : null,
+                  estimatedRentMonthly: rentMonthly,
+                  isFeatured: Boolean(plan.isFeatured),
+                },
               });
             }
           }
@@ -798,8 +906,14 @@ export function extractProjectComparisonMetrics(
         representativeUnitId = featured.id;
       } else {
         const pricedUnits = bucket.units.filter(
-          (unit): unit is { id: string; isFeatured: boolean; price: number } =>
-            unit.price !== null && unit.price > 0,
+          (
+            unit,
+          ): unit is {
+            id: string;
+            isFeatured: boolean;
+            price: number;
+            selectable: ProjectComparisonSelectableUnit;
+          } => unit.price !== null && unit.price > 0,
         );
         if (pricedUnits.length > 0) {
           const sortedPrices = [...pricedUnits]
@@ -820,6 +934,19 @@ export function extractProjectComparisonMetrics(
         }
       }
     }
+
+    const selectableUnits = [...bucket.units]
+      .sort((a, b) => {
+        if (a.isFeatured !== b.isFeatured) {
+          return a.isFeatured ? -1 : 1;
+        }
+        const priceA =
+          a.price !== null && a.price > 0 ? a.price : Number.POSITIVE_INFINITY;
+        const priceB =
+          b.price !== null && b.price > 0 ? b.price : Number.POSITIVE_INFINITY;
+        return priceA - priceB;
+      })
+      .map((entry) => entry.selectable);
 
     const source: ProjectComparisonUnitBreakdown["source"] =
       usedFp && usedPt
@@ -842,6 +969,7 @@ export function extractProjectComparisonMetrics(
       areaRangeSqm: breakdownAreaRangeSqm,
       areaRangeLabel: formatAreaRangeLabel(breakdownAreaRangeSqm),
       representativeUnitId,
+      selectableUnits,
       source,
     };
   }
@@ -879,6 +1007,7 @@ export function extractProjectComparisonMetrics(
     areaRangeLabel,
     unitTypes: uniqueNonEmpty(unitTypeValues),
     hasFinancialLab,
+    cashflowPolicySource,
     unitBreakdowns,
     pros: project.analysis?.pros ?? [],
     cons: project.analysis?.cons ?? [],

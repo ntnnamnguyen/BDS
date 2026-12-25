@@ -96,6 +96,7 @@ export function createDefaultPaymentScheme(
           buyerPercent: 25,
           bankPercent: 0,
           includeKpbt: false,
+          isContractSigningMilestone: true,
         },
         {
           order: 2,
@@ -149,6 +150,7 @@ export function createDefaultPaymentScheme(
           buyerPercent: 15,
           bankPercent: 0,
           includeKpbt: false,
+          isContractSigningMilestone: true,
         },
         {
           order: 2,
@@ -200,6 +202,7 @@ export function createDefaultPaymentScheme(
         buyerPercent: 20,
         bankPercent: 0,
         includeKpbt: false,
+        isContractSigningMilestone: true,
       },
       ...generateRepeatedInstallments({
         count: 5,
@@ -260,6 +263,7 @@ export function buildBlankSalesPolicyDraftSchemes(): PaymentScheme[] {
           buyerPercent: 30,
           bankPercent: 0,
           includeKpbt: false,
+          isContractSigningMilestone: true,
         },
         {
           order: 2,

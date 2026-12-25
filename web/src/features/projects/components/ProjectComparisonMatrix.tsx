@@ -28,11 +28,25 @@ import {
   type ProjectComparisonItem,
 } from "@/features/projects/compare";
 import {
+  buildCompareSummaryCashflowLine,
+  COMPARE_PAYMENT_MODE_LABELS,
+  computeCashflowWinners,
+  evaluateComparisonItemCashflow,
+  formatCashflowBillion,
+  formatCashflowMonthlyMillions,
+  isValidSchemeCode,
+  isValidUnitOverrideId,
+  sanitizeCompareOverridesForSlugs,
+  type ComparePaymentMode,
+  type ProjectComparisonCashflowResult,
+} from "@/features/projects/compare-cashflow";
+import {
   toCompareProjectRef,
   useOptionalCompareTray,
 } from "@/features/projects/components/CompareTrayContext";
 import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPdfButton";
 import { ComparisonHighlightsStrip } from "@/features/projects/components/compare/ComparisonHighlightsStrip";
+import { ComparisonPaymentModeBar } from "@/features/projects/components/compare/ComparisonPaymentModeBar";
 import { ComparisonSelectorBar } from "@/features/projects/components/compare/ComparisonSelectorBar";
 import { ComparisonTableGroups } from "@/features/projects/components/compare/ComparisonTableGroups";
 import { ComparisonUnitFilterBar } from "@/features/projects/components/compare/ComparisonUnitFilterBar";
@@ -52,6 +66,9 @@ interface ProjectComparisonMatrixProps {
   benchmark: ProjectComparisonBenchmark;
   availableProjects: readonly AvailableCompareOption[];
   initialUnitCategory?: CompareUnitCategory;
+  initialPaymentMode?: ComparePaymentMode;
+  initialUnitOverrides?: Readonly<Record<string, string>>;
+  initialSchemeOverrides?: Readonly<Record<string, string>>;
   showMockData?: boolean;
   leadMockConfig: LeadMockUiConfig;
 }
@@ -75,6 +92,9 @@ export function ProjectComparisonMatrix({
   benchmark,
   availableProjects,
   initialUnitCategory = "all",
+  initialPaymentMode = "none",
+  initialUnitOverrides,
+  initialSchemeOverrides,
   showMockData = false,
   leadMockConfig,
 }: ProjectComparisonMatrixProps) {
@@ -96,10 +116,38 @@ export function ProjectComparisonMatrix({
     useState<CompareUnitCategory>(initialUnitCategory);
   const [selectedUnitCategory, setSelectedUnitCategory] =
     useState<CompareUnitCategory>(initialUnitCategory);
+  const [prevInitialPayMode, setPrevInitialPayMode] =
+    useState<ComparePaymentMode>(initialPaymentMode);
+  const [selectedPaymentMode, setSelectedPaymentMode] =
+    useState<ComparePaymentMode>(initialPaymentMode);
+  const initialUnitsKey = JSON.stringify(initialUnitOverrides ?? {});
+  const initialSchemesKey = JSON.stringify(initialSchemeOverrides ?? {});
+  const [prevInitialUnitsKey, setPrevInitialUnitsKey] =
+    useState<string>(initialUnitsKey);
+  const [prevInitialSchemesKey, setPrevInitialSchemesKey] =
+    useState<string>(initialSchemesKey);
+  const [unitOverrides, setUnitOverrides] = useState<Record<string, string>>(
+    () => ({ ...(initialUnitOverrides ?? {}) }),
+  );
+  const [schemeOverrides, setSchemeOverrides] = useState<Record<string, string>>(
+    () => ({ ...(initialSchemeOverrides ?? {}) }),
+  );
 
   if (prevInitialUnit !== initialUnitCategory) {
     setPrevInitialUnit(initialUnitCategory);
     setSelectedUnitCategory(initialUnitCategory);
+  }
+  if (prevInitialPayMode !== initialPaymentMode) {
+    setPrevInitialPayMode(initialPaymentMode);
+    setSelectedPaymentMode(initialPaymentMode);
+  }
+  if (prevInitialUnitsKey !== initialUnitsKey) {
+    setPrevInitialUnitsKey(initialUnitsKey);
+    setUnitOverrides({ ...(initialUnitOverrides ?? {}) });
+  }
+  if (prevInitialSchemesKey !== initialSchemesKey) {
+    setPrevInitialSchemesKey(initialSchemesKey);
+    setSchemeOverrides({ ...(initialSchemeOverrides ?? {}) });
   }
 
   useEffect(() => {
@@ -154,19 +202,183 @@ export function ProjectComparisonMatrix({
   const activeUnitLabel = comparisonView.activeUnitLabel;
   const matchedProjectCount = comparisonView.matchedProjectCount;
   const activeItems = comparisonView.items;
-  const activeBenchmark =
+  const activePaymentMode: ComparePaymentMode =
+    effectiveUnitCategory === "all" ? "none" : selectedPaymentMode;
+  const baseBenchmark =
     effectiveUnitCategory === "all" ? benchmark : comparisonView.benchmark;
 
+  const cashflowBySlug: Record<string, ProjectComparisonCashflowResult> = {};
+  if (activePaymentMode !== "none") {
+    for (const item of activeItems) {
+      const breakdown = item.activeUnitBreakdown;
+      if (!breakdown) continue;
+      cashflowBySlug[item.slug] = evaluateComparisonItemCashflow({
+        policySource: item.cashflowPolicySource ?? null,
+        selectableUnits: breakdown.selectableUnits ?? [],
+        representativeUnitId: breakdown.representativeUnitId ?? null,
+        fallbackTotalPriceMin: breakdown.totalPriceRange?.min ?? null,
+        paymentMode: activePaymentMode,
+        unitOverrideId: unitOverrides[item.slug] ?? null,
+        schemeOverrideCode: schemeOverrides[item.slug] ?? null,
+      });
+    }
+  }
+  const cashflowWinners = computeCashflowWinners(
+    activeItems.map((item) => ({
+      slug: item.slug,
+      cashflow: cashflowBySlug[item.slug],
+    })),
+    activePaymentMode,
+  );
+
+  let activeBenchmark: ProjectComparisonBenchmark = baseBenchmark;
+  if (activePaymentMode !== "none") {
+    const bySlug = new Map(activeItems.map((item) => [item.slug, item]));
+    let cashflowHighlight: ProjectComparisonHighlightItem | null = null;
+    if (
+      activePaymentMode === "htls_loan" &&
+      cashflowWinners.bestMonthlyPaymentSlug
+    ) {
+      const winner = bySlug.get(cashflowWinners.bestMonthlyPaymentSlug);
+      const cf = winner ? cashflowBySlug[winner.slug] : undefined;
+      if (winner && cf?.postGraceMonthlyPayment !== null && cf?.postGraceMonthlyPayment !== undefined) {
+        cashflowHighlight = {
+          key: "policy",
+          label: "Trả góp nhẹ nhất",
+          projectSlug: winner.slug,
+          projectName: winner.name,
+          metric: formatCashflowMonthlyMillions(cf.postGraceMonthlyPayment, true),
+        };
+      }
+    } else if (cashflowWinners.bestEffectivePriceSlug) {
+      const winner = bySlug.get(cashflowWinners.bestEffectivePriceSlug);
+      const cf = winner ? cashflowBySlug[winner.slug] : undefined;
+      if (winner && cf?.totalPayableWithKpbt !== null && cf?.totalPayableWithKpbt !== undefined) {
+        cashflowHighlight = {
+          key: "policy",
+          label: "Thực trả thấp nhất",
+          projectSlug: winner.slug,
+          projectName: winner.name,
+          metric: formatCashflowBillion(cf.totalPayableWithKpbt),
+        };
+      }
+    } else if (
+      activePaymentMode !== "early_payment" &&
+      cashflowWinners.bestEquitySlug
+    ) {
+      const winner = bySlug.get(cashflowWinners.bestEquitySlug);
+      const cf = winner ? cashflowBySlug[winner.slug] : undefined;
+      if (winner && cf?.primaryEquityRequired !== null && cf?.primaryEquityRequired !== undefined) {
+        cashflowHighlight = {
+          key: "policy",
+          label: "Vốn ký HĐMB thấp nhất",
+          projectSlug: winner.slug,
+          projectName: winner.name,
+          metric: formatCashflowBillion(cf.primaryEquityRequired),
+        };
+      }
+    }
+
+    if (cashflowHighlight) {
+      const otherHighlights = baseBenchmark.highlights.filter(
+        (h) => h.key !== "policy",
+      );
+      activeBenchmark = {
+        ...baseBenchmark,
+        highlights: [...otherHighlights, cashflowHighlight].slice(0, 3),
+      };
+    }
+  }
+
   const navigateWithSlugs = (nextSlugs: string[]) => {
-    router.push(buildCompareProjectsHref(nextSlugs, selectedUnitCategory));
+    const nextUnits = sanitizeCompareOverridesForSlugs(
+      unitOverrides,
+      nextSlugs,
+      isValidUnitOverrideId,
+    );
+    const nextSchemes = sanitizeCompareOverridesForSlugs(
+      schemeOverrides,
+      nextSlugs,
+      isValidSchemeCode,
+    );
+    setUnitOverrides(nextUnits);
+    setSchemeOverrides(nextSchemes);
+    router.push(
+      buildCompareProjectsHref(
+        nextSlugs,
+        selectedUnitCategory,
+        selectedUnitCategory === "all" ? "none" : selectedPaymentMode,
+        nextUnits,
+        nextSchemes,
+      ),
+    );
   };
 
   const handleSelectUnitCategory = (nextUnit: CompareUnitCategory) => {
+    const nextPay: ComparePaymentMode =
+      nextUnit === "all" ? "none" : selectedPaymentMode;
     setSelectedUnitCategory(nextUnit);
+    setSelectedPaymentMode(nextPay);
+    setUnitOverrides({});
+    setSchemeOverrides({});
     router.replace(
       buildCompareProjectsHref(
         items.map((item) => item.slug),
         nextUnit,
+        nextPay,
+      ),
+      { scroll: false },
+    );
+  };
+
+  const handleSelectPaymentMode = (nextMode: ComparePaymentMode) => {
+    setSelectedPaymentMode(nextMode);
+    setSchemeOverrides({});
+    const nextUnits =
+      nextMode === "none" ? {} : unitOverrides;
+    if (nextMode === "none") {
+      setUnitOverrides({});
+    }
+    router.replace(
+      buildCompareProjectsHref(
+        items.map((item) => item.slug),
+        effectiveUnitCategory,
+        nextMode,
+        nextUnits,
+        {},
+      ),
+      { scroll: false },
+    );
+  };
+
+  const handleSelectUnitOverride = (slug: string, unitId: string) => {
+    const nextUnits = { ...unitOverrides, [slug]: unitId };
+    const nextSchemes = { ...schemeOverrides };
+    delete nextSchemes[slug];
+    setUnitOverrides(nextUnits);
+    setSchemeOverrides(nextSchemes);
+    router.replace(
+      buildCompareProjectsHref(
+        items.map((item) => item.slug),
+        effectiveUnitCategory,
+        activePaymentMode,
+        nextUnits,
+        nextSchemes,
+      ),
+      { scroll: false },
+    );
+  };
+
+  const handleSelectSchemeOverride = (slug: string, schemeCode: string) => {
+    const nextSchemes = { ...schemeOverrides, [slug]: schemeCode };
+    setSchemeOverrides(nextSchemes);
+    router.replace(
+      buildCompareProjectsHref(
+        items.map((item) => item.slug),
+        effectiveUnitCategory,
+        activePaymentMode,
+        unitOverrides,
+        nextSchemes,
       ),
       { scroll: false },
     );
@@ -252,12 +464,19 @@ export function ProjectComparisonMatrix({
     }
   };
 
+  const activePayLabel =
+    activePaymentMode !== "none"
+      ? COMPARE_PAYMENT_MODE_LABELS[activePaymentMode]
+      : null;
   const comparePath = buildCompareProjectsHref(
     activeItems.map((item) => item.slug),
     effectiveUnitCategory,
+    activePaymentMode,
+    unitOverrides,
+    schemeOverrides,
   );
   const suggestedPairs = buildSuggestedComparisonPairs(availableProjects, 3);
-  const shareTitle = `So sánh dự án: ${activeItems.map((item) => item.name).join(" vs ")}${activeUnitLabel ? ` (${activeUnitLabel})` : ""}`;
+  const shareTitle = `So sánh dự án: ${activeItems.map((item) => item.name).join(" vs ")}${activeUnitLabel ? ` (${activeUnitLabel}${activePayLabel ? ` · ${activePayLabel}` : ""})` : ""}`;
   const shareConfig = {
     label: "Chia sẻ",
     title: shareTitle,
@@ -268,12 +487,66 @@ export function ProjectComparisonMatrix({
     copySummaryToast: "Đã sao chép tóm tắt so sánh kèm liên kết.",
   };
 
+  const selectedUnitsSummary =
+    activePaymentMode !== "none"
+      ? activeItems
+          .map((item) => {
+            const unitLabel = cashflowBySlug[item.slug]?.unit?.label;
+            return unitLabel ? `${item.name}: ${unitLabel}` : "";
+          })
+          .filter(Boolean)
+          .join(" | ")
+      : "";
+  const selectedSchemesSummary =
+    activePaymentMode !== "none"
+      ? activeItems
+          .map((item) => {
+            const cf = cashflowBySlug[item.slug];
+            return cf?.schemeName ? `${item.name}: ${cf.schemeName}` : "";
+          })
+          .filter(Boolean)
+          .join(" | ")
+      : "";
+  const estimatedPrimaryEquitySummary =
+    activePaymentMode !== "none"
+      ? activeItems
+          .map((item) => {
+            const eq = cashflowBySlug[item.slug]?.primaryEquityRequired;
+            return eq !== null && eq !== undefined
+              ? `${item.name}: ${formatCashflowBillion(eq)}`
+              : "";
+          })
+          .filter(Boolean)
+          .join(" | ")
+      : "";
+  const estimatedMonthlyPaymentSummary =
+    activePaymentMode === "htls_loan"
+      ? activeItems
+          .map((item) => {
+            const mp = cashflowBySlug[item.slug]?.postGraceMonthlyPayment;
+            return mp !== null && mp !== undefined
+              ? `${item.name}: ${formatCashflowMonthlyMillions(mp, true)}`
+              : "";
+          })
+          .filter(Boolean)
+          .join(" | ")
+      : "";
+
   const interestData: Record<string, LeadInterestPrimitive> = {
     kind: "project_comparison_scenario",
     comparedSlugs: activeItems.map((item) => item.slug).join(","),
     comparedProjects: activeItems.map((item) => item.name).join(" vs "),
     projectCount: activeItems.length,
     unitCategory: effectiveUnitCategory,
+    paymentMode: activePaymentMode,
+    ...(selectedUnitsSummary ? { selectedUnits: selectedUnitsSummary } : {}),
+    ...(selectedSchemesSummary ? { selectedSchemes: selectedSchemesSummary } : {}),
+    ...(estimatedPrimaryEquitySummary
+      ? { estimatedPrimaryEquity: estimatedPrimaryEquitySummary }
+      : {}),
+    ...(estimatedMonthlyPaymentSummary
+      ? { estimatedMonthlyPayment: estimatedMonthlyPaymentSummary }
+      : {}),
     averagePricePerSqm:
       activeBenchmark.averagePricePerSqm &&
       activeBenchmark.itemsWithPriceCount >= 2
@@ -281,7 +554,7 @@ export function ProjectComparisonMatrix({
         : null,
   };
 
-  const scenarioSummary = `Đối chiếu ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""}: ${activeItems.map((item) => item.name).join(" · ")}${activeBenchmark.averagePricePerSqm && activeBenchmark.itemsWithPriceCount >= 2 ? ` · Đơn giá tham chiếu TB ${formatMillionPerSqm(activeBenchmark.averagePricePerSqm)}` : ""}`;
+  const scenarioSummary = `Đối chiếu ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel}${activePayLabel ? ` · ${activePayLabel}` : ""})` : ""}: ${activeItems.map((item) => item.name).join(" · ")}${selectedSchemesSummary ? ` · Gói: ${selectedSchemesSummary}` : ""}${estimatedPrimaryEquitySummary ? ` · Vốn: ${estimatedPrimaryEquitySummary}` : ""}${estimatedMonthlyPaymentSummary ? ` · Trả góp: ${estimatedMonthlyPaymentSummary}` : ""}${activeBenchmark.averagePricePerSqm && activeBenchmark.itemsWithPriceCount >= 2 ? ` · Đơn giá tham chiếu TB ${formatMillionPerSqm(activeBenchmark.averagePricePerSqm)}` : ""}`;
 
   return (
     <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
@@ -360,6 +633,13 @@ export function ProjectComparisonMatrix({
               totalProjectCount={items.length}
               onChange={handleSelectUnitCategory}
             />
+
+            {effectiveUnitCategory !== "all" && (
+              <ComparisonPaymentModeBar
+                value={activePaymentMode}
+                onChange={handleSelectPaymentMode}
+              />
+            )}
 
             <ComparisonHighlightsStrip
               highlights={activeBenchmark.highlights}
@@ -478,9 +758,14 @@ export function ProjectComparisonMatrix({
               onlyDifferences={onlyDifferences}
               activeUnitCategory={effectiveUnitCategory}
               activeUnitLabel={activeUnitLabel}
+              paymentMode={activePaymentMode}
+              cashflowBySlug={cashflowBySlug}
+              cashflowWinners={cashflowWinners}
               isColumnHiddenOnMobile={isColumnHiddenOnMobile}
               onToggleGroup={toggleGroup}
               onReplaceSlug={handleReplaceSlug}
+              onSelectUnit={handleSelectUnitOverride}
+              onSelectScheme={handleSelectSchemeOverride}
             />
 
             <div className="rounded-[4px] border border-tlc-border bg-tlc-surface px-4 pb-4">
@@ -494,45 +779,59 @@ export function ProjectComparisonMatrix({
                     benchmark={activeBenchmark}
                     unitCategory={effectiveUnitCategory}
                     unitCategoryLabel={activeUnitLabel}
+                    paymentMode={activePaymentMode}
+                    cashflowBySlug={cashflowBySlug}
+                    cashflowWinners={cashflowWinners}
                   />
                 }
                 image={{
                   label: "Lưu ảnh",
                   fileName: buildExportFileName(
                     "comparison",
-                    `${activeItems.map((item) => item.slug).join("-vs-")}${effectiveUnitCategory !== "all" ? `-${effectiveUnitCategory}` : ""}`,
+                    `${activeItems.map((item) => item.slug).join("-vs-")}${effectiveUnitCategory !== "all" ? `-${effectiveUnitCategory}` : ""}${activePaymentMode !== "none" ? `-${activePaymentMode}` : ""}`,
                     "png",
                   ),
                   buildPayload: (): CompareSummaryCardPayload => ({
                     kind: "compare",
-                    title: `So sánh ${activeItems.map((item) => item.name).join(" vs. ")}${activeUnitLabel ? ` · ${activeUnitLabel}` : ""}`,
+                    title: `So sánh ${activeItems.map((item) => item.name).join(" vs. ")}${activeUnitLabel ? ` · ${activeUnitLabel}` : ""}${activePayLabel ? ` · ${activePayLabel}` : ""}`,
                     subtitle: activeUnitLabel
-                      ? `Đối chiếu phân khúc ${activeUnitLabel}: tổng tiền dự kiến, pháp lý gốc và điểm cần lưu ý`
+                      ? activePayLabel
+                        ? `Đối chiếu ${activeUnitLabel} (${activePayLabel}): giá thực trả, vốn cần chuẩn bị, pháp lý gốc và điểm lưu ý`
+                        : `Đối chiếu phân khúc ${activeUnitLabel}: tổng tiền dự kiến, pháp lý gốc và điểm cần lưu ý`
                       : "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
                     badge: activeUnitLabel
-                      ? `So sánh ${activeItems.length} dự án · ${activeUnitLabel}`
+                      ? activePayLabel
+                        ? `${activeItems.length} dự án · ${activePayLabel}`
+                        : `So sánh ${activeItems.length} dự án · ${activeUnitLabel}`
                       : `So sánh ${activeItems.length} dự án`,
-                    projects: activeItems.slice(0, 3).map((item) => ({
-                      name: item.name,
-                      priceLabel: activeUnitLabel
-                        ? item.activeUnitBreakdown?.totalPriceLabel ||
-                          (item.referencePricePerSqm
-                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
-                            : `Không có ${activeUnitLabel}`)
-                        : item.priceRange?.trim() ||
-                          (item.referencePricePerSqm
-                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
-                            : "Đang cập nhật"),
-                      legalLabel:
-                        item.legalVerifiedCount !== null &&
-                        item.legalApplicableCount !== null
-                          ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
-                          : item.legalStatus?.trim() || "Chưa cập nhật hồ sơ",
-                      cautionLabel:
-                        item.cons[0] ||
-                        item.notSuitableFor[0] ||
-                        "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
-                    })),
+                    projects: activeItems.slice(0, 3).map((item) => {
+                      const cashflowLabel = buildCompareSummaryCashflowLine(
+                        cashflowBySlug[item.slug],
+                        activePaymentMode,
+                      );
+                      return {
+                        name: item.name,
+                        priceLabel: activeUnitLabel
+                          ? item.activeUnitBreakdown?.totalPriceLabel ||
+                            (item.referencePricePerSqm
+                              ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                              : `Không có ${activeUnitLabel}`)
+                          : item.priceRange?.trim() ||
+                            (item.referencePricePerSqm
+                              ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                              : "Đang cập nhật"),
+                        legalLabel:
+                          item.legalVerifiedCount !== null &&
+                          item.legalApplicableCount !== null
+                            ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
+                            : item.legalStatus?.trim() || "Chưa cập nhật hồ sơ",
+                        ...(cashflowLabel ? { cashflowLabel } : {}),
+                        cautionLabel:
+                          item.cons[0] ||
+                          item.notSuitableFor[0] ||
+                          "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
+                      };
+                    }),
                     warning:
                       "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
                   }),

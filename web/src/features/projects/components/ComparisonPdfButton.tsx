@@ -15,6 +15,11 @@ import type {
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
+import type {
+  ComparePaymentMode,
+  ProjectComparisonCashflowResult,
+  ProjectComparisonCashflowWinners,
+} from "@/features/projects/compare-cashflow";
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import { buildExportFileName } from "@/lib/export/brand-contract";
 import { downloadReactPdfDocument } from "@/lib/pdf/download-pdf";
@@ -25,6 +30,9 @@ interface ComparisonPdfButtonProps {
   benchmark: ProjectComparisonBenchmark;
   unitCategory?: CompareUnitCategory;
   unitCategoryLabel?: string | null;
+  paymentMode?: ComparePaymentMode;
+  cashflowBySlug?: Readonly<Record<string, ProjectComparisonCashflowResult>>;
+  cashflowWinners?: ProjectComparisonCashflowWinners;
   label?: string;
   variant?: LuxuryButtonVariant;
   size?: LuxuryButtonSize;
@@ -37,6 +45,9 @@ export function ComparisonPdfButton({
   benchmark,
   unitCategory = "all",
   unitCategoryLabel = null,
+  paymentMode = "none",
+  cashflowBySlug,
+  cashflowWinners,
   label = "Tải PDF",
   variant = "subtle",
   size = "md",
@@ -48,10 +59,13 @@ export function ComparisonPdfButton({
   if (items.length < 2) return null;
 
   const baseSlug = items.map((item) => item.slug).join("-vs-");
-  const fileSlug =
-    unitCategory && unitCategory !== "all"
-      ? `${baseSlug}-${unitCategory}`
-      : baseSlug;
+  const unitSuffix =
+    unitCategory && unitCategory !== "all" ? `-${unitCategory}` : "";
+  const paySuffix =
+    unitSuffix && paymentMode && paymentMode !== "none"
+      ? `-${paymentMode}`
+      : "";
+  const fileSlug = `${baseSlug}${unitSuffix}${paySuffix}`;
   const fileName = buildExportFileName("comparison", fileSlug, "pdf");
 
   const handleDownload = () => {
@@ -65,6 +79,9 @@ export function ComparisonPdfButton({
             items,
             benchmark,
             unitCategoryLabel,
+            paymentMode,
+            cashflowBySlug,
+            cashflowWinners,
           });
         }, fileName);
 
