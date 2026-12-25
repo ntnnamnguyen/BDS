@@ -3983,3 +3983,103 @@ test("SPEC 2 (compare-cashflow): ACTIVE_POLICY evaluation, tie-breakers, overrid
   assert.equal(singleWinners.bestEquitySlug, null);
   assert.equal(singleWinners.bestMonthlyPaymentSlug, null);
 });
+
+test("Clean Code Wave 1: shared same-origin, formatters, stress scenario, and optional API date parser", async () => {
+  const { hasValidSameOrigin } = await import("@/lib/security/same-origin");
+  const {
+    formatBytesVi,
+    formatMillionPerSqm,
+    normalizeVietnameseText,
+  } = await import("@/lib/format");
+  const { ApiError, parseOptionalApiDate } = await import("@/lib/api/errors");
+  const { buildStressScenario } = await import(
+    "@/features/investment/payment-comparison"
+  );
+
+  // hasValidSameOrigin
+  const makeReq = (method: string, headers: Record<string, string>) => ({
+    method,
+    headers: new Headers(headers),
+  });
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", { origin: "https://evil.example", host: "app.example" }),
+    ),
+    false,
+  );
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("GET", { origin: "https://evil.example", host: "app.example" }),
+      { allowSafeMethods: true },
+    ),
+    true,
+  );
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", {
+        origin: "https://app.example",
+        "x-forwarded-host": "  app.example  ",
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    hasValidSameOrigin(makeReq("POST", { host: "app.example" })),
+    true,
+  );
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", { origin: "not-a-valid-url", host: "app.example" }),
+    ),
+    false,
+  );
+
+  // normalizeVietnameseText, formatMillionPerSqm, formatBytesVi
+  assert.equal(
+    normalizeVietnameseText("  Đơn lập · Tây Hồ Tây  "),
+    "don lap · tay ho tay",
+  );
+  assert.equal(formatMillionPerSqm(96_000_000), "96 tr/m²");
+  assert.equal(formatMillionPerSqm(96_500_000), "96,5 tr/m²");
+  assert.equal(formatBytesVi(512), "512 B");
+  assert.equal(formatBytesVi(2048), "2.0 KB");
+  assert.equal(formatBytesVi(2 * 1024 * 1024), "2.00 MB");
+
+  // parseOptionalApiDate
+  assert.equal(
+    parseOptionalApiDate(null, { code: "TEST_DATE_INVALID" }),
+    null,
+  );
+  assert.equal(
+    parseOptionalApiDate("", { code: "TEST_DATE_INVALID" }),
+    null,
+  );
+  const validDate = parseOptionalApiDate("2026-12-25T10:00:00.000Z", {
+    code: "TEST_DATE_INVALID",
+  });
+  assert.equal(validDate?.toISOString(), "2026-12-25T10:00:00.000Z");
+  assert.throws(
+    () =>
+      parseOptionalApiDate("not-a-date", {
+        code: "QUOTE_EXPIRES_AT_INVALID",
+        messagePrefix: "Định dạng ngày hết hạn không hợp lệ",
+      }),
+    (err: unknown) =>
+      err instanceof ApiError &&
+      err.status === 400 &&
+      err.code === "QUOTE_EXPIRES_AT_INVALID" &&
+      err.message.includes("Định dạng ngày hết hạn không hợp lệ"),
+  );
+
+  // buildStressScenario parameter-object SSOT
+  const scenario = buildStressScenario({
+    key: "plus2",
+    label: "Thận trọng (+2%)",
+    interestRate: 12.5,
+    monthlyPayment: 50_000_000,
+    netMonthlyRent: 20_000_000,
+  });
+  assert.equal(scenario.netMonthlyCashflow, -30_000_000);
+  assert.equal(scenario.monthlyOutOfPocket, 30_000_000);
+  assert.equal(scenario.pressureLevel, "high");
+});

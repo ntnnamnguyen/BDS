@@ -232,8 +232,9 @@ test("4) Quota/domain/format guards reject SVG, PDF, GIF, local/API, r2.dev, dat
 });
 
 test("5) Server upload route, /api/media serving route, and media.service satisfy security & usage contracts", async () => {
-  const [uploadRoute, mediaRoute, mediaService] = await Promise.all([
+  const [uploadRoute, sameOriginHelper, mediaRoute, mediaService] = await Promise.all([
     readText("src/app/api/admin/media/upload/route.ts"),
+    readText("src/lib/security/same-origin.ts"),
     readText("src/app/api/media/[...key]/route.ts"),
     readText("src/server/media/media.service.ts"),
   ]);
@@ -244,10 +245,12 @@ test("5) Server upload route, /api/media serving route, and media.service satisf
     "upload route must export POST handler",
   );
   assert.ok(
-    uploadRoute.includes("x-forwarded-host") &&
-      uploadRoute.includes("origin") &&
-      uploadRoute.includes("403"),
-    "upload route must enforce Same-Origin CSRF check returning 403",
+    uploadRoute.includes('from "@/lib/security/same-origin"') &&
+      uploadRoute.includes("hasValidSameOrigin(request)") &&
+      uploadRoute.includes("403") &&
+      sameOriginHelper.includes("x-forwarded-host") &&
+      sameOriginHelper.includes("origin"),
+    "upload route must enforce Same-Origin CSRF check via shared helper returning 403",
   );
   assert.ok(
     uploadRoute.includes("isBasicAuthTransitionalMode") &&

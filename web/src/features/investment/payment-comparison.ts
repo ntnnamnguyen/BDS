@@ -95,19 +95,18 @@ const DEFAULT_INSTALLMENT_MILESTONES: readonly ProjectPaymentInstallmentMileston
     { label: "Đợt 5 — Nhận Sổ hồng", monthOffset: 30, percent: 5 },
   ];
 
-function buildStressScenario(
-  key: StressTestScenarioResult["key"],
-  label: string,
-  interestRate: number,
-  loanAmount: number,
-  remainingMonths: number,
-  netMonthlyRent: number,
+export interface BuildStressScenarioInput {
+  key: StressTestScenarioResult["key"];
+  label: string;
+  interestRate: number;
+  monthlyPayment: number;
+  netMonthlyRent: number;
+}
+
+export function buildStressScenario(
+  input: Readonly<BuildStressScenarioInput>,
 ): StressTestScenarioResult {
-  const monthlyPayment = calculateMonthlyAmortizingPayment(
-    loanAmount,
-    interestRate,
-    remainingMonths,
-  );
+  const { key, label, interestRate, monthlyPayment, netMonthlyRent } = input;
   const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
   const monthlyOutOfPocket = Math.max(0, monthlyPayment - netMonthlyRent);
 
@@ -132,6 +131,27 @@ function buildStressScenario(
     monthlyOutOfPocket,
     pressureLevel,
   };
+}
+
+function buildAmortizedStressScenario(
+  key: StressTestScenarioResult["key"],
+  label: string,
+  interestRate: number,
+  loanAmount: number,
+  remainingMonths: number,
+  netMonthlyRent: number,
+): StressTestScenarioResult {
+  return buildStressScenario({
+    key,
+    label,
+    interestRate,
+    monthlyPayment: calculateMonthlyAmortizingPayment(
+      loanAmount,
+      interestRate,
+      remainingMonths,
+    ),
+    netMonthlyRent,
+  });
 }
 
 export function calculateProjectPaymentComparison(
@@ -205,7 +225,7 @@ export function calculateProjectPaymentComparison(
   const promoNetMonthlyCashflow = netMonthlyRent - promoMonthlyPayment;
   const remainingMonths = Math.max(1, totalLoanMonths - gracePeriodMonths);
 
-  const postGraceBase = buildStressScenario(
+  const postGraceBase = buildAmortizedStressScenario(
     "base",
     `Thả nổi cơ sở (${floatingInterestRate.toFixed(1)}%)`,
     floatingInterestRate,
@@ -213,7 +233,7 @@ export function calculateProjectPaymentComparison(
     remainingMonths,
     netMonthlyRent,
   );
-  const postGracePlus2 = buildStressScenario(
+  const postGracePlus2 = buildAmortizedStressScenario(
     "plus2",
     `Thận trọng (+2%: ${(floatingInterestRate + 2).toFixed(1)}%)`,
     floatingInterestRate + 2,
@@ -221,7 +241,7 @@ export function calculateProjectPaymentComparison(
     remainingMonths,
     netMonthlyRent,
   );
-  const postGracePlus4 = buildStressScenario(
+  const postGracePlus4 = buildAmortizedStressScenario(
     "plus4",
     `Áp lực (+4%: ${(floatingInterestRate + 4).toFixed(1)}%)`,
     floatingInterestRate + 4,

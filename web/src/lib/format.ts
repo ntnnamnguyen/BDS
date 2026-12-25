@@ -5,16 +5,19 @@ export function isPlainRecord(value: unknown): value is Record<string, unknown> 
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function slugifyVietnamese(value: string): string {
+/** Normalizes Vietnamese text by stripping diacritics, mapping đ/Đ to d, lowercasing, and trimming. */
+export function normalizeVietnameseText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
+    .replace(/Đ/g, "d")
     .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .trim();
+}
+
+export function slugifyVietnamese(value: string): string {
+  return normalizeVietnameseText(value).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 export function normalizeNullableText(
@@ -59,6 +62,20 @@ export function formatCompactVnd(value: number): string {
     return `${sign}${compactMillionFormatter.format(abs / 1_000_000)} tr`;
   }
   return vndFormatter.format(Math.round(value));
+}
+
+/** Formats a VND/m² unit price into compact Vietnamese millions (e.g. "96,5 tr/m²"). */
+export function formatMillionPerSqm(value: number): string {
+  const millions = value / 1_000_000;
+  return `${millions.toFixed(1).replace(/\.0$/, "").replace(".", ",")} tr/m²`;
+}
+
+/** Formats a byte count into B, KB (1 decimal), or MB (2 decimals). */
+export function formatBytesVi(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
 }
 
 function parseValidDate(value: Date | string | null | undefined): Date | null {

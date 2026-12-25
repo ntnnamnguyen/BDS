@@ -9,6 +9,7 @@ import {
 } from "@/features/projects/compare-cashflow";
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
+import { formatMillionPerSqm } from "@/lib/format";
 import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
@@ -305,12 +306,6 @@ function truncateCompactText(raw: string, maxLength = 68): string {
   const clean = raw.trim().replace(/\s+/g, " ");
   if (clean.length <= maxLength) return clean;
   return `${clean.slice(0, maxLength - 1).trimEnd()}…`;
-}
-
-function formatHighlightMillionPerSqm(value: number): string {
-  const millions = value / 1_000_000;
-  const formatted = millions.toFixed(1).replace(/\.0$/, "").replace(".", ",");
-  return `~${formatted} tr/m²`;
 }
 
 function extractSalesPolicySummary(
@@ -1085,7 +1080,7 @@ export function computeComparisonBenchmark(
           : "Đơn giá tham chiếu mềm nhất",
         projectSlug: winner.slug,
         projectName: winner.name,
-        metric: formatHighlightMillionPerSqm(winner.referencePricePerSqm),
+        metric: `~${formatMillionPerSqm(winner.referencePricePerSqm)}`,
       });
     }
   }

@@ -14,14 +14,11 @@ import {
 import { ResponsiveImage } from "@/components/ui/responsive-image";
 import type { MediaItem } from "@/features/media/schemas";
 import { isPdfMediaUrl } from "@/features/media/utils";
-import { formatRelativeTimeVi } from "@/lib/format";
+import { formatBytesVi, formatRelativeTimeVi } from "@/lib/format";
 
 function formatFileSize(bytes?: number | null): string {
   if (!bytes || bytes <= 0) return "—";
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
+  return formatBytesVi(bytes);
 }
 
 function isPdfMedia(item: MediaItem): boolean {

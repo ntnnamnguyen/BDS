@@ -32,18 +32,9 @@ import {
   type RankedPoiSuggestion,
 } from "@/features/pois/schemas";
 import type { LocationBlockData } from "@/features/projects/schemas";
+import { normalizeVietnameseText } from "@/lib/format";
 
 export type PoiTargetGroupChoice = "auto" | number;
-
-function normalizeText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
 
 /** Merges catalog POI suggestions into project `poiGroups` without duplicating existing `poiId`s. */
 export function mergeSelectedCatalogPois(
@@ -99,9 +90,9 @@ export function mergeSelectedCatalogPois(
     if (targetGroupItem) {
       targetGroupItem.items.push(newItem);
     } else {
-      const normalizedCategory = normalizeText(landmark.category);
+      const normalizedCategory = normalizeVietnameseText(landmark.category);
       const matchingGroup = nextGroups.find(
-        (group) => normalizeText(group.groupName) === normalizedCategory,
+        (group) => normalizeVietnameseText(group.groupName) === normalizedCategory,
       );
       if (matchingGroup) {
         matchingGroup.items.push(newItem);
@@ -218,7 +209,7 @@ function PoiCatalogPickerBody({
   }, [suggestions]);
 
   const filteredSuggestions = useMemo(() => {
-    const needle = normalizeText(search);
+    const needle = normalizeVietnameseText(search);
     return suggestions.filter((item) => {
       if (
         categoryFilter !== "ALL" &&
@@ -227,7 +218,7 @@ function PoiCatalogPickerBody({
         return false;
       }
       if (!needle) return true;
-      const haystack = normalizeText(
+      const haystack = normalizeVietnameseText(
         `${item.landmark.name} ${item.landmark.category} ${item.landmark.address ?? ""} ${item.landmark.note ?? ""}`,
       );
       return haystack.includes(needle);

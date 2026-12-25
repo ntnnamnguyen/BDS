@@ -16,7 +16,7 @@ import {
   type ProjectSalesPolicyVersion,
   type UpdateProjectSalesPolicyDraftInput,
 } from "@/features/investment/policy-schema";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, parseOptionalApiDate } from "@/lib/api/errors";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { getPrisma } from "@/server/db/prisma";
@@ -36,18 +36,6 @@ export interface ProjectSalesPolicyRecord extends ProjectSalesPolicyVersion {
 export interface ProjectSalesPolicyMutationResult {
   policy: ProjectSalesPolicyRecord;
   projectSlug: string;
-}
-
-function parseOptionalDate(value?: string | null): Date | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new ApiError(`Định dạng ngày không hợp lệ: '${value}'.`, {
-      status: 400,
-      code: "SALES_POLICY_DATE_INVALID",
-    });
-  }
-  return parsed;
 }
 
 function serializeSalesPolicy(
@@ -185,8 +173,12 @@ export async function createProjectSalesPolicyDraft(
         versionCode: input.versionCode,
         title: input.title,
         status: "DRAFT",
-        effectiveFrom: parseOptionalDate(input.effectiveFrom),
-        effectiveTo: parseOptionalDate(input.effectiveTo),
+        effectiveFrom: parseOptionalApiDate(input.effectiveFrom, {
+          code: "SALES_POLICY_DATE_INVALID",
+        }),
+        effectiveTo: parseOptionalApiDate(input.effectiveTo, {
+          code: "SALES_POLICY_DATE_INVALID",
+        }),
         sourceDocumentUrl: input.sourceDocumentUrl ?? null,
         sourceDocumentName: input.sourceDocumentName ?? null,
         note: input.note ?? null,
@@ -256,10 +248,14 @@ export async function updateProjectSalesPolicyDraft(
   if (input.versionCode !== undefined) data.versionCode = input.versionCode;
   if (input.title !== undefined) data.title = input.title;
   if (input.effectiveFrom !== undefined) {
-    data.effectiveFrom = parseOptionalDate(input.effectiveFrom);
+    data.effectiveFrom = parseOptionalApiDate(input.effectiveFrom, {
+      code: "SALES_POLICY_DATE_INVALID",
+    });
   }
   if (input.effectiveTo !== undefined) {
-    data.effectiveTo = parseOptionalDate(input.effectiveTo);
+    data.effectiveTo = parseOptionalApiDate(input.effectiveTo, {
+      code: "SALES_POLICY_DATE_INVALID",
+    });
   }
   if (input.sourceDocumentUrl !== undefined) {
     data.sourceDocumentUrl = input.sourceDocumentUrl;

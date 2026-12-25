@@ -31,7 +31,7 @@ import {
   type PublicQuoteSnapshot,
   type QuoteLoanEvaluationMode,
 } from "@/features/quotes/schemas";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, parseOptionalApiDate } from "@/lib/api/errors";
 import { buildPaginationMeta } from "@/lib/api/pagination";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
@@ -71,18 +71,6 @@ export function generateQuoteShortCode(): string {
   return generateShortCodeFromBytes((size) =>
     crypto.getRandomValues(new Uint8Array(size)),
   );
-}
-
-function parseOptionalDate(value?: string | null): Date | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new ApiError(`Định dạng ngày hết hạn không hợp lệ: '${value}'.`, {
-      status: 400,
-      code: "QUOTE_EXPIRES_AT_INVALID",
-    });
-  }
-  return parsed;
 }
 
 function serializeAdminQuote(
@@ -259,7 +247,10 @@ export async function createProjectQuoteSnapshot(
     referenceDate: input.referenceDate,
   });
 
-  const expiresAt = parseOptionalDate(input.expiresAt);
+  const expiresAt = parseOptionalApiDate(input.expiresAt, {
+    code: "QUOTE_EXPIRES_AT_INVALID",
+    messagePrefix: "Định dạng ngày hết hạn không hợp lệ",
+  });
   let created: QuoteSnapshotWithProject | null = null;
   let lastError: unknown;
 

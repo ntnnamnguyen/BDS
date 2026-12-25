@@ -14,10 +14,7 @@ export interface AvailableCompareOption {
 
 export type GroupKey = "pricing" | "legal" | "density" | "advisor";
 
-export function formatMillionPerSqm(value: number): string {
-  const millions = value / 1_000_000;
-  return `${millions.toFixed(1).replace(/\.0$/, "").replace(".", ",")} tr/m²`;
-}
+export { formatMillionPerSqm } from "@/lib/format";
 
 export function hasRowDifference(
   values: readonly (string | null | undefined)[],

@@ -22,6 +22,7 @@ import {
   MAX_MEDIA_FILE_SIZE_BYTES,
 } from "@/features/media/utils";
 
+import { formatBytesVi } from "@/lib/format";
 import {
   evaluateImageAspectMatch,
   MEDIA_ASPECT_PRESETS,
@@ -51,13 +52,6 @@ interface MediaUploadApiResponse {
   success?: boolean;
   media?: MediaItem;
   error?: string;
-}
-
-function formatSavedBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
 }
 
 export function MediaPickerInput({
@@ -192,7 +186,7 @@ export function MediaPickerInput({
         setTotalItems((prev) => prev + 1);
         const savedNote =
           compressed.savedBytes > 0
-            ? ` (tiết kiệm ${formatSavedBytes(compressed.savedBytes)})`
+            ? ` (tiết kiệm ${formatBytesVi(compressed.savedBytes)})`
             : "";
         toast.success(
           `Đã tải lên "${uploaded.fileName || file.name}" và gán vào trường dữ liệu${savedNote}.`,

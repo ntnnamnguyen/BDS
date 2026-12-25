@@ -83,15 +83,7 @@ export type SummaryCardPayload =
   | CompareSummaryCardPayload
   | QuoteSummaryCardPayload;
 
-const IN_APP_BROWSER_UA_REGEX =
-  /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|TikTok|BytedanceWebview|Line\//i;
-
-export function isInAppBrowser(userAgent?: string): boolean {
-  const ua =
-    userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
-  if (!ua) return false;
-  return IN_APP_BROWSER_UA_REGEX.test(ua);
-}
+export { isInAppBrowser } from "@/lib/export/share-client";
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1350;

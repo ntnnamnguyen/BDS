@@ -19,6 +19,7 @@ import {
   isDatabaseSchemaNotReadyError,
   logUnexpectedActionError,
 } from "@/lib/api/errors";
+import { hasValidSameOrigin } from "@/lib/security/same-origin";
 
 const NO_STORE_HEADER = "private, no-store";
 
@@ -76,20 +77,6 @@ function enforceBasicAuthTransitionalMode(
   }
 
   return null;
-}
-
-function hasValidSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    const originHost = new URL(origin).host;
-    const requestHost =
-      request.headers.get("x-forwarded-host")?.trim() ||
-      request.headers.get("host")?.trim();
-    return Boolean(requestHost && originHost === requestHost);
-  } catch {
-    return false;
-  }
 }
 
 export async function POST(request: Request): Promise<NextResponse> {

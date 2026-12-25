@@ -20,18 +20,13 @@ import {
   EXPORT_PALETTE,
   EXPORT_RADIUS,
 } from "@/lib/export/brand-contract";
-import { formatViDate } from "@/lib/format";
+import { formatMillionPerSqm, formatViDate } from "@/lib/format";
 import {
   PDF_FONT_BODY,
   PDF_FONT_HEADING,
   PDF_FONT_MONO,
 } from "@/lib/pdf/download-pdf";
 import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";
-
-function formatMillionPerSqm(value: number): string {
-  const millions = value / 1_000_000;
-  return `${millions.toFixed(1).replace(/\.0$/, "").replace(".", ",")} tr/m²`;
-}
 
 const styles = StyleSheet.create({
   content: {

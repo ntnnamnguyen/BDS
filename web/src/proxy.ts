@@ -11,6 +11,7 @@ import {
   isAdminUiAuthRequired,
   isValidAdminAuthorization,
 } from "@/lib/admin-basic-auth";
+import { hasValidSameOrigin } from "@/lib/security/same-origin";
 
 const NO_STORE_HEADER = "private, no-store";
 
@@ -32,20 +33,6 @@ function noStoreTextResponse(
       ...extraHeaders,
     },
   });
-}
-
-function hasValidSameOrigin(request: NextRequest): boolean {
-  if (request.method === "GET" || request.method === "HEAD") return true;
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    const originHost = new URL(origin).host;
-    const requestHost =
-      request.headers.get("x-forwarded-host") || request.headers.get("host");
-    return Boolean(requestHost && originHost === requestHost);
-  } catch {
-    return false;
-  }
 }
 
 function handleBasicAuth(request: NextRequest): NextResponse {
@@ -73,7 +60,7 @@ function handleBasicAuth(request: NextRequest): NextResponse {
 }
 
 export function proxy(request: NextRequest) {
-  if (!hasValidSameOrigin(request)) {
+  if (!hasValidSameOrigin(request, { allowSafeMethods: true })) {
     return noStoreTextResponse("CSRF origin check failed.", 403);
   }
 

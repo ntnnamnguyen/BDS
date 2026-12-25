@@ -94,6 +94,23 @@ export function logUnexpectedActionError(
   console.error(`[${context}] Unexpected non-Error throw:`, String(error));
 }
 
+/** Parses an optional ISO date string or throws a 400 ApiError with the caller's domain error code. */
+export function parseOptionalApiDate(
+  value: string | null | undefined,
+  options: { code: string; messagePrefix?: string },
+): Date | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    const prefix = options.messagePrefix ?? "Định dạng ngày không hợp lệ";
+    throw new ApiError(`${prefix}: '${value}'.`, {
+      status: 400,
+      code: options.code,
+    });
+  }
+  return parsed;
+}
+
 /** Runs an async Server Action body and maps thrown errors into a failed result. */
 export async function runActionResult<
   TResult extends { success: true } | { success: false; error: string } = ActionResult,

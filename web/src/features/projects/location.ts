@@ -1,5 +1,5 @@
 import type { ProjectSummary } from "@/features/projects/schemas";
-import { isPlainRecord } from "@/lib/format";
+import { isPlainRecord, normalizeVietnameseText } from "@/lib/format";
 
 export interface ProjectMapCoordinates {
   lat: number;
@@ -60,16 +60,6 @@ const FALLBACK_LOCATION_KEYWORDS: ReadonlyArray<{
   { keywords: ["ha noi"], coords: { lat: 21.0285, lng: 105.8542 } },
 ];
 
-function normalizeText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .trim();
-}
-
 export function boundedCoord(
   value: unknown,
   min: number,
@@ -126,11 +116,11 @@ export function inferAreaViewport(
   locationText: string | null | undefined,
 ): MapViewport | null {
   if (!locationText) return null;
-  const normalized = normalizeText(locationText);
+  const normalized = normalizeVietnameseText(locationText);
   if (!normalized) return null;
 
   for (const [area, viewport] of Object.entries(TAY_HO_AREA_VIEWPORTS)) {
-    if (normalized.includes(normalizeText(area))) {
+    if (normalized.includes(normalizeVietnameseText(area))) {
       return viewport;
     }
   }

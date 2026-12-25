@@ -12,6 +12,7 @@ import {
 import { compressMediaFileForUpload } from "@/features/media/client-compress";
 import type { MediaFolderPreset, MediaItem } from "@/features/media/schemas";
 import { isSvgFile, MAX_MEDIA_FILE_SIZE_BYTES } from "@/features/media/utils";
+import { formatBytesVi } from "@/lib/format";
 
 import { MediaAssetCard } from "./MediaAssetCard";
 import { MediaDeleteDialog } from "./MediaDeleteDialog";
@@ -34,13 +35,6 @@ interface SingleUploadOutcome {
   savedBytes: number;
   error?: string;
   fileName: string;
-}
-
-function formatSavedBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
 }
 
 async function uploadSingleMediaFile(
@@ -189,7 +183,7 @@ export function MediaLibraryClient({ initialItems }: MediaLibraryClientProps) {
       }
 
       const savedNote =
-        totalSavedBytes > 0 ? ` (tiết kiệm ${formatSavedBytes(totalSavedBytes)})` : "";
+        totalSavedBytes > 0 ? ` (tiết kiệm ${formatBytesVi(totalSavedBytes)})` : "";
 
       if (uploadedItems.length > 0 && errors.length === 0) {
         const firstUploaded = uploadedItems[0];

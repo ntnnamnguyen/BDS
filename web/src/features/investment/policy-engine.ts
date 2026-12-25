@@ -3,7 +3,10 @@ import {
   calculateRemainingLoanBalance,
   clampFinite,
 } from "@/features/investment/amortization";
-import type { StressTestScenarioResult } from "@/features/investment/payment-comparison";
+import {
+  buildStressScenario,
+  type StressTestScenarioResult,
+} from "@/features/investment/payment-comparison";
 import type {
   ContractSigningMilestoneSource,
   DiscountBase,
@@ -232,39 +235,6 @@ function resolveCalendarYear(
     (referenceParts.month - 1) +
     Math.round(monthOffset);
   return Math.floor(totalMonths / 12);
-}
-
-function buildStressScenario(
-  key: StressTestScenarioResult["key"],
-  label: string,
-  interestRate: number,
-  monthlyPayment: number,
-  netMonthlyRent: number,
-): StressTestScenarioResult {
-  const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
-  const monthlyOutOfPocket = Math.max(0, monthlyPayment - netMonthlyRent);
-
-  let pressureLevel: StressTestScenarioResult["pressureLevel"] = "positive";
-  if (netMonthlyCashflow < 0) {
-    pressureLevel =
-      netMonthlyRent > 0
-        ? monthlyOutOfPocket > netMonthlyRent * 0.75
-          ? "high"
-          : "moderate"
-        : monthlyOutOfPocket > 0
-          ? "high"
-          : "positive";
-  }
-
-  return {
-    key,
-    label,
-    interestRate,
-    monthlyPayment,
-    netMonthlyCashflow,
-    monthlyOutOfPocket,
-    pressureLevel,
-  };
 }
 
 /**
@@ -1019,27 +989,27 @@ export function evaluatePaymentScheme(
       );
 
     const floatingRate = loanConfig.floatingInterestRate;
-    const postGraceBase = buildStressScenario(
-      "base",
-      `Thả nổi cơ sở (${floatingRate.toFixed(1)}%)`,
-      floatingRate,
-      computeStressedPayment(floatingRate),
+    const postGraceBase = buildStressScenario({
+      key: "base",
+      label: `Thả nổi cơ sở (${floatingRate.toFixed(1)}%)`,
+      interestRate: floatingRate,
+      monthlyPayment: computeStressedPayment(floatingRate),
       netMonthlyRent,
-    );
-    const postGracePlus2 = buildStressScenario(
-      "plus2",
-      `Thận trọng (+2%: ${(floatingRate + 2).toFixed(1)}%)`,
-      floatingRate + 2,
-      computeStressedPayment(floatingRate + 2),
+    });
+    const postGracePlus2 = buildStressScenario({
+      key: "plus2",
+      label: `Thận trọng (+2%: ${(floatingRate + 2).toFixed(1)}%)`,
+      interestRate: floatingRate + 2,
+      monthlyPayment: computeStressedPayment(floatingRate + 2),
       netMonthlyRent,
-    );
-    const postGracePlus4 = buildStressScenario(
-      "plus4",
-      `Áp lực (+4%: ${(floatingRate + 4).toFixed(1)}%)`,
-      floatingRate + 4,
-      computeStressedPayment(floatingRate + 4),
+    });
+    const postGracePlus4 = buildStressScenario({
+      key: "plus4",
+      label: `Áp lực (+4%: ${(floatingRate + 4).toFixed(1)}%)`,
+      interestRate: floatingRate + 4,
+      monthlyPayment: computeStressedPayment(floatingRate + 4),
       netMonthlyRent,
-    );
+    });
 
     const paymentJumpAmount = Math.max(
       0,

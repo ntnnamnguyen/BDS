@@ -1,3 +1,5 @@
+import { normalizeVietnameseText } from "@/lib/format";
+
 export interface UnitTypeEligibilityResult {
   isEligible: boolean;
   reason: string | null;
@@ -13,14 +15,7 @@ interface ParsedUnitTypeDescriptor {
  * Normalizes Vietnamese unit type labels for case-, diacritic-, and spacing-insensitive matching.
  */
 function normalizeUnitText(raw: string): string {
-  return raw
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "d")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeVietnameseText(raw).replace(/\s+/g, " ");
 }
 
 /**
