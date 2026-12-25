@@ -1,30 +1,35 @@
 "use client";
 
-import { ChevronDown, Plus, X } from "lucide-react";
+import { ChevronDown, Plus, Scale, X } from "lucide-react";
 
 import {
   MAX_COMPARE_PROJECTS,
   type ProjectComparisonItem,
+  type SuggestedComparisonPair,
 } from "@/features/projects/compare";
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
 
 interface ComparisonSelectorBarProps {
   items: readonly ProjectComparisonItem[];
   remainingOptions: readonly AvailableCompareOption[];
+  suggestedPairs?: readonly SuggestedComparisonPair[];
   pickerSlug: string;
   onPickerSlugChange: (slug: string) => void;
   onAddSlug: (slug: string) => void;
   onRemoveSlug: (slug: string) => void;
+  onSelectSlugs?: (slugs: string[]) => void;
 }
 
 /** Manages the active comparison project chips and quick-add picker. */
 export function ComparisonSelectorBar({
   items,
   remainingOptions,
+  suggestedPairs = [],
   pickerSlug,
   onPickerSlugChange,
   onAddSlug,
   onRemoveSlug,
+  onSelectSlugs,
 }: ComparisonSelectorBarProps) {
   return (
     <>
@@ -110,6 +115,41 @@ export function ComparisonSelectorBar({
               ? 'Anh/chị có thể bấm nhanh một dự án gợi ý bên dưới hoặc quay lại danh mục và nhấn "+ So sánh".'
               : "Vui lòng quay lại danh mục dự án hoặc xuất bản thêm dự án trong Admin."}
           </p>
+          {items.length === 0 &&
+            suggestedPairs.length > 0 &&
+            onSelectSlugs && (
+              <div className="mx-auto max-w-4xl space-y-2.5 pt-2">
+                <p className="text-xs font-semibold text-tlc-pine">
+                  Cặp đối chiếu gợi ý
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {suggestedPairs.map((pair) => (
+                    <button
+                      key={pair.slugs.join("::")}
+                      type="button"
+                      onClick={() => onSelectSlugs([...pair.slugs])}
+                      className="flex cursor-pointer flex-col items-start gap-1 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 py-3 text-left transition-colors hover:border-tlc-pine"
+                    >
+                      <span className="flex w-full items-center gap-1.5 text-xs font-semibold text-tlc-ink">
+                        <Scale
+                          className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 truncate">
+                          {pair.names[0]} vs {pair.names[1]}
+                        </span>
+                      </span>
+                      {pair.reason && (
+                        <span className="text-[11px] text-tlc-muted">
+                          {pair.reason}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             {remainingOptions.slice(0, 5).map((option) => (
               <button

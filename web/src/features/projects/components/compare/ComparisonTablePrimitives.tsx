@@ -16,7 +16,7 @@ export type GroupKey = "pricing" | "legal" | "density" | "advisor";
 
 export function formatMillionPerSqm(value: number): string {
   const millions = value / 1_000_000;
-  return `${millions.toFixed(1).replace(/\.0$/, "")} tr/m²`;
+  return `${millions.toFixed(1).replace(/\.0$/, "").replace(".", ",")} tr/m²`;
 }
 
 export function hasRowDifference(
@@ -38,10 +38,10 @@ export function shortProjectName(name: string): string {
 }
 
 const MOBILE_ROW_TH_BASE =
-  "block w-full border-b border-r-0 border-tlc-border bg-tlc-surface/70 px-3.5 py-2 font-sans text-xs font-semibold md:sticky md:left-0 md:z-10 md:table-cell md:w-auto md:border-b-0 md:border-r md:bg-tlc-elevated md:p-3.5 dark:md:bg-tlc-surface";
+  "block w-full border-b border-r-0 border-tlc-border bg-tlc-surface/70 px-3.5 py-2 font-sans text-xs font-semibold md:sticky md:left-0 md:z-10 md:table-cell md:w-auto md:align-top md:border-b-0 md:border-r md:bg-tlc-elevated md:p-3.5 dark:md:bg-tlc-surface";
 
 const MOBILE_DATA_TD_BASE =
-  "block border-r border-tlc-border p-3 last:border-r-0 md:table-cell md:p-3.5";
+  "block border-r border-tlc-border p-3 last:border-r-0 md:table-cell md:align-top md:p-3.5";
 
 export function ComparisonGroupHeaderRow({
   id,

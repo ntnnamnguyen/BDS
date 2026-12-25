@@ -63,10 +63,18 @@ import {
   subscribeWatchlistInputSchema,
 } from "@/features/leads/schemas";
 import {
+  applyUnitCategoryToComparison,
+  buildCompareProjectsHref,
+  buildSuggestedComparisonPairs,
+  classifyCompareUnitCategory,
   computeComparisonBenchmark,
   extractProjectComparisonMetrics,
+  getAvailableCompareUnitCategories,
   normalizeCompareSlugs,
+  normalizeCompareUnitCategory,
+  parseAreaRangeText,
   parseAreaSqmValue,
+  parsePricePerSqmRangeText,
 } from "@/features/projects/compare";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import {
@@ -905,6 +913,400 @@ test("project-compare extracts metrics from modern/legacy FLOOR_PLAN, legalDossi
   assert.equal(benchmark.minPricePerSqm, 90_000_000);
   assert.equal(benchmark.maxPricePerSqm, 155_000_000);
   assert.equal(benchmark.averagePricePerSqm, 122_500_000);
+  assert.equal(benchmark.bestPriceSlug, "legacy-project");
+  assert.equal(benchmark.bestLegalSlug, null);
+  assert.equal(benchmark.bestDiscountSlug, null);
+  assert.equal(benchmark.bestHtlsSlug, null);
+  assert.equal(benchmark.highlights.length, 1);
+  assert.equal(benchmark.highlights[0]?.key, "price");
+  assert.equal(benchmark.highlights[0]?.projectSlug, "legacy-project");
+  assert.equal(m3.salesPolicySummary, null);
+
+  const projectWithPolicyBlock: ProjectDetail = {
+    ...legacyProject,
+    slug: "block-policy-project",
+    name: "Block Policy Tower",
+    page: {
+      version: 1,
+      blocks: [
+        ...(legacyProject.page?.blocks ?? []),
+        {
+          id: "sp-block-1",
+          type: "SALES_POLICY",
+          data: {
+            heading: "Chính sách bán hàng",
+            subHeading: "Áp dụng quý 4",
+            policies: [
+              {
+                title: "Chiết khấu thanh toán sớm 8%",
+                description: "Áp dụng trong 15 ngày",
+                iconName: "percent",
+              },
+              {
+                title: "Hỗ trợ lãi suất 0% trong 18 tháng",
+                description: "Tối đa 70% GTCH",
+                iconName: "landmark",
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const mBlockPolicy = extractProjectComparisonMetrics(projectWithPolicyBlock);
+  assert.equal(mBlockPolicy.salesPolicySummary?.source, "PAGE_BLOCK");
+  assert.equal(mBlockPolicy.salesPolicySummary?.maxEarlyDiscountPercent, null);
+  assert.deepEqual(mBlockPolicy.salesPolicySummary?.highlights, [
+    "Chiết khấu thanh toán sớm 8%",
+    "Hỗ trợ lãi suất 0% trong 18 tháng",
+  ]);
+
+  const mActivePolicy = extractProjectComparisonMetrics(modernProject, {
+    versionCode: "CSBH-2026-Q4",
+    title: "CSBH Quý 4/2026",
+    status: "ACTIVE",
+    effectiveTo: "2026-12-31T00:00:00.000Z",
+    schemes: [
+      {
+        code: "TTS_10",
+        name: "Thanh toán sớm 95%",
+        category: "EARLY_PAYMENT",
+        applicableUnitTypes: [],
+        depositAmount: 100_000_000,
+        deductDepositFromFirstInstallment: true,
+        vatRate: 0.1,
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        discounts: [
+          {
+            order: 1,
+            label: "Chiết khấu TTS",
+            kind: "PERCENT",
+            value: 10.5,
+            base: "BEFORE_VAT",
+          },
+          {
+            order: 2,
+            label: "Quà tặng cư dân",
+            kind: "PERCENT",
+            value: 1.5,
+            base: "BEFORE_VAT",
+          },
+        ],
+        loanConfig: null,
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1",
+            timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 7 },
+            buyerPercent: 95,
+            bankPercent: 0,
+            includeKpbt: false,
+          },
+        ],
+        notes: [],
+      },
+      {
+        code: "HTLS_24",
+        name: "Vay HTLS 24 tháng",
+        category: "HTLS_LOAN",
+        applicableUnitTypes: [],
+        depositAmount: 100_000_000,
+        deductDepositFromFirstInstallment: true,
+        vatRate: 0.1,
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        discounts: [],
+        loanConfig: {
+          maxLtvPercent: 70,
+          htlsLtvPercent: 65,
+          htlsMonths: 24,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1",
+            timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 7 },
+            buyerPercent: 30,
+            bankPercent: 65,
+            includeKpbt: false,
+          },
+        ],
+        notes: [],
+      },
+    ],
+  });
+  assert.equal(mActivePolicy.salesPolicySummary?.source, "ACTIVE_POLICY");
+  assert.equal(mActivePolicy.salesPolicySummary?.versionLabel, "CSBH-2026-Q4");
+  assert.equal(mActivePolicy.salesPolicySummary?.maxEarlyDiscountPercent, 12);
+  assert.equal(mActivePolicy.salesPolicySummary?.maxHtlsMonths, 24);
+  assert.equal(mActivePolicy.salesPolicySummary?.maxHtlsLtvPercent, 65);
+  assert.equal(mActivePolicy.salesPolicySummary?.maxLtvPercent, 70);
+  assert.deepEqual(mActivePolicy.salesPolicySummary?.highlights, [
+    "Chiết khấu TTS đến 12%",
+    "HTLS 0% trong 24 tháng (vay 65%)",
+    "Hỗ trợ vay tối đa 70%",
+  ]);
+
+  const mActivePolicyRunnerUp = {
+    ...m2,
+    slug: "runner-up",
+    name: "Runner Up",
+    referencePricePerSqm: 120_000_000,
+    legalVerifiedCount: 1,
+    legalApplicableCount: 6,
+    legalCompletionPercent: 17,
+    salesPolicySummary: {
+      source: "ACTIVE_POLICY" as const,
+      versionLabel: "CSBH-RU",
+      effectiveTo: null,
+      maxEarlyDiscountPercent: 8,
+      maxHtlsMonths: 18,
+      maxHtlsLtvPercent: 60,
+      maxLtvPercent: 70,
+      highlights: ["Chiết khấu TTS đến 8%"],
+    },
+  };
+
+  const fullBenchmark = computeComparisonBenchmark([
+    mActivePolicy,
+    mActivePolicyRunnerUp,
+  ]);
+  assert.equal(fullBenchmark.bestPriceSlug, "runner-up");
+  assert.equal(fullBenchmark.bestLegalSlug, mActivePolicy.slug);
+  assert.equal(fullBenchmark.bestDiscountSlug, mActivePolicy.slug);
+  assert.equal(fullBenchmark.bestHtlsSlug, mActivePolicy.slug);
+  assert.equal(fullBenchmark.highlights.length, 3);
+  assert.equal(fullBenchmark.highlights[2]?.label, "Chiết khấu TTS cao nhất");
+  assert.equal(fullBenchmark.highlights[2]?.metric, "Đến 12%");
+
+  const tiedBenchmark = computeComparisonBenchmark([
+    mActivePolicy,
+    {
+      ...mActivePolicy,
+      slug: "tied-project",
+      name: "Tied Project",
+    },
+  ]);
+  assert.equal(tiedBenchmark.bestPriceSlug, null);
+  assert.equal(tiedBenchmark.bestLegalSlug, null);
+  assert.equal(tiedBenchmark.bestDiscountSlug, null);
+  assert.equal(tiedBenchmark.bestHtlsSlug, null);
+  assert.equal(tiedBenchmark.highlights.length, 0);
+
+  assert.deepEqual(buildSuggestedComparisonPairs([]), []);
+  assert.deepEqual(
+    buildSuggestedComparisonPairs([
+      { slug: "only-one", name: "Only One", location: "Tây Hồ, Hà Nội" },
+    ]),
+    [],
+  );
+
+  const areaPairs = buildSuggestedComparisonPairs(
+    [
+      { slug: "p-a", name: "Project A", location: "Phường Xuân La, Tây Hồ, Hà Nội" },
+      { slug: "p-b", name: "Project B", location: "Cầu Giấy, Hà Nội" },
+      { slug: "p-c", name: "Project C", location: "Tây Hồ, Hà Nội" },
+      { slug: "p-d", name: "Project D", location: "Nam Từ Liêm, Hà Nội" },
+    ],
+    2,
+  );
+  assert.equal(areaPairs.length, 2);
+  assert.deepEqual(areaPairs[0]?.slugs, ["p-a", "p-c"]);
+  assert.equal(areaPairs[0]?.reason, "Cùng khu vực Tây Hồ");
+  assert.deepEqual(areaPairs[1]?.slugs, ["p-a", "p-b"]);
+  assert.equal(areaPairs[1]?.reason, null);
+
+  // Unit category classification & low-rise precedence over bedroom count
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "Studio", bedroom: 0 }),
+    "1pn",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "1PN + 1", bedroom: 1 }),
+    "1pn",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "2 Phòng ngủ", bedroom: 2 }),
+    "2pn",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "Căn 3PN góc", bedroom: 3 }),
+    "3pn",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "Penthouse", bedroom: 4 }),
+    "4pn_plus",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "Biệt thự Đơn lập", bedroom: 5 }),
+    "low_rise",
+  );
+  assert.equal(
+    classifyCompareUnitCategory({ unitType: "Boutique Shophouse", bedroom: 3 }),
+    "low_rise",
+  );
+
+  // PRICING_TABLE text range parsers
+  assert.deepEqual(parseAreaRangeText("68–82 m²"), { min: 68, max: 82 });
+  assert.deepEqual(parseAreaRangeText("140–180 m² đất"), { min: 140, max: 180 });
+  assert.deepEqual(parsePricePerSqmRangeText("94 – 98 tr/m²"), {
+    min: 94_000_000,
+    max: 98_000_000,
+  });
+  assert.deepEqual(parsePricePerSqmRangeText("Từ 104 tr/m²"), {
+    min: 104_000_000,
+    max: 104_000_000,
+  });
+
+  // URL param normalization & href building
+  assert.equal(normalizeCompareUnitCategory("2PN"), "2pn");
+  assert.equal(normalizeCompareUnitCategory("invalid"), "all");
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"], "all"),
+    "/projects/compare?slugs=a,b",
+  );
+  assert.equal(
+    buildCompareProjectsHref(["a", "b"], "2pn"),
+    "/projects/compare?slugs=a,b&unit=2pn",
+  );
+
+  // Breakdown extraction from FLOOR_PLAN (with equity ratio from ACTIVE_POLICY vs default 30%)
+  assert.equal(mActivePolicy.unitBreakdowns["2pn"]?.source, "FLOOR_PLAN");
+  assert.equal(
+    mActivePolicy.unitBreakdowns["2pn"]?.totalPriceLabel,
+    "11,5 tỷ",
+  );
+  assert.equal(mActivePolicy.unitBreakdowns["2pn"]?.equityRatioPercent, 30);
+  assert.equal(
+    mActivePolicy.unitBreakdowns["2pn"]?.equitySource,
+    "ACTIVE_POLICY",
+  );
+  assert.equal(
+    mActivePolicy.unitBreakdowns["2pn"]?.estimatedEquityLabel,
+    "~3,4 tỷ",
+  );
+  assert.equal(mActivePolicy.unitBreakdowns["2pn"]?.representativeUnitId, "p1");
+
+  // Pricing table fallback + REFERENCE_30 equity estimate
+  const pricingFallbackProject: ProjectDetail = {
+    ...minimalProject,
+    slug: "pt-fallback",
+    name: "Pricing Fallback Tower",
+    page: {
+      version: 1,
+      blocks: [
+        {
+          id: "pt-1",
+          type: "PRICING_TABLE",
+          data: {
+            heading: "Bảng giá",
+            subHeading: "Tham khảo",
+            priceList: [
+              {
+                unitType: "Căn hộ 2 phòng ngủ",
+                minPrice: 6_500_000_000,
+                maxPrice: 7_800_000_000,
+                areaRange: "68–82 m²",
+                pricePerSqmRange: "94 – 98 tr/m²",
+                status: "available",
+              },
+            ],
+          },
+        },
+        {
+          id: "fl-1",
+          type: "FINANCIAL_LAB",
+          data: {
+            heading: "Tính dòng tiền",
+            description: "Mô phỏng dòng tiền dự kiến",
+            defaultPropertyPrice: 7_000_000_000,
+            defaultMonthlyRent: 28_000_000,
+            paymentOptions: {
+              earlyDiscountPercent: 8,
+              gracePeriodMonths: 18,
+              maxLtvPercent: 65,
+              promoInterestRate: 0,
+              floatingInterestRate: 10.5,
+              loanTermYears: 20,
+            },
+          },
+        },
+      ],
+    },
+  };
+  const mPricingFallback = extractProjectComparisonMetrics(
+    pricingFallbackProject,
+  );
+  assert.equal(mPricingFallback.hasFinancialLab, true);
+  assert.equal(mPricingFallback.unitBreakdowns["2pn"]?.source, "PRICING_TABLE");
+  assert.equal(
+    mPricingFallback.unitBreakdowns["2pn"]?.totalPriceLabel,
+    "6,5 – 7,8 tỷ",
+  );
+  assert.equal(
+    mPricingFallback.unitBreakdowns["2pn"]?.equitySource,
+    "REFERENCE_30",
+  );
+  assert.equal(
+    mPricingFallback.unitBreakdowns["2pn"]?.estimatedEquityLabel,
+    "~2 – 2,3 tỷ",
+  );
+  assert.equal(
+    mPricingFallback.unitBreakdowns["2pn"]?.referencePricePerSqm,
+    96_000_000,
+  );
+  assert.equal(
+    mPricingFallback.unitBreakdowns["2pn"]?.areaRangeLabel,
+    "68 – 82 m²",
+  );
+
+  // Unit category options & projection
+  const unitOptions = getAvailableCompareUnitCategories([
+    mActivePolicy,
+    mPricingFallback,
+    m3,
+  ]);
+  const option2pn = unitOptions.find((option) => option.category === "2pn");
+  assert.equal(option2pn?.matchedProjectCount, 2);
+  assert.equal(option2pn?.totalProjectCount, 3);
+
+  const projected2pn = applyUnitCategoryToComparison(
+    [mActivePolicy, mPricingFallback, m3],
+    "2pn",
+  );
+  assert.equal(projected2pn.effectiveUnitCategory, "2pn");
+  assert.equal(projected2pn.matchedProjectCount, 2);
+  assert.equal(projected2pn.benchmark.itemsWithPriceCount, 2);
+  assert.equal(projected2pn.benchmark.bestPriceSlug, "pt-fallback");
+  assert.equal(
+    projected2pn.benchmark.highlights.find((h) => h.key === "price")?.label,
+    "Đơn giá 2PN mềm nhất",
+  );
+  assert.equal(projected2pn.items[2]?.activeUnitBreakdown, null);
+  assert.equal(projected2pn.items[2]?.referencePricePerSqm, null);
+
+  // Single-project match hides bestPriceSlug / highlights for price
+  const projected3pn = applyUnitCategoryToComparison(
+    [mActivePolicy, mPricingFallback],
+    "3pn",
+  );
+  assert.equal(projected3pn.effectiveUnitCategory, "3pn");
+  assert.equal(projected3pn.matchedProjectCount, 1);
+  assert.equal(projected3pn.benchmark.bestPriceSlug, null);
+
+  // Zero-project match falls back gracefully to "all"
+  const projectedLowRise = applyUnitCategoryToComparison(
+    [mActivePolicy, mPricingFallback],
+    "low_rise",
+  );
+  assert.equal(projectedLowRise.effectiveUnitCategory, "all");
+  assert.equal(projectedLowRise.activeUnitLabel, null);
 });
 
 test("watchlist lead schemas enforce intent rules, email-or-phone requirement, and backward-compatible AdminLead", () => {

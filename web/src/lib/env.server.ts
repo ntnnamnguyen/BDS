@@ -12,6 +12,15 @@ export function isApiMockFallbackEnabled(): boolean {
   return process.env.API_ENABLE_MOCK_FALLBACK?.trim() !== "false";
 }
 
+export function isForcedProjectMockEnabled(): boolean {
+  if (!isApiMockFallbackEnabled()) return false;
+
+  return (
+    process.env.NEXT_PUBLIC_UI_FORCE_MOCK_PROJECTS?.trim() === "true" ||
+    process.env.API_FORCE_MOCK_PROJECTS?.trim() === "true"
+  );
+}
+
 export function isPublicMockBadgeEnabled(): boolean {
   if (!isApiMockFallbackEnabled()) return false;
 

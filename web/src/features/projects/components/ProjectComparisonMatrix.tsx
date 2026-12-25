@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
 import { ExportShareBar } from "@/components/ui/export-share-bar";
@@ -10,20 +10,32 @@ import { CtaPanel } from "@/components/ui/layout-compositions";
 import { ScrollRail } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ShareButton } from "@/components/ui/share-button";
 import { formatVND } from "@/features/investment/calculator";
 import {
   PrivateContactFormClient,
   type LeadInterestPrimitive,
 } from "@/features/leads/components/PrivateContactFormClient";
 import {
+  applyUnitCategoryToComparison,
   buildCompareProjectsHref,
+  buildSuggestedComparisonPairs,
+  getAvailableCompareUnitCategories,
   MAX_COMPARE_PROJECTS,
+  type CompareUnitCategory,
   type ProjectComparisonBenchmark,
+  type ProjectComparisonHighlightItem,
   type ProjectComparisonItem,
 } from "@/features/projects/compare";
+import {
+  toCompareProjectRef,
+  useOptionalCompareTray,
+} from "@/features/projects/components/CompareTrayContext";
 import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPdfButton";
+import { ComparisonHighlightsStrip } from "@/features/projects/components/compare/ComparisonHighlightsStrip";
 import { ComparisonSelectorBar } from "@/features/projects/components/compare/ComparisonSelectorBar";
 import { ComparisonTableGroups } from "@/features/projects/components/compare/ComparisonTableGroups";
+import { ComparisonUnitFilterBar } from "@/features/projects/components/compare/ComparisonUnitFilterBar";
 import {
   formatMillionPerSqm,
   shortProjectName,
@@ -39,6 +51,7 @@ interface ProjectComparisonMatrixProps {
   items: readonly ProjectComparisonItem[];
   benchmark: ProjectComparisonBenchmark;
   availableProjects: readonly AvailableCompareOption[];
+  initialUnitCategory?: CompareUnitCategory;
   showMockData?: boolean;
   leadMockConfig: LeadMockUiConfig;
 }
@@ -61,10 +74,13 @@ export function ProjectComparisonMatrix({
   items,
   benchmark,
   availableProjects,
+  initialUnitCategory = "all",
   showMockData = false,
   leadMockConfig,
 }: ProjectComparisonMatrixProps) {
   const router = useRouter();
+  const tray = useOptionalCompareTray();
+  const replaceTrayAll = tray?.replaceAll;
   const isDesktop = useSyncExternalStore(
     subscribeDesktopViewport,
     getDesktopViewportSnapshot,
@@ -76,10 +92,35 @@ export function ProjectComparisonMatrix({
   const [pickerSlug, setPickerSlug] = useState<string>("");
   const [onlyDifferences, setOnlyDifferences] = useState<boolean>(false);
   const [mobilePair, setMobilePair] = useState<[number, number]>([0, 1]);
+  const [prevInitialUnit, setPrevInitialUnit] =
+    useState<CompareUnitCategory>(initialUnitCategory);
+  const [selectedUnitCategory, setSelectedUnitCategory] =
+    useState<CompareUnitCategory>(initialUnitCategory);
+
+  if (prevInitialUnit !== initialUnitCategory) {
+    setPrevInitialUnit(initialUnitCategory);
+    setSelectedUnitCategory(initialUnitCategory);
+  }
+
+  useEffect(() => {
+    if (!replaceTrayAll || items.length === 0) return;
+    replaceTrayAll(
+      items.map((item) =>
+        toCompareProjectRef({
+          id: item.id,
+          slug: item.slug,
+          name: item.name,
+          location: item.location,
+          priceRange: item.priceRange,
+          thumbnailUrl: item.thumbnailUrl,
+        }),
+      ),
+    );
+  }, [items, replaceTrayAll]);
 
   const openGroups: Record<GroupKey, boolean> = {
     pricing: groupOverrides.pricing ?? true,
-    legal: groupOverrides.legal ?? isDesktop,
+    legal: groupOverrides.legal ?? true,
     density: groupOverrides.density ?? isDesktop,
     advisor: groupOverrides.advisor ?? isDesktop,
   };
@@ -88,7 +129,9 @@ export function ProjectComparisonMatrix({
   const toggleGroup = (key: GroupKey) => {
     setGroupOverrides((prev) => ({
       ...prev,
-      [key]: !(prev[key] ?? (key === "pricing" ? true : isDesktop)),
+      [key]: !(
+        prev[key] ?? (key === "pricing" || key === "legal" ? true : isDesktop)
+      ),
     }));
   };
 
@@ -102,14 +145,41 @@ export function ProjectComparisonMatrix({
     });
   };
 
+  const unitCategoryOptions = getAvailableCompareUnitCategories(items);
+  const comparisonView = applyUnitCategoryToComparison(
+    items,
+    selectedUnitCategory,
+  );
+  const effectiveUnitCategory = comparisonView.effectiveUnitCategory;
+  const activeUnitLabel = comparisonView.activeUnitLabel;
+  const matchedProjectCount = comparisonView.matchedProjectCount;
+  const activeItems = comparisonView.items;
+  const activeBenchmark =
+    effectiveUnitCategory === "all" ? benchmark : comparisonView.benchmark;
+
   const navigateWithSlugs = (nextSlugs: string[]) => {
-    router.push(buildCompareProjectsHref(nextSlugs));
+    router.push(buildCompareProjectsHref(nextSlugs, selectedUnitCategory));
+  };
+
+  const handleSelectUnitCategory = (nextUnit: CompareUnitCategory) => {
+    setSelectedUnitCategory(nextUnit);
+    router.replace(
+      buildCompareProjectsHref(
+        items.map((item) => item.slug),
+        nextUnit,
+      ),
+      { scroll: false },
+    );
   };
 
   const handleRemoveSlug = (slug: string) => {
-    navigateWithSlugs(
-      items.filter((item) => item.slug !== slug).map((item) => item.slug),
-    );
+    const nextSlugs = items
+      .filter((item) => item.slug !== slug)
+      .map((item) => item.slug);
+    if (nextSlugs.length === 0) {
+      tray?.clearAll();
+    }
+    navigateWithSlugs(nextSlugs);
   };
 
   const handleAddSlug = (slugToAdd: string) => {
@@ -158,19 +228,60 @@ export function ProjectComparisonMatrix({
     index !== mobilePair[0] &&
     index !== mobilePair[1];
 
-  const comparePath = buildCompareProjectsHref(items.map((item) => item.slug));
+  const handleSelectHighlight = (highlight: ProjectComparisonHighlightItem) => {
+    if (activeItems.length === 3) {
+      const winnerIndex = activeItems.findIndex(
+        (item) => item.slug === highlight.projectSlug,
+      );
+      if (winnerIndex !== -1 && isColumnHiddenOnMobile(winnerIndex)) {
+        setMobilePair([winnerIndex, winnerIndex === 0 ? 1 : 0]);
+      }
+    }
+    const targetGroup: GroupKey =
+      highlight.key === "legal" ? "legal" : "pricing";
+    setGroupOverrides((prev) => ({
+      ...prev,
+      [targetGroup]: true,
+    }));
+    const targetId =
+      targetGroup === "legal" ? "compare-legal" : "compare-pricing";
+    if (typeof document !== "undefined") {
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const comparePath = buildCompareProjectsHref(
+    activeItems.map((item) => item.slug),
+    effectiveUnitCategory,
+  );
+  const suggestedPairs = buildSuggestedComparisonPairs(availableProjects, 3);
+  const shareTitle = `So sánh dự án: ${activeItems.map((item) => item.name).join(" vs ")}${activeUnitLabel ? ` (${activeUnitLabel})` : ""}`;
+  const shareConfig = {
+    label: "Chia sẻ",
+    title: shareTitle,
+    path: comparePath,
+    buildSummaryText: (absoluteUrl: string) =>
+      `[Hồ Sơ Chung Cư] ${shareTitle}\n${absoluteUrl}`,
+    copyLinkToast: "Đã sao chép liên kết so sánh dự án.",
+    copySummaryToast: "Đã sao chép tóm tắt so sánh kèm liên kết.",
+  };
 
   const interestData: Record<string, LeadInterestPrimitive> = {
     kind: "project_comparison_scenario",
-    comparedSlugs: items.map((item) => item.slug).join(","),
-    comparedProjects: items.map((item) => item.name).join(" vs "),
-    projectCount: items.length,
-    averagePricePerSqm: benchmark.averagePricePerSqm
-      ? Math.round(benchmark.averagePricePerSqm)
-      : null,
+    comparedSlugs: activeItems.map((item) => item.slug).join(","),
+    comparedProjects: activeItems.map((item) => item.name).join(" vs "),
+    projectCount: activeItems.length,
+    unitCategory: effectiveUnitCategory,
+    averagePricePerSqm:
+      activeBenchmark.averagePricePerSqm &&
+      activeBenchmark.itemsWithPriceCount >= 2
+        ? Math.round(activeBenchmark.averagePricePerSqm)
+        : null,
   };
 
-  const scenarioSummary = `Đối chiếu ${items.length} dự án: ${items.map((item) => item.name).join(" · ")}${benchmark.averagePricePerSqm ? ` · Đơn giá tham chiếu TB ${formatMillionPerSqm(benchmark.averagePricePerSqm)}` : ""}`;
+  const scenarioSummary = `Đối chiếu ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""}: ${activeItems.map((item) => item.name).join(" · ")}${activeBenchmark.averagePricePerSqm && activeBenchmark.itemsWithPriceCount >= 2 ? ` · Đơn giá tham chiếu TB ${formatMillionPerSqm(activeBenchmark.averagePricePerSqm)}` : ""}`;
 
   return (
     <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
@@ -210,7 +321,7 @@ export function ProjectComparisonMatrix({
             actionsLayout="stack"
             className="mb-0 sm:mb-0"
             actions={
-              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:flex-nowrap">
                 <Link
                   href="/projects"
                   className="inline-flex h-10 w-fit items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
@@ -218,66 +329,11 @@ export function ProjectComparisonMatrix({
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
                 </Link>
-                {items.length > 0 && (
-                  <ExportShareBar
+                {items.length >= 2 && (
+                  <ShareButton
+                    {...shareConfig}
+                    variant="outline"
                     size="md"
-                    pdfAction={
-                      items.length >= 2 ? (
-                        <ComparisonPdfButton
-                          items={items}
-                          benchmark={benchmark}
-                        />
-                      ) : undefined
-                    }
-                    image={
-                      items.length >= 2
-                        ? {
-                            label: "Lưu ảnh",
-                            fileName: buildExportFileName(
-                              "comparison",
-                              items.map((item) => item.slug).join("-vs-"),
-                              "png",
-                            ),
-                            buildPayload: (): CompareSummaryCardPayload => ({
-                              kind: "compare",
-                              title: `So sánh ${items.map((item) => item.name).join(" vs. ")}`,
-                              subtitle:
-                                "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
-                              badge: `So sánh ${items.length} dự án`,
-                              projects: items.slice(0, 3).map((item) => ({
-                                name: item.name,
-                                priceLabel:
-                                  item.priceRange?.trim() ||
-                                  (item.referencePricePerSqm
-                                    ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
-                                    : "Đang cập nhật"),
-                                legalLabel:
-                                  item.legalVerifiedCount !== null &&
-                                  item.legalApplicableCount !== null
-                                    ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
-                                    : item.legalStatus?.trim() ||
-                                      "Chưa cập nhật hồ sơ",
-                                cautionLabel:
-                                  item.cons[0] ||
-                                  item.notSuitableFor[0] ||
-                                  "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
-                              })),
-                              warning:
-                                "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
-                            }),
-                          }
-                        : undefined
-                    }
-                    share={{
-                      label: "Chia sẻ",
-                      title: `So sánh dự án: ${items.map((item) => item.name).join(" vs ")}`,
-                      path: comparePath,
-                      buildSummaryText: (absoluteUrl) =>
-                        `[Hồ Sơ Chung Cư] So sánh dự án: ${items.map((item) => item.name).join(" vs ")}\n${absoluteUrl}`,
-                      copyLinkToast: "Đã sao chép liên kết so sánh dự án.",
-                      copySummaryToast:
-                        "Đã sao chép tóm tắt so sánh kèm liên kết.",
-                    }}
                   />
                 )}
               </div>
@@ -288,14 +344,28 @@ export function ProjectComparisonMatrix({
         <ComparisonSelectorBar
           items={items}
           remainingOptions={remainingOptions}
+          suggestedPairs={suggestedPairs}
           pickerSlug={pickerSlug}
           onPickerSlugChange={setPickerSlug}
           onAddSlug={handleAddSlug}
           onRemoveSlug={handleRemoveSlug}
+          onSelectSlugs={navigateWithSlugs}
         />
 
         {items.length >= 2 && (
           <div className="mt-8 space-y-6">
+            <ComparisonUnitFilterBar
+              options={unitCategoryOptions}
+              value={effectiveUnitCategory}
+              totalProjectCount={items.length}
+              onChange={handleSelectUnitCategory}
+            />
+
+            <ComparisonHighlightsStrip
+              highlights={activeBenchmark.highlights}
+              onSelectHighlight={handleSelectHighlight}
+            />
+
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
               <div className="flex min-w-0 w-full flex-wrap items-center gap-3 md:w-auto">
                 <label className="inline-flex cursor-pointer select-none items-center gap-2.5">
@@ -373,30 +443,103 @@ export function ProjectComparisonMatrix({
                 )}
               </div>
 
-              {benchmark.averagePricePerSqm !== null && (
+              {effectiveUnitCategory !== "all" && matchedProjectCount < 2 ? (
                 <p className="min-w-0 text-xs text-tlc-muted">
-                  Đơn giá tham chiếu TB nhóm:{" "}
-                  <strong className="metric-value font-mono text-tlc-ink">
-                    {formatVND(benchmark.averagePricePerSqm)}/m²
-                  </strong>{" "}
-                  <span className="metric-value">
-                    ({benchmark.itemsWithPriceCount}/{items.length} dự án có dữ
-                    liệu)
-                  </span>
+                  Chỉ{" "}
+                  <span className="metric-value font-semibold text-tlc-ink">
+                    {matchedProjectCount}/{items.length}
+                  </span>{" "}
+                  dự án có loại căn {activeUnitLabel}
                 </p>
+              ) : (
+                activeBenchmark.averagePricePerSqm !== null &&
+                (effectiveUnitCategory === "all" ||
+                  activeBenchmark.itemsWithPriceCount >= 2) && (
+                  <p className="min-w-0 text-xs text-tlc-muted">
+                    Đơn giá tham chiếu TB
+                    {activeUnitLabel ? ` (${activeUnitLabel})` : " nhóm"}:{" "}
+                    <strong className="metric-value font-mono text-tlc-ink">
+                      {formatVND(activeBenchmark.averagePricePerSqm)}/m²
+                    </strong>{" "}
+                    <span className="metric-value">
+                      ({activeBenchmark.itemsWithPriceCount}/{items.length} dự
+                      án có dữ liệu)
+                    </span>
+                  </p>
+                )
               )}
             </div>
 
             <ComparisonTableGroups
-              items={items}
-              benchmark={benchmark}
+              items={activeItems}
+              benchmark={activeBenchmark}
               availableProjects={availableProjects}
               openGroups={openGroups}
               onlyDifferences={onlyDifferences}
+              activeUnitCategory={effectiveUnitCategory}
+              activeUnitLabel={activeUnitLabel}
               isColumnHiddenOnMobile={isColumnHiddenOnMobile}
               onToggleGroup={toggleGroup}
               onReplaceSlug={handleReplaceSlug}
             />
+
+            <div className="rounded-[4px] border border-tlc-border bg-tlc-surface px-4 pb-4">
+              <ExportShareBar
+                heading="Lưu & chia sẻ bảng đối chiếu"
+                bordered
+                size="md"
+                pdfAction={
+                  <ComparisonPdfButton
+                    items={activeItems}
+                    benchmark={activeBenchmark}
+                    unitCategory={effectiveUnitCategory}
+                    unitCategoryLabel={activeUnitLabel}
+                  />
+                }
+                image={{
+                  label: "Lưu ảnh",
+                  fileName: buildExportFileName(
+                    "comparison",
+                    `${activeItems.map((item) => item.slug).join("-vs-")}${effectiveUnitCategory !== "all" ? `-${effectiveUnitCategory}` : ""}`,
+                    "png",
+                  ),
+                  buildPayload: (): CompareSummaryCardPayload => ({
+                    kind: "compare",
+                    title: `So sánh ${activeItems.map((item) => item.name).join(" vs. ")}${activeUnitLabel ? ` · ${activeUnitLabel}` : ""}`,
+                    subtitle: activeUnitLabel
+                      ? `Đối chiếu phân khúc ${activeUnitLabel}: tổng tiền dự kiến, pháp lý gốc và điểm cần lưu ý`
+                      : "Đối chiếu nhanh giá thực tế, hồ sơ pháp lý gốc và điểm cần lưu ý của từng dự án",
+                    badge: activeUnitLabel
+                      ? `So sánh ${activeItems.length} dự án · ${activeUnitLabel}`
+                      : `So sánh ${activeItems.length} dự án`,
+                    projects: activeItems.slice(0, 3).map((item) => ({
+                      name: item.name,
+                      priceLabel: activeUnitLabel
+                        ? item.activeUnitBreakdown?.totalPriceLabel ||
+                          (item.referencePricePerSqm
+                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                            : `Không có ${activeUnitLabel}`)
+                        : item.priceRange?.trim() ||
+                          (item.referencePricePerSqm
+                            ? `~${formatMillionPerSqm(item.referencePricePerSqm)}`
+                            : "Đang cập nhật"),
+                      legalLabel:
+                        item.legalVerifiedCount !== null &&
+                        item.legalApplicableCount !== null
+                          ? `${item.legalVerifiedCount}/${item.legalApplicableCount} mốc pháp lý đã xác minh`
+                          : item.legalStatus?.trim() || "Chưa cập nhật hồ sơ",
+                      cautionLabel:
+                        item.cons[0] ||
+                        item.notSuitableFor[0] ||
+                        "Cần đối chiếu hồ sơ pháp lý gốc và bảng phí vận hành thực tế trước khi đặt cọc.",
+                    })),
+                    warning:
+                      "Mức giá và trạng thái pháp lý có thể thay đổi theo từng đợt mở bán. Hãy kiểm tra văn bản gốc và dòng tiền trước khi xuống tiền.",
+                  }),
+                }}
+                share={shareConfig}
+              />
+            </div>
 
             <CtaPanel
               headingAs="h2"
@@ -405,8 +548,10 @@ export function ProjectComparisonMatrix({
               title="Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?"
               description={
                 <span className="hidden sm:inline">
-                  Gửi trực tiếp danh sách {items.length} dự án đang đặt lên bàn
-                  cân để nhận bảng tính dòng tiền và lưu ý pháp lý riêng.
+                  Gửi trực tiếp danh sách {activeItems.length} dự án
+                  {activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""} đang
+                  đặt lên bàn cân để nhận bảng tính dòng tiền và lưu ý pháp lý
+                  riêng.
                 </span>
               }
               actions={
@@ -415,8 +560,8 @@ export function ProjectComparisonMatrix({
                   sourcePath="/projects/compare"
                   interestData={interestData}
                   scenarioSummary={scenarioSummary}
-                  defaultMessage={`Tôi muốn cố vấn phân tích chọn 1 trong ${items.length} dự án: ${items.map((item) => item.name).join(", ")}.`}
-                  triggerLabel={`Nhờ cố vấn chọn 1 trong ${items.length} dự án`}
+                  defaultMessage={`Tôi muốn cố vấn phân tích chọn 1 trong ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""}: ${activeItems.map((item) => item.name).join(", ")}.`}
+                  triggerLabel={`Nhờ cố vấn chọn 1 trong ${activeItems.length} dự án`}
                   triggerVariant="primary"
                   triggerClassName="w-full"
                 />

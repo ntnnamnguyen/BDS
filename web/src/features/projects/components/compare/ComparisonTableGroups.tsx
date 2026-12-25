@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ShieldAlert } from "lucide-react";
 
 import type {
+  CompareUnitCategory,
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
@@ -18,6 +19,7 @@ import {
   type GroupKey,
 } from "@/features/projects/components/compare/ComparisonTablePrimitives";
 import { getProjectImageSource } from "@/features/projects/image";
+import { getSalesStatusLabel } from "@/features/projects/schemas";
 import { formatViDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +29,8 @@ interface ComparisonTableGroupsProps {
   availableProjects: readonly AvailableCompareOption[];
   openGroups: Record<GroupKey, boolean>;
   onlyDifferences: boolean;
+  activeUnitCategory?: CompareUnitCategory;
+  activeUnitLabel?: string | null;
   isColumnHiddenOnMobile: (index: number) => boolean;
   onToggleGroup: (key: GroupKey) => void;
   onReplaceSlug: (oldSlug: string, newSlug: string) => void;
@@ -39,12 +43,15 @@ export function ComparisonTableGroups({
   availableProjects,
   openGroups,
   onlyDifferences,
+  activeUnitCategory = "all",
+  activeUnitLabel = null,
   isColumnHiddenOnMobile,
   onToggleGroup,
   onReplaceSlug,
 }: ComparisonTableGroupsProps) {
   const showRow = (values: readonly (string | null | undefined)[]) =>
     !onlyDifferences || hasRowDifference(values);
+  const isUnitFiltered = activeUnitCategory !== "all" && Boolean(activeUnitLabel);
   const mobileGridColsClass =
     items.length === 1 ? "grid-cols-1" : "grid-cols-2";
 
@@ -83,12 +90,12 @@ export function ComparisonTableGroups({
                   role="columnheader"
                   scope="col"
                   className={cn(
-                    "block min-w-0 border-r border-tlc-border p-2.5 align-top last:border-r-0 md:table-cell md:p-3.5",
+                    "block min-w-0 border-r border-tlc-border p-2.5 align-top last:border-r-0 md:table-cell md:h-px md:p-3.5",
                     isColumnHiddenOnMobile(columnIndex) &&
                       "hidden md:table-cell",
                   )}
                 >
-                  <div className="space-y-1.5 md:space-y-2.5">
+                  <div className="flex h-full flex-col justify-between gap-2 md:gap-2.5">
                     <div className="flex items-start gap-2.5">
                       <div className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-none bg-tlc-media sm:block">
                         <ResponsiveImage
@@ -156,13 +163,62 @@ export function ComparisonTableGroups({
         >
           <ComparisonGroupHeaderRow
             id="compare-pricing"
-            title="1. Định giá & Lợi suất"
+            title="1. Định giá & Chính sách bán hàng"
             colSpan={items.length + 1}
             isOpen={openGroups.pricing}
             onToggle={() => onToggleGroup("pricing")}
           />
           {openGroups.pricing && (
             <>
+              {isUnitFiltered &&
+                showRow(
+                  items.map(
+                    (item) => item.activeUnitBreakdown?.totalPriceLabel ?? "",
+                  ),
+                ) && (
+                  <ComparisonDataRow
+                    label={`Tổng tiền ước tính (${activeUnitLabel})`}
+                    labelClassName="md:font-semibold text-tlc-ink"
+                    cellClassName="align-top bg-tlc-pine/5"
+                    items={items}
+                    isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                    renderCell={(item) => {
+                      const breakdown = item.activeUnitBreakdown;
+                      if (!breakdown) {
+                        return (
+                          <span className="italic text-tlc-muted">
+                            Không có loại căn {activeUnitLabel}
+                          </span>
+                        );
+                      }
+                      return (
+                        <div className="space-y-1">
+                          <p className="font-mono text-sm font-semibold tabular-nums text-tlc-ink sm:text-[15px]">
+                            {breakdown.totalPriceLabel ||
+                              "Chưa có giá theo căn"}
+                          </p>
+                          {breakdown.estimatedEquityLabel && (
+                            <p className="text-[11px] text-tlc-muted">
+                              Vốn ban đầu{" "}
+                              {breakdown.equitySource === "ACTIVE_POLICY"
+                                ? `(${breakdown.equityRatioPercent}%)`
+                                : `(tham khảo ${breakdown.equityRatioPercent}%)`}
+                              :{" "}
+                              <span className="metric-value font-mono font-medium text-tlc-body">
+                                {breakdown.estimatedEquityLabel}
+                              </span>
+                            </p>
+                          )}
+                          <p className="text-[11px] text-tlc-muted">
+                            {breakdown.source === "PRICING_TABLE"
+                              ? "Theo bảng giá công bố"
+                              : `${breakdown.matchedCount} mẫu căn phù hợp`}
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                )}
               {showRow(items.map((item) => item.priceRange)) && (
                 <ComparisonDataRow
                   label="Khoảng giá công bố"
@@ -214,16 +270,18 @@ export function ComparisonTableGroups({
                           )
                         : null;
 
+                    const isBestPrice = item.slug === benchmark.bestPriceSlug;
+
                     return item.referencePricePerSqm ? (
                       <div className="space-y-2">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="font-bold tabular-nums text-tlc-ink">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="metric-value whitespace-nowrap font-bold tabular-nums text-tlc-ink">
                             {formatMillionPerSqm(item.referencePricePerSqm)}
                           </span>
                           {deltaPct !== null && (
                             <span
                               className={cn(
-                                "text-[11px] font-semibold tabular-nums",
+                                "shrink-0 whitespace-nowrap text-[11px] font-semibold tabular-nums",
                                 deltaPct > 0
                                   ? "text-tlc-warn"
                                   : deltaPct < 0
@@ -242,20 +300,93 @@ export function ComparisonTableGroups({
                             style={{ width: `${barWidth}%` }}
                           />
                         </div>
-                        {item.pricePerSqmRange &&
-                          item.pricePerSqmRange.min !==
-                            item.pricePerSqmRange.max && (
-                            <p className="text-[11px] tabular-nums text-tlc-muted">
-                              Biên độ:{" "}
-                              {formatMillionPerSqm(item.pricePerSqmRange.min)} –{" "}
-                              {formatMillionPerSqm(item.pricePerSqmRange.max)}
-                            </p>
-                          )}
+                        {(isBestPrice ||
+                          (item.pricePerSqmRange &&
+                            item.pricePerSqmRange.min !==
+                              item.pricePerSqmRange.max)) && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isBestPrice && (
+                              <span className="inline-block rounded-[4px] border border-tlc-safe/30 bg-tlc-safe-bg px-1.5 py-0.5 text-[10px] font-semibold text-tlc-safe">
+                                Mềm nhất nhóm
+                              </span>
+                            )}
+                            {item.pricePerSqmRange &&
+                              item.pricePerSqmRange.min !==
+                                item.pricePerSqmRange.max && (
+                                <p className="text-[11px] tabular-nums text-tlc-muted">
+                                  Biên độ:{" "}
+                                  {formatMillionPerSqm(
+                                    item.pricePerSqmRange.min,
+                                  )}{" "}
+                                  –{" "}
+                                  {formatMillionPerSqm(
+                                    item.pricePerSqmRange.max,
+                                  )}
+                                </p>
+                              )}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <span className="italic text-tlc-muted">
-                        Chưa gán đơn giá theo căn
+                        {isUnitFiltered && !item.activeUnitBreakdown
+                          ? `Không có loại căn ${activeUnitLabel}`
+                          : "Chưa gán đơn giá theo căn"}
                       </span>
+                    );
+                  }}
+                />
+              )}
+              {showRow(
+                items.map(
+                  (item) => item.salesPolicySummary?.highlights.join("|") ?? "",
+                ),
+              ) && (
+                <ComparisonDataRow
+                  label="Chính sách bán hàng"
+                  labelClassName="md:font-medium text-tlc-muted"
+                  cellClassName="align-top"
+                  items={items}
+                  isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                  renderCell={(item) => {
+                    const summary = item.salesPolicySummary;
+                    const isBestPolicy =
+                      item.slug === benchmark.bestDiscountSlug ||
+                      item.slug === benchmark.bestHtlsSlug;
+
+                    if (!summary || summary.highlights.length === 0) {
+                      return (
+                        <span className="italic text-tlc-muted">
+                          Chưa cập nhật CSBH
+                        </span>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-2">
+                        <ul className="space-y-1 text-tlc-body">
+                          {summary.highlights.map((bullet) => (
+                            <li key={bullet}>• {bullet}</li>
+                          ))}
+                        </ul>
+                        {(isBestPolicy ||
+                          (summary.source === "ACTIVE_POLICY" &&
+                            summary.versionLabel)) && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isBestPolicy && (
+                              <span className="inline-block rounded-[4px] border border-tlc-safe/30 bg-tlc-safe-bg px-1.5 py-0.5 text-[10px] font-semibold text-tlc-safe">
+                                Ưu đãi nổi bật
+                              </span>
+                            )}
+                            {summary.source === "ACTIVE_POLICY" &&
+                              summary.versionLabel && (
+                                <p className="text-[11px] text-tlc-muted">
+                                  CSBH: {summary.versionLabel}
+                                </p>
+                              )}
+                          </div>
+                        )}
+                      </div>
                     );
                   }}
                 />
@@ -285,13 +416,40 @@ export function ComparisonTableGroups({
 
           <ComparisonGroupHeaderRow
             id="compare-legal"
-            title="2. Pháp lý & Kiểm chứng"
+            title="2. Pháp lý & Tiến độ"
             colSpan={items.length + 1}
             isOpen={openGroups.legal}
             onToggle={() => onToggleGroup("legal")}
           />
           {openGroups.legal && (
             <>
+              {showRow(items.map((item) => item.salesStatusLabel)) && (
+                <ComparisonDataRow
+                  label="Tiến độ & Bàn giao"
+                  labelClassName="md:font-medium text-tlc-muted"
+                  items={items}
+                  isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                  renderCell={(item) => {
+                    const statusLabel = getSalesStatusLabel(item.salesStatus);
+                    const distinctHandover =
+                      item.handoverLabel && item.handoverLabel !== statusLabel
+                        ? item.handoverLabel
+                        : null;
+                    return (
+                      <>
+                        <p className="font-semibold text-tlc-ink">
+                          {statusLabel}
+                        </p>
+                        {distinctHandover && (
+                          <p className="mt-1 text-[11px] text-tlc-muted">
+                            {distinctHandover}
+                          </p>
+                        )}
+                      </>
+                    );
+                  }}
+                />
+              )}
               {showRow(
                 items.map(
                   (item) =>
@@ -303,34 +461,44 @@ export function ComparisonTableGroups({
                   labelClassName="md:font-medium text-tlc-muted"
                   items={items}
                   isColumnHiddenOnMobile={isColumnHiddenOnMobile}
-                  renderCell={(item) => (
-                    <>
-                      {item.legalVerifiedCount !== null &&
-                      item.legalApplicableCount !== null ? (
-                        <div className="space-y-1.5">
-                          <p className="font-semibold tabular-nums text-tlc-safe">
-                            {item.legalVerifiedCount}/
-                            {item.legalApplicableCount} cột mốc đã xác minh
-                          </p>
-                          <div className="h-[3px] w-full overflow-hidden rounded-none bg-tlc-subtle">
-                            <div
-                              className="h-full rounded-none bg-tlc-safe"
-                              style={{
-                                width: `${item.legalCompletionPercent ?? 0}%`,
-                              }}
-                            />
+                  renderCell={(item) => {
+                    const isBestLegal = item.slug === benchmark.bestLegalSlug;
+                    return (
+                      <>
+                        {item.legalVerifiedCount !== null &&
+                        item.legalApplicableCount !== null ? (
+                          <div className="space-y-2">
+                            <p className="font-semibold tabular-nums text-tlc-safe">
+                              {item.legalVerifiedCount}/
+                              {item.legalApplicableCount} cột mốc đã xác minh
+                            </p>
+                            <div className="h-[3px] w-full overflow-hidden rounded-none bg-tlc-subtle">
+                              <div
+                                className="h-full rounded-none bg-tlc-safe"
+                                style={{
+                                  width: `${item.legalCompletionPercent ?? 0}%`,
+                                }}
+                              />
+                            </div>
                           </div>
+                        ) : (
+                          <span className="inline-block rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
+                            Đang chuẩn hóa 6 mốc
+                          </span>
+                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {isBestLegal && (
+                            <span className="inline-block rounded-[4px] border border-tlc-safe/30 bg-tlc-safe-bg px-1.5 py-0.5 text-[10px] font-semibold text-tlc-safe">
+                              Xác minh cao nhất
+                            </span>
+                          )}
+                          <p className="text-[11px] text-tlc-body">
+                            {item.legalStatus || "Chưa xác minh"}
+                          </p>
                         </div>
-                      ) : (
-                        <span className="inline-block rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted">
-                          Đang chuẩn hóa 6 mốc
-                        </span>
-                      )}
-                      <p className="mt-2 text-[11px] text-tlc-body">
-                        {item.legalStatus || "Chưa xác minh"}
-                      </p>
-                    </>
-                  )}
+                      </>
+                    );
+                  }}
                 />
               )}
               {showRow(
@@ -350,13 +518,23 @@ export function ComparisonTableGroups({
 
           <ComparisonGroupHeaderRow
             id="compare-density"
-            title="3. Quy hoạch & Mật độ sống"
+            title="3. Vị trí & Mật độ sống"
             colSpan={items.length + 1}
             isOpen={openGroups.density}
             onToggle={() => onToggleGroup("density")}
           />
           {openGroups.density && (
             <>
+              {showRow(items.map((item) => item.location)) && (
+                <ComparisonDataRow
+                  label="Vị trí / Khu vực"
+                  labelClassName="md:font-medium text-tlc-muted"
+                  cellClassName="font-medium text-tlc-ink"
+                  items={items}
+                  isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                  renderCell={(item) => item.location || "Đang cập nhật"}
+                />
+              )}
               {showRow(
                 items.map(
                   (item) =>
@@ -418,18 +596,24 @@ export function ComparisonTableGroups({
                   labelClassName="md:font-medium text-tlc-muted"
                   items={items}
                   isColumnHiddenOnMobile={isColumnHiddenOnMobile}
-                  renderCell={(item) => (
-                    <>
-                      <p className="font-semibold text-tlc-ink">
-                        {item.areaRangeLabel || "Chưa cập nhật"}
-                      </p>
-                      {item.unitTypes.length > 0 && (
-                        <p className="mt-1 text-[11px] text-tlc-muted">
-                          {item.unitTypes.join(" · ")}
+                  renderCell={(item) =>
+                    isUnitFiltered && !item.activeUnitBreakdown ? (
+                      <span className="italic text-tlc-muted">
+                        Không có loại căn {activeUnitLabel}
+                      </span>
+                    ) : (
+                      <>
+                        <p className="font-semibold text-tlc-ink">
+                          {item.areaRangeLabel || "Chưa cập nhật"}
                         </p>
-                      )}
-                    </>
-                  )}
+                        {item.unitTypes.length > 0 && (
+                          <p className="mt-1 text-[11px] text-tlc-muted">
+                            {item.unitTypes.join(" · ")}
+                          </p>
+                        )}
+                      </>
+                    )
+                  }
                 />
               )}
             </>
@@ -535,14 +719,35 @@ export function ComparisonTableGroups({
                 labelClassName="md:font-medium text-tlc-muted"
                 items={items}
                 isColumnHiddenOnMobile={isColumnHiddenOnMobile}
-                renderCell={(item) => (
-                  <Link
-                    href={`/projects/${item.slug}`}
-                    className="font-semibold text-tlc-pine hover:underline"
-                  >
-                    Xem phân tích &amp; dòng tiền →
-                  </Link>
-                )}
+                renderCell={(item) => {
+                  const unitId = item.activeUnitBreakdown?.representativeUnitId;
+                  if (isUnitFiltered && unitId && item.hasFinancialLab) {
+                    return (
+                      <div className="space-y-1.5">
+                        <Link
+                          href={`/projects/${item.slug}?tab=financial-lab&unit=${encodeURIComponent(unitId)}`}
+                          className="block font-semibold text-tlc-pine hover:underline"
+                        >
+                          Tính dòng tiền căn {activeUnitLabel} →
+                        </Link>
+                        <Link
+                          href={`/projects/${item.slug}`}
+                          className="block text-[11px] text-tlc-muted hover:text-tlc-ink hover:underline"
+                        >
+                          Xem hồ sơ dự án
+                        </Link>
+                      </div>
+                    );
+                  }
+                  return (
+                    <Link
+                      href={`/projects/${item.slug}`}
+                      className="font-semibold text-tlc-pine hover:underline"
+                    >
+                      Xem phân tích &amp; dòng tiền →
+                    </Link>
+                  );
+                }}
               />
             </>
           )}

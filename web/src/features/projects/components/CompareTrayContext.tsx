@@ -26,6 +26,7 @@ interface CompareTrayContextValue {
   isSelected: (slug: string) => boolean;
   toggleItem: (item: CompareProjectRef) => void;
   removeItem: (slug: string) => void;
+  replaceAll: (next: readonly CompareProjectRef[]) => void;
   clearAll: () => void;
   canAddMore: boolean;
 }
@@ -141,6 +142,24 @@ export function CompareTrayProvider({ children }: { children: ReactNode }) {
     writeStorageSnapshot(current.filter((item) => item.slug !== slug));
   }, []);
 
+  const replaceAll = useCallback((next: readonly CompareProjectRef[]) => {
+    const seen = new Set<string>();
+    const deduped: CompareProjectRef[] = [];
+    for (const candidate of next) {
+      if (!candidate.slug || seen.has(candidate.slug)) continue;
+      seen.add(candidate.slug);
+      deduped.push(candidate);
+      if (deduped.length >= MAX_COMPARE_PROJECTS) break;
+    }
+
+    const current = readStorageSnapshot();
+    const currentSlugs = current.map((item) => item.slug).join(",");
+    const nextSlugs = deduped.map((item) => item.slug).join(",");
+    if (currentSlugs === nextSlugs) return;
+
+    writeStorageSnapshot(deduped);
+  }, []);
+
   const clearAll = useCallback(() => {
     writeStorageSnapshot([]);
   }, []);
@@ -151,10 +170,11 @@ export function CompareTrayProvider({ children }: { children: ReactNode }) {
       isSelected,
       toggleItem,
       removeItem,
+      replaceAll,
       clearAll,
       canAddMore: items.length < MAX_COMPARE_PROJECTS,
     }),
-    [items, isSelected, toggleItem, removeItem, clearAll],
+    [items, isSelected, toggleItem, removeItem, replaceAll, clearAll],
   );
 
   return (

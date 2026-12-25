@@ -5,11 +5,13 @@ import type {
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
+import { getSalesStatusLabel } from "@/features/projects/schemas";
 import {
   EXPORT_BRAND,
   EXPORT_PALETTE,
   EXPORT_RADIUS,
 } from "@/lib/export/brand-contract";
+import { formatViDate } from "@/lib/format";
 import {
   PDF_FONT_BODY,
   PDF_FONT_HEADING,
@@ -17,18 +19,30 @@ import {
 } from "@/lib/pdf/download-pdf";
 import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";
 
+function formatMillionPerSqm(value: number): string {
+  const millions = value / 1_000_000;
+  return `${millions.toFixed(1).replace(/\.0$/, "").replace(".", ",")} tr/m²`;
+}
+
 const styles = StyleSheet.create({
   content: {
     fontFamily: PDF_FONT_BODY,
     color: EXPORT_PALETTE.ink,
-    lineHeight: 1.38,
   },
   title: {
     fontFamily: PDF_FONT_HEADING,
-    fontSize: 15,
-    fontWeight: 600,
+    fontSize: 18,
+    fontWeight: 700,
+    lineHeight: 1.25,
     color: EXPORT_PALETTE.ink,
+    paddingLeft: 0.5,
     marginBottom: 10,
+  },
+  summaryPairRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+    alignItems: "stretch",
   },
   benchmarkBox: {
     backgroundColor: EXPORT_PALETTE.canvas,
@@ -37,19 +51,70 @@ const styles = StyleSheet.create({
     borderRadius: EXPORT_RADIUS.radiusCard,
     paddingVertical: 7,
     paddingHorizontal: 10,
-    marginBottom: 10,
+    marginBottom: 8,
+    justifyContent: "center",
+  },
+  benchmarkBoxFlex: {
+    flex: 1,
+    marginBottom: 0,
   },
   benchmarkText: {
     fontFamily: PDF_FONT_BODY,
-    fontSize: 8.2,
+    fontSize: 9.5,
     fontWeight: 600,
+    lineHeight: 1.35,
     color: EXPORT_PALETTE.ink,
   },
   benchmarkValue: {
     fontFamily: PDF_FONT_MONO,
-    fontSize: 8,
+    fontSize: 9.5,
     fontWeight: 600,
+    lineHeight: 1.35,
     color: EXPORT_PALETTE.pine,
+  },
+  highlightsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+  },
+  highlightCard: {
+    flex: 1,
+    backgroundColor: EXPORT_PALETTE.surface,
+    borderWidth: 0.75,
+    borderColor: EXPORT_PALETTE.border,
+    borderRadius: EXPORT_RADIUS.radiusCard,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    justifyContent: "center",
+  },
+  highlightLabel: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8.5,
+    lineHeight: 1.3,
+    color: EXPORT_PALETTE.muted,
+  },
+  highlightBottom: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: 2.5,
+    gap: 6,
+  },
+  highlightName: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 10.5,
+    fontWeight: 600,
+    lineHeight: 1.25,
+    color: EXPORT_PALETTE.ink,
+    flexShrink: 1,
+  },
+  highlightMetric: {
+    fontFamily: PDF_FONT_MONO,
+    fontSize: 9.5,
+    fontWeight: 600,
+    lineHeight: 1.25,
+    color: EXPORT_PALETTE.pine,
+    flexShrink: 0,
   },
   tableHeader: {
     flexDirection: "row",
@@ -57,71 +122,173 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: EXPORT_PALETTE.pineBorder,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
   },
   row: {
     flexDirection: "row",
     borderBottomWidth: 0.6,
     borderBottomColor: EXPORT_PALETTE.border,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
   },
   rowAlt: {
     backgroundColor: EXPORT_PALETTE.canvas,
   },
-  labelCol: { width: "22%", paddingRight: 6 },
-  itemCol: { flex: 1, paddingHorizontal: 4 },
+  rowRisk: {
+    backgroundColor: EXPORT_PALETTE.riskBg,
+  },
+  labelCol: {
+    width: "21%",
+    paddingRight: 8,
+  },
+  itemCol: {
+    flex: 1,
+    paddingHorizontal: 6,
+  },
   thLabel: {
     fontFamily: PDF_FONT_BODY,
-    fontSize: 8,
+    fontSize: 9.5,
     fontWeight: 600,
+    lineHeight: 1.3,
     color: EXPORT_PALETTE.pine,
   },
   thProject: {
     fontFamily: PDF_FONT_HEADING,
-    fontSize: 8.8,
+    fontSize: 11.5,
     fontWeight: 600,
+    lineHeight: 1.25,
     color: EXPORT_PALETTE.pine,
+  },
+  thMeta: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8.5,
+    lineHeight: 1.3,
+    color: EXPORT_PALETTE.muted,
+    marginTop: 2,
   },
   labelText: {
     fontFamily: PDF_FONT_BODY,
-    fontSize: 7.8,
+    fontSize: 9.5,
     fontWeight: 600,
+    lineHeight: 1.35,
     color: EXPORT_PALETTE.body,
+  },
+  labelSafe: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.5,
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: EXPORT_PALETTE.safeText,
+  },
+  labelWarn: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.5,
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: EXPORT_PALETTE.warnText,
+  },
+  labelRisk: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.5,
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: EXPORT_PALETTE.riskText,
   },
   cellText: {
     fontFamily: PDF_FONT_BODY,
-    fontSize: 7.8,
+    fontSize: 9.5,
+    lineHeight: 1.38,
     color: EXPORT_PALETTE.ink,
   },
   cellMono: {
     fontFamily: PDF_FONT_MONO,
-    fontSize: 7.3,
+    fontSize: 9.5,
     fontWeight: 500,
+    lineHeight: 1.35,
     color: EXPORT_PALETTE.ink,
+  },
+  cellStrong: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.5,
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: EXPORT_PALETTE.ink,
+  },
+  badgeSafeBox: {
+    alignSelf: "flex-start",
+    backgroundColor: EXPORT_PALETTE.safeBg,
+    borderWidth: 0.6,
+    borderColor: EXPORT_PALETTE.safeBorder,
+    borderRadius: EXPORT_RADIUS.radiusCard,
+    paddingVertical: 2,
+    paddingHorizontal: 5,
+    marginTop: 3.5,
+  },
+  badgeSafeText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8,
+    fontWeight: 600,
+    lineHeight: 1.2,
+    color: EXPORT_PALETTE.safeText,
   },
   mutedText: {
     fontFamily: PDF_FONT_BODY,
-    fontSize: 7,
+    fontSize: 8.5,
+    lineHeight: 1.35,
     color: EXPORT_PALETTE.muted,
-    marginTop: 1.5,
+    marginTop: 2.5,
+  },
+  bulletText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.2,
+    lineHeight: 1.38,
+    color: EXPORT_PALETTE.body,
+    marginBottom: 2.5,
+  },
+  bulletRiskText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 9.2,
+    lineHeight: 1.38,
+    color: EXPORT_PALETTE.ink,
+    marginBottom: 2.5,
   },
 });
 
 interface ComparisonReportPdfProps {
   items: readonly ProjectComparisonItem[];
   benchmark: ProjectComparisonBenchmark;
+  unitCategoryLabel?: string | null;
+}
+
+function SafeBadge({ label }: { label: string }) {
+  return (
+    <View style={styles.badgeSafeBox}>
+      <Text style={styles.badgeSafeText}>{label}</Text>
+    </View>
+  );
 }
 
 export function ComparisonReportPdf({
   items,
   benchmark,
+  unitCategoryLabel = null,
 }: ComparisonReportPdfProps) {
   const generatedAt = new Intl.DateTimeFormat("vi-VN", {
     dateStyle: "medium",
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date());
+  const showBenchmarkBox =
+    benchmark.averagePricePerSqm !== null &&
+    (!unitCategoryLabel || benchmark.itemsWithPriceCount >= 2);
+  const titleText = `So sánh ${items.length} dự án lựa chọn${
+    unitCategoryLabel ? ` · Phân khúc ${unitCategoryLabel}` : ""
+  }`;
+  const isCompactSummaryPair =
+    showBenchmarkBox && benchmark.highlights.length === 1;
+  const singleHighlight = isCompactSummaryPair
+    ? benchmark.highlights[0]
+    : null;
 
   return (
     <PdfDocumentShell
@@ -132,79 +299,226 @@ export function ComparisonReportPdf({
       disclaimer="Tài liệu tổng hợp phục vụ đối chiếu cá nhân; không thay thế tư vấn pháp lý hoặc tài chính chính thức."
     >
       <View style={styles.content}>
-        <Text style={styles.title}>So sánh {items.length} dự án lựa chọn</Text>
+        <Text style={styles.title}>{titleText}</Text>
 
-        {benchmark.averagePricePerSqm !== null ? (
-          <View style={styles.benchmarkBox} wrap={false}>
-            <Text style={styles.benchmarkText}>
-              Đơn giá tham chiếu trung bình nhóm ({benchmark.itemsWithPriceCount}/
-              {items.length} dự án):{" "}
-              <Text style={styles.benchmarkValue}>
-                {formatVND(benchmark.averagePricePerSqm)}/m²
+        {isCompactSummaryPair && singleHighlight ? (
+          <View style={styles.summaryPairRow} wrap={false}>
+            <View style={[styles.benchmarkBox, styles.benchmarkBoxFlex]}>
+              <Text style={styles.benchmarkText}>
+                Đơn giá TB nhóm
+                {unitCategoryLabel ? ` (${unitCategoryLabel})` : ""} (
+                {benchmark.itemsWithPriceCount}/{items.length} dự án):{" "}
+                <Text style={styles.benchmarkValue}>
+                  {formatVND(benchmark.averagePricePerSqm!)}/m²
+                </Text>
               </Text>
-            </Text>
+            </View>
+            <View style={styles.highlightCard}>
+              <Text style={styles.highlightLabel}>{singleHighlight.label}</Text>
+              <View style={styles.highlightBottom}>
+                <Text style={styles.highlightName}>
+                  {singleHighlight.projectName}
+                </Text>
+                <Text style={styles.highlightMetric}>
+                  {singleHighlight.metric}
+                </Text>
+              </View>
+            </View>
           </View>
-        ) : null}
+        ) : (
+          <>
+            {showBenchmarkBox ? (
+              <View style={styles.benchmarkBox} wrap={false}>
+                <Text style={styles.benchmarkText}>
+                  Đơn giá tham chiếu trung bình nhóm
+                  {unitCategoryLabel ? ` (${unitCategoryLabel})` : ""} (
+                  {benchmark.itemsWithPriceCount}/{items.length} dự án):{" "}
+                  <Text style={styles.benchmarkValue}>
+                    {formatVND(benchmark.averagePricePerSqm!)}/m²
+                  </Text>
+                </Text>
+              </View>
+            ) : null}
 
-        <View style={styles.tableHeader} wrap={false}>
+            {benchmark.highlights.length > 0 ? (
+              <View style={styles.highlightsRow} wrap={false}>
+                {benchmark.highlights.map((highlight) => (
+                  <View key={highlight.key} style={styles.highlightCard}>
+                    <Text style={styles.highlightLabel}>{highlight.label}</Text>
+                    <View style={styles.highlightBottom}>
+                      <Text style={styles.highlightName}>
+                        {highlight.projectName}
+                      </Text>
+                      <Text style={styles.highlightMetric}>
+                        {highlight.metric}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </>
+        )}
+
+        <View style={styles.tableHeader} fixed>
           <View style={styles.labelCol}>
-            <Text style={styles.thLabel}>Tiêu chí</Text>
+            <Text style={styles.thLabel}>Tiêu chí thẩm định</Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
               <Text style={styles.thProject}>{item.name}</Text>
-              <Text style={styles.mutedText}>
-                {item.productTypeLabel} · {item.location || "Hà Nội"}
-              </Text>
+              <Text style={styles.thMeta}>{item.productTypeLabel}</Text>
             </View>
           ))}
         </View>
 
-        <View style={styles.row} wrap={false}>
+        {unitCategoryLabel ? (
+          <View style={styles.row} wrap={false}>
+            <View style={styles.labelCol}>
+              <Text style={styles.labelText}>
+                {`Tổng tiền ước tính (${unitCategoryLabel})`}
+              </Text>
+            </View>
+            {items.map((item) => {
+              const breakdown = item.activeUnitBreakdown;
+              return (
+                <View key={item.slug} style={styles.itemCol}>
+                  {breakdown ? (
+                    <>
+                      <Text style={styles.cellMono}>
+                        {breakdown.totalPriceLabel || "Chưa có giá theo căn"}
+                      </Text>
+                      {breakdown.estimatedEquityLabel ? (
+                        <Text style={styles.mutedText}>
+                          {`Vốn ban đầu (${
+                            breakdown.equitySource === "ACTIVE_POLICY"
+                              ? `${breakdown.equityRatioPercent}%`
+                              : `tham khảo ${breakdown.equityRatioPercent}%`
+                          }): ${breakdown.estimatedEquityLabel}`}
+                        </Text>
+                      ) : null}
+                    </>
+                  ) : (
+                    <Text style={styles.mutedText}>
+                      {`Không có loại căn ${unitCategoryLabel}`}
+                    </Text>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <View
+          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Khoảng giá thực tế</Text>
+            <Text style={styles.labelText}>Khoảng giá &amp; Cập nhật</Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
               <Text style={styles.cellMono}>
                 {item.priceRange || "Chưa đủ dữ liệu"}
               </Text>
+              <Text style={styles.mutedText}>
+                {`Cập nhật: ${formatViDate(item.priceAsOf)}`}
+              </Text>
             </View>
           ))}
         </View>
 
-        <View style={[styles.row, styles.rowAlt]} wrap={false}>
+        <View
+          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Trạng thái bán</Text>
+            <Text style={styles.labelText}>Đơn giá tham chiếu</Text>
           </View>
-          {items.map((item) => (
-            <View key={item.slug} style={styles.itemCol}>
-              <Text style={styles.cellText}>{item.salesStatusLabel}</Text>
-            </View>
-          ))}
+          {items.map((item) => {
+            const isBestPrice = item.slug === benchmark.bestPriceSlug;
+            const deltaPct =
+              item.referencePricePerSqm &&
+              benchmark.averagePricePerSqm &&
+              (!unitCategoryLabel || benchmark.itemsWithPriceCount >= 2)
+                ? Math.round(
+                    ((item.referencePricePerSqm - benchmark.averagePricePerSqm) /
+                      benchmark.averagePricePerSqm) *
+                      100,
+                  )
+                : null;
+            return (
+              <View key={item.slug} style={styles.itemCol}>
+                {item.referencePricePerSqm ? (
+                  <>
+                    <Text style={styles.cellMono}>
+                      {`${formatMillionPerSqm(item.referencePricePerSqm)}${
+                        deltaPct !== null
+                          ? ` (${deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`} vs TB)`
+                          : ""
+                      }`}
+                    </Text>
+                    {isBestPrice ? <SafeBadge label="Mềm nhất nhóm" /> : null}
+                    {item.pricePerSqmRange &&
+                    item.pricePerSqmRange.min !== item.pricePerSqmRange.max ? (
+                      <Text style={styles.mutedText}>
+                        {`Biên độ: ${formatMillionPerSqm(item.pricePerSqmRange.min)} – ${formatMillionPerSqm(item.pricePerSqmRange.max)}`}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.mutedText}>
+                    {unitCategoryLabel && !item.activeUnitBreakdown
+                      ? `Không có loại căn ${unitCategoryLabel}`
+                      : "Chưa gán đơn giá theo căn"}
+                  </Text>
+                )}
+              </View>
+            );
+          })}
         </View>
 
-        <View style={styles.row} wrap={false}>
+        <View
+          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Pháp lý 6 mốc</Text>
+            <Text style={styles.labelText}>Chính sách bán hàng</Text>
           </View>
-          {items.map((item) => (
-            <View key={item.slug} style={styles.itemCol}>
-              {item.legalVerifiedCount !== null &&
-              item.legalApplicableCount !== null ? (
-                <Text style={styles.cellMono}>
-                  {item.legalVerifiedCount}/{item.legalApplicableCount} mốc đã xác minh
-                </Text>
-              ) : (
-                <Text style={styles.cellText}>
-                  {item.legalStatus || "Đang chuẩn hóa"}
-                </Text>
-              )}
-            </View>
-          ))}
+          {items.map((item) => {
+            const summary = item.salesPolicySummary;
+            const isBestPolicy =
+              item.slug === benchmark.bestDiscountSlug ||
+              item.slug === benchmark.bestHtlsSlug;
+            return (
+              <View key={item.slug} style={styles.itemCol}>
+                {summary && summary.highlights.length > 0 ? (
+                  <>
+                    {summary.highlights.slice(0, 3).map((bullet) => (
+                      <Text key={bullet} style={styles.bulletText}>
+                        {`• ${bullet}`}
+                      </Text>
+                    ))}
+                    {isBestPolicy ? <SafeBadge label="Ưu đãi nổi bật" /> : null}
+                    {summary.source === "ACTIVE_POLICY" &&
+                    summary.versionLabel ? (
+                      <Text style={styles.mutedText}>
+                        {`CSBH: ${summary.versionLabel}`}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.mutedText}>Chưa cập nhật CSBH</Text>
+                )}
+              </View>
+            );
+          })}
         </View>
 
-        <View style={[styles.row, styles.rowAlt]} wrap={false}>
+        <View
+          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
             <Text style={styles.labelText}>Lợi suất cho thuê</Text>
           </View>
@@ -213,37 +527,187 @@ export function ComparisonReportPdf({
               <Text style={item.expectedYield ? styles.cellMono : styles.cellText}>
                 {item.expectedYield || "Chưa công bố"}
               </Text>
+              {item.yieldAssumptions ? (
+                <Text style={styles.mutedText}>{item.yieldAssumptions}</Text>
+              ) : null}
             </View>
           ))}
         </View>
 
-        <View style={styles.row} wrap={false}>
+        <View
+          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Mật độ &amp; Diện tích</Text>
+            <Text style={styles.labelText}>Tiến độ &amp; Bàn giao</Text>
+          </View>
+          {items.map((item) => {
+            const statusLabel = getSalesStatusLabel(item.salesStatus);
+            const distinctHandover =
+              item.handoverLabel && item.handoverLabel !== statusLabel
+                ? item.handoverLabel
+                : null;
+            return (
+              <View key={item.slug} style={styles.itemCol}>
+                <Text style={styles.cellStrong}>{statusLabel}</Text>
+                {distinctHandover ? (
+                  <Text style={styles.mutedText}>{distinctHandover}</Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+
+        <View
+          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          wrap={false}
+        >
+          <View style={styles.labelCol}>
+            <Text style={styles.labelText}>Pháp lý 6 mốc &amp; Kiểm chứng</Text>
+          </View>
+          {items.map((item) => {
+            const isBestLegal = item.slug === benchmark.bestLegalSlug;
+            return (
+              <View key={item.slug} style={styles.itemCol}>
+                {item.legalVerifiedCount !== null &&
+                item.legalApplicableCount !== null ? (
+                  <>
+                    <Text style={styles.cellMono}>
+                      {`${item.legalVerifiedCount}/${item.legalApplicableCount} mốc đã xác minh`}
+                    </Text>
+                    {isBestLegal ? (
+                      <SafeBadge label="Xác minh cao nhất" />
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.cellText}>Đang chuẩn hóa 6 mốc</Text>
+                )}
+                <Text style={styles.mutedText}>
+                  {item.legalStatus || "Chưa xác minh"}
+                </Text>
+                <Text style={styles.mutedText}>
+                  {`Kiểm tra: ${formatViDate(item.legalCheckedAt)}`}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        <View
+          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          wrap={false}
+        >
+          <View style={styles.labelCol}>
+            <Text style={styles.labelText}>Vị trí &amp; Quy mô</Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
-              <Text style={item.areaRangeLabel ? styles.cellMono : styles.cellText}>
-                {item.areaRangeLabel || "Chưa cập nhật"}
+              <Text style={styles.cellStrong}>
+                {item.location || "Hà Nội"}
               </Text>
-              <Text style={styles.mutedText}>
-                {item.unitDensitySummary || "Chưa rõ mật độ"}
-              </Text>
+              {item.towerCount > 0 ? (
+                <Text style={styles.mutedText}>
+                  {`${item.zoneCount} phân khu · ${item.towerCount} tòa/tiểu khu${
+                    item.floorsSummary ? ` · ${item.floorsSummary}` : ""
+                  }`}
+                </Text>
+              ) : (
+                <Text style={styles.mutedText}>Chưa có dữ liệu mặt bằng</Text>
+              )}
             </View>
           ))}
         </View>
 
-        <View style={[styles.row, styles.rowAlt]} wrap={false}>
+        <View
+          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          wrap={false}
+        >
           <View style={styles.labelCol}>
-            <Text style={styles.labelText}>Không phù hợp nếu</Text>
+            <Text style={styles.labelText}>
+              Mật độ, Thang máy &amp; Diện tích
+            </Text>
           </View>
           {items.map((item) => (
             <View key={item.slug} style={styles.itemCol}>
-              <Text style={styles.cellText}>
-                {item.notSuitableFor[0] ||
-                  item.cons[0] ||
-                  "Chưa có ghi chú loại trừ"}
+              <Text
+                style={item.areaRangeLabel ? styles.cellMono : styles.cellText}
+              >
+                {item.areaRangeLabel || "Chưa cập nhật diện tích"}
               </Text>
+              {item.unitDensitySummary ? (
+                <Text style={styles.mutedText}>{item.unitDensitySummary}</Text>
+              ) : null}
+              {item.elevatorSummary ? (
+                <Text style={styles.mutedText}>{item.elevatorSummary}</Text>
+              ) : null}
+              {!item.unitDensitySummary && !item.elevatorSummary ? (
+                <Text style={styles.mutedText}>Chưa công bố mật độ</Text>
+              ) : null}
+            </View>
+          ))}
+        </View>
+
+        <View
+          style={unitCategoryLabel ? [styles.row, styles.rowAlt] : styles.row}
+          wrap={false}
+        >
+          <View style={styles.labelCol}>
+            <Text style={styles.labelSafe}>Ưu điểm nổi bật</Text>
+          </View>
+          {items.map((item) => (
+            <View key={item.slug} style={styles.itemCol}>
+              {item.pros.length > 0 ? (
+                item.pros.slice(0, 3).map((pro) => (
+                  <Text key={pro} style={styles.bulletText}>
+                    {`• ${pro}`}
+                  </Text>
+                ))
+              ) : (
+                <Text style={styles.mutedText}>Chưa có dữ liệu</Text>
+              )}
+            </View>
+          ))}
+        </View>
+
+        <View
+          style={unitCategoryLabel ? styles.row : [styles.row, styles.rowAlt]}
+          wrap={false}
+        >
+          <View style={styles.labelCol}>
+            <Text style={styles.labelWarn}>Lưu ý rủi ro</Text>
+          </View>
+          {items.map((item) => (
+            <View key={item.slug} style={styles.itemCol}>
+              {item.cons.length > 0 ? (
+                item.cons.slice(0, 3).map((con) => (
+                  <Text key={con} style={styles.bulletText}>
+                    {`• ${con}`}
+                  </Text>
+                ))
+              ) : (
+                <Text style={styles.mutedText}>Chưa có dữ liệu</Text>
+              )}
+            </View>
+          ))}
+        </View>
+
+        <View style={[styles.row, styles.rowRisk]} wrap={false}>
+          <View style={styles.labelCol}>
+            <Text style={styles.labelRisk}>Không phù hợp nếu</Text>
+          </View>
+          {items.map((item) => (
+            <View key={item.slug} style={styles.itemCol}>
+              {item.notSuitableFor.length > 0 ? (
+                item.notSuitableFor.slice(0, 3).map((note) => (
+                  <Text key={note} style={styles.bulletRiskText}>
+                    {`• ${note}`}
+                  </Text>
+                ))
+              ) : (
+                <Text style={styles.mutedText}>
+                  Chưa bổ sung tiêu chí loại trừ
+                </Text>
+              )}
             </View>
           ))}
         </View>

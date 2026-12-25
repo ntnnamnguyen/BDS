@@ -24,7 +24,10 @@ import {
 } from "@/features/projects/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import {
+  isApiMockFallbackEnabled,
+  isForcedProjectMockEnabled,
+} from "@/lib/env.server";
 import { normalizeNullableText } from "@/lib/format";
 import {
   MOCK_PROJECTS,
@@ -44,6 +47,7 @@ import {
 
 async function shouldServeMockProjects(): Promise<boolean> {
   if (!isApiMockFallbackEnabled()) return false;
+  if (isForcedProjectMockEnabled()) return true;
   try {
     return !(await hasPersistedProjects());
   } catch {

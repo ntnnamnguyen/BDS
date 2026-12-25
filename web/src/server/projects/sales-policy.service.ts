@@ -118,6 +118,31 @@ export async function getActiveProjectSalesPolicy(
   return row ? serializeSalesPolicy(row) : null;
 }
 
+export async function getActiveSalesPoliciesByProjectIds(
+  projectIds: readonly string[],
+): Promise<Map<string, ProjectSalesPolicyRecord>> {
+  const uniqueIds = Array.from(
+    new Set(projectIds.map((id) => id.trim()).filter(Boolean)),
+  );
+  if (uniqueIds.length === 0) {
+    return new Map();
+  }
+
+  const prisma = getPrisma();
+  const rows = await prisma.projectSalesPolicy.findMany({
+    where: { projectId: { in: uniqueIds }, status: "ACTIVE" },
+    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+  });
+
+  const result = new Map<string, ProjectSalesPolicyRecord>();
+  for (const row of rows) {
+    if (!result.has(row.projectId)) {
+      result.set(row.projectId, serializeSalesPolicy(row));
+    }
+  }
+  return result;
+}
+
 export async function getProjectSalesPolicyByVersionCode(
   projectId: string,
   versionCode: string,

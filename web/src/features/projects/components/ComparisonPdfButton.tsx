@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/luxury-button";
 import { usePdfDownload } from "@/components/ui/use-pdf-download";
 import type {
+  CompareUnitCategory,
   ProjectComparisonBenchmark,
   ProjectComparisonItem,
 } from "@/features/projects/compare";
@@ -22,6 +23,8 @@ import { cn } from "@/lib/utils";
 interface ComparisonPdfButtonProps {
   items: readonly ProjectComparisonItem[];
   benchmark: ProjectComparisonBenchmark;
+  unitCategory?: CompareUnitCategory;
+  unitCategoryLabel?: string | null;
   label?: string;
   variant?: LuxuryButtonVariant;
   size?: LuxuryButtonSize;
@@ -32,6 +35,8 @@ interface ComparisonPdfButtonProps {
 export function ComparisonPdfButton({
   items,
   benchmark,
+  unitCategory = "all",
+  unitCategoryLabel = null,
   label = "Tải PDF",
   variant = "subtle",
   size = "md",
@@ -42,11 +47,12 @@ export function ComparisonPdfButton({
 
   if (items.length < 2) return null;
 
-  const fileName = buildExportFileName(
-    "comparison",
-    items.map((item) => item.slug).join("-vs-"),
-    "pdf",
-  );
+  const baseSlug = items.map((item) => item.slug).join("-vs-");
+  const fileSlug =
+    unitCategory && unitCategory !== "all"
+      ? `${baseSlug}-${unitCategory}`
+      : baseSlug;
+  const fileName = buildExportFileName("comparison", fileSlug, "pdf");
 
   const handleDownload = () => {
     void runDownload(
@@ -55,7 +61,11 @@ export function ComparisonPdfButton({
           const { ComparisonReportPdf } = await import(
             "@/features/projects/components/ComparisonReportPdf"
           );
-          return createElement(ComparisonReportPdf, { items, benchmark });
+          return createElement(ComparisonReportPdf, {
+            items,
+            benchmark,
+            unitCategoryLabel,
+          });
         }, fileName);
 
         trackAnalyticsEventOnce("compare-pdf", "download_report", {

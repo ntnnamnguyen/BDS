@@ -5,9 +5,11 @@ import {
   getProjectsBySlugsForComparison,
 } from "@/features/projects/api.server";
 import {
+  COMPARE_UNIT_CATEGORY_LABELS,
   computeComparisonBenchmark,
   extractProjectComparisonMetrics,
   normalizeCompareSlugs,
+  normalizeCompareUnitCategory,
 } from "@/features/projects/compare";
 import { ProjectComparisonMatrix } from "@/features/projects/components/ProjectComparisonMatrix";
 import {
@@ -17,12 +19,17 @@ import {
 } from "@/lib/env.server";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { buildOgImagePath } from "@/lib/seo/social-image";
+import {
+  getActiveSalesPoliciesByProjectIds,
+  type ProjectSalesPolicyRecord,
+} from "@/server/projects/sales-policy.service";
 
 export const dynamic = "force-dynamic";
 
 interface ProjectComparePageProps {
   searchParams?: Promise<{
     slugs?: string | string[];
+    unit?: string | string[];
   }>;
 }
 
@@ -31,6 +38,9 @@ export async function generateMetadata({
 }: ProjectComparePageProps): Promise<Metadata> {
   const resolved = (await searchParams) ?? {};
   const slugs = normalizeCompareSlugs(resolved.slugs);
+  const unitCategory = normalizeCompareUnitCategory(resolved.unit);
+  const unitLabel =
+    unitCategory !== "all" ? COMPARE_UNIT_CATEGORY_LABELS[unitCategory] : null;
 
   let comparedNames: string[] = [];
   if (slugs.length >= 2) {
@@ -45,15 +55,19 @@ export async function generateMetadata({
   const hasComparisonPair = comparedNames.length >= 2;
   const namesJoined = comparedNames.join(" vs. ");
   const title = hasComparisonPair
-    ? `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
+    ? unitLabel
+      ? `So sánh ${namesJoined} (${unitLabel}) · Pháp lý & Giá thực tế`
+      : `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
     : "So sánh dự án bất động sản Hà Nội";
   const description = hasComparisonPair
-    ? `Đặt lên cùng một bàn cân ${namesJoined}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
+    ? `Đặt lên cùng một bàn cân ${namesJoined}${unitLabel ? ` (phân khúc ${unitLabel})` : ""}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
     : "Đối chiếu song song đơn giá, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và lưu ý rủi ro giữa các dự án tại Hà Nội.";
   const ogImage = buildOgImagePath(
     hasComparisonPair
       ? {
-          title: `So sánh ${namesJoined}`,
+          title: unitLabel
+            ? `So sánh ${namesJoined} · ${unitLabel}`
+            : `So sánh ${namesJoined}`,
           subtitle:
             "Đối chiếu đơn giá thực tế · Hồ sơ pháp lý 6 mốc · Mật độ & Điểm trừ",
           badge: `So sánh ${comparedNames.length} dự án`,
@@ -97,13 +111,30 @@ export default async function ProjectComparePage({
 }: ProjectComparePageProps) {
   const resolved = (await searchParams) ?? {};
   const slugs = normalizeCompareSlugs(resolved.slugs);
+  const initialUnitCategory = normalizeCompareUnitCategory(resolved.unit);
 
   const [projects, catalogResponse] = await Promise.all([
     getProjectsBySlugsForComparison(slugs),
     getProjects({ page: 1, limit: 24 }),
   ]);
 
-  const items = projects.map(extractProjectComparisonMetrics);
+  let activePoliciesByProjectId = new Map<string, ProjectSalesPolicyRecord>();
+  if (projects.length > 0) {
+    try {
+      activePoliciesByProjectId = await getActiveSalesPoliciesByProjectIds(
+        projects.map((project) => project.id),
+      );
+    } catch {
+      activePoliciesByProjectId = new Map();
+    }
+  }
+
+  const items = projects.map((project) =>
+    extractProjectComparisonMetrics(
+      project,
+      activePoliciesByProjectId.get(project.id) ?? null,
+    ),
+  );
   const benchmark = computeComparisonBenchmark(items);
   const availableProjects = catalogResponse.data.map((project) => ({
     slug: project.slug,
@@ -116,6 +147,7 @@ export default async function ProjectComparePage({
       items={items}
       benchmark={benchmark}
       availableProjects={availableProjects}
+      initialUnitCategory={initialUnitCategory}
       showMockData={isPublicMockBadgeEnabled()}
       leadMockConfig={{
         enabled: isApiMockFallbackEnabled(),

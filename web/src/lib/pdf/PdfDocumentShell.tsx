@@ -63,7 +63,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 600,
     color: EXPORT_PALETTE.pine,
-    letterSpacing: -0.2,
   },
   docTypeLabel: {
     fontFamily: PDF_FONT_BODY,
