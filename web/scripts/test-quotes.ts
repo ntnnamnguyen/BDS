@@ -15,6 +15,7 @@ import {
 import {
   adminQuoteSnapshotSchema,
   generateQuoteShortCode,
+  policyLoanBreakdownSchema,
   publicQuoteSnapshotSchema,
   toPublicQuoteSnapshot,
 } from "@/features/quotes/schemas";
@@ -354,4 +355,59 @@ test("Test 8: PublicQuoteView.tsx adheres to Editorial v4 and excludes internalN
   assert.ok(!viewSrc.includes("rounded-full"));
   assert.ok(!viewSrc.includes("internalNote"));
   assert.ok(!viewSrc.includes("@/server/"));
+});
+
+// Test 9 — policyLoanBreakdownSchema preserves 3-phase loan fields and stays backward compatible
+test("Test 9: policyLoanBreakdownSchema preserves 3-phase loan fields and parses legacy snapshots", () => {
+  const stressBase = {
+    key: "base" as const,
+    label: "Cơ sở",
+    interestRate: 9.5,
+    monthlyPayment: 42_000_000,
+    netMonthlyCashflow: -12_000_000,
+    monthlyOutOfPocket: 12_000_000,
+    pressureLevel: "moderate" as const,
+  };
+  const legacyPayload = {
+    maxLtvPercent: 70,
+    htlsLtvPercent: 70,
+    selectedLtvPercent: 70,
+    htlsLoanAmount: 4_200_000_000,
+    nonHtlsLoanAmount: 0,
+    totalLoanAmount: 4_200_000_000,
+    equityRequired: 1_800_000_000,
+    htlsStartMonthOffset: 0,
+    htlsEndMonthOffset: 24,
+    htlsMonths: 24,
+    htlsRate: 0,
+    nonHtlsInterestRate: 9.5,
+    floatingInterestRate: 9.5,
+    loanTermYears: 20,
+    prepaymentFeePercent: 2,
+    promoMonthlyPayment: 0,
+    postGraceBase: stressBase,
+    postGracePlus2: { ...stressBase, key: "plus2" as const, label: "+2%", interestRate: 11.5 },
+    postGracePlus4: { ...stressBase, key: "plus4" as const, label: "+4%", interestRate: 13.5 },
+    paymentJumpAmount: 42_000_000,
+  };
+
+  const parsedLegacy = policyLoanBreakdownSchema.parse(legacyPayload);
+  assert.equal(parsedLegacy.principalGraceMonths, undefined);
+  assert.equal(parsedLegacy.postHtlsGraceMonths, undefined);
+  assert.equal(parsedLegacy.postHtlsGraceMonthlyPayment, undefined);
+  assert.equal(parsedLegacy.amortizingStartMonthOffset, undefined);
+
+  const threePhasePayload = {
+    ...legacyPayload,
+    principalGraceMonths: 36,
+    postHtlsGraceMonths: 12,
+    postHtlsGraceMonthlyPayment: 33_250_000,
+    amortizingStartMonthOffset: 36,
+  };
+
+  const parsedThreePhase = policyLoanBreakdownSchema.parse(threePhasePayload);
+  assert.equal(parsedThreePhase.principalGraceMonths, 36);
+  assert.equal(parsedThreePhase.postHtlsGraceMonths, 12);
+  assert.equal(parsedThreePhase.postHtlsGraceMonthlyPayment, 33_250_000);
+  assert.equal(parsedThreePhase.amortizingStartMonthOffset, 36);
 });

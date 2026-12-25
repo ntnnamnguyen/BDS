@@ -421,7 +421,7 @@ export function ComparisonCashflowRows({
                 return <span className="italic text-tlc-muted">—</span>;
               }
               return (
-                <p className="metric-value text-[11px] leading-snug text-tlc-body">
+                <p className="tabular-nums text-[11px] leading-snug text-tlc-body">
                   {summary}
                 </p>
               );

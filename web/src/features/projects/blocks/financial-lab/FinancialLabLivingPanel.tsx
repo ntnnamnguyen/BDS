@@ -57,9 +57,21 @@ function parseClampedNumber(
   min: number,
   max: number,
 ): number {
+  if (raw.trim() === "") return min;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed)) return min;
   return Math.min(max, Math.max(min, parsed));
+}
+
+function parseOptionalBounded(
+  raw: string,
+  min: number,
+  max: number,
+): number | null {
+  if (raw.trim() === "") return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
+  return parsed;
 }
 
 /** Interactive Tab 3 ("3. Chi phí khi ở") calculator for move-in and monthly living costs. */
@@ -82,16 +94,29 @@ export function FinancialLabLivingPanel({
 
   const [prevInitialArea, setPrevInitialArea] = useState(normalizedInitialArea);
   const [areaSqm, setAreaSqm] = useState(normalizedInitialArea);
+  const [areaDraft, setAreaDraft] = useState(() =>
+    String(normalizedInitialArea),
+  );
   const [finishTier, setFinishTier] = useState<InteriorFinishTier>("standard");
   const [managementFeePerSqm, setManagementFeePerSqm] = useState(
     DEFAULT_MANAGEMENT_FEE_PER_SQM,
   );
+  const [managementFeeDraft, setManagementFeeDraft] = useState(() =>
+    String(DEFAULT_MANAGEMENT_FEE_PER_SQM),
+  );
   const [carSlots, setCarSlots] = useState(DEFAULT_CAR_SLOTS);
+  const [carSlotsDraft, setCarSlotsDraft] = useState(() =>
+    String(DEFAULT_CAR_SLOTS),
+  );
   const [motorbikeSlots, setMotorbikeSlots] = useState(DEFAULT_MOTORBIKE_SLOTS);
+  const [motorbikeSlotsDraft, setMotorbikeSlotsDraft] = useState(() =>
+    String(DEFAULT_MOTORBIKE_SLOTS),
+  );
 
   if (normalizedInitialArea !== prevInitialArea) {
     setPrevInitialArea(normalizedInitialArea);
     setAreaSqm(normalizedInitialArea);
+    setAreaDraft(String(normalizedInitialArea));
   }
 
   const breakdown = useMemo(
@@ -159,10 +184,18 @@ export function FinancialLabLivingPanel({
             min={20}
             max={1000}
             step={0.5}
-            value={areaSqm}
-            onChange={(event) =>
-              setAreaSqm(parseClampedNumber(event.target.value, 20, 1000))
-            }
+            value={areaDraft}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setAreaDraft(raw);
+              const parsed = parseOptionalBounded(raw, 20, 1000);
+              if (parsed !== null) setAreaSqm(parsed);
+            }}
+            onBlur={() => {
+              const clamped = parseClampedNumber(areaDraft, 20, 1000);
+              setAreaSqm(clamped);
+              setAreaDraft(String(clamped));
+            }}
             className={NUMBER_INPUT_CLASS}
           />
         </div>
@@ -177,12 +210,18 @@ export function FinancialLabLivingPanel({
             min={0}
             max={200000}
             step={1000}
-            value={managementFeePerSqm}
-            onChange={(event) =>
-              setManagementFeePerSqm(
-                parseClampedNumber(event.target.value, 0, 200000),
-              )
-            }
+            value={managementFeeDraft}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setManagementFeeDraft(raw);
+              const parsed = parseOptionalBounded(raw, 0, 200000);
+              if (parsed !== null) setManagementFeePerSqm(parsed);
+            }}
+            onBlur={() => {
+              const clamped = parseClampedNumber(managementFeeDraft, 0, 200000);
+              setManagementFeePerSqm(clamped);
+              setManagementFeeDraft(String(clamped));
+            }}
             className={NUMBER_INPUT_CLASS}
           />
         </div>
@@ -234,12 +273,20 @@ export function FinancialLabLivingPanel({
             min={0}
             max={10}
             step={1}
-            value={carSlots}
-            onChange={(event) =>
-              setCarSlots(
-                Math.round(parseClampedNumber(event.target.value, 0, 10)),
-              )
-            }
+            value={carSlotsDraft}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setCarSlotsDraft(raw);
+              const parsed = parseOptionalBounded(raw, 0, 10);
+              if (parsed !== null) setCarSlots(Math.round(parsed));
+            }}
+            onBlur={() => {
+              const clamped = Math.round(
+                parseClampedNumber(carSlotsDraft, 0, 10),
+              );
+              setCarSlots(clamped);
+              setCarSlotsDraft(String(clamped));
+            }}
             className={NUMBER_INPUT_CLASS}
           />
         </div>
@@ -254,12 +301,20 @@ export function FinancialLabLivingPanel({
             min={0}
             max={10}
             step={1}
-            value={motorbikeSlots}
-            onChange={(event) =>
-              setMotorbikeSlots(
-                Math.round(parseClampedNumber(event.target.value, 0, 10)),
-              )
-            }
+            value={motorbikeSlotsDraft}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setMotorbikeSlotsDraft(raw);
+              const parsed = parseOptionalBounded(raw, 0, 10);
+              if (parsed !== null) setMotorbikeSlots(Math.round(parsed));
+            }}
+            onBlur={() => {
+              const clamped = Math.round(
+                parseClampedNumber(motorbikeSlotsDraft, 0, 10),
+              );
+              setMotorbikeSlots(clamped);
+              setMotorbikeSlotsDraft(String(clamped));
+            }}
             className={NUMBER_INPUT_CLASS}
           />
         </div>

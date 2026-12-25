@@ -357,7 +357,7 @@ export function FinancialLabBlock({
               areaSqm={livingAreaSqm}
               equityUntilHandover={livingEquityUntilHandover}
               kpbtAmount={livingKpbtAmount}
-              equityIncludesKpbt={true}
+              equityIncludesKpbt={Boolean(state.activeEvaluatedScheme)}
               postGraceMonthlyPayment={livingPostGraceMonthlyPayment}
               projectName={leadContext?.projectName}
               unitLabel={state.activeUnit ? state.unitDescriptor : undefined}
