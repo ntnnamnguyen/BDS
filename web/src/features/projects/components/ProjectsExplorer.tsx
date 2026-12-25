@@ -42,7 +42,10 @@ import {
   TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
 import type { MapBounds } from "@/features/projects/location";
-import { normalizeProjectTagKey } from "@/features/projects/tags";
+import {
+  normalizeProjectTagKey,
+  QUICK_PROJECT_LIFESTYLE_TAGS,
+} from "@/features/projects/tags";
 import type {
   ProjectBudgetBucket,
   ProjectProductType,
@@ -143,17 +146,6 @@ const QUICK_AREA_CHIPS = TAY_HO_AREA_CHIPS.map((area) => ({
   label: DESKTOP_QUICK_AREA_LABELS[area] ?? area,
 }));
 
-const QUICK_LIFESTYLE_TAGS = [
-  "Ven hồ Tây",
-  "Mật độ thấp",
-  "Cộng đồng Expat",
-  "Không gian sống xanh",
-  "Compound khép kín",
-  "Gần trường quốc tế",
-  "Hạng sang",
-  "Gần tuyến Metro",
-] as const;
-
 export function ProjectsExplorer({
   projects,
   meta,
@@ -225,7 +217,7 @@ export function ProjectsExplorer({
     activeAreas,
   );
   const orderedLifestyleTags = orderLifestyleTagsWithActiveFirst(
-    QUICK_LIFESTYLE_TAGS,
+    QUICK_PROJECT_LIFESTYLE_TAGS,
     activeTags,
   );
   const visibleDesktopTagCount = Math.max(8, activeTags.length);

@@ -25,6 +25,7 @@ import {
   type SpecificCompareUnitCategory,
 } from "@/features/projects/compare-unit-buckets";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
+import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
@@ -64,6 +65,11 @@ export {
   parseAreaSqmValue,
   parsePricePerSqmRangeText,
 } from "@/features/projects/compare-format";
+export {
+  computeComparisonTagsDiff,
+  type ComparisonTagsDiffResult,
+  type ProjectComparisonTagPartition,
+} from "@/features/projects/compare-tags";
 
 export const MAX_COMPARE_PROJECTS = 3;
 
@@ -413,6 +419,7 @@ export function extractProjectComparisonMetrics(
     name: project.name,
     productType: project.productType,
     productTypeLabel: getProductTypeLabel(project.productType),
+    tags: normalizeProjectTags(project.tags),
     location: project.location,
     thumbnailUrl: project.thumbnailUrl,
     photoTakenAt: project.photoTakenAt ?? null,

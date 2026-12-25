@@ -15,6 +15,7 @@ interface ComparisonBudgetBarProps {
   paymentMode: ComparePaymentMode;
   equityBudget: number | null;
   monthlyBudget: number | null;
+  embedded?: boolean;
   onChange: (nextEquity: number | null, nextMonthly: number | null) => void;
 }
 
@@ -67,6 +68,7 @@ export function ComparisonBudgetBar({
   paymentMode,
   equityBudget,
   monthlyBudget,
+  embedded = false,
   onChange,
 }: ComparisonBudgetBarProps) {
   const [prevEquity, setPrevEquity] = useState<number | null>(equityBudget);
@@ -134,7 +136,11 @@ export function ComparisonBudgetBar({
   return (
     <section
       aria-label="Lọc nhanh theo ngân sách"
-      className="rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-3"
+      className={
+        embedded
+          ? "px-3.5 py-2.5 sm:px-4"
+          : "rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-3"
+      }
     >
       {/* Mobile collapsed 1-line summary */}
       {hasFilter && !isMobileExpanded && (

@@ -10,39 +10,60 @@ export const MAX_PROJECT_TAG_LENGTH = 48;
 export const PROJECT_LIFESTYLE_TAG_GROUPS: readonly ProjectLifestyleTagGroup[] =
   [
     {
-      id: "segment",
-      label: "Phân khúc & Định vị",
+      id: "model",
+      label: "Mô hình & Riêng tư",
       tags: [
-        "Hạng sang",
-        "Siêu sang",
-        "Biệt thự di sản",
+        "Đại đô thị đồng bộ",
         "Compound khép kín",
+        "Boutique giới hạn",
+        "Thang máy riêng",
       ],
     },
     {
-      id: "environment",
-      label: "Không gian & Môi trường sống",
+      id: "space",
+      label: "Không gian & Hạ tầng ở",
       tags: [
-        "Không gian sống xanh",
-        "Ven hồ Tây",
         "Mật độ thấp",
         "View hồ / công viên",
+        "Không gian sống xanh",
+        "Đủ chỗ đỗ ô tô",
       ],
     },
     {
-      id: "community",
+      id: "connectivity",
       label: "Cộng đồng & Kết nối",
       tags: [
         "Cộng đồng Expat",
         "Gần trường quốc tế",
         "Gần tuyến Metro",
-        "Phù hợp gia đình đa thế hệ",
+        "Tiện ích sinh hoạt đủ",
+      ],
+    },
+    {
+      id: "ownership",
+      label: "Công năng sở hữu",
+      tags: [
+        "Tối ưu ở thực",
+        "Gia đình đa thế hệ",
+        "Dễ cho thuê",
+        "Tích sản lõi nội đô",
       ],
     },
   ] as const;
 
 export const PRESET_PROJECT_LIFESTYLE_TAGS: readonly string[] =
   PROJECT_LIFESTYLE_TAG_GROUPS.flatMap((group) => group.tags);
+
+export const QUICK_PROJECT_LIFESTYLE_TAGS: readonly string[] = [
+  "Đại đô thị đồng bộ",
+  "Mật độ thấp",
+  "Đủ chỗ đỗ ô tô",
+  "Gần tuyến Metro",
+  "Không gian sống xanh",
+  "Compound khép kín",
+  "Cộng đồng Expat",
+  "Dễ cho thuê",
+] as const;
 
 export function normalizeProjectTagKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");

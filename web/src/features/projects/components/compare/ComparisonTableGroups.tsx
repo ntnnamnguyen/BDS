@@ -26,6 +26,7 @@ import {
   type AvailableCompareOption,
   type GroupKey,
 } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+import { ComparisonTagsRow } from "@/features/projects/components/compare/ComparisonTagsRow";
 import { getProjectImageSource } from "@/features/projects/image";
 import { cn } from "@/lib/utils";
 
@@ -177,6 +178,12 @@ export function ComparisonTableGroups({
           role="rowgroup"
           className="block divide-y divide-tlc-border text-xs text-tlc-ink md:table-row-group"
         >
+          <ComparisonTagsRow
+            items={items}
+            onlyDifferences={onlyDifferences}
+            isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+          />
+
           <ComparisonGroupHeaderRow
             id="compare-pricing"
             title="1. Định giá & Chính sách bán hàng"

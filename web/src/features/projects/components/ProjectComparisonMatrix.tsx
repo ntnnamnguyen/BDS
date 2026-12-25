@@ -166,7 +166,12 @@ export function ProjectComparisonMatrix({
   const budgetContextBanner = showBudgetContextBanner ? (
     <div
       role="status"
-      className="flex items-center justify-between gap-2 rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-2.5"
+      className={cn(
+        "flex items-center justify-between gap-2",
+        items.length >= 2
+          ? "px-3.5 py-2 sm:px-4"
+          : "rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-2.5",
+      )}
     >
       <p className="tabular-nums min-w-0 flex-1 text-xs text-tlc-ink">
         <span className="font-semibold">
@@ -185,9 +190,9 @@ export function ProjectComparisonMatrix({
   ) : null;
 
   return (
-    <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
+    <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-6 text-tlc-ink sm:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-6 text-xs text-tlc-muted">
+        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-tlc-muted">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className="hover:text-tlc-bronze">
@@ -207,13 +212,17 @@ export function ProjectComparisonMatrix({
           </ol>
         </nav>
 
-        <header className="border-b border-tlc-border pb-6">
+        <header className="border-b border-tlc-border pb-4">
           <SectionHeading
             as="h1"
             subtitle={`Ma trận đối chiếu song song · Tối đa ${MAX_COMPARE_PROJECTS} dự án`}
             title="So sánh Dự án & Định vị Giá"
             badge={showMockData ? <MockDataBadge /> : null}
-            description="Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
+            description={
+              items.length < 2
+                ? "Đặt lên cùng một bàn cân về khoảng giá thực tế, 6 mốc pháp lý gốc, mật độ thang máy và cảnh báo điểm trừ của từng dự án."
+                : undefined
+            }
             descriptionClassName="hidden sm:block"
             actionsLayout="stack"
             className="mb-0 sm:mb-0"
@@ -221,60 +230,81 @@ export function ProjectComparisonMatrix({
               <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:flex-nowrap">
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 w-fit items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  className="inline-flex h-9 w-fit items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Danh mục
                 </Link>
                 {items.length >= 2 && (
-                  <ShareButton {...shareConfig} variant="outline" size="md" />
+                  <ShareButton {...shareConfig} variant="outline" size="sm" />
                 )}
               </div>
             }
           />
         </header>
 
-        {items.length < 2 && budgetContextBanner && (
-          <div className="mt-6">{budgetContextBanner}</div>
+        {items.length < 2 && (
+          <>
+            {budgetContextBanner && (
+              <div className="mt-4">{budgetContextBanner}</div>
+            )}
+            <ComparisonSelectorBar
+              items={items}
+              remainingOptions={remainingOptions}
+              suggestedPairs={suggestedPairs}
+              pickerSlug={pickerSlug}
+              onPickerSlugChange={setPickerSlug}
+              onAddSlug={handleAddSlug}
+              onRemoveSlug={handleRemoveSlug}
+              onSelectSlugs={navigateWithSlugs}
+            />
+          </>
         )}
 
-        <ComparisonSelectorBar
-          items={items}
-          remainingOptions={remainingOptions}
-          suggestedPairs={suggestedPairs}
-          pickerSlug={pickerSlug}
-          onPickerSlugChange={setPickerSlug}
-          onAddSlug={handleAddSlug}
-          onRemoveSlug={handleRemoveSlug}
-          onSelectSlugs={navigateWithSlugs}
-        />
-
         {items.length >= 2 && (
-          <div className="mt-8 space-y-6">
-            <ComparisonUnitFilterBar
-              options={unitCategoryOptions}
-              value={effectiveUnitCategory}
-              totalProjectCount={items.length}
-              onChange={handleSelectUnitCategory}
-            />
-
-            {effectiveUnitCategory !== "all" && (
-              <ComparisonPaymentModeBar
-                value={activePaymentMode}
-                onChange={handleSelectPaymentMode}
+          <div className="mt-4 space-y-3">
+            <div className="divide-y divide-tlc-border rounded-[4px] border border-tlc-border bg-tlc-surface">
+              <ComparisonSelectorBar
+                embedded
+                items={items}
+                remainingOptions={remainingOptions}
+                suggestedPairs={suggestedPairs}
+                pickerSlug={pickerSlug}
+                onPickerSlugChange={setPickerSlug}
+                onAddSlug={handleAddSlug}
+                onRemoveSlug={handleRemoveSlug}
+                onSelectSlugs={navigateWithSlugs}
               />
-            )}
 
-            {items.length >= 2 && budgetContextBanner}
-
-            {effectiveUnitCategory !== "all" && activePaymentMode !== "none" && (
-              <ComparisonBudgetBar
-                paymentMode={activePaymentMode}
-                equityBudget={buyerEquityBudget}
-                monthlyBudget={buyerMonthlyBudget}
-                onChange={handleBudgetChange}
+              <ComparisonUnitFilterBar
+                embedded
+                options={unitCategoryOptions}
+                value={effectiveUnitCategory}
+                totalProjectCount={items.length}
+                onChange={handleSelectUnitCategory}
               />
-            )}
+
+              {effectiveUnitCategory !== "all" && (
+                <ComparisonPaymentModeBar
+                  embedded
+                  value={activePaymentMode}
+                  onChange={handleSelectPaymentMode}
+                />
+              )}
+
+              {budgetContextBanner}
+
+              {effectiveUnitCategory !== "all" &&
+                activePaymentMode !== "none" && (
+                  <ComparisonBudgetBar
+                    embedded
+                    paymentMode={activePaymentMode}
+                    equityBudget={buyerEquityBudget}
+                    monthlyBudget={buyerMonthlyBudget}
+                    onChange={handleBudgetChange}
+                  />
+                )}
+            </div>
 
             {hasActiveBudget && activePaymentMode !== "none" ? (
               <ComparisonAdvisorStrip
@@ -292,45 +322,47 @@ export function ProjectComparisonMatrix({
               />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
-              <div className="flex min-w-0 w-full flex-wrap items-center gap-3 md:w-auto">
-                <label className="inline-flex cursor-pointer select-none items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={onlyDifferences}
-                    onChange={(event) =>
-                      setOnlyDifferences(event.target.checked)
-                    }
-                    className="size-4 accent-tlc-pine"
-                  />
-                  <span className="text-xs font-semibold text-tlc-ink">
-                    Chỉ hiện tiêu chí có điểm khác biệt
-                  </span>
-                </label>
+            <div className="space-y-2">
+              <div className="flex flex-col gap-2 py-0.5 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer select-none items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={onlyDifferences}
+                      onChange={(event) =>
+                        setOnlyDifferences(event.target.checked)
+                      }
+                      className="size-4 accent-tlc-pine"
+                    />
+                    <span className="text-xs font-semibold text-tlc-ink">
+                      Chỉ hiện tiêu chí có điểm khác biệt
+                    </span>
+                  </label>
 
-                <button
-                  type="button"
-                  onClick={handleToggleAllGroups}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
-                >
-                  {allGroupsOpen ? (
-                    <>
-                      <ChevronUp
-                        className="h-3.5 w-3.5 text-tlc-pine"
-                        aria-hidden="true"
-                      />
-                      <span>Thu gọn</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown
-                        className="h-3.5 w-3.5 text-tlc-pine"
-                        aria-hidden="true"
-                      />
-                      <span>Mở tất cả</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleAllGroups}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine"
+                  >
+                    {allGroupsOpen ? (
+                      <>
+                        <ChevronUp
+                          className="h-3.5 w-3.5 text-tlc-pine"
+                          aria-hidden="true"
+                        />
+                        <span>Thu gọn</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown
+                          className="h-3.5 w-3.5 text-tlc-pine"
+                          aria-hidden="true"
+                        />
+                        <span>Mở tất cả</span>
+                      </>
+                    )}
+                  </button>
+                </div>
 
                 {mobilePairOptions.length > 0 && (
                   <div className="flex min-w-0 w-full flex-col gap-1.5 md:hidden">
@@ -339,7 +371,7 @@ export function ProjectComparisonMatrix({
                     </span>
                     <ScrollRail
                       wrapFrom="md"
-                      fadeBgClassName="from-tlc-surface"
+                      fadeBgClassName="from-tlc-canvas"
                       role="group"
                       aria-label="Chọn cặp dự án so sánh trên mobile"
                     >
@@ -367,52 +399,52 @@ export function ProjectComparisonMatrix({
                     </ScrollRail>
                   </div>
                 )}
+
+                {effectiveUnitCategory !== "all" && matchedProjectCount < 2 ? (
+                  <p className="min-w-0 text-xs text-tlc-muted">
+                    Chỉ{" "}
+                    <span className="metric-value font-semibold text-tlc-ink">
+                      {matchedProjectCount}/{items.length}
+                    </span>{" "}
+                    dự án có loại căn {activeUnitLabel}
+                  </p>
+                ) : (
+                  activeBenchmark.averagePricePerSqm !== null &&
+                  (effectiveUnitCategory === "all" ||
+                    activeBenchmark.itemsWithPriceCount >= 2) && (
+                    <p className="min-w-0 text-xs text-tlc-muted">
+                      Đơn giá tham chiếu TB
+                      {activeUnitLabel ? ` (${activeUnitLabel})` : " nhóm"}:{" "}
+                      <strong className="metric-value font-mono text-tlc-ink">
+                        {formatVND(activeBenchmark.averagePricePerSqm)}/m²
+                      </strong>{" "}
+                      <span className="metric-value">
+                        ({activeBenchmark.itemsWithPriceCount}/{items.length} dự
+                        án có dữ liệu)
+                      </span>
+                    </p>
+                  )
+                )}
               </div>
 
-              {effectiveUnitCategory !== "all" && matchedProjectCount < 2 ? (
-                <p className="min-w-0 text-xs text-tlc-muted">
-                  Chỉ{" "}
-                  <span className="metric-value font-semibold text-tlc-ink">
-                    {matchedProjectCount}/{items.length}
-                  </span>{" "}
-                  dự án có loại căn {activeUnitLabel}
-                </p>
-              ) : (
-                activeBenchmark.averagePricePerSqm !== null &&
-                (effectiveUnitCategory === "all" ||
-                  activeBenchmark.itemsWithPriceCount >= 2) && (
-                  <p className="min-w-0 text-xs text-tlc-muted">
-                    Đơn giá tham chiếu TB
-                    {activeUnitLabel ? ` (${activeUnitLabel})` : " nhóm"}:{" "}
-                    <strong className="metric-value font-mono text-tlc-ink">
-                      {formatVND(activeBenchmark.averagePricePerSqm)}/m²
-                    </strong>{" "}
-                    <span className="metric-value">
-                      ({activeBenchmark.itemsWithPriceCount}/{items.length} dự
-                      án có dữ liệu)
-                    </span>
-                  </p>
-                )
-              )}
+              <ComparisonTableGroups
+                items={activeItems}
+                benchmark={activeBenchmark}
+                availableProjects={availableProjects}
+                openGroups={openGroups}
+                onlyDifferences={onlyDifferences}
+                activeUnitCategory={effectiveUnitCategory}
+                activeUnitLabel={activeUnitLabel}
+                paymentMode={activePaymentMode}
+                cashflowBySlug={cashflowBySlug}
+                cashflowWinners={cashflowWinners}
+                isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+                onToggleGroup={toggleGroup}
+                onReplaceSlug={handleReplaceSlug}
+                onSelectUnit={handleSelectUnitOverride}
+                onSelectScheme={handleSelectSchemeOverride}
+              />
             </div>
-
-            <ComparisonTableGroups
-              items={activeItems}
-              benchmark={activeBenchmark}
-              availableProjects={availableProjects}
-              openGroups={openGroups}
-              onlyDifferences={onlyDifferences}
-              activeUnitCategory={effectiveUnitCategory}
-              activeUnitLabel={activeUnitLabel}
-              paymentMode={activePaymentMode}
-              cashflowBySlug={cashflowBySlug}
-              cashflowWinners={cashflowWinners}
-              isColumnHiddenOnMobile={isColumnHiddenOnMobile}
-              onToggleGroup={toggleGroup}
-              onReplaceSlug={handleReplaceSlug}
-              onSelectUnit={handleSelectUnitOverride}
-              onSelectScheme={handleSelectSchemeOverride}
-            />
 
             <div className="rounded-[4px] border border-tlc-border bg-tlc-surface px-4 pb-4">
               <ExportShareBar

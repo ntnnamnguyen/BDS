@@ -8,7 +8,10 @@ import {
   jsonValueSchema,
   type ListEnvelope,
 } from "@/lib/api/schemas";
-import { MAX_PROJECT_TAG_LENGTH } from "@/features/projects/tags";
+import {
+  MAX_PROJECT_TAG_LENGTH,
+  PRESET_PROJECT_LIFESTYLE_TAGS,
+} from "@/features/projects/tags";
 
 export const PROJECT_BLOCK_TYPES = [
   "HERO",
@@ -788,7 +791,7 @@ export const projectListQuerySchema = z
     tag: z.string().trim().min(1).max(MAX_PROJECT_TAG_LENGTH).optional(),
     tags: z
       .array(z.string().trim().min(1).max(MAX_PROJECT_TAG_LENGTH))
-      .max(12)
+      .max(PRESET_PROJECT_LIFESTYLE_TAGS.length)
       .optional(),
   })
   .strict();

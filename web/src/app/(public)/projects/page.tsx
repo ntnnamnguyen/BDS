@@ -8,6 +8,7 @@ import {
   normalizeQueryTagList,
 } from "@/features/projects/filters";
 import { projectListQuerySchema } from "@/features/projects/schemas";
+import { PRESET_PROJECT_LIFESTYLE_TAGS } from "@/features/projects/tags";
 import {
   isApiMockFallbackEnabled,
   isPublicMockBadgeEnabled,
@@ -68,13 +69,14 @@ function parseMultiParam(
     ) => { success: true; data: string[] | undefined } | { success: false };
   },
   normalize: (values: string[]) => string[],
+  maxItems: number,
 ): string[] {
   const rawItems = Array.isArray(raw) ? raw : raw !== undefined ? [raw] : [];
   const validated = rawItems
     .map((value) => parseSchemaField(itemSchema, value))
     .filter((value): value is string => Boolean(value));
   const normalized = normalize(validated);
-  return parseSchemaField(arraySchema, normalized) ?? normalized.slice(0, 12);
+  return parseSchemaField(arraySchema, normalized) ?? normalized.slice(0, maxItems);
 }
 
 function parseProjectsQuery(resolved: ProjectsSearchParams) {
@@ -85,12 +87,14 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
     shape.area,
     shape.areas,
     (areas) => normalizeQueryAreaList({ areas }),
+    12,
   );
   const activeTags = parseMultiParam(
     resolved.tag,
     shape.tag,
     shape.tags,
     (tags) => normalizeQueryTagList({ tags }),
+    PRESET_PROJECT_LIFESTYLE_TAGS.length,
   );
   const activeProductType = parseSchemaField(
     shape.productType,

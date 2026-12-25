@@ -46,6 +46,7 @@ import {
   matchesProjectTag,
   normalizeProjectTags,
   PRESET_PROJECT_LIFESTYLE_TAGS,
+  QUICK_PROJECT_LIFESTYLE_TAGS,
 } from "@/features/projects/tags";
 import {
   areCoordinatesDistinct,
@@ -68,6 +69,7 @@ import {
   buildSuggestedComparisonPairs,
   classifyCompareUnitCategory,
   computeComparisonBenchmark,
+  computeComparisonTagsDiff,
   extractProjectComparisonMetrics,
   getAvailableCompareUnitCategories,
   normalizeCompareSlugs,
@@ -2789,8 +2791,8 @@ test("Projects area & lifestyle filters: options, schema, and area + search + ta
     [...TAY_HO_AREA_CHIPS],
   );
 
-  // LIFESTYLE_TAG_FILTER_OPTIONS contains default empty option + all 12 preset lifestyle tags
-  assert.equal(PRESET_PROJECT_LIFESTYLE_TAGS.length, 12);
+  // LIFESTYLE_TAG_FILTER_OPTIONS contains default empty option + all 16 preset lifestyle tags
+  assert.equal(PRESET_PROJECT_LIFESTYLE_TAGS.length, 16);
   assert.equal(
     LIFESTYLE_TAG_FILTER_OPTIONS.length,
     PRESET_PROJECT_LIFESTYLE_TAGS.length + 1,
@@ -5490,4 +5492,165 @@ test("SPEC C Round 2 regressions: no duplicate /th/th or /th/tháng suffixes and
   });
   assert.equal(unassessedAdvice.tier, "unassessed");
   assert.equal(unassessedAdvice.recoveryAction, null);
+});
+
+test("SPEC D: compare-tags diff partitioning and extractProjectComparisonMetrics tags", () => {
+  // 1. extractProjectComparisonMetrics normalizes, deduplicates case-insensitively, and caps at 6 tags
+  const taggedProject: ProjectDetail = {
+    ...buildCompleteProject({
+      id: "dddddddd-1111-4111-8111-111111111111",
+      slug: "spec-d-tagged",
+      name: "Spec D Tagged",
+      tags: [
+        "  Hạng sang  ",
+        "Ven hồ Tây",
+        "hạng sang",
+        "Mật độ thấp",
+        "Cộng đồng Expat",
+        "Gần tuyến Metro",
+        "Siêu sang",
+        "Extra 7th tag",
+      ],
+    }),
+    page: null,
+  };
+  const extracted = extractProjectComparisonMetrics(taggedProject);
+  assert.deepEqual(extracted.tags, [
+    "Hạng sang",
+    "Ven hồ Tây",
+    "Mật độ thấp",
+    "Cộng đồng Expat",
+    "Gần tuyến Metro",
+    "Siêu sang",
+  ]);
+
+  // 2. Two projects with mixed shared and distinctive tags
+  const twoDiff = computeComparisonTagsDiff([
+    {
+      slug: "starlake",
+      tags: ["Hạng sang", "Mật độ thấp", "Cộng đồng Expat", "Gần tuyến Metro"],
+    },
+    {
+      slug: "heritage",
+      tags: ["Siêu sang", "Ven hồ Tây", "Mật độ thấp", "Cộng đồng Expat"],
+    },
+  ]);
+  assert.equal(twoDiff.hasAnyTags, true);
+  assert.equal(twoDiff.hasDifference, true);
+  assert.deepEqual(twoDiff.sharedKeys, ["mật độ thấp", "cộng đồng expat"]);
+  assert.deepEqual(twoDiff.bySlug.starlake, {
+    distinctive: ["Hạng sang", "Gần tuyến Metro"],
+    shared: ["Mật độ thấp", "Cộng đồng Expat"],
+    allOrdered: [
+      "Hạng sang",
+      "Gần tuyến Metro",
+      "Mật độ thấp",
+      "Cộng đồng Expat",
+    ],
+  });
+  assert.deepEqual(twoDiff.bySlug.heritage, {
+    distinctive: ["Siêu sang", "Ven hồ Tây"],
+    shared: ["Mật độ thấp", "Cộng đồng Expat"],
+    allOrdered: [
+      "Siêu sang",
+      "Ven hồ Tây",
+      "Mật độ thấp",
+      "Cộng đồng Expat",
+    ],
+  });
+
+  // 3. Three projects where 2/3 share a tag and the 3rd lacks it -> still distinctive
+  const threeDiff = computeComparisonTagsDiff([
+    { slug: "p1", tags: ["Ven hồ Tây", "Mật độ thấp"] },
+    { slug: "p2", tags: ["Ven hồ Tây", "Mật độ thấp"] },
+    { slug: "p3", tags: ["Mật độ thấp"] },
+  ]);
+  assert.equal(threeDiff.hasAnyTags, true);
+  assert.equal(threeDiff.hasDifference, true);
+  assert.deepEqual(threeDiff.sharedKeys, ["mật độ thấp"]);
+  assert.deepEqual(threeDiff.bySlug.p1?.distinctive, ["Ven hồ Tây"]);
+  assert.deepEqual(threeDiff.bySlug.p2?.distinctive, ["Ven hồ Tây"]);
+  assert.deepEqual(threeDiff.bySlug.p3?.distinctive, []);
+  assert.deepEqual(threeDiff.bySlug.p3?.shared, ["Mật độ thấp"]);
+
+  // 4. Two projects with identical tag sets (different order, casing, spacing)
+  const sameDiff = computeComparisonTagsDiff([
+    { slug: "a", tags: ["Mật độ thấp", "Hạng sang"] },
+    { slug: "b", tags: ["hạng   sang", "Mật Độ Thấp"] },
+  ]);
+  assert.equal(sameDiff.hasAnyTags, true);
+  assert.equal(sameDiff.hasDifference, false);
+  assert.deepEqual(sameDiff.bySlug.a?.distinctive, []);
+  assert.deepEqual(sameDiff.bySlug.b?.distinctive, []);
+  assert.equal(sameDiff.bySlug.a?.shared.length, 2);
+  assert.equal(sameDiff.bySlug.b?.shared.length, 2);
+
+  // 5. One empty & both empty
+  const partialEmpty = computeComparisonTagsDiff([
+    { slug: "with-tags", tags: ["Hạng sang"] },
+    { slug: "empty", tags: [] },
+  ]);
+  assert.equal(partialEmpty.hasAnyTags, true);
+  assert.equal(partialEmpty.hasDifference, true);
+  assert.deepEqual(partialEmpty.sharedKeys, []);
+
+  const allEmpty = computeComparisonTagsDiff([
+    { slug: "e1", tags: [] },
+    { slug: "e2", tags: undefined },
+  ]);
+  assert.equal(allEmpty.hasAnyTags, false);
+  assert.equal(allEmpty.hasDifference, false);
+  assert.deepEqual(allEmpty.sharedKeys, []);
+});
+
+test("SPEC E: 16-axis preset tags, quick chips subset, schema limit, and custom tag compatibility", () => {
+  // 1. 16 preset tags and 8 quick chips subset
+  assert.equal(PRESET_PROJECT_LIFESTYLE_TAGS.length, 16);
+  assert.equal(QUICK_PROJECT_LIFESTYLE_TAGS.length, 8);
+  const presetSet = new Set(PRESET_PROJECT_LIFESTYLE_TAGS);
+  for (const quickTag of QUICK_PROJECT_LIFESTYLE_TAGS) {
+    assert.ok(
+      presetSet.has(quickTag),
+      `Quick chip "${quickTag}" must belong to PRESET_PROJECT_LIFESTYLE_TAGS`,
+    );
+  }
+
+  // 2. projectListQuerySchema accepts all 16 preset tags and rejects 17
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      tags: [...PRESET_PROJECT_LIFESTYLE_TAGS],
+    }).success,
+    true,
+  );
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      tags: [...PRESET_PROJECT_LIFESTYLE_TAGS, "Extra Tag 17"],
+    }).success,
+    false,
+  );
+
+  // 3. Custom tags preserved, deduplicated case-insensitively with presets, capped at 6
+  const mixedTags = normalizeProjectTags([
+    "  Mật độ thấp  ",
+    "mật độ   thấp",
+    "Sảnh thang máy riêng",
+    "Đủ chỗ đỗ ô tô",
+    "Dễ cho thuê",
+    "Gần tuyến Metro",
+    "Tích sản lõi nội đô",
+    "Thẻ thứ 7 bị cắt",
+  ]);
+  assert.deepEqual(mixedTags, [
+    "Mật độ thấp",
+    "Sảnh thang máy riêng",
+    "Đủ chỗ đỗ ô tô",
+    "Dễ cho thuê",
+    "Gần tuyến Metro",
+    "Tích sản lõi nội đô",
+  ]);
+
+  // 4. matchesProjectTag matches both new preset and custom tag case-insensitively
+  assert.equal(matchesProjectTag(mixedTags, "đủ chỗ đỗ ô tô"), true);
+  assert.equal(matchesProjectTag(mixedTags, "sảnh thang máy riêng"), true);
+  assert.equal(matchesProjectTag(mixedTags, "Thẻ không tồn tại"), false);
 });

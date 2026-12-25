@@ -10,17 +10,24 @@ import { cn } from "@/lib/utils";
 
 interface ComparisonPaymentModeBarProps {
   value: ComparePaymentMode;
+  embedded?: boolean;
   onChange: (next: ComparePaymentMode) => void;
 }
 
 export function ComparisonPaymentModeBar({
   value,
+  embedded = false,
   onChange,
 }: ComparisonPaymentModeBarProps) {
   return (
     <section
       aria-label="Chọn phương án thanh toán mô phỏng"
-      className="flex flex-col gap-2 rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+      className={cn(
+        "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3",
+        embedded
+          ? "px-3.5 py-2.5 sm:px-4"
+          : "rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-3",
+      )}
     >
       <span className="shrink-0 text-xs font-semibold text-tlc-muted">
         Phương án thanh toán:

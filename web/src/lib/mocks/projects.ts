@@ -94,10 +94,11 @@ const RAW_MOCK_PROJECTS = [
       "Liền kề 3 tổ hợp công viên, trường Dewey & trung tâm hành chính mới",
     ],
     tags: [
-      "Hạng sang",
+      "Đại đô thị đồng bộ",
       "Mật độ thấp",
       "Cộng đồng Expat",
       "Gần tuyến Metro",
+      "Dễ cho thuê",
     ],
     analysis: {
       pros: [
@@ -214,10 +215,11 @@ const RAW_MOCK_PROJECTS = [
       "Lưu ý chi phí hoàn thiện thêm 4–7 tỷ đồng nếu mua căn đang ở trạng thái thô",
     ],
     tags: [
-      "Biệt thự di sản",
       "Compound khép kín",
       "Không gian sống xanh",
       "Gần trường quốc tế",
+      "Đủ chỗ đỗ ô tô",
+      "Tích sản lõi nội đô",
     ],
     analysis: {
       pros: [
@@ -337,8 +339,9 @@ const RAW_MOCK_PROJECTS = [
       "Số lượng căn giới hạn (173 căn)",
     ],
     tags: [
-      "Siêu sang",
-      "Ven hồ Tây",
+      "Boutique giới hạn",
+      "Thang máy riêng",
+      "View hồ / công viên",
       "Mật độ thấp",
       "Cộng đồng Expat",
     ],
@@ -456,7 +459,8 @@ const RAW_MOCK_PROJECTS = [
     tags: [
       "Không gian sống xanh",
       "View hồ / công viên",
-      "Phù hợp gia đình đa thế hệ",
+      "Tối ưu ở thực",
+      "Gia đình đa thế hệ",
     ],
     analysis: {
       pros: [
@@ -567,9 +571,10 @@ const RAW_MOCK_PROJECTS = [
       "Phân khúc diện tích lớn 3PN–4PN ít căn nhỏ",
     ],
     tags: [
-      "Hạng sang",
       "View hồ / công viên",
-      "Phù hợp gia đình đa thế hệ",
+      "Gia đình đa thế hệ",
+      "Đủ chỗ đỗ ô tô",
+      "Tiện ích sinh hoạt đủ",
     ],
     analysis: {
       pros: [
@@ -618,7 +623,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: null,
     features: [],
-    tags: ["Siêu sang"],
+    tags: ["Tích sản lõi nội đô"],
     analysis: null,
     featured: false,
     sortOrder: 6,
@@ -651,7 +656,7 @@ const RAW_MOCK_PROJECTS = [
     legalDossier: null,
     expectedYield: "5,4%–6,1%/năm (giả lập)",
     features: ["Căn hộ đã bàn giao", "Tiện ích nội khu khép kín"],
-    tags: ["Compound khép kín", "Phù hợp gia đình đa thế hệ"],
+    tags: ["Compound khép kín", "Tối ưu ở thực", "Gia đình đa thế hệ"],
     analysis: {
       pros: ["Có thể khảo sát sản phẩm thực tế", "Khu vực có nhu cầu ở thật"],
       cons: ["Mật độ xây dựng xung quanh cao"],

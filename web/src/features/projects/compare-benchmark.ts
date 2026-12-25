@@ -45,6 +45,7 @@ export interface ProjectComparisonItem {
   name: string;
   productType: ProjectProductType;
   productTypeLabel: string;
+  tags?: string[];
   location: string | null;
   thumbnailUrl: string | null;
   photoTakenAt: string | null;

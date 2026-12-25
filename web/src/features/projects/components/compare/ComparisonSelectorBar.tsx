@@ -8,12 +8,14 @@ import {
   type SuggestedComparisonPair,
 } from "@/features/projects/compare";
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+import { cn } from "@/lib/utils";
 
 interface ComparisonSelectorBarProps {
   items: readonly ProjectComparisonItem[];
   remainingOptions: readonly AvailableCompareOption[];
   suggestedPairs?: readonly SuggestedComparisonPair[];
   pickerSlug: string;
+  embedded?: boolean;
   onPickerSlugChange: (slug: string) => void;
   onAddSlug: (slug: string) => void;
   onRemoveSlug: (slug: string) => void;
@@ -26,6 +28,7 @@ export function ComparisonSelectorBar({
   remainingOptions,
   suggestedPairs = [],
   pickerSlug,
+  embedded = false,
   onPickerSlugChange,
   onAddSlug,
   onRemoveSlug,
@@ -35,7 +38,12 @@ export function ComparisonSelectorBar({
     <>
       <section
         aria-label="Quản lý danh sách dự án so sánh"
-        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-5"
+        className={cn(
+          "flex flex-wrap items-center justify-between",
+          embedded
+            ? "gap-2.5 px-3.5 py-2.5 sm:px-4"
+            : "mt-6 gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 sm:p-5",
+        )}
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-sans text-xs font-medium text-tlc-muted">
@@ -44,7 +52,10 @@ export function ComparisonSelectorBar({
           {items.map((item) => (
             <span
               key={item.slug}
-              className="inline-flex items-center gap-2 rounded-[4px] border border-tlc-border bg-tlc-elevated px-3 py-1.5 text-xs font-medium text-tlc-ink"
+              className={cn(
+                "inline-flex items-center rounded-[4px] border border-tlc-border bg-tlc-elevated text-xs font-medium text-tlc-ink",
+                embedded ? "gap-1.5 px-2.5 py-1" : "gap-2 px-3 py-1.5",
+              )}
             >
               {item.name}
               <button
@@ -73,7 +84,12 @@ export function ComparisonSelectorBar({
                 aria-label="Chọn dự án thêm vào bảng so sánh"
                 value={pickerSlug}
                 onChange={(event) => onPickerSlugChange(event.target.value)}
-                className="min-h-10 w-full min-w-0 max-w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas py-2 pl-3 pr-9 text-xs font-medium leading-5 text-tlc-ink focus:border-tlc-pine focus:outline-none"
+                className={cn(
+                  "w-full min-w-0 max-w-full appearance-none rounded-[4px] border border-tlc-border bg-tlc-canvas text-xs font-medium text-tlc-ink focus:border-tlc-pine focus:outline-none",
+                  embedded
+                    ? "h-8 min-h-8 py-1.5 pl-2.5 pr-8 leading-4"
+                    : "min-h-10 py-2 pl-3 pr-9 leading-5",
+                )}
               >
                 <option value="">+ Chọn dự án để thêm...</option>
                 {remainingOptions.map((option) => (
@@ -84,7 +100,10 @@ export function ComparisonSelectorBar({
                 ))}
               </select>
               <ChevronDown
-                className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tlc-muted"
+                className={cn(
+                  "pointer-events-none absolute top-1/2 -translate-y-1/2 text-tlc-muted",
+                  embedded ? "right-2 h-3.5 w-3.5" : "right-2.5 h-4 w-4",
+                )}
                 aria-hidden="true"
               />
             </div>
@@ -92,7 +111,10 @@ export function ComparisonSelectorBar({
               type="button"
               disabled={!pickerSlug}
               onClick={() => onAddSlug(pickerSlug)}
-              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-[4px] bg-tlc-pine px-4 text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-40"
+              className={cn(
+                "inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] bg-tlc-pine text-xs font-medium text-tlc-pine-on transition-colors hover:bg-tlc-pine-hover disabled:opacity-40",
+                embedded ? "h-8 px-3" : "h-10 px-4",
+              )}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Thêm
