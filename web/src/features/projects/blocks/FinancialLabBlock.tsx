@@ -14,12 +14,13 @@ import {
   type FinancialLabShareScenario,
 } from "@/features/investment/share-params";
 import { FinancialLabControlsPanel } from "@/features/projects/blocks/financial-lab/FinancialLabControlsPanel";
-import { FinancialLabLivingPlaceholder } from "@/features/projects/blocks/financial-lab/FinancialLabLivingPlaceholder";
+import { FinancialLabLivingPanel } from "@/features/projects/blocks/financial-lab/FinancialLabLivingPanel";
 import { FinancialLabResultsPanel } from "@/features/projects/blocks/financial-lab/FinancialLabResultsPanel";
 import {
   FINANCIAL_LAB_MODE_TABS,
   useFinancialLabState,
 } from "@/features/projects/blocks/financial-lab/useFinancialLabState";
+import { parseAreaSqmValue } from "@/features/projects/compare-format";
 import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
 import type { FinancialLabBlockData } from "@/features/projects/schemas";
@@ -106,6 +107,13 @@ export function FinancialLabBlock({
         opportunityRatePercent: state.opportunityRatePercent,
         loanEvaluationMode: state.loanEvaluationMode,
         labMode: state.activeMode,
+        ...(state.maxEquityBudget !== null && state.maxEquityBudget > 0
+          ? { maxEquityBudget: state.maxEquityBudget }
+          : {}),
+        ...(state.maxMonthlyPaymentBudget !== null &&
+        state.maxMonthlyPaymentBudget > 0
+          ? { maxMonthlyPaymentBudget: state.maxMonthlyPaymentBudget }
+          : {}),
       }),
     [
       shareBasePath,
@@ -124,6 +132,8 @@ export function FinancialLabBlock({
       state.opportunityRatePercent,
       state.loanEvaluationMode,
       state.activeMode,
+      state.maxEquityBudget,
+      state.maxMonthlyPaymentBudget,
     ],
   );
 
@@ -140,17 +150,31 @@ export function FinancialLabBlock({
     buildFinancialLabZaloSummary({
       projectName: leadContext?.projectName,
       unitLabel: state.activeUnit ? state.unitDescriptor : undefined,
-      propertyPrice: state.propertyPrice,
-      ltvPercent: state.ltvPercent,
-      gracePeriodMonths: state.gracePeriodMonths,
-      floatingInterestRate: state.floatingInterestRate,
-      loanTermYears: state.loanTermYears,
-      postGraceMonthlyPayment:
-        state.result.htlsLoan.postGraceBase.monthlyPayment,
-      stress2MonthlyNet:
-        state.result.htlsLoan.postGracePlus2.netMonthlyCashflow,
-      stress2MonthlyPayment:
-        state.result.htlsLoan.postGracePlus2.monthlyPayment,
+      propertyPrice: state.stressLoan
+        ? state.stressLoan.totalLoanAmount + state.stressLoan.equityRequired
+        : state.propertyPrice,
+      ltvPercent: state.stressLoan
+        ? state.stressLoan.selectedLtvPercent
+        : state.ltvPercent,
+      gracePeriodMonths: state.stressLoan
+        ? (state.stressLoan.principalGraceMonths ??
+          state.stressLoan.htlsMonths)
+        : state.gracePeriodMonths,
+      floatingInterestRate: state.stressLoan
+        ? state.stressLoan.floatingInterestRate
+        : state.floatingInterestRate,
+      loanTermYears: state.stressLoan
+        ? state.stressLoan.loanTermYears
+        : state.loanTermYears,
+      postGraceMonthlyPayment: state.stressLoan
+        ? state.stressLoan.postGraceBase.monthlyPayment
+        : state.result.htlsLoan.postGraceBase.monthlyPayment,
+      stress2MonthlyNet: state.stressLoan
+        ? state.stressLoan.postGracePlus2.netMonthlyCashflow
+        : state.result.htlsLoan.postGracePlus2.netMonthlyCashflow,
+      stress2MonthlyPayment: state.stressLoan
+        ? state.stressLoan.postGracePlus2.monthlyPayment
+        : state.result.htlsLoan.postGracePlus2.monthlyPayment,
       includeRentOffset:
         state.activeMode !== "stress" || state.includeRentOffset,
       shareUrl: absoluteUrl,
@@ -212,6 +236,8 @@ export function FinancialLabBlock({
     comparison: state.policyComparison,
     activeScheme: state.activeEvaluatedScheme,
     policyVersionCode: salesPolicy?.versionCode ?? null,
+    hasOfficialSalesPolicy: Boolean(salesPolicy),
+    requestedLtvPercent: state.ltvPercent,
     projectName: leadContext?.projectName,
     unitLabel: state.activeUnit ? state.unitDescriptor : undefined,
     floatingInterestRate: state.floatingInterestRate,
@@ -224,6 +250,20 @@ export function FinancialLabBlock({
     unitDescriptor: state.unitDescriptor,
     onSelectSchemeCode: state.handleSelectSchemeCode,
   };
+
+  const livingPropertyPrice =
+    state.activeEvaluatedScheme?.pricing.effectivePriceWithVat ??
+    state.propertyPrice;
+  const livingAreaSqm = parseAreaSqmValue(state.activeUnit?.areaNet) ?? 75;
+  const livingEquityUntilHandover =
+    state.activeEvaluatedScheme?.equityRequiredUntilHandover ??
+    state.result.htlsLoan.equityRequired;
+  const livingKpbtAmount =
+    state.activeEvaluatedScheme?.pricing.kpbtAmount ??
+    Math.round((livingPropertyPrice / 1.1) * 0.02);
+  const livingPostGraceMonthlyPayment = state.activeEvaluatedScheme
+    ? (state.activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
+    : state.result.htlsLoan.postGraceBase.monthlyPayment;
 
   return (
     <section
@@ -312,9 +352,16 @@ export function FinancialLabBlock({
 
         {state.activeMode === "living" ? (
           <div className="mt-8">
-            <FinancialLabLivingPlaceholder
+            <FinancialLabLivingPanel
+              propertyPrice={livingPropertyPrice}
+              areaSqm={livingAreaSqm}
+              equityUntilHandover={livingEquityUntilHandover}
+              kpbtAmount={livingKpbtAmount}
+              equityIncludesKpbt={true}
+              postGraceMonthlyPayment={livingPostGraceMonthlyPayment}
               projectName={leadContext?.projectName}
               unitLabel={state.activeUnit ? state.unitDescriptor : undefined}
+              schemeName={state.activeEvaluatedScheme?.schemeName}
               onSwitchMode={state.setActiveMode}
             />
           </div>

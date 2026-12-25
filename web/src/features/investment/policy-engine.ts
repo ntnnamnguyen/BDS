@@ -202,18 +202,22 @@ export function calculateBreakEvenRatePercent(
 
 function collectInfeasibleReasons(params: {
   eligibility: { isEligible: boolean; reason: string | null };
+  category: PaymentSchemeCategory;
   maxEquityBudget?: number | null;
   maxMonthlyPaymentBudget?: number | null;
+  earlyPaymentUpfrontEquity: number | null;
+  equityRequiredUntilContract: number;
   equityRequiredUntilHandover: number;
-  totalBuyerEquity: number;
   loan: PolicyLoanBreakdown | null;
 }): string[] {
   const {
     eligibility,
+    category,
     maxEquityBudget,
     maxMonthlyPaymentBudget,
+    earlyPaymentUpfrontEquity,
+    equityRequiredUntilContract,
     equityRequiredUntilHandover,
-    totalBuyerEquity,
     loan,
   } = params;
   const reasons: string[] = [];
@@ -224,11 +228,23 @@ function collectInfeasibleReasons(params: {
   if (
     typeof maxEquityBudget === "number" &&
     Number.isFinite(maxEquityBudget) &&
-    maxEquityBudget >= 0 &&
-    (equityRequiredUntilHandover > maxEquityBudget ||
-      totalBuyerEquity > maxEquityBudget)
+    maxEquityBudget >= 0
   ) {
-    reasons.push("Vốn tự có yêu cầu vượt quá ngân sách vốn tự có tối đa.");
+    if (category === "EARLY_PAYMENT") {
+      const upfrontRequired =
+        earlyPaymentUpfrontEquity ?? equityRequiredUntilHandover;
+      if (upfrontRequired > maxEquityBudget) {
+        reasons.push(
+          "Vốn TTS cần sẵn (≤ 60 ngày) vượt ngân sách vốn sẵn có.",
+        );
+      }
+    } else if (equityRequiredUntilContract > maxEquityBudget) {
+      reasons.push("Vốn đến ký HĐMB vượt ngân sách vốn sẵn có.");
+    } else if (equityRequiredUntilHandover > maxEquityBudget) {
+      reasons.push(
+        "Tổng vốn tự có đến bàn giao vượt ngân sách hiện có (cần tích lũy thêm).",
+      );
+    }
   }
   if (
     typeof maxMonthlyPaymentBudget === "number" &&
@@ -359,10 +375,12 @@ export function evaluatePaymentScheme(
 
   const infeasibleReasons = collectInfeasibleReasons({
     eligibility,
+    category: scheme.category,
     maxEquityBudget: input.maxEquityBudget,
     maxMonthlyPaymentBudget: input.maxMonthlyPaymentBudget,
+    earlyPaymentUpfrontEquity: scheduleFields.earlyPaymentUpfrontEquity,
+    equityRequiredUntilContract: scheduleFields.equityRequiredUntilContract,
     equityRequiredUntilHandover: scheduleFields.equityRequiredUntilHandover,
-    totalBuyerEquity: scheduleFields.totalBuyerEquity,
     loan: loanResult.loan,
   });
 

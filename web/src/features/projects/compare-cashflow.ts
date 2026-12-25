@@ -62,6 +62,24 @@ export interface ProjectComparisonCashflowPolicySource {
   financialLabData: FinancialLabBlockData | null;
 }
 
+export type CompareBudgetFitStatus =
+  | "fit"
+  | "tight"
+  | "over_budget"
+  | "unassessed";
+
+export interface CompareBudgetAssessment {
+  status: CompareBudgetFitStatus;
+  equityGap: number | null;
+  monthlyGap: number | null;
+  summaryLabel: string;
+}
+
+export interface CompareBudgetInput {
+  maxEquityUntilContract?: number | null;
+  maxMonthlyPayment?: number | null;
+}
+
 export interface ProjectComparisonCashflowResult {
   source: ProjectComparisonCashflowSource;
   policyLabel: string | null;
@@ -92,6 +110,8 @@ export interface ProjectComparisonCashflowResult {
   netMonthlyRent: number | null;
   netMonthlyCashflowBase: number | null;
   presentValueCost: number | null;
+  yearlyEquitySummary: Array<{ label: string; amount: number }>;
+  budgetAssessment?: CompareBudgetAssessment;
   unavailableReason: string | null;
 }
 
@@ -153,6 +173,20 @@ export function formatCashflowMonthlyMillions(
 export function formatCashflowPercent(value: number): string {
   if (!Number.isFinite(value)) return "0";
   return formatDecimalVi(value, 1);
+}
+
+export function normalizeCompareBudgetParam(
+  raw: string | readonly string[] | undefined,
+): number | null {
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof candidate !== "string") return null;
+  const trimmed = candidate.trim();
+  if (!trimmed || !/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1e13) {
+    return null;
+  }
+  return Math.round(parsed);
 }
 
 export function normalizeComparePaymentMode(
@@ -286,6 +320,7 @@ function buildEmptyCashflowResult(
     netMonthlyRent: null,
     netMonthlyCashflowBase: null,
     presentValueCost: null,
+    yearlyEquitySummary: [],
     unavailableReason,
   };
 }
@@ -642,6 +677,13 @@ export function evaluateComparisonItemCashflow(
       ? Math.round(loan.postGraceBase.netMonthlyCashflow)
       : null;
 
+  const yearlyEquitySummary = evaluated.yearlySummary
+    .filter((row) => Number.isFinite(row.buyerAmount) && row.buyerAmount > 0)
+    .map((row) => ({
+      label: row.label,
+      amount: Math.round(row.buyerAmount),
+    }));
+
   return {
     source,
     policyLabel,
@@ -676,6 +718,7 @@ export function evaluateComparisonItemCashflow(
     netMonthlyRent,
     netMonthlyCashflowBase,
     presentValueCost: Math.round(evaluated.pvCost),
+    yearlyEquitySummary,
     unavailableReason: null,
   };
 }

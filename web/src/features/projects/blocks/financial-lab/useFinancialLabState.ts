@@ -115,10 +115,20 @@ export function useFinancialLabState({
   const [opportunityRatePercent, setOpportunityRatePercent] = useState<number>(
     initialScenario.opportunityRatePercent ?? defaultOppRate,
   );
-  const [maxEquityBudget, setMaxEquityBudget] = useState<number | null>(null);
+  const [maxEquityBudget, setMaxEquityBudget] = useState<number | null>(
+    typeof initialScenario.maxEquityBudget === "number" &&
+      initialScenario.maxEquityBudget > 0
+      ? initialScenario.maxEquityBudget
+      : null,
+  );
   const [maxMonthlyPaymentBudget, setMaxMonthlyPaymentBudget] = useState<
     number | null
-  >(null);
+  >(
+    typeof initialScenario.maxMonthlyPaymentBudget === "number" &&
+      initialScenario.maxMonthlyPaymentBudget > 0
+      ? initialScenario.maxMonthlyPaymentBudget
+      : null,
+  );
   const [loanEvaluationMode, setLoanEvaluationMode] =
     useState<FinancialLabLoanEvaluationMode>(
       initialScenario.loanEvaluationMode ?? "EARLY_PAYOFF",
@@ -154,10 +164,12 @@ export function useFinancialLabState({
     setActiveMode("payment");
     applySelectedUnit(initialUnitId ?? "");
   } else {
-    // Sync external unit selection from FloorPlanBlock without resetting user slider state
+    // Sync external unit selection from FloorPlanBlock without resetting URL-loaded price/rent on mount
     if (initialUnitId !== prevInitialUnitId) {
       setPrevInitialUnitId(initialUnitId);
-      applySelectedUnit(initialUnitId ?? "");
+      if ((initialUnitId ?? "") !== selectedUnitId) {
+        applySelectedUnit(initialUnitId ?? "");
+      }
     }
 
     // Sync URL flTab changes without resetting user state inside an effect
@@ -277,6 +289,14 @@ export function useFinancialLabState({
     ],
   );
 
+  const stressLoan = useMemo(
+    () =>
+      activeEvaluatedScheme?.loan ??
+      policyComparison.schemes.find((item) => item.loan !== null)?.loan ??
+      null,
+    [activeEvaluatedScheme, policyComparison.schemes],
+  );
+
   const interestData: Record<string, LeadInterestPrimitive> = {
     kind: "project_unit_financial_scenario",
     projectId: leadContext?.projectId ?? null,
@@ -294,15 +314,16 @@ export function useFinancialLabState({
       activeEvaluatedScheme?.equityRequiredUntilHandover ??
         result.htlsLoan.equityRequired,
     ),
-    floatingInterestRate,
+    floatingInterestRate:
+      stressLoan?.floatingInterestRate ?? floatingInterestRate,
     postGraceMonthlyPayment: Math.round(
-      activeEvaluatedScheme
-        ? (activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
+      stressLoan
+        ? stressLoan.postGraceBase.monthlyPayment
         : result.htlsLoan.postGraceBase.monthlyPayment,
     ),
     stressMonthlyPaymentPlus2: Math.round(
-      activeEvaluatedScheme
-        ? (activeEvaluatedScheme.loan?.postGracePlus2.monthlyPayment ?? 0)
+      stressLoan
+        ? stressLoan.postGracePlus2.monthlyPayment
         : result.htlsLoan.postGracePlus2.monthlyPayment,
     ),
   };
@@ -311,8 +332,8 @@ export function useFinancialLabState({
     ? `${activeUnit.towerShortCode || activeUnit.towerName} · ${activeUnit.unitCode || activeUnit.unitTitle} (${activeUnit.areaNet})`
     : "Giả định tiêu chuẩn dự án";
 
-  const activePostGracePayment = activeEvaluatedScheme
-    ? (activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
+  const activePostGracePayment = stressLoan
+    ? stressLoan.postGraceBase.monthlyPayment
     : result.htlsLoan.postGraceBase.monthlyPayment;
 
   const scenarioSummary = `${unitDescriptor} · Phương án: ${activeEvaluatedScheme?.schemeName ?? PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có ${formatVND(Math.round(activeEvaluatedScheme?.equityRequiredUntilHandover ?? result.htlsLoan.equityRequired))} · Trả sau ân hạn ${formatVND(Math.round(activePostGracePayment))}/tháng`;
@@ -366,6 +387,7 @@ export function useFinancialLabState({
     applySelectedUnit,
     policyComparison,
     activeEvaluatedScheme,
+    stressLoan,
     result,
     interestData,
     unitDescriptor,

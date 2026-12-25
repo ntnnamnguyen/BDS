@@ -243,6 +243,8 @@ export interface FinancialLabShareScenario {
   opportunityRatePercent?: number;
   loanEvaluationMode?: FinancialLabLoanEvaluationMode;
   labMode?: FinancialLabMode;
+  maxEquityBudget?: number | null;
+  maxMonthlyPaymentBudget?: number | null;
 }
 
 export interface FinancialLabSharePathOptions {
@@ -284,6 +286,8 @@ export const FINANCIAL_LAB_QUERY_KEYS = {
   opportunityRatePercent: "flOpp",
   loanEvaluationMode: "flLoanMode",
   labMode: "flTab",
+  maxEquityBudget: "flMaxEq",
+  maxMonthlyPaymentBudget: "flMaxPay",
 } as const;
 
 export const FINANCIAL_LAB_PARAM_BOUNDS = {
@@ -296,10 +300,37 @@ export const FINANCIAL_LAB_PARAM_BOUNDS = {
   earlyDiscountPercent: { min: 0, max: 50 },
   operatingCostPercent: { min: 0, max: 80 },
   opportunityRatePercent: { min: 0, max: 30 },
+  maxEquityBudget: { min: 0, max: 500_000_000_000 },
+  maxMonthlyPaymentBudget: { min: 0, max: 2_000_000_000 },
   unitIdMaxLength: 120,
   policyVersionMaxLength: 64,
   schemeCodeMaxLength: 64,
 } as const;
+
+function parseOptionalPositiveBudget(
+  raw: string | undefined,
+  max: number,
+  fallback: number | null | undefined,
+): number | undefined {
+  const resolveFallback = () => {
+    if (
+      typeof fallback === "number" &&
+      Number.isFinite(fallback) &&
+      fallback > 0
+    ) {
+      return clampRounded(fallback, 0, max);
+    }
+    return undefined;
+  };
+  if (raw === undefined || raw.trim() === "") {
+    return resolveFallback();
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return undefined;
+  }
+  return clampRounded(parsed, 0, max);
+}
 
 function sanitizeCodeParam(
   raw: string | undefined,
@@ -438,6 +469,16 @@ function clampFinancialLabScenario(
   const labMode = isFinancialLabMode(scenario.labMode)
     ? scenario.labMode
     : undefined;
+  const maxEquityBudget = parseOptionalPositiveBudget(
+    undefined,
+    FINANCIAL_LAB_PARAM_BOUNDS.maxEquityBudget.max,
+    scenario.maxEquityBudget,
+  );
+  const maxMonthlyPaymentBudget = parseOptionalPositiveBudget(
+    undefined,
+    FINANCIAL_LAB_PARAM_BOUNDS.maxMonthlyPaymentBudget.max,
+    scenario.maxMonthlyPaymentBudget,
+  );
 
   return {
     propertyPrice: clampRounded(
@@ -490,6 +531,10 @@ function clampFinancialLabScenario(
       : {}),
     ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
     ...(labMode ? { labMode } : {}),
+    ...(maxEquityBudget !== undefined ? { maxEquityBudget } : {}),
+    ...(maxMonthlyPaymentBudget !== undefined
+      ? { maxMonthlyPaymentBudget }
+      : {}),
   };
 }
 
@@ -607,6 +652,22 @@ export function parseFinancialLabSearchParams(
     readSearchParamValue(searchParams, FINANCIAL_LAB_QUERY_KEYS.labMode),
     safeDefaults.labMode,
   );
+  const maxEquityBudget = parseOptionalPositiveBudget(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.maxEquityBudget,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.maxEquityBudget.max,
+    safeDefaults.maxEquityBudget,
+  );
+  const maxMonthlyPaymentBudget = parseOptionalPositiveBudget(
+    readSearchParamValue(
+      searchParams,
+      FINANCIAL_LAB_QUERY_KEYS.maxMonthlyPaymentBudget,
+    ),
+    FINANCIAL_LAB_PARAM_BOUNDS.maxMonthlyPaymentBudget.max,
+    safeDefaults.maxMonthlyPaymentBudget,
+  );
 
   return {
     propertyPrice,
@@ -626,6 +687,10 @@ export function parseFinancialLabSearchParams(
       : {}),
     ...(loanEvaluationMode ? { loanEvaluationMode } : {}),
     ...(labMode ? { labMode } : {}),
+    ...(maxEquityBudget !== undefined ? { maxEquityBudget } : {}),
+    ...(maxMonthlyPaymentBudget !== undefined
+      ? { maxMonthlyPaymentBudget }
+      : {}),
   };
 }
 
@@ -696,6 +761,24 @@ export function buildFinancialLabSharePath(
   }
   if (clamped.labMode === "stress" || clamped.labMode === "living") {
     search.set(FINANCIAL_LAB_QUERY_KEYS.labMode, clamped.labMode);
+  }
+  if (
+    typeof clamped.maxEquityBudget === "number" &&
+    clamped.maxEquityBudget > 0
+  ) {
+    search.set(
+      FINANCIAL_LAB_QUERY_KEYS.maxEquityBudget,
+      String(clamped.maxEquityBudget),
+    );
+  }
+  if (
+    typeof clamped.maxMonthlyPaymentBudget === "number" &&
+    clamped.maxMonthlyPaymentBudget > 0
+  ) {
+    search.set(
+      FINANCIAL_LAB_QUERY_KEYS.maxMonthlyPaymentBudget,
+      String(clamped.maxMonthlyPaymentBudget),
+    );
   }
 
   return `${normalizedPath}?${search.toString()}`;

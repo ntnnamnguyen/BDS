@@ -8,14 +8,29 @@ import {
   formatCashflowBillion,
   formatCashflowMonthlyMillions,
   formatCashflowPercent,
+  type CompareBudgetFitStatus,
   type ComparePaymentMode,
   type ProjectComparisonCashflowResult,
   type ProjectComparisonCashflowWinners,
 } from "@/features/projects/compare-cashflow";
 import {
+  detectAreaMismatchWarning,
+  summarizeCashflowByYear,
+} from "@/features/projects/compare-decision";
+import {
   ComparisonDataRow,
   hasRowDifference,
 } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+
+function getBudgetBadgeClassName(status: CompareBudgetFitStatus): string {
+  if (status === "fit") {
+    return "border-tlc-safe-border bg-tlc-safe-bg text-tlc-safe";
+  }
+  if (status === "tight") {
+    return "border-tlc-warn-border bg-tlc-warn-bg text-tlc-warn";
+  }
+  return "border-tlc-risk-border bg-tlc-risk-bg text-tlc-risk";
+}
 
 interface ComparisonCashflowRowsProps {
   items: readonly ProjectComparisonItem[];
@@ -43,6 +58,11 @@ export function ComparisonCashflowRows({
 }: ComparisonCashflowRowsProps) {
   const showRow = (values: readonly (string | null | undefined)[]) =>
     !onlyDifferences || hasRowDifference(values);
+  const areaMismatchWarning = detectAreaMismatchWarning(
+    items,
+    cashflowBySlug,
+    15,
+  );
 
   return (
     <>
@@ -188,6 +208,11 @@ export function ComparisonCashflowRows({
                       Thực trả thấp nhất
                     </span>
                   )}
+                  {isBest && areaMismatchWarning && (
+                    <p className="text-[11px] font-medium leading-snug text-tlc-warn">
+                      {areaMismatchWarning}
+                    </p>
+                  )}
                 </div>
               </div>
             );
@@ -258,6 +283,17 @@ export function ComparisonCashflowRows({
                       Vốn ký HĐMB thấp nhất
                     </span>
                   )}
+                  {cf.budgetAssessment &&
+                    cf.budgetAssessment.status !== "unassessed" &&
+                    cf.budgetAssessment.summaryLabel && (
+                      <div>
+                        <span
+                          className={`inline-block rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold ${getBudgetBadgeClassName(cf.budgetAssessment.status)}`}
+                        >
+                          {cf.budgetAssessment.summaryLabel}
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
             );
@@ -341,6 +377,51 @@ export function ComparisonCashflowRows({
           />
         )}
 
+      {/* Row 5 — Dòng tiền tự có theo năm (chỉ khi installment hoặc htls_loan) */}
+      {(paymentMode === "installment" || paymentMode === "htls_loan") &&
+        showRow(
+          items.map(
+            (item) =>
+              summarizeCashflowByYear(
+                cashflowBySlug[item.slug]?.yearlyEquitySummary ?? [],
+              ) ?? "",
+          ),
+        ) && (
+          <ComparisonDataRow
+            label="Dòng tiền tự có theo năm"
+            labelClassName="md:font-medium text-tlc-muted"
+            cellClassName="align-top bg-tlc-pine/5"
+            items={items}
+            isColumnHiddenOnMobile={isColumnHiddenOnMobile}
+            renderCell={(item) => {
+              const cf = cashflowBySlug[item.slug];
+              if (!item.activeUnitBreakdown) {
+                return (
+                  <span className="italic text-tlc-muted">
+                    Không có loại căn {activeUnitLabel}
+                  </span>
+                );
+              }
+              if (!cf || cf.unavailableReason) {
+                return (
+                  <span className="italic text-tlc-muted">
+                    {cf?.unavailableReason || "Chưa đủ dữ liệu"}
+                  </span>
+                );
+              }
+              const summary = summarizeCashflowByYear(cf.yearlyEquitySummary);
+              if (!summary) {
+                return <span className="italic text-tlc-muted">—</span>;
+              }
+              return (
+                <p className="metric-value text-[11px] leading-snug text-tlc-body">
+                  {summary}
+                </p>
+              );
+            }}
+          />
+        )}
+
       {/* Disclaimer row */}
       <tr role="row" className="block bg-tlc-surface/50 md:table-row">
         <td
@@ -348,6 +429,11 @@ export function ComparisonCashflowRows({
           colSpan={items.length + 1}
           className="block w-full px-3.5 py-2 text-[11px] italic text-tlc-muted md:table-cell"
         >
+          {!cashflowWinners?.bestEffectivePriceSlug && areaMismatchWarning && (
+            <span className="mr-2 font-medium not-italic text-tlc-warn">
+              {areaMismatchWarning}.
+            </span>
+          )}
           Số liệu dòng tiền mô phỏng tham khảo theo căn mẫu và CSBH đang chọn,
           không thay thế Phiếu tính giá chính thức (
           <span className="font-mono not-italic">/q/[code]</span>).

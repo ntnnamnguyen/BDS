@@ -1406,3 +1406,236 @@ test("SPEC 5: evaluatedPaymentSchemeSchema parses both legacy snapshots and new 
   assert.equal(parsedLegacy.contractSigningMilestoneSource, undefined);
   assert.equal(parsedLegacy.earlyPaymentUpfrontEquity, undefined);
 });
+
+test("SPEC A: 3-phase loan (principalGraceMonths > htlsMonths), backward compat, and refined Feasibility Gate", async () => {
+  const { calculateMonthlyAmortizingPayment } = await import(
+    "@/features/investment/amortization"
+  );
+
+  // 1) 3-phase loan: HTLS 24 months, principal grace 36 months, 20-year term (240 months)
+  const threePhaseScheme = paymentSchemeSchema.parse({
+    code: "htls_24_grace_36",
+    name: "Vay 70% HTLS 24th · Ân hạn gốc 36th",
+    category: "HTLS_LOAN",
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    loanConfig: {
+      maxLtvPercent: 70,
+      htlsLtvPercent: 70,
+      htlsMonths: 24,
+      principalGraceMonths: 36,
+      htlsRate: 0,
+      floatingInterestRate: 12,
+      loanTermYears: 20,
+      prepaymentFeePercent: 0,
+    },
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 20,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — NH giải ngân",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+        buyerPercent: 0,
+        bankPercent: 70,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 4,
+        label: "Đợt 4 — Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  const threePhase = evaluatePaymentScheme({
+    scheme: threePhaseScheme,
+    listedPriceWithVat: 10_000_000_000,
+    opportunityRatePercent: 6,
+  });
+
+  assert.ok(threePhase.loan !== null);
+  assert.equal(threePhase.loan.htlsMonths, 24);
+  assert.equal(threePhase.loan.principalGraceMonths, 36);
+  assert.equal(threePhase.loan.postHtlsGraceMonths, 12);
+  assert.equal(threePhase.loan.amortizingStartMonthOffset, 37);
+
+  // Phase 2: interest-only at 12%/yr on 7B principal = 70,000,000/month
+  const expectedPhase2Monthly = 7_000_000_000 * (12 / 100 / 12);
+  assert.ok(
+    Math.abs(
+      (threePhase.loan.postHtlsGraceMonthlyPayment ?? 0) -
+        expectedPhase2Monthly,
+    ) < 1,
+  );
+
+  // Phase 3: amortizing over 240 - 36 = 204 months
+  const expectedPhase3Monthly = calculateMonthlyAmortizingPayment(
+    7_000_000_000,
+    12,
+    204,
+  );
+  assert.ok(
+    Math.abs(threePhase.loan.postGraceBase.monthlyPayment - expectedPhase3Monthly) < 1,
+  );
+
+  // EARLY_PAYOFF still settles at htlsEndMonthOffset (1 + 24 = 25)
+  const earlyPayoffPoint = threePhase.earlyPayoffCashflows?.find(
+    (cf) => cf.label === "Tất toán gốc cuối HTLS",
+  );
+  assert.ok(earlyPayoffPoint);
+  assert.equal(earlyPayoffPoint.monthOffset, 25);
+  assert.equal(
+    threePhase.earlyPayoffCashflows?.some((cf) =>
+      cf.label?.includes("còn ân hạn gốc"),
+    ),
+    false,
+  );
+
+  // fullTermCashflows contains exactly 12 Phase-2 cashflow points (months 26..37)
+  const phase2Points =
+    threePhase.fullTermCashflows?.filter((cf) =>
+      cf.label?.includes("còn ân hạn gốc"),
+    ) ?? [];
+  assert.equal(phase2Points.length, 12);
+  assert.equal(phase2Points[0]?.monthOffset, 26);
+  assert.equal(phase2Points[11]?.monthOffset, 37);
+
+  // 2) Backward compatibility when principalGraceMonths <= htlsMonths
+  const standardScheme = paymentSchemeSchema.parse({
+    ...threePhaseScheme,
+    code: "htls_24_grace_24",
+    loanConfig: {
+      ...threePhaseScheme.loanConfig!,
+      principalGraceMonths: 24,
+    },
+  });
+  const standard = evaluatePaymentScheme({
+    scheme: standardScheme,
+    listedPriceWithVat: 10_000_000_000,
+    opportunityRatePercent: 6,
+  });
+  assert.ok(standard.loan !== null);
+  assert.equal(standard.loan.postHtlsGraceMonths, 0);
+  assert.equal(standard.loan.postHtlsGraceMonthlyPayment, 0);
+  assert.equal(standard.loan.amortizingStartMonthOffset, standard.loan.htlsEndMonthOffset);
+
+  // 3) Refined Feasibility Gate
+  const installmentWith5PctBook = paymentSchemeSchema.parse({
+    code: "td_5pct_book",
+    name: "Tiến độ 95% + 5% sổ",
+    category: "INSTALLMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 20,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 75,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Nhận Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  // Enough for handover (9.5B) even though totalBuyerEquity is 10B (5% book after handover)
+  const feasibleIgnoringBook = evaluatePaymentScheme({
+    scheme: installmentWith5PctBook,
+    listedPriceWithVat: 10_000_000_000,
+    maxEquityBudget: 9_600_000_000,
+  });
+  assert.equal(feasibleIgnoringBook.isFeasible, true);
+  assert.deepEqual(feasibleIgnoringBook.infeasibleReasons, []);
+
+  // Exceeds contract signing equity (2B) -> contract message
+  const exceedsContract = evaluatePaymentScheme({
+    scheme: installmentWith5PctBook,
+    listedPriceWithVat: 10_000_000_000,
+    maxEquityBudget: 1_500_000_000,
+  });
+  assert.equal(exceedsContract.isFeasible, false);
+  assert.ok(
+    exceedsContract.infeasibleReasons.includes(
+      "Vốn đến ký HĐMB vượt ngân sách vốn sẵn có.",
+    ),
+  );
+
+  // Enough for contract signing (2B) but exceeds handover (9.5B) -> accumulation message
+  const exceedsHandoverOnly = evaluatePaymentScheme({
+    scheme: installmentWith5PctBook,
+    listedPriceWithVat: 10_000_000_000,
+    maxEquityBudget: 5_000_000_000,
+  });
+  assert.equal(exceedsHandoverOnly.isFeasible, false);
+  assert.ok(
+    exceedsHandoverOnly.infeasibleReasons.includes(
+      "Tổng vốn tự có đến bàn giao vượt ngân sách hiện có (cần tích lũy thêm).",
+    ),
+  );
+
+  // EARLY_PAYMENT checks against earlyPaymentUpfrontEquity (6B <= 7B even though handover is 10B)
+  const earlySplitScheme = paymentSchemeSchema.parse({
+    code: "early_split_60",
+    name: "TTS 60%",
+    category: "EARLY_PAYMENT",
+    kpbtPercent: 0,
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 60,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 18 },
+        buyerPercent: 40,
+        isHandoverMilestone: true,
+      },
+    ],
+  });
+  const earlyPass = evaluatePaymentScheme({
+    scheme: earlySplitScheme,
+    listedPriceWithVat: 10_000_000_000,
+    maxEquityBudget: 7_000_000_000,
+  });
+  assert.equal(earlyPass.isFeasible, true);
+  const earlyFail = evaluatePaymentScheme({
+    scheme: earlySplitScheme,
+    listedPriceWithVat: 10_000_000_000,
+    maxEquityBudget: 5_000_000_000,
+  });
+  assert.equal(earlyFail.isFeasible, false);
+  assert.ok(
+    earlyFail.infeasibleReasons.includes(
+      "Vốn TTS cần sẵn (≤ 60 ngày) vượt ngân sách vốn sẵn có.",
+    ),
+  );
+});

@@ -25,8 +25,10 @@ import {
   buildComparisonLeadContext,
   buildComparisonShareConfig,
 } from "@/features/projects/components/compare/comparison-export-builders";
+import { ComparisonBudgetBar } from "@/features/projects/components/compare/ComparisonBudgetBar";
 import { ComparisonHighlightsStrip } from "@/features/projects/components/compare/ComparisonHighlightsStrip";
 import { ComparisonPaymentModeBar } from "@/features/projects/components/compare/ComparisonPaymentModeBar";
+import { ComparisonQuickVerdictCard } from "@/features/projects/components/compare/ComparisonQuickVerdictCard";
 import { ComparisonSelectorBar } from "@/features/projects/components/compare/ComparisonSelectorBar";
 import { ComparisonTableGroups } from "@/features/projects/components/compare/ComparisonTableGroups";
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
@@ -44,6 +46,8 @@ interface ProjectComparisonMatrixProps {
   initialPaymentMode?: ComparePaymentMode;
   initialUnitOverrides?: Readonly<Record<string, string>>;
   initialSchemeOverrides?: Readonly<Record<string, string>>;
+  initialBudgetEquity?: number | null;
+  initialBudgetMonthly?: number | null;
   showMockData?: boolean;
   leadMockConfig: LeadMockUiConfig;
 }
@@ -56,6 +60,8 @@ export function ProjectComparisonMatrix({
   initialPaymentMode = "none",
   initialUnitOverrides,
   initialSchemeOverrides,
+  initialBudgetEquity = null,
+  initialBudgetMonthly = null,
   showMockData = false,
   leadMockConfig,
 }: ProjectComparisonMatrixProps) {
@@ -67,6 +73,8 @@ export function ProjectComparisonMatrix({
     initialPaymentMode,
     initialUnitOverrides,
     initialSchemeOverrides,
+    initialBudgetEquity,
+    initialBudgetMonthly,
   });
 
   const {
@@ -88,9 +96,12 @@ export function ProjectComparisonMatrix({
     activePaymentMode,
     unitOverrides,
     schemeOverrides,
+    buyerEquityBudget,
+    buyerMonthlyBudget,
     cashflowBySlug,
     cashflowWinners,
     activeBenchmark,
+    quickTakeaways,
     remainingOptions,
     mobilePairOptions,
     isColumnHiddenOnMobile,
@@ -99,6 +110,7 @@ export function ProjectComparisonMatrix({
     handleSelectPaymentMode,
     handleSelectUnitOverride,
     handleSelectSchemeOverride,
+    handleBudgetChange,
     handleRemoveSlug,
     handleAddSlug,
     handleReplaceSlug,
@@ -201,9 +213,23 @@ export function ProjectComparisonMatrix({
               />
             )}
 
+            {effectiveUnitCategory !== "all" && activePaymentMode !== "none" && (
+              <ComparisonBudgetBar
+                paymentMode={activePaymentMode}
+                equityBudget={buyerEquityBudget}
+                monthlyBudget={buyerMonthlyBudget}
+                onChange={handleBudgetChange}
+              />
+            )}
+
             <ComparisonHighlightsStrip
               highlights={activeBenchmark.highlights}
               onSelectHighlight={handleSelectHighlight}
+            />
+
+            <ComparisonQuickVerdictCard
+              projectCount={activeItems.length}
+              takeaways={quickTakeaways}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">

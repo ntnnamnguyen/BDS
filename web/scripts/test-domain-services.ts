@@ -4083,3 +4083,583 @@ test("Clean Code Wave 1: shared same-origin, formatters, stress scenario, and op
   assert.equal(scenario.monthlyOutOfPocket, 30_000_000);
   assert.equal(scenario.pressureLevel, "high");
 });
+
+test("SPEC A (share-params & deep-link parity): flMaxEq/flMaxPay round-trip and compare->FinancialLab URL params", async () => {
+  const {
+    buildFinancialLabSharePath,
+    FINANCIAL_LAB_QUERY_KEYS,
+    parseFinancialLabSearchParams,
+  } = await import("@/features/investment/share-params");
+
+  const baseDefaults = {
+    propertyPrice: 6_500_000_000,
+    monthlyRent: 24_000_000,
+    ltvPercent: 70,
+    gracePeriodMonths: 24,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    earlyDiscountPercent: 10,
+    operatingCostPercent: 10,
+    selectedOption: "htls_loan" as const,
+  };
+
+  // Round-trip positive flMaxEq & flMaxPay
+  const sharePath = buildFinancialLabSharePath(
+    "/projects/starlake-the-prime-k8ct1",
+    {
+      ...baseDefaults,
+      maxEquityBudget: 3_000_000_000,
+      maxMonthlyPaymentBudget: 45_000_000,
+    },
+  );
+  const shareParams = new URLSearchParams(sharePath.split("?")[1] ?? "");
+  assert.equal(
+    shareParams.get(FINANCIAL_LAB_QUERY_KEYS.maxEquityBudget),
+    "3000000000",
+  );
+  assert.equal(
+    shareParams.get(FINANCIAL_LAB_QUERY_KEYS.maxMonthlyPaymentBudget),
+    "45000000",
+  );
+
+  const reparsed = parseFinancialLabSearchParams(shareParams, baseDefaults);
+  assert.equal(reparsed.maxEquityBudget, 3_000_000_000);
+  assert.equal(reparsed.maxMonthlyPaymentBudget, 45_000_000);
+
+  // Omit when <= 0 / null and safely discard dirty values
+  const omittedPath = buildFinancialLabSharePath(
+    "/projects/starlake-the-prime-k8ct1",
+    {
+      ...baseDefaults,
+      maxEquityBudget: 0,
+      maxMonthlyPaymentBudget: null,
+    },
+  );
+  const omittedParams = new URLSearchParams(omittedPath.split("?")[1] ?? "");
+  assert.equal(
+    omittedParams.has(FINANCIAL_LAB_QUERY_KEYS.maxEquityBudget),
+    false,
+  );
+  assert.equal(
+    omittedParams.has(FINANCIAL_LAB_QUERY_KEYS.maxMonthlyPaymentBudget),
+    false,
+  );
+
+  const dirtyParsed = parseFinancialLabSearchParams(
+    new URLSearchParams("flMaxEq=-500&flMaxPay=not-a-number"),
+    {
+      ...baseDefaults,
+      maxEquityBudget: 2_000_000_000,
+      maxMonthlyPaymentBudget: 30_000_000,
+    },
+  );
+  assert.equal(dirtyParsed.maxEquityBudget, undefined);
+  assert.equal(dirtyParsed.maxMonthlyPaymentBudget, undefined);
+
+  // Deep-link parity: compare -> FinancialLab URL preserves flPrice, flLtv, flRent=0, flScheme
+  const deepLinkParams = new URLSearchParams({
+    tab: "financial-lab",
+    unitId: "pricing-2pn-sample",
+    flScheme: "htls_24m_65",
+    flPrice: "8200000000",
+    flLtv: "65",
+    flRent: "0",
+  });
+  const deepLinkParsed = parseFinancialLabSearchParams(
+    deepLinkParams,
+    baseDefaults,
+  );
+  assert.equal(deepLinkParsed.unitId, "pricing-2pn-sample");
+  assert.equal(deepLinkParsed.schemeCode, "htls_24m_65");
+  assert.equal(deepLinkParsed.propertyPrice, 8_200_000_000);
+  assert.equal(deepLinkParsed.ltvPercent, 65);
+  assert.equal(deepLinkParsed.monthlyRent, 0);
+});
+
+test("SPEC B (compare-decision & budget param): budget fit across 3 modes, area matching, mismatch warning, yearly summary, takeaways", async () => {
+  const {
+    buildQuickDecisionTakeaways,
+    detectAreaMismatchWarning,
+    evaluateCompareBudgetFit,
+    matchComparableUnitsByArea,
+    summarizeCashflowByYear,
+  } = await import("@/features/projects/compare-decision");
+  const { normalizeCompareBudgetParam } = await import(
+    "@/features/projects/compare-cashflow"
+  );
+
+  type CashflowResult = NonNullable<
+    Parameters<typeof evaluateCompareBudgetFit>[0]
+  >;
+  type CompareItem = Parameters<typeof matchComparableUnitsByArea>[0][number];
+  type CompareBenchmark = Parameters<
+    typeof buildQuickDecisionTakeaways
+  >[0]["benchmark"];
+  type CompareCashflowWinners = Parameters<
+    typeof buildQuickDecisionTakeaways
+  >[0]["cashflowWinners"];
+  type BudgetAssessment = ReturnType<typeof evaluateCompareBudgetFit>;
+
+  const makeCashflow = (
+    overrides: Partial<CashflowResult> = {},
+  ): CashflowResult => ({
+    source: "ACTIVE_POLICY",
+    policyLabel: "CSBH v1",
+    schemeCode: "htls_24m",
+    schemeName: "Vay HTLS 24 tháng",
+    availableSchemes: [],
+    unit: {
+      id: "u1",
+      label: "2PN · 70 m²",
+      areaSqm: 70,
+      estimatedPrice: 7_000_000_000,
+    },
+    listedPriceWithVat: 7_000_000_000,
+    effectivePriceWithVat: 6_650_000_000,
+    totalPayableWithKpbt: 6_790_000_000,
+    discountPercentLabel: "5%",
+    primaryEquityRequired: 2_000_000_000,
+    primaryEquityLabel: "Vốn đến ký HĐMB",
+    equityUntilHandover: 2_100_000_000,
+    contractSigningBuyerPercent: 30,
+    contractSigningMilestoneSource: "EXPLICIT",
+    earlyPaymentUpfrontPercent: null,
+    earlyPaymentIncludesKpbt: false,
+    equityNote: null,
+    htlsMonths: 24,
+    htlsRate: 0,
+    htlsLtvPercent: 70,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    postGraceMonthlyPayment: 40_000_000,
+    stressPlus2MonthlyPayment: 46_000_000,
+    estimatedRentMonthly: 20_000_000,
+    netMonthlyRent: 18_000_000,
+    netMonthlyCashflowBase: -22_000_000,
+    presentValueCost: 6_200_000_000,
+    yearlyEquitySummary: [
+      { label: "Năm 1", amount: 1_400_000_000 },
+      { label: "Năm 2", amount: 700_000_000 },
+    ],
+    unavailableReason: null,
+    ...overrides,
+  });
+
+  // 1. normalizeCompareBudgetParam
+  assert.equal(normalizeCompareBudgetParam(undefined), null);
+  assert.equal(normalizeCompareBudgetParam(""), null);
+  assert.equal(normalizeCompareBudgetParam("   "), null);
+  assert.equal(normalizeCompareBudgetParam("0"), null);
+  assert.equal(normalizeCompareBudgetParam("-500000000"), null);
+  assert.equal(normalizeCompareBudgetParam("not-a-number"), null);
+  assert.equal(normalizeCompareBudgetParam("2000000000"), 2_000_000_000);
+  assert.equal(
+    normalizeCompareBudgetParam(["45000000", "90000000"]),
+    45_000_000,
+  );
+
+  // 2. evaluateCompareBudgetFit — unassessed cases
+  assert.deepEqual(
+    evaluateCompareBudgetFit(
+      null,
+      { maxEquityUntilContract: 3_000_000_000, maxMonthlyPayment: 50_000_000 },
+      "htls_loan",
+    ),
+    {
+      status: "unassessed",
+      equityGap: null,
+      monthlyGap: null,
+      summaryLabel: "",
+    },
+  );
+  assert.equal(
+    evaluateCompareBudgetFit(
+      makeCashflow({ source: "NONE", primaryEquityRequired: null }),
+      { maxEquityUntilContract: 3_000_000_000 },
+      "installment",
+    ).status,
+    "unassessed",
+  );
+  for (const mode of ["early_payment", "installment", "htls_loan"] as const) {
+    assert.deepEqual(
+      evaluateCompareBudgetFit(
+        makeCashflow(),
+        { maxEquityUntilContract: 0, maxMonthlyPayment: null },
+        mode,
+      ),
+      {
+        status: "unassessed",
+        equityGap: null,
+        monthlyGap: null,
+        summaryLabel: "",
+      },
+    );
+  }
+
+  // 3. evaluateCompareBudgetFit — early_payment mode (monthlyGap always null)
+  const earlyFit = evaluateCompareBudgetFit(
+    makeCashflow({ primaryEquityRequired: 5_000_000_000 }),
+    { maxEquityUntilContract: 6_000_000_000, maxMonthlyPayment: 10_000_000 },
+    "early_payment",
+  );
+  assert.equal(earlyFit.status, "fit");
+  assert.equal(earlyFit.equityGap, 1_000_000_000);
+  assert.equal(earlyFit.monthlyGap, null);
+  assert.equal(earlyFit.summaryLabel, "Vừa sức");
+
+  const earlyOver = evaluateCompareBudgetFit(
+    makeCashflow({ primaryEquityRequired: 5_000_000_000 }),
+    { maxEquityUntilContract: 3_500_000_000 },
+    "early_payment",
+  );
+  assert.equal(earlyOver.status, "over_budget");
+  assert.equal(earlyOver.equityGap, -1_500_000_000);
+  assert.equal(earlyOver.monthlyGap, null);
+  assert.ok(earlyOver.summaryLabel.startsWith("Thiếu vốn TTS (-"));
+
+  // 4. evaluateCompareBudgetFit — installment mode (monthlyGap always null)
+  const installFit = evaluateCompareBudgetFit(
+    makeCashflow({ primaryEquityRequired: 2_000_000_000 }),
+    { maxEquityUntilContract: 2_000_000_000, maxMonthlyPayment: 1_000_000 },
+    "installment",
+  );
+  assert.equal(installFit.status, "fit");
+  assert.equal(installFit.equityGap, 0);
+  assert.equal(installFit.monthlyGap, null);
+  assert.equal(installFit.summaryLabel, "Vừa sức");
+
+  const installOver = evaluateCompareBudgetFit(
+    makeCashflow({ primaryEquityRequired: 2_500_000_000 }),
+    { maxEquityUntilContract: 2_000_000_000 },
+    "installment",
+  );
+  assert.equal(installOver.status, "over_budget");
+  assert.equal(installOver.equityGap, -500_000_000);
+  assert.equal(installOver.monthlyGap, null);
+  assert.ok(installOver.summaryLabel.startsWith("Thiếu vốn HĐMB (-"));
+
+  // 5. evaluateCompareBudgetFit — htls_loan mode (equityGap & monthlyGap = budget - required)
+  const htlsFit = evaluateCompareBudgetFit(
+    makeCashflow({
+      primaryEquityRequired: 2_000_000_000,
+      postGraceMonthlyPayment: 40_000_000,
+    }),
+    { maxEquityUntilContract: 2_500_000_000, maxMonthlyPayment: 50_000_000 },
+    "htls_loan",
+  );
+  assert.equal(htlsFit.status, "fit");
+  assert.equal(htlsFit.equityGap, 500_000_000);
+  assert.equal(htlsFit.monthlyGap, 10_000_000);
+  assert.equal(htlsFit.summaryLabel, "Vừa sức");
+
+  const htlsTight = evaluateCompareBudgetFit(
+    makeCashflow({
+      primaryEquityRequired: 2_000_000_000,
+      postGraceMonthlyPayment: 40_000_000,
+    }),
+    { maxEquityUntilContract: 2_500_000_000, maxMonthlyPayment: 30_000_000 },
+    "htls_loan",
+  );
+  assert.equal(htlsTight.status, "tight");
+  assert.equal(htlsTight.equityGap, 500_000_000);
+  assert.equal(htlsTight.monthlyGap, -10_000_000);
+  assert.ok(htlsTight.summaryLabel.startsWith("Căng dòng tiền (+"));
+
+  const htlsOverTakesPrecedence = evaluateCompareBudgetFit(
+    makeCashflow({
+      primaryEquityRequired: 2_000_000_000,
+      postGraceMonthlyPayment: 40_000_000,
+    }),
+    { maxEquityUntilContract: 1_500_000_000, maxMonthlyPayment: 30_000_000 },
+    "htls_loan",
+  );
+  assert.equal(htlsOverTakesPrecedence.status, "over_budget");
+  assert.equal(htlsOverTakesPrecedence.equityGap, -500_000_000);
+  assert.equal(htlsOverTakesPrecedence.monthlyGap, -10_000_000);
+  assert.ok(htlsOverTakesPrecedence.summaryLabel.startsWith("Thiếu vốn HĐMB (-"));
+
+  const htlsMonthlyOnlyTight = evaluateCompareBudgetFit(
+    makeCashflow({
+      primaryEquityRequired: 2_000_000_000,
+      postGraceMonthlyPayment: 40_000_000,
+    }),
+    { maxMonthlyPayment: 30_000_000 },
+    "htls_loan",
+  );
+  assert.equal(htlsMonthlyOnlyTight.status, "tight");
+  assert.equal(htlsMonthlyOnlyTight.equityGap, null);
+  assert.equal(htlsMonthlyOnlyTight.monthlyGap, -10_000_000);
+
+  const htlsNoLoan = evaluateCompareBudgetFit(
+    makeCashflow({
+      primaryEquityRequired: 2_000_000_000,
+      postGraceMonthlyPayment: null,
+    }),
+    { maxEquityUntilContract: 2_500_000_000, maxMonthlyPayment: 10_000_000 },
+    "htls_loan",
+  );
+  assert.equal(htlsNoLoan.status, "fit");
+  assert.equal(htlsNoLoan.equityGap, 500_000_000);
+  assert.equal(htlsNoLoan.monthlyGap, null);
+
+  // 6. matchComparableUnitsByArea
+  const makeItem = (
+    slug: string,
+    name: string,
+    selectableUnits: NonNullable<
+      CompareItem["activeUnitBreakdown"]
+    >["selectableUnits"],
+    overrides: Partial<CompareItem> = {},
+  ): CompareItem => ({
+    id: slug,
+    slug,
+    name,
+    productType: "APARTMENT",
+    productTypeLabel: "Căn hộ",
+    location: "Tây Hồ Tây",
+    thumbnailUrl: null,
+    photoTakenAt: null,
+    salesStatus: "OPEN_FOR_SALE",
+    salesStatusLabel: "Đang mở bán",
+    handoverLabel: "Q4/2027",
+    priceRange: "6 - 9 tỷ",
+    priceAsOf: null,
+    referencePricePerSqm: 100_000_000,
+    pricePerSqmRange: { min: 95_000_000, max: 110_000_000 },
+    expectedYield: "4.5%",
+    yieldAssumptions: null,
+    salesPolicySummary: null,
+    legalStatus: "Đủ điều kiện",
+    legalCheckedAt: null,
+    legalVerifiedCount: 5,
+    legalApplicableCount: 6,
+    legalCompletionPercent: 83,
+    zoneCount: 1,
+    towerCount: 2,
+    unitDensitySummary: null,
+    elevatorSummary: null,
+    floorsSummary: null,
+    areaRangeSqm: { min: 60, max: 110 },
+    areaRangeLabel: "60 - 110 m²",
+    unitTypes: ["2PN"],
+    hasFinancialLab: true,
+    unitBreakdowns: {},
+    activeUnitBreakdown: selectableUnits
+      ? {
+          category: "2pn",
+          matchedCount: selectableUnits.length,
+          totalPriceRange: null,
+          totalPriceLabel: null,
+          estimatedEquityRange: null,
+          estimatedEquityLabel: null,
+          equityRatioPercent: 30,
+          equitySource: "REFERENCE_30",
+          referencePricePerSqm: null,
+          pricePerSqmRange: null,
+          areaRangeSqm: null,
+          areaRangeLabel: null,
+          representativeUnitId: selectableUnits[0]?.id ?? null,
+          selectableUnits,
+          source: "PRICING_TABLE",
+        }
+      : null,
+    pros: [],
+    cons: [],
+    notSuitableFor: [],
+    investmentTarget: null,
+    ...overrides,
+  });
+
+  const itemA = makeItem("proj-a", "Dự án A", [
+    { id: "u-a1", label: "2PN nhỏ", areaSqm: 60, estimatedPrice: 6_000_000_000 },
+    { id: "u-a2", label: "2PN lớn", areaSqm: 78, estimatedPrice: 7_800_000_000 },
+    { id: "u-a3", label: "2PN thiếu giá", areaSqm: 75, estimatedPrice: null },
+  ]);
+  const itemB = makeItem("proj-b", "Dự án B", [
+    { id: "u-b1", label: "2PN chuẩn", areaSqm: 75, estimatedPrice: 8_000_000_000 },
+    { id: "u-b2", label: "2PN góc", areaSqm: 110, estimatedPrice: 12_000_000_000 },
+  ]);
+  const itemC = makeItem("proj-c", "Dự án C", [], { activeUnitBreakdown: null });
+
+  const matched = matchComparableUnitsByArea([itemA, itemB, itemC]);
+  assert.equal(matched["proj-a"], "u-a2");
+  assert.equal(matched["proj-b"], "u-b1");
+  assert.equal("proj-c" in matched, false);
+  assert.deepEqual(matchComparableUnitsByArea([itemC]), {});
+
+  // 7. detectAreaMismatchWarning (> 15% vs <= 15%)
+  assert.equal(
+    detectAreaMismatchWarning([itemA, itemB], {
+      "proj-a": makeCashflow({ unit: { id: "u1", label: "A", areaSqm: 70 } }),
+      "proj-b": makeCashflow({ unit: { id: "u2", label: "B", areaSqm: 80 } }),
+    }),
+    null,
+  );
+  assert.equal(
+    detectAreaMismatchWarning([itemA, itemB], {
+      "proj-a": makeCashflow({ unit: { id: "u1", label: "A", areaSqm: 100 } }),
+      "proj-b": makeCashflow({ unit: { id: "u2", label: "B", areaSqm: 115 } }),
+    }),
+    null,
+  );
+  const mismatchWarning = detectAreaMismatchWarning([itemA, itemB], {
+    "proj-a": makeCashflow({ unit: { id: "u1", label: "A", areaSqm: 62 } }),
+    "proj-b": makeCashflow({ unit: { id: "u2", label: "B", areaSqm: 88 } }),
+  });
+  assert.ok(mismatchWarning !== null);
+  assert.ok(mismatchWarning.includes("62"));
+  assert.ok(mismatchWarning.includes("88"));
+  assert.ok(
+    detectAreaMismatchWarning(
+      [itemA, itemB],
+      {
+        "proj-a": makeCashflow({ unit: { id: "u1", label: "A", areaSqm: 70 } }),
+        "proj-b": makeCashflow({ unit: { id: "u2", label: "B", areaSqm: 80 } }),
+      },
+      10,
+    ) !== null,
+  );
+
+  // 8. summarizeCashflowByYear
+  assert.equal(summarizeCashflowByYear([]), null);
+  const summary4 = summarizeCashflowByYear([
+    { label: "Năm 1", amount: 1_200_000_000 },
+    { label: "Năm 2", amount: 800_000_000 },
+    { label: "Năm 3", amount: 500_000_000 },
+    { label: "Bàn giao", amount: 1_500_000_000 },
+  ]);
+  assert.ok(summary4 !== null);
+  assert.ok(summary4.split("·").length <= 3);
+
+  // 9. buildQuickDecisionTakeaways
+  const benchmark: CompareBenchmark = {
+    itemsWithPriceCount: 2,
+    averagePricePerSqm: 100_000_000,
+    minPricePerSqm: 95_000_000,
+    maxPricePerSqm: 105_000_000,
+    bestPriceSlug: "proj-a",
+    bestLegalSlug: "proj-b",
+    bestDiscountSlug: null,
+    bestHtlsSlug: null,
+    highlights: [],
+  };
+  const cashflowWinners: CompareCashflowWinners = {
+    bestEffectivePriceSlug: "proj-a",
+    bestEquitySlug: "proj-a",
+    bestMonthlyPaymentSlug: "proj-b",
+  };
+  const cashflowBySlug: Record<string, CashflowResult> = {
+    "proj-a": makeCashflow({
+      primaryEquityRequired: 1_900_000_000,
+      postGraceMonthlyPayment: 42_000_000,
+    }),
+    "proj-b": makeCashflow({
+      primaryEquityRequired: 2_300_000_000,
+      postGraceMonthlyPayment: 34_000_000,
+    }),
+  };
+  const budgetAssessments: Record<string, BudgetAssessment> = {
+    "proj-a": evaluateCompareBudgetFit(
+      cashflowBySlug["proj-a"],
+      { maxEquityUntilContract: 2_500_000_000, maxMonthlyPayment: 45_000_000 },
+      "htls_loan",
+    ),
+    "proj-b": evaluateCompareBudgetFit(
+      cashflowBySlug["proj-b"],
+      { maxEquityUntilContract: 2_500_000_000, maxMonthlyPayment: 45_000_000 },
+      "htls_loan",
+    ),
+  };
+  const takeaways = buildQuickDecisionTakeaways({
+    items: [itemA, itemB],
+    benchmark,
+    cashflowBySlug,
+    cashflowWinners,
+    budgetAssessments,
+    paymentMode: "htls_loan",
+  });
+  assert.ok(takeaways.length > 0 && takeaways.length <= 3);
+  for (const row of takeaways) {
+    assert.ok(row.key.length > 0);
+    assert.ok(row.label.length > 0);
+    assert.ok(row.projectName.length > 0);
+    assert.ok(row.detail.length > 0);
+  }
+});
+
+test("SPEC B (living-cost): 3 finish tiers, 0.5% registration fee, anti-double-count KPBT, monthly cost with/without loan", async () => {
+  const { calculateLivingCostBreakdown, INTERIOR_FINISH_COST_PER_SQM } =
+    await import("@/features/investment/living-cost");
+
+  assert.equal(INTERIOR_FINISH_COST_PER_SQM.basic, 4_000_000);
+  assert.equal(INTERIOR_FINISH_COST_PER_SQM.standard, 7_000_000);
+  assert.equal(INTERIOR_FINISH_COST_PER_SQM.premium, 12_000_000);
+
+  const baseInput = {
+    propertyPrice: 6_000_000_000,
+    areaSqm: 80,
+    equityUntilHandover: 2_000_000_000,
+    kpbtAmount: 120_000_000,
+    postGraceMonthlyPayment: 35_000_000,
+  };
+
+  for (const tier of ["basic", "standard", "premium"] as const) {
+    const result = calculateLivingCostBreakdown({
+      ...baseInput,
+      finishTier: tier,
+    });
+    const expectedInterior = 80 * INTERIOR_FINISH_COST_PER_SQM[tier];
+    const expectedRegFee = 30_000_000; // 0.5% of 6,000,000,000
+
+    assert.equal(result.moveInOneTime.kpbtAmount, 120_000_000);
+    assert.equal(result.moveInOneTime.registrationAndTitleFee, expectedRegFee);
+    assert.equal(result.moveInOneTime.interiorFinishCost, expectedInterior);
+    assert.equal(
+      result.moveInOneTime.totalMoveInExtra,
+      120_000_000 + expectedRegFee + expectedInterior,
+    );
+    // Anti-double-count KPBT: default equityIncludesKpbt = true
+    assert.equal(
+      result.moveInOneTime.totalAllInCashUntilMoveIn,
+      2_000_000_000 + expectedRegFee + expectedInterior,
+    );
+    // Default monthly fees: 80*18_000 + 1*1_500_000 + 2*120_000 = 3_180_000
+    assert.equal(result.monthlyOngoing.managementFee, 1_440_000);
+    assert.equal(result.monthlyOngoing.parkingFee, 1_740_000);
+    assert.equal(result.monthlyOngoing.loanPayment, 35_000_000);
+    assert.equal(result.monthlyOngoing.totalMonthlyLivingCost, 3_180_000);
+    assert.equal(result.monthlyOngoing.totalMonthlyWithLoan, 38_180_000);
+  }
+
+  // Explicit equityIncludesKpbt: true vs false
+  const withKpbtIncluded = calculateLivingCostBreakdown({
+    ...baseInput,
+    finishTier: "standard",
+    equityIncludesKpbt: true,
+  });
+  const withKpbtExcluded = calculateLivingCostBreakdown({
+    ...baseInput,
+    finishTier: "standard",
+    equityIncludesKpbt: false,
+  });
+  assert.equal(
+    withKpbtExcluded.moveInOneTime.totalAllInCashUntilMoveIn -
+      withKpbtIncluded.moveInOneTime.totalAllInCashUntilMoveIn,
+    120_000_000,
+  );
+
+  // Monthly cost without loan
+  const withoutLoan = calculateLivingCostBreakdown({
+    ...baseInput,
+    postGraceMonthlyPayment: 0,
+    finishTier: "basic",
+    carSlots: 0,
+    motorbikeSlots: 1,
+    managementFeePerSqm: 20_000,
+  });
+  assert.equal(withoutLoan.monthlyOngoing.loanPayment, 0);
+  assert.equal(withoutLoan.monthlyOngoing.managementFee, 1_600_000);
+  assert.equal(withoutLoan.monthlyOngoing.parkingFee, 120_000);
+  assert.equal(withoutLoan.monthlyOngoing.totalMonthlyLivingCost, 1_720_000);
+  assert.equal(withoutLoan.monthlyOngoing.totalMonthlyWithLoan, 1_720_000);
+});

@@ -1,10 +1,16 @@
 "use client";
 
 import { ArrowRight, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 
 import { ExportShareBar } from "@/components/ui/export-share-bar";
 import { Label } from "@/components/ui/label";
-import { MetaList, MetricRow, ScrollRail } from "@/components/ui/layout-primitives";
+import {
+  ActionBar,
+  MetaList,
+  MetricRow,
+  ScrollRail,
+} from "@/components/ui/layout-primitives";
 import {
   ANALYSIS_PARAM_BOUNDS,
   formatBudgetRangeLabel,
@@ -298,6 +304,9 @@ export function ReverseBudgetResults({
     reverseResult.safeBudgetMin,
     reverseResult.safeBudgetMax,
   );
+  const budgetBucket = resolveBudgetBucketForPrice(reverseResult.safeBudgetMin);
+  const projectsByBudgetHref = `/projects?budget=${budgetBucket}`;
+  const compareByBudgetHref = `/projects/compare?budgetEq=${Math.round(equity)}&budgetPay=${Math.round(maxMonthlyPayment)}`;
 
   const kpiItems = [
     {
@@ -467,6 +476,25 @@ export function ReverseBudgetResults({
             </button>
           )}
         </div>
+
+        <ActionBar
+          mobileLayout="stack"
+          className="border-t border-tlc-border pt-4"
+        >
+          <Link
+            href={projectsByBudgetHref}
+            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+          >
+            <span>Xem dự án trong tầm giá</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+          <Link
+            href={compareByBudgetHref}
+            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-3.5 text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
+          >
+            <span>So sánh theo ngân sách này</span>
+          </Link>
+        </ActionBar>
 
         <ExportShareBar
           heading="Chia sẻ bài toán"

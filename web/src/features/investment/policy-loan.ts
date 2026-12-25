@@ -20,6 +20,10 @@ export interface PolicyLoanBreakdown {
   htlsStartMonthOffset: number;
   htlsEndMonthOffset: number;
   htlsMonths: number;
+  principalGraceMonths?: number;
+  postHtlsGraceMonths?: number;
+  postHtlsGraceMonthlyPayment?: number;
+  amortizingStartMonthOffset?: number;
   htlsRate: number;
   nonHtlsInterestRate: number;
   floatingInterestRate: number;
@@ -58,14 +62,19 @@ function buildLoanCashflowStreams(params: {
   buyerCashflows: readonly PolicyCashflowPoint[];
   htlsStartMonthOffset: number;
   htlsEndMonthOffset: number;
+  amortizingStartMonthOffset: number;
   effectiveHtlsMonths: number;
   effectiveGraceInHtls: number;
+  postHtlsGraceMonths: number;
   htlsLoanAmount: number;
   htlsInterestOnlyMonthly: number;
   htlsAmortizingInHtlsMonthly: number;
   nonHtlsPromoMonthly: number;
-  htlsRemainingBalance: number;
-  nonHtlsRemainingBalance: number;
+  postHtlsGraceMonthlyPayment: number;
+  htlsRemainingBalanceAtHtlsEnd: number;
+  nonHtlsRemainingBalanceAtHtlsEnd: number;
+  htlsBalanceAtAmortizingStart: number;
+  nonHtlsBalanceAtAmortizingStart: number;
   htlsRemainingMonths: number;
   nonHtlsRemainingMonths: number;
   floatingRate: number;
@@ -83,14 +92,19 @@ function buildLoanCashflowStreams(params: {
     buyerCashflows,
     htlsStartMonthOffset,
     htlsEndMonthOffset,
+    amortizingStartMonthOffset,
     effectiveHtlsMonths,
     effectiveGraceInHtls,
+    postHtlsGraceMonths,
     htlsLoanAmount,
     htlsInterestOnlyMonthly,
     htlsAmortizingInHtlsMonthly,
     nonHtlsPromoMonthly,
-    htlsRemainingBalance,
-    nonHtlsRemainingBalance,
+    postHtlsGraceMonthlyPayment,
+    htlsRemainingBalanceAtHtlsEnd,
+    nonHtlsRemainingBalanceAtHtlsEnd,
+    htlsBalanceAtAmortizingStart,
+    nonHtlsBalanceAtAmortizingStart,
     htlsRemainingMonths,
     nonHtlsRemainingMonths,
     floatingRate,
@@ -117,9 +131,11 @@ function buildLoanCashflowStreams(params: {
     }
   }
 
+  // Keep EARLY_PAYOFF anchored at htlsEndMonthOffset per SPEC A 2.1.1.
   const prepaymentMultiplier = 1 + prepaymentFeePercent / 100;
   const payoffAmount =
-    (htlsRemainingBalance + nonHtlsRemainingBalance) * prepaymentMultiplier;
+    (htlsRemainingBalanceAtHtlsEnd + nonHtlsRemainingBalanceAtHtlsEnd) *
+    prepaymentMultiplier;
   const earlyPayoffCashflows: PolicyCashflowPoint[] = [
     ...buyerCashflows,
     ...promoPoints,
@@ -134,14 +150,26 @@ function buildLoanCashflowStreams(params: {
     opportunityRatePercent,
   );
 
+  // Phase 2 (only when principalGraceMonths > effectiveHtlsMonths) goes exclusively into fullTermCashflows.
+  const postHtlsGracePoints: PolicyCashflowPoint[] = [];
+  if (postHtlsGraceMonths > 0 && postHtlsGraceMonthlyPayment > 0) {
+    for (let m = 1; m <= postHtlsGraceMonths; m++) {
+      postHtlsGracePoints.push({
+        monthOffset: htlsEndMonthOffset + m,
+        amount: postHtlsGraceMonthlyPayment,
+        label: `Trả lãi thả nổi (còn ân hạn gốc) T${htlsEndMonthOffset + m}`,
+      });
+    }
+  }
+
   const postGracePoints: PolicyCashflowPoint[] = [];
   const htlsPostPayment = calculateMonthlyAmortizingPayment(
-    htlsRemainingBalance,
+    htlsBalanceAtAmortizingStart,
     floatingRate,
     htlsRemainingMonths,
   );
   const nonHtlsPostPayment = calculateMonthlyAmortizingPayment(
-    nonHtlsRemainingBalance,
+    nonHtlsBalanceAtAmortizingStart,
     floatingRate,
     nonHtlsRemainingMonths,
   );
@@ -152,7 +180,7 @@ function buildLoanCashflowStreams(params: {
       (m <= nonHtlsRemainingMonths ? nonHtlsPostPayment : 0);
     if (payment > 0) {
       postGracePoints.push({
-        monthOffset: htlsEndMonthOffset + m,
+        monthOffset: amortizingStartMonthOffset + m,
         amount: payment,
       });
     }
@@ -160,6 +188,7 @@ function buildLoanCashflowStreams(params: {
   const fullTermCashflows: PolicyCashflowPoint[] = [
     ...buyerCashflows,
     ...promoPoints,
+    ...postHtlsGracePoints,
     ...postGracePoints,
   ];
   const pvCostFullTerm = calculatePvCost(
@@ -272,12 +301,19 @@ export function computeLoanBreakdownAndCashflows(
       : 0;
   const promoMonthlyPayment = htlsPromoMonthly + nonHtlsPromoMonthly;
 
-  const htlsRemainingMonths = Math.max(1, totalLoanMonths - effectiveHtlsMonths);
-  const nonHtlsRemainingMonths = Math.max(
+  const floatingRate = loanConfig.floatingInterestRate;
+  const postHtlsGraceMonths = Math.max(
+    0,
+    principalGraceMonths - effectiveHtlsMonths,
+  );
+  const amortizingStartMonthOffset =
+    htlsStartMonthOffset + Math.max(effectiveHtlsMonths, principalGraceMonths);
+
+  const nonHtlsRemainingMonthsAtHtlsEnd = Math.max(
     1,
     totalLoanMonths - effectiveHtlsMonths,
   );
-  const nonHtlsRemainingBalance =
+  const nonHtlsRemainingBalanceAtHtlsEnd =
     nonHtlsLoanAmount > 0
       ? calculateRemainingLoanBalance(
           nonHtlsLoanAmount,
@@ -286,7 +322,7 @@ export function computeLoanBreakdownAndCashflows(
           effectiveHtlsMonths,
         )
       : 0;
-  const htlsRemainingBalance =
+  const htlsRemainingBalanceAtHtlsEnd =
     htlsLoanAmount > 0
       ? amortizingInHtlsMonths > 0
         ? calculateRemainingLoanBalance(
@@ -298,19 +334,57 @@ export function computeLoanBreakdownAndCashflows(
         : htlsLoanAmount
       : 0;
 
+  // Phase 2: HTLS expired, principal grace still active -> HTLS interest-only at floating rate,
+  // non-HTLS tranche keeps amortizing at floating rate.
+  const htlsPostHtlsGraceMonthly =
+    htlsRemainingBalanceAtHtlsEnd > 0
+      ? htlsRemainingBalanceAtHtlsEnd * (floatingRate / 100 / 12)
+      : 0;
+  const nonHtlsPostHtlsGraceMonthly =
+    nonHtlsRemainingBalanceAtHtlsEnd > 0
+      ? calculateMonthlyAmortizingPayment(
+          nonHtlsRemainingBalanceAtHtlsEnd,
+          floatingRate,
+          nonHtlsRemainingMonthsAtHtlsEnd,
+        )
+      : 0;
+  const postHtlsGraceMonthlyPayment =
+    postHtlsGraceMonths > 0
+      ? htlsPostHtlsGraceMonthly + nonHtlsPostHtlsGraceMonthly
+      : 0;
+
+  // Phase 3 entry balances and remaining term after any Phase 2 period.
+  const htlsBalanceAtAmortizingStart = htlsRemainingBalanceAtHtlsEnd;
+  const nonHtlsBalanceAtAmortizingStart =
+    nonHtlsRemainingBalanceAtHtlsEnd > 0 && postHtlsGraceMonths > 0
+      ? calculateRemainingLoanBalance(
+          nonHtlsRemainingBalanceAtHtlsEnd,
+          floatingRate,
+          nonHtlsRemainingMonthsAtHtlsEnd,
+          postHtlsGraceMonths,
+        )
+      : nonHtlsRemainingBalanceAtHtlsEnd;
+  const htlsRemainingMonths = Math.max(
+    1,
+    totalLoanMonths - Math.max(effectiveHtlsMonths, principalGraceMonths),
+  );
+  const nonHtlsRemainingMonths = Math.max(
+    1,
+    totalLoanMonths - Math.max(effectiveHtlsMonths, principalGraceMonths),
+  );
+
   const computeStressedPayment = (rate: number) =>
     calculateMonthlyAmortizingPayment(
-      htlsRemainingBalance,
+      htlsBalanceAtAmortizingStart,
       rate,
       htlsRemainingMonths,
     ) +
     calculateMonthlyAmortizingPayment(
-      nonHtlsRemainingBalance,
+      nonHtlsBalanceAtAmortizingStart,
       rate,
       nonHtlsRemainingMonths,
     );
 
-  const floatingRate = loanConfig.floatingInterestRate;
   const postGraceBase = buildStressScenario({
     key: "base",
     label: `Thả nổi cơ sở (${floatingRate.toFixed(1)}%)`,
@@ -349,6 +423,10 @@ export function computeLoanBreakdownAndCashflows(
     htlsStartMonthOffset,
     htlsEndMonthOffset,
     htlsMonths: effectiveHtlsMonths,
+    principalGraceMonths,
+    postHtlsGraceMonths,
+    postHtlsGraceMonthlyPayment,
+    amortizingStartMonthOffset,
     htlsRate: loanConfig.htlsRate,
     nonHtlsInterestRate,
     floatingInterestRate: floatingRate,
@@ -377,14 +455,19 @@ export function computeLoanBreakdownAndCashflows(
       buyerCashflows,
       htlsStartMonthOffset,
       htlsEndMonthOffset,
+      amortizingStartMonthOffset,
       effectiveHtlsMonths,
       effectiveGraceInHtls,
+      postHtlsGraceMonths,
       htlsLoanAmount,
       htlsInterestOnlyMonthly,
       htlsAmortizingInHtlsMonthly,
       nonHtlsPromoMonthly,
-      htlsRemainingBalance,
-      nonHtlsRemainingBalance,
+      postHtlsGraceMonthlyPayment,
+      htlsRemainingBalanceAtHtlsEnd,
+      nonHtlsRemainingBalanceAtHtlsEnd,
+      htlsBalanceAtAmortizingStart,
+      nonHtlsBalanceAtAmortizingStart,
       htlsRemainingMonths,
       nonHtlsRemainingMonths,
       floatingRate,

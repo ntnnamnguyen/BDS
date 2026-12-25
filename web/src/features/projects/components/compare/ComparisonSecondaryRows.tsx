@@ -349,13 +349,42 @@ export function ComparisonAdvisorRows({
           const cf = isCashflowActive ? cashflowBySlug?.[item.slug] : undefined;
           const unitId =
             cf?.unit?.id ?? item.activeUnitBreakdown?.representativeUnitId;
-          if (isUnitFiltered && unitId && item.hasFinancialLab) {
+          const hasDeepLinkCashflow =
+            isCashflowActive &&
+            cf &&
+            !cf.unavailableReason &&
+            typeof cf.listedPriceWithVat === "number" &&
+            cf.listedPriceWithVat > 0;
+          if (
+            isUnitFiltered &&
+            item.hasFinancialLab &&
+            (Boolean(unitId) || hasDeepLinkCashflow)
+          ) {
             const params = new URLSearchParams({
               tab: "financial-lab",
-              unitId,
             });
-            if (isCashflowActive && cf?.schemeCode) {
-              params.set("flScheme", cf.schemeCode);
+            if (unitId) {
+              params.set("unitId", unitId);
+            }
+            if (hasDeepLinkCashflow && cf) {
+              if (cf.schemeCode) {
+                params.set("flScheme", cf.schemeCode);
+              }
+              if (
+                typeof cf.listedPriceWithVat === "number" &&
+                cf.listedPriceWithVat > 0
+              ) {
+                params.set("flPrice", String(Math.round(cf.listedPriceWithVat)));
+              }
+              if (typeof cf.htlsLtvPercent === "number") {
+                params.set("flLtv", String(Math.round(cf.htlsLtvPercent)));
+              }
+              const rentParam =
+                typeof cf.estimatedRentMonthly === "number" &&
+                cf.estimatedRentMonthly > 0
+                  ? Math.round(cf.estimatedRentMonthly)
+                  : 0;
+              params.set("flRent", String(rentParam));
             }
             const linkLabel =
               isCashflowActive && cf?.schemeCode

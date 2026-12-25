@@ -19,9 +19,15 @@ import {
   isValidSchemeCode,
   isValidUnitOverrideId,
   sanitizeCompareOverridesForSlugs,
+  type CompareBudgetAssessment,
   type ComparePaymentMode,
   type ProjectComparisonCashflowResult,
 } from "@/features/projects/compare-cashflow";
+import {
+  buildQuickDecisionTakeaways,
+  evaluateCompareBudgetFit,
+  matchComparableUnitsByArea,
+} from "@/features/projects/compare-decision";
 import {
   toCompareProjectRef,
   useOptionalCompareTray,
@@ -47,6 +53,30 @@ function getDesktopViewportSnapshot(): boolean {
   return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
 }
 
+function appendBudgetParams(
+  href: string,
+  equityBudget: number | null,
+  monthlyBudget: number | null,
+): string {
+  const extras: string[] = [];
+  if (
+    typeof equityBudget === "number" &&
+    Number.isFinite(equityBudget) &&
+    equityBudget > 0
+  ) {
+    extras.push(`budgetEq=${Math.round(equityBudget)}`);
+  }
+  if (
+    typeof monthlyBudget === "number" &&
+    Number.isFinite(monthlyBudget) &&
+    monthlyBudget > 0
+  ) {
+    extras.push(`budgetPay=${Math.round(monthlyBudget)}`);
+  }
+  if (extras.length === 0) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}${extras.join("&")}`;
+}
+
 interface UseComparisonMatrixStateInput {
   items: readonly ProjectComparisonItem[];
   benchmark: ProjectComparisonBenchmark;
@@ -55,6 +85,8 @@ interface UseComparisonMatrixStateInput {
   initialPaymentMode: ComparePaymentMode;
   initialUnitOverrides?: Readonly<Record<string, string>>;
   initialSchemeOverrides?: Readonly<Record<string, string>>;
+  initialBudgetEquity?: number | null;
+  initialBudgetMonthly?: number | null;
 }
 
 /** Manages comparison matrix filters, overrides, URL navigation, tray sync, and cashflow calculations. */
@@ -66,6 +98,8 @@ export function useComparisonMatrixState({
   initialPaymentMode,
   initialUnitOverrides,
   initialSchemeOverrides,
+  initialBudgetEquity = null,
+  initialBudgetMonthly = null,
 }: UseComparisonMatrixStateInput) {
   const router = useRouter();
   const tray = useOptionalCompareTray();
@@ -101,6 +135,18 @@ export function useComparisonMatrixState({
   const [schemeOverrides, setSchemeOverrides] = useState<Record<string, string>>(
     () => ({ ...(initialSchemeOverrides ?? {}) }),
   );
+  const [prevInitialBudgetEquity, setPrevInitialBudgetEquity] = useState<
+    number | null
+  >(initialBudgetEquity);
+  const [buyerEquityBudget, setBuyerEquityBudget] = useState<number | null>(
+    initialBudgetEquity,
+  );
+  const [prevInitialBudgetMonthly, setPrevInitialBudgetMonthly] = useState<
+    number | null
+  >(initialBudgetMonthly);
+  const [buyerMonthlyBudget, setBuyerMonthlyBudget] = useState<number | null>(
+    initialBudgetMonthly,
+  );
 
   // Render-time prop sync when URL-derived initial state changes
   if (prevInitialUnit !== initialUnitCategory) {
@@ -118,6 +164,14 @@ export function useComparisonMatrixState({
   if (prevInitialSchemesKey !== initialSchemesKey) {
     setPrevInitialSchemesKey(initialSchemesKey);
     setSchemeOverrides({ ...(initialSchemeOverrides ?? {}) });
+  }
+  if (prevInitialBudgetEquity !== initialBudgetEquity) {
+    setPrevInitialBudgetEquity(initialBudgetEquity);
+    setBuyerEquityBudget(initialBudgetEquity);
+  }
+  if (prevInitialBudgetMonthly !== initialBudgetMonthly) {
+    setPrevInitialBudgetMonthly(initialBudgetMonthly);
+    setBuyerMonthlyBudget(initialBudgetMonthly);
   }
 
   useEffect(() => {
@@ -178,19 +232,38 @@ export function useComparisonMatrixState({
     effectiveUnitCategory === "all" ? benchmark : comparisonView.benchmark;
 
   const cashflowBySlug: Record<string, ProjectComparisonCashflowResult> = {};
+  const budgetAssessments: Record<string, CompareBudgetAssessment> = {};
   if (activePaymentMode !== "none") {
+    const autoMatchedUnits =
+      effectiveUnitCategory !== "all"
+        ? matchComparableUnitsByArea(activeItems)
+        : {};
     for (const item of activeItems) {
       const breakdown = item.activeUnitBreakdown;
       if (!breakdown) continue;
-      cashflowBySlug[item.slug] = evaluateComparisonItemCashflow({
+      const evaluated = evaluateComparisonItemCashflow({
         policySource: item.cashflowPolicySource ?? null,
         selectableUnits: breakdown.selectableUnits ?? [],
         representativeUnitId: breakdown.representativeUnitId ?? null,
         fallbackTotalPriceMin: breakdown.totalPriceRange?.min ?? null,
         paymentMode: activePaymentMode,
-        unitOverrideId: unitOverrides[item.slug] ?? null,
+        unitOverrideId:
+          unitOverrides[item.slug] ?? autoMatchedUnits[item.slug] ?? null,
         schemeOverrideCode: schemeOverrides[item.slug] ?? null,
       });
+      const budgetAssessment = evaluateCompareBudgetFit(
+        evaluated,
+        {
+          maxEquityUntilContract: buyerEquityBudget,
+          maxMonthlyPayment: buyerMonthlyBudget,
+        },
+        activePaymentMode,
+      );
+      budgetAssessments[item.slug] = budgetAssessment;
+      cashflowBySlug[item.slug] = {
+        ...evaluated,
+        budgetAssessment,
+      };
     }
   }
   const cashflowWinners = computeCashflowWinners(
@@ -208,6 +281,14 @@ export function useComparisonMatrixState({
     cashflowBySlug,
     cashflowWinners,
   });
+  const quickTakeaways = buildQuickDecisionTakeaways({
+    items: activeItems,
+    benchmark: activeBenchmark,
+    cashflowBySlug,
+    cashflowWinners,
+    budgetAssessments,
+    paymentMode: activePaymentMode,
+  });
 
   const navigateWithSlugs = (nextSlugs: string[]) => {
     const nextUnits = sanitizeCompareOverridesForSlugs(
@@ -223,12 +304,16 @@ export function useComparisonMatrixState({
     setUnitOverrides(nextUnits);
     setSchemeOverrides(nextSchemes);
     router.push(
-      buildCompareProjectsHref(
-        nextSlugs,
-        selectedUnitCategory,
-        selectedUnitCategory === "all" ? "none" : selectedPaymentMode,
-        nextUnits,
-        nextSchemes,
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          nextSlugs,
+          selectedUnitCategory,
+          selectedUnitCategory === "all" ? "none" : selectedPaymentMode,
+          nextUnits,
+          nextSchemes,
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
       ),
     );
   };
@@ -241,10 +326,14 @@ export function useComparisonMatrixState({
     setUnitOverrides({});
     setSchemeOverrides({});
     router.replace(
-      buildCompareProjectsHref(
-        items.map((item) => item.slug),
-        nextUnit,
-        nextPay,
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          nextUnit,
+          nextPay,
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
       ),
       { scroll: false },
     );
@@ -258,12 +347,16 @@ export function useComparisonMatrixState({
       setUnitOverrides({});
     }
     router.replace(
-      buildCompareProjectsHref(
-        items.map((item) => item.slug),
-        effectiveUnitCategory,
-        nextMode,
-        nextUnits,
-        {},
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          effectiveUnitCategory,
+          nextMode,
+          nextUnits,
+          {},
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
       ),
       { scroll: false },
     );
@@ -276,12 +369,16 @@ export function useComparisonMatrixState({
     setUnitOverrides(nextUnits);
     setSchemeOverrides(nextSchemes);
     router.replace(
-      buildCompareProjectsHref(
-        items.map((item) => item.slug),
-        effectiveUnitCategory,
-        activePaymentMode,
-        nextUnits,
-        nextSchemes,
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          effectiveUnitCategory,
+          activePaymentMode,
+          nextUnits,
+          nextSchemes,
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
       ),
       { scroll: false },
     );
@@ -291,12 +388,38 @@ export function useComparisonMatrixState({
     const nextSchemes = { ...schemeOverrides, [slug]: schemeCode };
     setSchemeOverrides(nextSchemes);
     router.replace(
-      buildCompareProjectsHref(
-        items.map((item) => item.slug),
-        effectiveUnitCategory,
-        activePaymentMode,
-        unitOverrides,
-        nextSchemes,
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          effectiveUnitCategory,
+          activePaymentMode,
+          unitOverrides,
+          nextSchemes,
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
+      ),
+      { scroll: false },
+    );
+  };
+
+  const handleBudgetChange = (
+    nextEquity: number | null,
+    nextMonthly: number | null,
+  ) => {
+    setBuyerEquityBudget(nextEquity);
+    setBuyerMonthlyBudget(nextMonthly);
+    router.replace(
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          effectiveUnitCategory,
+          activePaymentMode,
+          unitOverrides,
+          schemeOverrides,
+        ),
+        nextEquity,
+        nextMonthly,
       ),
       { scroll: false },
     );
@@ -399,9 +522,13 @@ export function useComparisonMatrixState({
     activePaymentMode,
     unitOverrides,
     schemeOverrides,
+    buyerEquityBudget,
+    buyerMonthlyBudget,
+    budgetAssessments,
     cashflowBySlug,
     cashflowWinners,
     activeBenchmark,
+    quickTakeaways,
     remainingOptions,
     mobilePairOptions,
     isColumnHiddenOnMobile,
@@ -410,6 +537,7 @@ export function useComparisonMatrixState({
     handleSelectPaymentMode,
     handleSelectUnitOverride,
     handleSelectSchemeOverride,
+    handleBudgetChange,
     handleRemoveSlug,
     handleAddSlug,
     handleReplaceSlug,

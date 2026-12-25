@@ -13,6 +13,7 @@ import {
 } from "@/features/projects/compare";
 import {
   COMPARE_PAYMENT_MODE_LABELS,
+  normalizeCompareBudgetParam,
   normalizeComparePaymentMode,
   normalizeCompareSchemeOverrides,
   normalizeCompareUnitOverrides,
@@ -39,6 +40,8 @@ interface ProjectComparePageProps {
     pay?: string | string[];
     units?: string | string[];
     schemes?: string | string[];
+    budgetEq?: string | string[];
+    budgetPay?: string | string[];
   }>;
 }
 
@@ -143,6 +146,8 @@ export default async function ProjectComparePage({
   const initialSchemeOverrides = normalizeCompareSchemeOverrides(
     resolved.schemes,
   );
+  const initialBudgetEquity = normalizeCompareBudgetParam(resolved.budgetEq);
+  const initialBudgetMonthly = normalizeCompareBudgetParam(resolved.budgetPay);
 
   const [projects, catalogResponse] = await Promise.all([
     getProjectsBySlugsForComparison(slugs),
@@ -182,6 +187,8 @@ export default async function ProjectComparePage({
       initialPaymentMode={initialPaymentMode}
       initialUnitOverrides={initialUnitOverrides}
       initialSchemeOverrides={initialSchemeOverrides}
+      initialBudgetEquity={initialBudgetEquity}
+      initialBudgetMonthly={initialBudgetMonthly}
       showMockData={isPublicMockBadgeEnabled()}
       leadMockConfig={{
         enabled: isApiMockFallbackEnabled(),
