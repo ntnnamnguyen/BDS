@@ -152,6 +152,7 @@ export function EditorialAndLifestyleSection({
           <input
             id="project-price-range"
             value={value.priceRange}
+            placeholder="VD chung cư: 3,2 – 11,5 tỷ (82 – 105 tr/m²) · thấp tầng: 62 – 98 tỷ (Đất + Xây)"
             onChange={(event) => onChange({ priceRange: event.target.value })}
             className={inputClass}
           />
@@ -202,6 +203,10 @@ export function EditorialAndLifestyleSection({
             className={inputClass}
           />
         </div>
+        <p className="text-[11px] text-slate-500 md:col-span-2">
+          Nhập theo rổ căn phổ thông (Studio / 1PN–3PN), loại trừ ngoại lệ
+          Penthouse / Sky Villa để bộ lọc ngân sách trên /projects chính xác.
+        </p>
       </div>
     </ProjectQualitySection>
   );

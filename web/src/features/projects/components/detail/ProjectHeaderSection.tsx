@@ -15,6 +15,10 @@ import {
 import { getProjectImageSource } from "@/features/projects/image";
 import type { LegalDossierSummary } from "@/features/projects/legal-dossier";
 import {
+  formatSecondaryPriceLabel,
+  resolveProjectPriceDisplay,
+} from "@/features/projects/price-display";
+import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
   getSalesStatusLabel,
@@ -91,15 +95,20 @@ function buildKpiCards(
 ) {
   const priceDate = formatViDate(project.priceAsOf, "Chưa xác minh");
   const isLowRise = project.productType === "LOW_RISE";
-  const priceMetric = splitParentheticalNote(project.priceRange, "Đang cập nhật");
+  const priceDisplay = resolveProjectPriceDisplay({
+    priceRange: project.priceRange,
+    productType: project.productType,
+    fallback: "Đang cập nhật",
+  });
+  const priceSubValue = formatSecondaryPriceLabel(priceDisplay);
 
   if (isLowRise) {
     return [
       {
         shortLabel: "Giá thực tế",
         label: "Giá thực tế (Đất + Xây)",
-        value: priceMetric.main,
-        subValue: priceMetric.sub,
+        value: priceDisplay.primary,
+        subValue: priceDisplay.secondary,
         note: `Cập nhật ${priceDate}`,
       },
       {
@@ -128,10 +137,12 @@ function buildKpiCards(
 
   return [
     {
-      shortLabel: "Giá thực tế",
-      label: "Giá thực tế (gồm VAT)",
-      value: priceMetric.main,
-      subValue: priceMetric.sub,
+      shortLabel: priceDisplay.isPerSqmPrimary ? "Đơn giá / m²" : "Giá thực tế",
+      label: priceDisplay.isPerSqmPrimary
+        ? "Đơn giá thực tế (gồm VAT)"
+        : "Giá thực tế (gồm VAT)",
+      value: priceDisplay.primary,
+      subValue: priceSubValue,
       note: `Cập nhật ${priceDate}`,
     },
     {

@@ -41,6 +41,10 @@ import {
   TAG_DISPLAY_LIMITS,
 } from "@/features/projects/display-limits";
 import {
+  formatSecondaryPriceLabel,
+  resolveProjectPriceDisplay,
+} from "@/features/projects/price-display";
+import {
   AREA_FILTER_OPTIONS,
   BUDGET_FILTER_OPTIONS,
   getBudgetBucketLabel,
@@ -5802,4 +5806,95 @@ test("SPEC F: display-limits SSOT, money-presets 3 axes, and under_3/3_5 budget 
       assert.ok(item.value > MONTHLY_PAYMENT_PRESETS[i - 1]!.value);
     }
   }
+});
+
+test("SPEC G: resolveProjectPriceDisplay promotes /m² for apartments and keeps total price for low-rise", () => {
+  // 1. Standard apartment format with parenthetical per-m²
+  const aptStandard = resolveProjectPriceDisplay({
+    priceRange: "16,8 – 37,5 tỷ (187 – 245 tr/m²)",
+    productType: "APARTMENT",
+  });
+  assert.deepEqual(aptStandard, {
+    primary: "187 – 245 tr/m²",
+    secondary: "16,8 – 37,5 tỷ",
+    isPerSqmPrimary: true,
+  });
+  assert.equal(formatSecondaryPriceLabel(aptStandard), "Tổng giá: 16,8 – 37,5 tỷ");
+
+  // 2. Normalizes triệu/m² -> tr/m² and leading từ -> Từ
+  const aptNormalized = resolveProjectPriceDisplay({
+    priceRange: "9,5 – 14,2 tỷ (Từ 85 triệu/m²)",
+    productType: "APARTMENT",
+  });
+  assert.deepEqual(aptNormalized, {
+    primary: "Từ 85 tr/m²",
+    secondary: "9,5 – 14,2 tỷ",
+    isPerSqmPrimary: true,
+  });
+
+  // 3. Reversed apartment format (per-m² first, total price in parens)
+  const aptReversed = resolveProjectPriceDisplay({
+    priceRange: "85 – 115 tr/m² (3,2 – 11,5 tỷ)",
+    productType: "APARTMENT",
+  });
+  assert.deepEqual(aptReversed, {
+    primary: "85 – 115 tr/m²",
+    secondary: "3,2 – 11,5 tỷ",
+    isPerSqmPrimary: true,
+  });
+
+  // 4. Standalone per-m² with lowercase leading từ
+  const aptStandalone = resolveProjectPriceDisplay({
+    priceRange: "từ 85 tr/m²",
+    productType: "APARTMENT",
+  });
+  assert.deepEqual(aptStandalone, {
+    primary: "Từ 85 tr/m²",
+    secondary: null,
+    isPerSqmPrimary: true,
+  });
+  assert.equal(formatSecondaryPriceLabel(aptStandalone), null);
+
+  // 5. Apartment without per-m² keeps total price as primary
+  const aptNoUnit = resolveProjectPriceDisplay({
+    priceRange: "Từ 3,2 tỷ",
+    productType: "APARTMENT",
+  });
+  assert.deepEqual(aptNoUnit, {
+    primary: "Từ 3,2 tỷ",
+    secondary: null,
+    isPerSqmPrimary: false,
+  });
+
+  // 6. Low-rise keeps total price as primary even when parens contain /m²
+  const lowRise = resolveProjectPriceDisplay({
+    priceRange: "62,0 – 98,0 tỷ (Đất + Xây · ~250 tr/m²)",
+    productType: "LOW_RISE",
+  });
+  assert.deepEqual(lowRise, {
+    primary: "62,0 – 98,0 tỷ",
+    secondary: "Đất + Xây · ~250 tr/m²",
+    isPerSqmPrimary: false,
+  });
+  assert.equal(formatSecondaryPriceLabel(lowRise), "Đất + Xây · ~250 tr/m²");
+
+  // 7. Null / empty fallback
+  const empty = resolveProjectPriceDisplay({
+    priceRange: "   ",
+    productType: "APARTMENT",
+    fallback: "Đang cập nhật giá",
+  });
+  assert.deepEqual(empty, {
+    primary: "Đang cập nhật giá",
+    secondary: null,
+    isPerSqmPrimary: false,
+  });
+  assert.deepEqual(
+    resolveProjectPriceDisplay({ priceRange: null }),
+    {
+      primary: "Đang cập nhật",
+      secondary: null,
+      isPerSqmPrimary: false,
+    },
+  );
 });

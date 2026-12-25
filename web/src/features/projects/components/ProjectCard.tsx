@@ -13,6 +13,10 @@ import { LegalProgressBar } from "@/features/projects/components/LegalProgressBa
 import { TAG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { getProjectImageSource } from "@/features/projects/image";
 import {
+  formatSecondaryPriceLabel,
+  resolveProjectPriceDisplay,
+} from "@/features/projects/price-display";
+import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
   type LegalDossier,
@@ -82,6 +86,12 @@ export function ProjectCard({
     salesStatus,
     legalDossier,
   });
+  const priceDisplay = resolveProjectPriceDisplay({
+    priceRange: price,
+    productType: resolvedProductType,
+    fallback: "Đang cập nhật giá thực tế",
+  });
+  const secondaryPriceLabel = formatSecondaryPriceLabel(priceDisplay);
   const selectedForCompare = tray ? tray.isSelected(slug) : false;
 
   const galleryImages = (() => {
@@ -281,9 +291,16 @@ export function ProjectCard({
 
         {/* Track 4: Khoảng giá thực tế (Hanken Grotesk 600 tabular-nums) + tối đa 2 nhãn tĩnh nhẹ */}
         <div className="min-w-0 space-y-1.5 px-4 sm:px-5">
-          <p className="metric-value truncate font-sans text-base font-semibold text-tlc-ink sm:text-[17px]">
-            {price}
-          </p>
+          <div className="min-w-0 space-y-0.5">
+            <p className="metric-value truncate font-sans text-base font-semibold text-tlc-ink sm:text-[17px]">
+              {priceDisplay.primary}
+            </p>
+            {secondaryPriceLabel && (
+              <p className="truncate font-sans text-xs tabular-nums text-tlc-muted">
+                {secondaryPriceLabel}
+              </p>
+            )}
+          </div>
           {visibleTags.length > 0 && (
             <div className="flex min-w-0 items-center gap-1 overflow-hidden">
               {visibleTags.map((tag) => (

@@ -5,6 +5,10 @@ import { MetaList } from "@/components/ui/layout-primitives";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { ProductTypeBadge } from "@/features/projects/components/ProductTypeBadge";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
+import {
+  formatSecondaryPriceLabel,
+  resolveProjectPriceDisplay,
+} from "@/features/projects/price-display";
 import type { ProjectSummary } from "@/features/projects/schemas";
 
 interface HomeAudienceAndLiveIndexProps {
@@ -174,6 +178,12 @@ export function HomeAudienceAndLiveIndex({
                   formatLegalDossierProgressLabel(project.legalDossier) ||
                   project.legalStatus ||
                   "Đang cập nhật pháp lý";
+                const priceDisplay = resolveProjectPriceDisplay({
+                  priceRange: project.priceRange,
+                  productType: project.productType,
+                  fallback: "Đang cập nhật",
+                });
+                const priceSecondary = formatSecondaryPriceLabel(priceDisplay);
                 return (
                   <li key={project.id}>
                     <Link
@@ -205,9 +215,16 @@ export function HomeAudienceAndLiveIndex({
                       </div>
 
                       <div className="flex items-center justify-between gap-3 md:contents">
-                        <span className="metric-value font-sans text-sm font-semibold text-tlc-ink md:text-right">
-                          {project.priceRange || "Đang cập nhật"}
-                        </span>
+                        <div className="min-w-0 md:text-right">
+                          <span className="metric-value block truncate font-sans text-sm font-semibold text-tlc-ink">
+                            {priceDisplay.primary}
+                          </span>
+                          {priceSecondary && (
+                            <span className="block truncate font-sans text-[11px] tabular-nums text-tlc-muted">
+                              {priceSecondary}
+                            </span>
+                          )}
+                        </div>
 
                         <div className="flex items-center gap-3 md:contents">
                           <span className="metric-value font-sans text-xs font-medium text-tlc-body md:text-right">
