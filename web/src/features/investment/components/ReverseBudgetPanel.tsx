@@ -24,6 +24,8 @@ import {
   resolveBudgetAlertTierForPrice,
 } from "@/features/leads/components/BudgetAlertCard";
 import { PrivateContactFormClient } from "@/features/leads/components/PrivateContactFormClient";
+import { MAX_COMPARE_PROJECTS } from "@/features/projects/compare";
+import { useOptionalCompareTray } from "@/features/projects/components/CompareTrayContext";
 import { resolveBudgetBucketForPrice } from "@/features/projects/filters";
 import { buildExportFileName } from "@/lib/export/brand-contract";
 import { formatCompactVnd } from "@/lib/format";
@@ -304,9 +306,35 @@ export function ReverseBudgetResults({
     reverseResult.safeBudgetMin,
     reverseResult.safeBudgetMax,
   );
+  const tray = useOptionalCompareTray();
   const budgetBucket = resolveBudgetBucketForPrice(reverseResult.safeBudgetMin);
   const projectsByBudgetHref = `/projects?budget=${budgetBucket}`;
-  const compareByBudgetHref = `/projects/compare?budgetEq=${Math.round(equity)}&budgetPay=${Math.round(maxMonthlyPayment)}`;
+  const compareParams = new URLSearchParams();
+  if (tray && tray.items.length >= 2) {
+    const slugs = tray.items
+      .slice(0, MAX_COMPARE_PROJECTS)
+      .map((item) => item.slug.trim())
+      .filter(Boolean);
+    if (slugs.length >= 2) {
+      compareParams.set("slugs", slugs.join(","));
+    }
+  }
+  const hasEquity = Number.isFinite(equity) && equity > 0;
+  const hasMonthly =
+    Number.isFinite(maxMonthlyPayment) && maxMonthlyPayment > 0;
+  if (hasEquity) {
+    compareParams.set("budgetEq", String(Math.round(equity)));
+  }
+  if (hasMonthly) {
+    compareParams.set("budgetPay", String(Math.round(maxMonthlyPayment)));
+    compareParams.set("pay", "htls_loan");
+  } else if (hasEquity) {
+    compareParams.set("pay", "installment");
+  }
+  const compareQuery = compareParams.toString();
+  const compareByBudgetHref = compareQuery
+    ? `/projects/compare?${compareQuery}`
+    : "/projects/compare";
 
   const kpiItems = [
     {

@@ -18,17 +18,21 @@ import {
   type ProjectComparisonBenchmark,
   type ProjectComparisonItem,
 } from "@/features/projects/compare";
-import type { ComparePaymentMode } from "@/features/projects/compare-cashflow";
+import {
+  formatCashflowBillion,
+  formatCashflowMonthlyMillions,
+  type ComparePaymentMode,
+} from "@/features/projects/compare-cashflow";
 import { ComparisonPdfButton } from "@/features/projects/components/ComparisonPdfButton";
 import {
   buildCompareSummaryCardPayload,
   buildComparisonLeadContext,
   buildComparisonShareConfig,
 } from "@/features/projects/components/compare/comparison-export-builders";
+import { ComparisonAdvisorStrip } from "@/features/projects/components/compare/ComparisonAdvisorStrip";
 import { ComparisonBudgetBar } from "@/features/projects/components/compare/ComparisonBudgetBar";
 import { ComparisonHighlightsStrip } from "@/features/projects/components/compare/ComparisonHighlightsStrip";
 import { ComparisonPaymentModeBar } from "@/features/projects/components/compare/ComparisonPaymentModeBar";
-import { ComparisonQuickVerdictCard } from "@/features/projects/components/compare/ComparisonQuickVerdictCard";
 import { ComparisonSelectorBar } from "@/features/projects/components/compare/ComparisonSelectorBar";
 import { ComparisonTableGroups } from "@/features/projects/components/compare/ComparisonTableGroups";
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
@@ -98,10 +102,12 @@ export function ProjectComparisonMatrix({
     schemeOverrides,
     buyerEquityBudget,
     buyerMonthlyBudget,
+    hasActiveBudget,
+    crossPaymentAdviceBySlug,
+    activeSchemeBySlug,
     cashflowBySlug,
     cashflowWinners,
     activeBenchmark,
-    quickTakeaways,
     remainingOptions,
     mobilePairOptions,
     isColumnHiddenOnMobile,
@@ -111,6 +117,7 @@ export function ProjectComparisonMatrix({
     handleSelectUnitOverride,
     handleSelectSchemeOverride,
     handleBudgetChange,
+    handleApplyRecommendedOption,
     handleRemoveSlug,
     handleAddSlug,
     handleReplaceSlug,
@@ -135,6 +142,47 @@ export function ProjectComparisonMatrix({
     activePayLabel,
     cashflowBySlug,
   });
+
+  const budgetContextParts: string[] = [];
+  if (buyerEquityBudget !== null && buyerEquityBudget > 0) {
+    budgetContextParts.push(formatCashflowBillion(buyerEquityBudget));
+  }
+  if (buyerMonthlyBudget !== null && buyerMonthlyBudget > 0) {
+    budgetContextParts.push(
+      formatCashflowMonthlyMillions(buyerMonthlyBudget, true).replace(/^~/, ""),
+    );
+  }
+  const budgetContextHint =
+    items.length < 2
+      ? "Chọn 2 dự án để chấm vừa túi tiền"
+      : effectiveUnitCategory === "all"
+        ? "Chọn loại căn để bật gợi ý phương án"
+        : "Chọn phương án thanh toán để xem gợi ý";
+  const showBudgetContextBanner =
+    hasActiveBudget &&
+    (items.length < 2 ||
+      effectiveUnitCategory === "all" ||
+      activePaymentMode === "none");
+  const budgetContextBanner = showBudgetContextBanner ? (
+    <div
+      role="status"
+      className="flex items-center justify-between gap-2 rounded-[4px] border border-tlc-border bg-tlc-surface px-4 py-2.5"
+    >
+      <p className="tabular-nums min-w-0 flex-1 text-xs text-tlc-ink">
+        <span className="font-semibold">
+          Ngân sách: {budgetContextParts.join(" · ")}
+        </span>
+        <span className="text-tlc-muted"> — {budgetContextHint}</span>
+      </p>
+      <button
+        type="button"
+        onClick={() => handleBudgetChange(null, null)}
+        className="inline-flex h-7 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-elevated px-2.5 text-[11px] font-medium text-tlc-muted transition-colors hover:border-tlc-pine hover:text-tlc-pine dark:bg-tlc-canvas"
+      >
+        Xóa mức
+      </button>
+    </div>
+  ) : null;
 
   return (
     <main className="min-h-screen overflow-x-clip bg-tlc-canvas py-10 text-tlc-ink sm:py-14">
@@ -186,6 +234,10 @@ export function ProjectComparisonMatrix({
           />
         </header>
 
+        {items.length < 2 && budgetContextBanner && (
+          <div className="mt-6">{budgetContextBanner}</div>
+        )}
+
         <ComparisonSelectorBar
           items={items}
           remainingOptions={remainingOptions}
@@ -213,6 +265,8 @@ export function ProjectComparisonMatrix({
               />
             )}
 
+            {items.length >= 2 && budgetContextBanner}
+
             {effectiveUnitCategory !== "all" && activePaymentMode !== "none" && (
               <ComparisonBudgetBar
                 paymentMode={activePaymentMode}
@@ -222,15 +276,21 @@ export function ProjectComparisonMatrix({
               />
             )}
 
-            <ComparisonHighlightsStrip
-              highlights={activeBenchmark.highlights}
-              onSelectHighlight={handleSelectHighlight}
-            />
-
-            <ComparisonQuickVerdictCard
-              projectCount={activeItems.length}
-              takeaways={quickTakeaways}
-            />
+            {hasActiveBudget && activePaymentMode !== "none" ? (
+              <ComparisonAdvisorStrip
+                items={activeItems}
+                adviceBySlug={crossPaymentAdviceBySlug}
+                activePaymentMode={activePaymentMode}
+                activeSchemeBySlug={activeSchemeBySlug}
+                onApplyOption={handleApplyRecommendedOption}
+                onSelectUnitCategory={handleSelectUnitCategory}
+              />
+            ) : (
+              <ComparisonHighlightsStrip
+                highlights={activeBenchmark.highlights}
+                onSelectHighlight={handleSelectHighlight}
+              />
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
               <div className="flex min-w-0 w-full flex-wrap items-center gap-3 md:w-auto">

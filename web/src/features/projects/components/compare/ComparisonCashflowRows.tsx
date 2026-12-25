@@ -140,6 +140,13 @@ export function ComparisonCashflowRows({
                 <p className="text-[11px] text-tlc-body">{cf.schemeName}</p>
               ) : null}
 
+              {cf?.crossPaymentRecommendation?.isDifferentFromCurrent && (
+                <p className="text-[11px] font-medium text-tlc-pine">
+                  Gợi ý hợp túi tiền hơn:{" "}
+                  {cf.crossPaymentRecommendation.recommendedModeLabel}
+                </p>
+              )}
+
               {cf?.policyLabel && (
                 <p className="text-[10px] font-medium text-tlc-muted">
                   {cf.policyLabel}

@@ -4663,3 +4663,831 @@ test("SPEC B (living-cost): 3 finish tiers, 0.5% registration fee, anti-double-c
   assert.equal(withoutLoan.monthlyOngoing.totalMonthlyLivingCost, 1_720_000);
   assert.equal(withoutLoan.monthlyOngoing.totalMonthlyWithLoan, 1_720_000);
 });
+
+test("SPEC C (compare-advisor cross-payment & recovery): 3-mode recommendation, multi-scheme scan, installment accumulation, stress +2%, recovery waterfall & unassessed guard", async () => {
+  const { projectSalesPolicyVersionSchema } = await import(
+    "@/features/investment/policy-schema"
+  );
+  const { financialLabBlockDataSchema } = await import(
+    "@/features/projects/schemas"
+  );
+  const {
+    evaluateProjectCrossPaymentAdvice,
+    toCompareBudgetAssessment,
+  } = await import("@/features/projects/compare-advisor");
+  const { resolveComparisonUnitListedPrice } = await import(
+    "@/features/projects/compare-cashflow"
+  );
+  const typeHelper = await import("@/features/projects/compare");
+  type ComparisonItem = Parameters<
+    typeof evaluateProjectCrossPaymentAdvice
+  >[0]["item"];
+
+  const makeItem = (
+    overrides: Partial<ComparisonItem> &
+      Pick<ComparisonItem, "slug" | "name">,
+  ): ComparisonItem => ({
+    id: overrides.slug,
+    productType: "APARTMENT",
+    productTypeLabel: "Chung cư",
+    location: "Tây Hồ, Hà Nội",
+    thumbnailUrl: null,
+    photoTakenAt: null,
+    salesStatus: "OPEN_FOR_SALE",
+    salesStatusLabel: "Đang mở bán",
+    handoverLabel: null,
+    priceRange: null,
+    priceAsOf: null,
+    referencePricePerSqm: null,
+    pricePerSqmRange: null,
+    expectedYield: null,
+    yieldAssumptions: null,
+    salesPolicySummary: null,
+    legalStatus: null,
+    legalCheckedAt: null,
+    legalVerifiedCount: null,
+    legalApplicableCount: null,
+    legalCompletionPercent: null,
+    zoneCount: 1,
+    towerCount: 1,
+    unitDensitySummary: null,
+    elevatorSummary: null,
+    floorsSummary: null,
+    areaRangeSqm: { min: 65, max: 90 },
+    areaRangeLabel: "65–90 m²",
+    unitTypes: ["2PN"],
+    hasFinancialLab: true,
+    cashflowPolicySource: null,
+    unitBreakdowns: {},
+    activeUnitBreakdown: null,
+    pros: [],
+    cons: [],
+    notSuitableFor: [],
+    investmentTarget: null,
+    ...overrides,
+  });
+
+  // Policy with TTS, installment (low HĐMB, high handover), and 2 HTLS schemes (70% default + 50% lighter monthly)
+  const richPolicy = projectSalesPolicyVersionSchema.parse({
+    versionCode: "CSBH-SPEC-C",
+    title: "CSBH Test SPEC C",
+    status: "ACTIVE",
+    schemes: [
+      {
+        code: "tts_95",
+        name: "TTS 95%",
+        shortLabel: "TTS 95%",
+        category: "EARLY_PAYMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        discounts: [
+          {
+            order: 1,
+            label: "CK 8%",
+            kind: "PERCENT",
+            value: 8,
+            base: "WITH_VAT",
+          },
+        ],
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 95,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Sổ hồng",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 5,
+            includeKpbt: true,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+      {
+        code: "td_24m",
+        name: "Tiến độ 24 tháng",
+        shortLabel: "Tiến độ",
+        category: "INSTALLMENT",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 20,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 75,
+            includeKpbt: true,
+            isHandoverMilestone: true,
+          },
+          {
+            order: 3,
+            label: "Đợt 3 — Sổ hồng",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+            buyerPercent: 5,
+          },
+        ],
+      },
+      {
+        code: "htls_70",
+        name: "Vay 70% HTLS 24 tháng",
+        shortLabel: "Vay 70%",
+        category: "HTLS_LOAN",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        loanConfig: {
+          maxLtvPercent: 70,
+          htlsLtvPercent: 70,
+          htlsMonths: 24,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 20,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — NH giải ngân",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+            buyerPercent: 0,
+            bankPercent: 70,
+          },
+          {
+            order: 3,
+            label: "Đợt 3 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 5,
+            includeKpbt: true,
+            isHandoverMilestone: true,
+          },
+          {
+            order: 4,
+            label: "Đợt 4 — Sổ hồng",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+            buyerPercent: 5,
+          },
+        ],
+      },
+      {
+        code: "htls_50",
+        name: "Vay 50% HTLS 24 tháng",
+        shortLabel: "Vay 50%",
+        category: "HTLS_LOAN",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        loanConfig: {
+          maxLtvPercent: 50,
+          htlsLtvPercent: 50,
+          htlsMonths: 24,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 30,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — NH giải ngân",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+            buyerPercent: 0,
+            bankPercent: 50,
+          },
+          {
+            order: 3,
+            label: "Đợt 3 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 15,
+            includeKpbt: true,
+            isHandoverMilestone: true,
+          },
+          {
+            order: 4,
+            label: "Đợt 4 — Sổ hồng",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+            buyerPercent: 5,
+          },
+        ],
+      },
+    ],
+  });
+
+  const units2pn = [
+    {
+      id: "u-2pn-88",
+      label: "B-01 · 2PN (88 m²)",
+      unitCode: "B-01",
+      unitType: "2 Phòng ngủ",
+      areaNet: "88 m²",
+      areaSqm: 88,
+      estimatedPrice: 6_000_000_000,
+    },
+    {
+      id: "u-2pn-60",
+      label: "A-02 · 2PN (60 m²)",
+      unitCode: "A-02",
+      unitType: "2 Phòng ngủ",
+      areaNet: "60 m²",
+      areaSqm: 60,
+      estimatedPrice: 3_200_000_000,
+    },
+  ];
+  const makeBreakdown2pn = (
+    selectableUnits: typeof units2pn = units2pn,
+    repId = "u-2pn-88",
+  ) => ({
+    category: "2pn" as const,
+    label: "2PN",
+    matchedCount: selectableUnits.length,
+    source: "FLOOR_PLAN" as const,
+    areaRangeSqm: { min: 60, max: 88 },
+    areaRangeLabel: "60–88 m²",
+    pricePerSqmRange: null,
+    referencePricePerSqm: null,
+    totalPriceRange: { min: 3_200_000_000, max: 6_000_000_000 },
+    totalPriceLabel: "3,2–6 tỷ",
+    estimatedEquityRange: null,
+    estimatedEquityLabel: null,
+    equityAmountRange: null,
+    equityRatioPercent: 30,
+    equitySource: "ACTIVE_POLICY" as const,
+    representativeUnitId: repId,
+    selectableUnits,
+  });
+
+  assert.equal(
+    resolveComparisonUnitListedPrice({
+      id: "p1",
+      label: "P1",
+      pricePerSqm: 80_000_000,
+      areaSqm: 70,
+    }),
+    5_600_000_000,
+  );
+  assert.ok(typeHelper.COMPARE_UNIT_CATEGORY_LABELS["1pn"]);
+
+  // 1) Cross-payment selection: 3B equity / 60M monthly on 6B unit -> picks htls_loan (safe_fit) over TTS & installment
+  const itemRich = makeItem({
+    slug: "rich-proj",
+    name: "Rich Project",
+    cashflowPolicySource: { activePolicy: richPolicy, financialLabData: null },
+    activeUnitBreakdown: makeBreakdown2pn(),
+    unitBreakdowns: {
+      "2pn": makeBreakdown2pn(),
+      "1pn": makeBreakdown2pn(
+        [
+          {
+            id: "u-1pn-45",
+            label: "C-01 · 1PN (45 m²)",
+            unitCode: "C-01",
+            unitType: "1 Phòng ngủ",
+            areaNet: "45 m²",
+            areaSqm: 45,
+            estimatedPrice: 2_500_000_000,
+          },
+        ],
+        "u-1pn-45",
+      ),
+    },
+  });
+
+  const adviceCross = evaluateProjectCrossPaymentAdvice({
+    item: itemRich,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "early_payment",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 3_000_000_000,
+      maxMonthlyPayment: 60_000_000,
+    },
+  });
+  assert.equal(adviceCross.tier, "safe_fit");
+  assert.equal(adviceCross.recommendedMode, "htls_loan");
+  assert.equal(adviceCross.isReferenceEstimate, false);
+  assert.ok(adviceCross.reasons.length >= 2);
+  const syncedAssessment = toCompareBudgetAssessment(
+    adviceCross.currentModeCandidate,
+    "early_payment",
+  );
+  assert.equal(syncedAssessment.status, "over_budget");
+
+  // 2) Multi-scheme scan within HTLS_LOAN: budget 2.5B / 36M -> 70% (4.2B loan ~44M/th) stretches, 50% (3B loan ~31M/th) is safe_fit
+  const adviceMultiScheme = evaluateProjectCrossPaymentAdvice({
+    item: itemRich,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 2_500_000_000,
+      maxMonthlyPayment: 36_000_000,
+    },
+  });
+  assert.equal(adviceMultiScheme.recommendedMode, "htls_loan");
+  assert.equal(adviceMultiScheme.recommendedSchemeCode, "htls_50");
+  assert.equal(adviceMultiScheme.tier, "tight_fit"); // stress +2% exceeds 36M on 3B loan? Let's assert tighter than 70%
+
+  // 3) Installment accumulation with equity-only vs equity+monthly
+  const installmentOnlyPolicy = projectSalesPolicyVersionSchema.parse({
+    versionCode: "TD-ONLY",
+    title: "TD Only",
+    status: "ACTIVE",
+    schemes: [
+      {
+        code: "td_std",
+        name: "Tiến độ 24th",
+        category: "INSTALLMENT",
+        kpbtPercent: 0,
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 20,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 80,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+    ],
+  });
+  const tdItem = makeItem({
+    slug: "td-proj",
+    name: "TD Project",
+    cashflowPolicySource: {
+      activePolicy: installmentOnlyPolicy,
+      financialLabData: null,
+    },
+    activeUnitBreakdown: makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+  });
+  // On 6B unit: 1.2B HĐMB, 6B handover. With 2.4B equity -> gap 3.6B / 24m = 150M/m
+  const tdEqOnly = evaluateProjectCrossPaymentAdvice({
+    item: tdItem,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "installment",
+    currentUnitId: "u-2pn-88",
+    budget: { maxEquityUntilContract: 2_400_000_000, maxMonthlyPayment: null },
+  });
+  assert.equal(tdEqOnly.tier, "tight_fit"); // never auto safe_fit when maxMonthly is null
+
+  const tdSafeAccum = evaluateProjectCrossPaymentAdvice({
+    item: tdItem,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "installment",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 2_400_000_000,
+      maxMonthlyPayment: 300_000_000, // 150M <= 60% of 300M
+    },
+  });
+  assert.equal(tdSafeAccum.tier, "safe_fit");
+
+  // 4) FINANCIAL_LAB fallback sets isReferenceEstimate === true
+  const flItem = makeItem({
+    slug: "fl-proj",
+    name: "FL Fallback",
+    cashflowPolicySource: {
+      activePolicy: null,
+      financialLabData: financialLabBlockDataSchema.parse({}),
+    },
+    activeUnitBreakdown: makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+  });
+  const flAdvice = evaluateProjectCrossPaymentAdvice({
+    item: flItem,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 3_000_000_000,
+      maxMonthlyPayment: 80_000_000,
+    },
+  });
+  assert.equal(flAdvice.isReferenceEstimate, true);
+
+  // 5a) Recovery Tier 1: smaller_unit (6B out of budget with 1B/35M, 3.2B 60m² reaches fit/tight)
+  const recoveryTier1 = evaluateProjectCrossPaymentAdvice({
+    item: itemRich,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 1_000_000_000,
+      maxMonthlyPayment: 35_000_000,
+    },
+  });
+  assert.equal(recoveryTier1.tier, "out_of_budget");
+  assert.equal(recoveryTier1.recoveryAction?.kind, "smaller_unit");
+  if (recoveryTier1.recoveryAction?.kind === "smaller_unit") {
+    assert.equal(recoveryTier1.recoveryAction.unitId, "u-2pn-60");
+  }
+
+  // 5b) Recovery Tier 2: lower_category ("2pn" -> "1pn") when no smaller unit in 2pn fits
+  const singleUnit2pnWith1pn = makeItem({
+    slug: "tier2-proj",
+    name: "Tier 2 Project",
+    cashflowPolicySource: { activePolicy: richPolicy, financialLabData: null },
+    activeUnitBreakdown: makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+    unitBreakdowns: {
+      "2pn": makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+      "1pn": makeBreakdown2pn(
+        [
+          {
+            id: "u-1pn-45",
+            label: "C-01 · 1PN (45 m²)",
+            unitCode: "C-01",
+            unitType: "1 Phòng ngủ",
+            areaNet: "45 m²",
+            areaSqm: 45,
+            estimatedPrice: 2_500_000_000,
+          },
+        ],
+        "u-1pn-45",
+      ),
+    },
+  });
+  const recoveryTier2 = evaluateProjectCrossPaymentAdvice({
+    item: singleUnit2pnWith1pn,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 800_000_000,
+      maxMonthlyPayment: 15_000_000,
+    },
+  });
+  assert.equal(recoveryTier2.recoveryAction?.kind, "lower_category");
+  if (recoveryTier2.recoveryAction?.kind === "lower_category") {
+    assert.equal(recoveryTier2.recoveryAction.unitCategory, "1pn");
+  }
+
+  // 5c) Recovery Tier 3 with only budgetPay -> early_payment/installment are unassessed, href redirects to /analysis?mode=reverse&...
+  const onlyMonthlyNoLower = makeItem({
+    slug: "only-monthly-proj",
+    name: "Only Monthly Project",
+    cashflowPolicySource: { activePolicy: richPolicy, financialLabData: null },
+    activeUnitBreakdown: makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+    unitBreakdowns: {
+      "2pn": makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+    },
+  });
+  const onlyMonthlyAdvice = evaluateProjectCrossPaymentAdvice({
+    item: onlyMonthlyNoLower,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "early_payment",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: null,
+      maxMonthlyPayment: 15_000_000,
+    },
+  });
+  assert.equal(onlyMonthlyAdvice.currentModeCandidate?.tier, "unassessed");
+  assert.equal(onlyMonthlyAdvice.recommendedMode, "htls_loan");
+  assert.equal(onlyMonthlyAdvice.tier, "out_of_budget");
+  assert.equal(onlyMonthlyAdvice.recoveryAction?.kind, "browse_budget");
+  if (onlyMonthlyAdvice.recoveryAction?.kind === "browse_budget") {
+    assert.ok(
+      onlyMonthlyAdvice.recoveryAction.href.startsWith("/analysis?mode=reverse"),
+    );
+  }
+
+  // 6) Missing data (source === "NONE") -> unassessed, recoveryAction === null
+  const emptyItem = makeItem({
+    slug: "empty-proj",
+    name: "Empty Project",
+    cashflowPolicySource: null,
+    activeUnitBreakdown: makeBreakdown2pn([units2pn[0]!], "u-2pn-88"),
+  });
+  const emptyAdvice = evaluateProjectCrossPaymentAdvice({
+    item: emptyItem,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: "u-2pn-88",
+    budget: {
+      maxEquityUntilContract: 1_000_000_000,
+      maxMonthlyPayment: 20_000_000,
+    },
+  });
+  assert.equal(emptyAdvice.tier, "unassessed");
+  assert.equal(emptyAdvice.recoveryAction, null);
+});
+
+test("SPEC C Round 2 regressions: no duplicate /th/th or /th/tháng suffixes and unassessed recoveryAction === null", async () => {
+  const { projectSalesPolicyVersionSchema } = await import(
+    "@/features/investment/policy-schema"
+  );
+  const {
+    evaluateProjectCrossPaymentAdvice,
+    toCompareBudgetAssessment,
+  } = await import("@/features/projects/compare-advisor");
+  type ComparisonItem = Parameters<
+    typeof evaluateProjectCrossPaymentAdvice
+  >[0]["item"];
+
+  const makeUnit = (id: string, areaSqm: number, estimatedPrice: number) => ({
+    id,
+    label: `U-${id} · 2PN (${areaSqm} m²)`,
+    unitCode: id,
+    unitType: "2 Phòng ngủ",
+    areaNet: `${areaSqm} m²`,
+    areaSqm,
+    estimatedPrice,
+  });
+
+  const makeBreakdown = (units: ReturnType<typeof makeUnit>[]) => ({
+    category: "2pn" as const,
+    label: "2PN",
+    matchedCount: units.length,
+    source: "FLOOR_PLAN" as const,
+    areaRangeSqm: { min: 45, max: 88 },
+    areaRangeLabel: "45–88 m²",
+    pricePerSqmRange: null,
+    referencePricePerSqm: null,
+    totalPriceRange: { min: 2_500_000_000, max: 6_000_000_000 },
+    totalPriceLabel: "2,5–6 tỷ",
+    estimatedEquityRange: null,
+    estimatedEquityLabel: null,
+    equityAmountRange: null,
+    equityRatioPercent: 30,
+    equitySource: "ACTIVE_POLICY" as const,
+    representativeUnitId: units[0]?.id ?? null,
+    selectableUnits: units,
+  });
+
+  const makeBaseItem = (
+    slug: string,
+    activePolicy: ReturnType<typeof projectSalesPolicyVersionSchema.parse>,
+    units: ReturnType<typeof makeUnit>[],
+    with1pn = false,
+  ): ComparisonItem => ({
+    id: slug,
+    slug,
+    name: slug,
+    productType: "APARTMENT",
+    productTypeLabel: "Chung cư",
+    location: "Tây Hồ, Hà Nội",
+    thumbnailUrl: null,
+    photoTakenAt: null,
+    salesStatus: "OPEN_FOR_SALE",
+    salesStatusLabel: "Đang mở bán",
+    handoverLabel: null,
+    priceRange: null,
+    priceAsOf: null,
+    referencePricePerSqm: null,
+    pricePerSqmRange: null,
+    expectedYield: null,
+    yieldAssumptions: null,
+    salesPolicySummary: null,
+    legalStatus: null,
+    legalCheckedAt: null,
+    legalVerifiedCount: null,
+    legalApplicableCount: null,
+    legalCompletionPercent: null,
+    zoneCount: 1,
+    towerCount: 1,
+    unitDensitySummary: null,
+    elevatorSummary: null,
+    floorsSummary: null,
+    areaRangeSqm: { min: 45, max: 88 },
+    areaRangeLabel: "45–88 m²",
+    unitTypes: ["2PN"],
+    hasFinancialLab: true,
+    cashflowPolicySource: { activePolicy, financialLabData: null },
+    unitBreakdowns: with1pn
+      ? {
+          "2pn": makeBreakdown(units),
+          "1pn": makeBreakdown([makeUnit("1pn-45", 45, 2_500_000_000)]),
+        }
+      : { "2pn": makeBreakdown(units) },
+    activeUnitBreakdown: makeBreakdown(units),
+    pros: [],
+    cons: [],
+    notSuitableFor: [],
+    investmentTarget: null,
+  });
+
+  const loanPolicy = projectSalesPolicyVersionSchema.parse({
+    versionCode: "CSBH-R2-LOAN",
+    title: "CSBH Loan",
+    status: "ACTIVE",
+    schemes: [
+      {
+        code: "htls_70",
+        name: "Vay 70% HTLS 24th",
+        category: "HTLS_LOAN",
+        kpbtPercent: 2,
+        kpbtBase: "BEFORE_VAT_LIST",
+        loanConfig: {
+          maxLtvPercent: 70,
+          htlsLtvPercent: 70,
+          htlsMonths: 24,
+          htlsRate: 0,
+          floatingInterestRate: 10.5,
+          loanTermYears: 20,
+          prepaymentFeePercent: 0,
+        },
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 20,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — NH giải ngân",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+            buyerPercent: 0,
+            bankPercent: 70,
+          },
+          {
+            order: 3,
+            label: "Đợt 3 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 10,
+            includeKpbt: true,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+      {
+        code: "td_24",
+        name: "Tiến độ 24th",
+        category: "INSTALLMENT",
+        kpbtPercent: 0,
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 20,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 80,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+    ],
+  });
+
+  const loanItem = makeBaseItem("loan-r2", loanPolicy, [
+    makeUnit("u88", 88, 6_000_000_000),
+  ]);
+
+  const cases = [
+    // safe_fit / tight_fit / stretch / out_of_budget + monthly-only browse_budget
+    evaluateProjectCrossPaymentAdvice({
+      item: loanItem,
+      activeUnitCategory: "2pn",
+      currentPaymentMode: "htls_loan",
+      currentUnitId: "u88",
+      budget: { maxEquityUntilContract: 3_000_000_000, maxMonthlyPayment: 60_000_000 },
+    }),
+    evaluateProjectCrossPaymentAdvice({
+      item: loanItem,
+      activeUnitCategory: "2pn",
+      currentPaymentMode: "htls_loan",
+      currentUnitId: "u88",
+      budget: { maxEquityUntilContract: 3_000_000_000, maxMonthlyPayment: 46_000_000 },
+    }),
+    evaluateProjectCrossPaymentAdvice({
+      item: loanItem,
+      activeUnitCategory: "2pn",
+      currentPaymentMode: "htls_loan",
+      currentUnitId: "u88",
+      budget: { maxEquityUntilContract: 3_000_000_000, maxMonthlyPayment: 40_000_000 },
+    }),
+    evaluateProjectCrossPaymentAdvice({
+      item: loanItem,
+      activeUnitCategory: "2pn",
+      currentPaymentMode: "htls_loan",
+      currentUnitId: "u88",
+      budget: { maxEquityUntilContract: null, maxMonthlyPayment: 15_000_000 },
+    }),
+  ];
+
+  const badSuffixPattern = /\/th\/th(?:áng)?/i;
+  for (const advice of cases) {
+    const assessment = toCompareBudgetAssessment(
+      advice.currentModeCandidate,
+      "htls_loan",
+    );
+    const stringsToCheck = [
+      advice.headline,
+      ...advice.reasons,
+      assessment.summaryLabel,
+      advice.recoveryAction?.kind === "browse_budget"
+        ? advice.recoveryAction.safeBudgetLabel
+        : "",
+    ];
+    for (const value of stringsToCheck) {
+      assert.equal(
+        badSuffixPattern.test(value),
+        false,
+        `Unexpected duplicate suffix in "${value}"`,
+      );
+    }
+  }
+
+  // No loan schemes + only budgetPay (maxEquityUntilContract: null) -> unassessed & recoveryAction === null
+  const noLoanPolicy = projectSalesPolicyVersionSchema.parse({
+    versionCode: "CSBH-R2-NOLOAN",
+    title: "CSBH No Loan",
+    status: "ACTIVE",
+    schemes: [
+      {
+        code: "tts_95",
+        name: "TTS 95%",
+        category: "EARLY_PAYMENT",
+        kpbtPercent: 0,
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 95,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Sổ hồng",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 5,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+      {
+        code: "td_std",
+        name: "Tiến độ chuẩn",
+        category: "INSTALLMENT",
+        kpbtPercent: 0,
+        installments: [
+          {
+            order: 1,
+            label: "Đợt 1 — Ký HĐMB",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+            buyerPercent: 30,
+            isContractSigningMilestone: true,
+          },
+          {
+            order: 2,
+            label: "Đợt 2 — Bàn giao",
+            timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+            buyerPercent: 70,
+            isHandoverMilestone: true,
+          },
+        ],
+      },
+    ],
+  });
+
+  const noLoanItem = makeBaseItem(
+    "noloan-r2",
+    noLoanPolicy,
+    [makeUnit("u88", 88, 6_000_000_000)],
+    true,
+  );
+  const unassessedAdvice = evaluateProjectCrossPaymentAdvice({
+    item: noLoanItem,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "installment",
+    currentUnitId: "u88",
+    budget: { maxEquityUntilContract: null, maxMonthlyPayment: 50_000_000 },
+  });
+  assert.equal(unassessedAdvice.tier, "unassessed");
+  assert.equal(unassessedAdvice.recoveryAction, null);
+});

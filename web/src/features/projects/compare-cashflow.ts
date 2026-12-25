@@ -80,6 +80,14 @@ export interface CompareBudgetInput {
   maxMonthlyPayment?: number | null;
 }
 
+export interface CompareCrossPaymentRecommendationSummary {
+  recommendedMode: ActiveComparePaymentMode;
+  recommendedSchemeCode: string | null;
+  recommendedModeLabel: string;
+  tierLabel: string;
+  isDifferentFromCurrent: boolean;
+}
+
 export interface ProjectComparisonCashflowResult {
   source: ProjectComparisonCashflowSource;
   policyLabel: string | null;
@@ -111,7 +119,9 @@ export interface ProjectComparisonCashflowResult {
   netMonthlyCashflowBase: number | null;
   presentValueCost: number | null;
   yearlyEquitySummary: Array<{ label: string; amount: number }>;
+  handoverMonths?: number | null;
   budgetAssessment?: CompareBudgetAssessment;
+  crossPaymentRecommendation?: CompareCrossPaymentRecommendationSummary;
   unavailableReason: string | null;
 }
 
@@ -321,6 +331,7 @@ function buildEmptyCashflowResult(
     netMonthlyCashflowBase: null,
     presentValueCost: null,
     yearlyEquitySummary: [],
+    handoverMonths: null,
     unavailableReason,
   };
 }
@@ -340,6 +351,13 @@ function selectActiveUnit(
     if (rep) return rep;
   }
   return selectableUnits[0] ?? null;
+}
+
+export function resolveComparisonUnitListedPrice(
+  unit: ProjectComparisonSelectableUnit | null,
+  fallbackTotalPriceMin?: number | null,
+): number | null {
+  return resolveListedPriceWithVat(unit, fallbackTotalPriceMin);
 }
 
 function resolveListedPriceWithVat(
@@ -719,6 +737,7 @@ export function evaluateComparisonItemCashflow(
     netMonthlyCashflowBase,
     presentValueCost: Math.round(evaluated.pvCost),
     yearlyEquitySummary,
+    handoverMonths: resolveHandoverOffset(scheme, evaluated),
     unavailableReason: null,
   };
 }

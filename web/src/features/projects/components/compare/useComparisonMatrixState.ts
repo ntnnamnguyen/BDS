@@ -14,17 +14,23 @@ import {
   type ProjectComparisonItem,
 } from "@/features/projects/compare";
 import {
+  COMPARE_PAYMENT_MODE_LABELS,
   computeCashflowWinners,
   evaluateComparisonItemCashflow,
   isValidSchemeCode,
   isValidUnitOverrideId,
   sanitizeCompareOverridesForSlugs,
+  type ActiveComparePaymentMode,
   type CompareBudgetAssessment,
   type ComparePaymentMode,
   type ProjectComparisonCashflowResult,
 } from "@/features/projects/compare-cashflow";
 import {
-  buildQuickDecisionTakeaways,
+  evaluateProjectCrossPaymentAdvice,
+  toCompareBudgetAssessment,
+  type CompareProjectCrossPaymentAdvice,
+} from "@/features/projects/compare-advisor";
+import {
   evaluateCompareBudgetFit,
   matchComparableUnitsByArea,
 } from "@/features/projects/compare-decision";
@@ -231,8 +237,18 @@ export function useComparisonMatrixState({
   const baseBenchmark =
     effectiveUnitCategory === "all" ? benchmark : comparisonView.benchmark;
 
+  const hasActiveBudget =
+    (buyerEquityBudget !== null && buyerEquityBudget > 0) ||
+    (buyerMonthlyBudget !== null && buyerMonthlyBudget > 0);
+
   const cashflowBySlug: Record<string, ProjectComparisonCashflowResult> = {};
   const budgetAssessments: Record<string, CompareBudgetAssessment> = {};
+  const crossPaymentAdviceBySlug: Record<
+    string,
+    CompareProjectCrossPaymentAdvice
+  > = {};
+  const activeSchemeBySlug: Record<string, string | null> = {};
+
   if (activePaymentMode !== "none") {
     const autoMatchedUnits =
       effectiveUnitCategory !== "all"
@@ -241,29 +257,75 @@ export function useComparisonMatrixState({
     for (const item of activeItems) {
       const breakdown = item.activeUnitBreakdown;
       if (!breakdown) continue;
+      const effectiveUnitId =
+        unitOverrides[item.slug] ?? autoMatchedUnits[item.slug] ?? null;
       const evaluated = evaluateComparisonItemCashflow({
         policySource: item.cashflowPolicySource ?? null,
         selectableUnits: breakdown.selectableUnits ?? [],
         representativeUnitId: breakdown.representativeUnitId ?? null,
         fallbackTotalPriceMin: breakdown.totalPriceRange?.min ?? null,
         paymentMode: activePaymentMode,
-        unitOverrideId:
-          unitOverrides[item.slug] ?? autoMatchedUnits[item.slug] ?? null,
+        unitOverrideId: effectiveUnitId,
         schemeOverrideCode: schemeOverrides[item.slug] ?? null,
       });
-      const budgetAssessment = evaluateCompareBudgetFit(
-        evaluated,
-        {
-          maxEquityUntilContract: buyerEquityBudget,
-          maxMonthlyPayment: buyerMonthlyBudget,
-        },
-        activePaymentMode,
-      );
-      budgetAssessments[item.slug] = budgetAssessment;
-      cashflowBySlug[item.slug] = {
-        ...evaluated,
-        budgetAssessment,
-      };
+      activeSchemeBySlug[item.slug] = evaluated.schemeCode;
+
+      if (hasActiveBudget) {
+        const advice = evaluateProjectCrossPaymentAdvice({
+          item,
+          activeUnitCategory: effectiveUnitCategory,
+          currentPaymentMode: activePaymentMode,
+          currentUnitId: effectiveUnitId,
+          currentSchemeCode: evaluated.schemeCode,
+          budget: {
+            maxEquityUntilContract: buyerEquityBudget,
+            maxMonthlyPayment: buyerMonthlyBudget,
+          },
+        });
+        crossPaymentAdviceBySlug[item.slug] = advice;
+
+        const budgetAssessment = toCompareBudgetAssessment(
+          advice.currentModeCandidate,
+          activePaymentMode,
+        );
+        budgetAssessments[item.slug] = budgetAssessment;
+
+        const isDifferentFromCurrent =
+          advice.recommendedMode !== null &&
+          advice.recommendedMode !== activePaymentMode &&
+          (advice.tier === "safe_fit" || advice.tier === "tight_fit");
+
+        cashflowBySlug[item.slug] = {
+          ...evaluated,
+          budgetAssessment,
+          ...(advice.recommendedMode
+            ? {
+                crossPaymentRecommendation: {
+                  recommendedMode: advice.recommendedMode,
+                  recommendedSchemeCode: advice.recommendedSchemeCode,
+                  recommendedModeLabel:
+                    COMPARE_PAYMENT_MODE_LABELS[advice.recommendedMode],
+                  tierLabel: advice.tierLabel,
+                  isDifferentFromCurrent,
+                },
+              }
+            : {}),
+        };
+      } else {
+        const budgetAssessment = evaluateCompareBudgetFit(
+          evaluated,
+          {
+            maxEquityUntilContract: buyerEquityBudget,
+            maxMonthlyPayment: buyerMonthlyBudget,
+          },
+          activePaymentMode,
+        );
+        budgetAssessments[item.slug] = budgetAssessment;
+        cashflowBySlug[item.slug] = {
+          ...evaluated,
+          budgetAssessment,
+        };
+      }
     }
   }
   const cashflowWinners = computeCashflowWinners(
@@ -280,14 +342,6 @@ export function useComparisonMatrixState({
     activePaymentMode,
     cashflowBySlug,
     cashflowWinners,
-  });
-  const quickTakeaways = buildQuickDecisionTakeaways({
-    items: activeItems,
-    benchmark: activeBenchmark,
-    cashflowBySlug,
-    cashflowWinners,
-    budgetAssessments,
-    paymentMode: activePaymentMode,
   });
 
   const navigateWithSlugs = (nextSlugs: string[]) => {
@@ -319,8 +373,14 @@ export function useComparisonMatrixState({
   };
 
   const handleSelectUnitCategory = (nextUnit: CompareUnitCategory) => {
-    const nextPay: ComparePaymentMode =
+    let nextPay: ComparePaymentMode =
       nextUnit === "all" ? "none" : selectedPaymentMode;
+    if (nextUnit !== "all" && nextPay === "none" && hasActiveBudget) {
+      nextPay =
+        buyerMonthlyBudget !== null && buyerMonthlyBudget > 0
+          ? "htls_loan"
+          : "installment";
+    }
     setSelectedUnitCategory(nextUnit);
     setSelectedPaymentMode(nextPay);
     setUnitOverrides({});
@@ -331,6 +391,44 @@ export function useComparisonMatrixState({
           items.map((item) => item.slug),
           nextUnit,
           nextPay,
+        ),
+        buyerEquityBudget,
+        buyerMonthlyBudget,
+      ),
+      { scroll: false },
+    );
+  };
+
+  const handleApplyRecommendedOption = (
+    slug: string,
+    mode: ActiveComparePaymentMode,
+    schemeCode: string | null,
+    unitId?: string,
+  ) => {
+    const nextUnits =
+      unitId && isValidUnitOverrideId(unitId)
+        ? { ...unitOverrides, [slug]: unitId }
+        : unitOverrides;
+    const isSwitchingMode = mode !== activePaymentMode;
+    const nextSchemes: Record<string, string> = isSwitchingMode
+      ? schemeCode && isValidSchemeCode(schemeCode)
+        ? { [slug]: schemeCode }
+        : {}
+      : schemeCode && isValidSchemeCode(schemeCode)
+        ? { ...schemeOverrides, [slug]: schemeCode }
+        : { ...schemeOverrides };
+
+    setSelectedPaymentMode(mode);
+    setUnitOverrides(nextUnits);
+    setSchemeOverrides(nextSchemes);
+    router.replace(
+      appendBudgetParams(
+        buildCompareProjectsHref(
+          items.map((item) => item.slug),
+          effectiveUnitCategory,
+          mode,
+          nextUnits,
+          nextSchemes,
         ),
         buyerEquityBudget,
         buyerMonthlyBudget,
@@ -524,11 +622,13 @@ export function useComparisonMatrixState({
     schemeOverrides,
     buyerEquityBudget,
     buyerMonthlyBudget,
+    hasActiveBudget,
     budgetAssessments,
+    crossPaymentAdviceBySlug,
+    activeSchemeBySlug,
     cashflowBySlug,
     cashflowWinners,
     activeBenchmark,
-    quickTakeaways,
     remainingOptions,
     mobilePairOptions,
     isColumnHiddenOnMobile,
@@ -538,6 +638,7 @@ export function useComparisonMatrixState({
     handleSelectUnitOverride,
     handleSelectSchemeOverride,
     handleBudgetChange,
+    handleApplyRecommendedOption,
     handleRemoveSlug,
     handleAddSlug,
     handleReplaceSlug,
