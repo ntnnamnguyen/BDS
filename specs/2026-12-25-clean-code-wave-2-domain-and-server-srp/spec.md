@@ -1,6 +1,6 @@
 # SPEC: Clean Code Đợt 2 — Tách nhỏ Domain & Server theo SRP (`policy-engine`, `compare`, `projects.service`)
 
-> **Trạng thái:** `READY` *(Khuyến nghị commit sạch SPEC 1 + SPEC 2 + Clean Code Đợt 1 trước khi thực thi)*
+> **Trạng thái:** `DONE`
 > **Ngày tạo:** `2026-12-25`
 > **Người lập SPEC (Architect):** Antigravity (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `/swarm` *(3 worker Helium tách biệt hoàn toàn + 1 `@verifier` model khác: Neon/Carbon)*

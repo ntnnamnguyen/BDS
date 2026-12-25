@@ -1,6 +1,6 @@
 # SPEC: Clean Code Đợt 3 — Tách nhỏ Public UI & Export Renderers theo SRP
 
-> **Trạng thái:** `READY` *(Khuyến nghị chạy SAU khi commit xong Clean Code Đợt 2 để tránh đụng `compare.ts` và `policy-engine.ts`)*
+> **Trạng thái:** `DONE`
 > **Ngày tạo:** `2026-12-25`
 > **Người lập SPEC (Architect):** Antigravity (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `/swarm` *(4 worker Helium tách biệt hoàn toàn + 1 `@verifier` model khác: Neon/Carbon)*

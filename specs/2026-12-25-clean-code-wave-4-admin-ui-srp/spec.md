@@ -1,6 +1,6 @@
 # SPEC: Clean Code Đợt 4 — Tách nhỏ Admin UI Editors theo SRP (`SalesPolicyEditorDialog`, `ProjectQualityEditor`, `PoisManagerClient`)
 
-> **Trạng thái:** `READY` *(Độc lập với Đợt 2 & Đợt 3; khuyến nghị commit sạch các đợt trước trước khi chạy)*
+> **Trạng thái:** `DONE`
 > **Ngày tạo:** `2026-12-25`
 > **Người lập SPEC (Architect):** Antigravity (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `/swarm` *(3 worker Helium tách biệt hoàn toàn + 1 `@verifier` model khác: Neon/Carbon)*

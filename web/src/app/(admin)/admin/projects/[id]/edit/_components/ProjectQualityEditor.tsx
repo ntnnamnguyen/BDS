@@ -17,9 +17,10 @@ import {
 } from "@/features/projects/tags";
 import { cn } from "@/lib/utils";
 
-import { LegalDossierEditor } from "./quality/LegalDossierEditor";
-import { LifestyleTagSelector } from "./quality/LifestyleTagSelector";
+import { EditorialAndLifestyleSection } from "./quality/EditorialAndLifestyleSection";
+import { LegalDossierEditorSection } from "./quality/LegalDossierEditorSection";
 import { ProjectQualitySection } from "./quality/ProjectQualitySection";
+import { RiskAndDisclosureSection } from "./quality/RiskAndDisclosureSection";
 
 export interface ProjectQualityDraft {
   description: string;
@@ -63,6 +64,13 @@ interface ProjectQualityEditorProps {
 const inputClass = `mt-1.5 ${adminSubtleInputClass}`;
 const labelClass = adminCompactLabelClass;
 
+const SECTION_NAV = [
+  ["overview", "Tổng quan & Giá"],
+  ["legal", "Pháp lý 6 mốc"],
+  ["assessment", "2 chiều & Rủi ro"],
+  ["seoAndDisplay", "SEO & Danh mục"],
+] as const;
+
 export function ProjectQualityEditor({
   value,
   issues,
@@ -104,14 +112,7 @@ export function ProjectQualityEditor({
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["overview", "Tổng quan & Giá"],
-                ["legal", "Pháp lý 6 mốc"],
-                ["assessment", "2 chiều & Rủi ro"],
-                ["seoAndDisplay", "SEO & Danh mục"],
-              ] as const
-            ).map(([key, label]) => (
+            {SECTION_NAV.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -153,370 +154,28 @@ export function ProjectQualityEditor({
         </div>
       </div>
 
-      <ProjectQualitySection
-        title="1. Mô tả nguyên bản, Vị trí & Khung giá"
-        description="Thông tin cốt lõi hiển thị ở đầu trang hồ sơ, bộ lọc ngân sách và bản đồ."
+      <EditorialAndLifestyleSection
+        value={value}
+        tagGroups={PROJECT_LIFESTYLE_TAG_GROUPS}
         open={sections.overview}
         onToggle={() => toggleSection("overview")}
-      >
-        <div>
-          <label htmlFor="project-description" className={labelClass}>
-            Mô tả nguyên bản (&ge; 80 ký tự)
-          </label>
-          <textarea
-            id="project-description"
-            value={value.description}
-            onChange={(event) => onChange({ description: event.target.value })}
-            rows={5}
-            className={inputClass}
-          />
-        </div>
+        onChange={onChange}
+        onAddCustomTag={handleAddCustomTag}
+      />
 
-        <LifestyleTagSelector
-          tags={value.tags}
-          tagGroups={PROJECT_LIFESTYLE_TAG_GROUPS}
-          onChangeTags={(tags) => onChange({ tags })}
-          onAddCustomTag={handleAddCustomTag}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="project-location" className={labelClass}>
-              Địa điểm
-            </label>
-            <input
-              id="project-location"
-              value={value.location}
-              onChange={(event) => onChange({ location: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-product-type" className={labelClass}>
-              Phân loại sản phẩm
-            </label>
-            <select
-              id="project-product-type"
-              value={value.productType}
-              onChange={(event) =>
-                onChange({ productType: event.target.value as ProjectProductType })
-              }
-              className={inputClass}
-            >
-              <option value="APARTMENT">Căn hộ cao tầng</option>
-              <option value="LOW_RISE">Thấp tầng &amp; Biệt thự</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="project-sales-status" className={labelClass}>
-              Trạng thái bán hàng
-            </label>
-            <select
-              id="project-sales-status"
-              value={value.salesStatus}
-              onChange={(event) =>
-                onChange({ salesStatus: event.target.value as SalesStatus })
-              }
-              className={inputClass}
-            >
-              <option value="OPEN_FOR_SALE">Đang mở bán</option>
-              <option value="COMING_SOON">Sắp ra mắt</option>
-              <option value="HANDED_OVER">Đã bàn giao</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="project-handover-time" className={labelClass}>
-              Thời điểm bàn giao (tuỳ chọn)
-            </label>
-            <input
-              id="project-handover-time"
-              value={value.handoverTime}
-              placeholder="VD: T8/2028, Q4/2027"
-              onChange={(event) =>
-                onChange({ handoverTime: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-photo-taken-at" className={labelClass}>
-              Tem thời điểm ảnh thực địa
-            </label>
-            <input
-              id="project-photo-taken-at"
-              value={value.photoTakenAt}
-              placeholder="VD: T12/2026"
-              onChange={(event) => onChange({ photoTakenAt: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-price-range" className={labelClass}>
-              Khoảng / trạng thái giá (hiển thị)
-            </label>
-            <input
-              id="project-price-range"
-              value={value.priceRange}
-              onChange={(event) => onChange({ priceRange: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-price-as-of" className={labelClass}>
-              Giá kiểm tra ngày
-            </label>
-            <input
-              id="project-price-as-of"
-              type="date"
-              value={value.priceAsOf}
-              onChange={(event) => onChange({ priceAsOf: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-min-price-billion" className={labelClass}>
-              Ngân sách tối thiểu (Tỷ VNĐ — phục vụ lọc)
-            </label>
-            <input
-              id="project-min-price-billion"
-              type="number"
-              step="0.1"
-              min="0"
-              value={value.minPriceBillion}
-              placeholder="VD: 18.5"
-              onChange={(event) =>
-                onChange({ minPriceBillion: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-max-price-billion" className={labelClass}>
-              Ngân sách tối đa (Tỷ VNĐ — phục vụ lọc)
-            </label>
-            <input
-              id="project-max-price-billion"
-              type="number"
-              step="0.1"
-              min="0"
-              value={value.maxPriceBillion}
-              placeholder="VD: 32"
-              onChange={(event) =>
-                onChange({ maxPriceBillion: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
-      </ProjectQualitySection>
-
-      <ProjectQualitySection
-        title="2. Pháp lý & Hồ sơ 6 cột mốc kiểm chứng"
-        description="Nguồn pháp lý gốc, ngày đối chiếu và từng cột mốc văn bản / minh chứng R2."
+      <LegalDossierEditorSection
+        value={value}
         open={sections.legal}
         onToggle={() => toggleSection("legal")}
-      >
-        <div>
-          <label htmlFor="project-legal-status" className={labelClass}>
-            Tình trạng pháp lý (tóm tắt)
-          </label>
-          <textarea
-            id="project-legal-status"
-            value={value.legalStatus}
-            onChange={(event) => onChange({ legalStatus: event.target.value })}
-            rows={3}
-            className={inputClass}
-          />
-        </div>
+        onChange={onChange}
+      />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="project-legal-source" className={labelClass}>
-              URL nguồn pháp lý
-            </label>
-            <input
-              id="project-legal-source"
-              type="url"
-              value={value.legalSourceUrl}
-              onChange={(event) =>
-                onChange({ legalSourceUrl: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-legal-checked" className={labelClass}>
-              Pháp lý kiểm tra ngày
-            </label>
-            <input
-              id="project-legal-checked"
-              type="date"
-              value={value.legalCheckedAt}
-              onChange={(event) =>
-                onChange({ legalCheckedAt: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <LegalDossierEditor
-          dossier={value.legalDossier}
-          onChange={(legalDossier) => onChange({ legalDossier })}
-        />
-      </ProjectQualitySection>
-
-      <ProjectQualitySection
-        title="3. Thẩm định 2 chiều, Lợi suất & Minh bạch"
-        description="Ưu/nhược điểm, cảnh báo không phù hợp, giả định lợi suất và thông tin người kiểm duyệt."
+      <RiskAndDisclosureSection
+        value={value}
         open={sections.assessment}
         onToggle={() => toggleSection("assessment")}
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="project-yield" className={labelClass}>
-              Lợi suất công bố (nếu có)
-            </label>
-            <input
-              id="project-yield"
-              value={value.expectedYield}
-              onChange={(event) =>
-                onChange({ expectedYield: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-target" className={labelClass}>
-              Đối tượng / mục tiêu phù hợp
-            </label>
-            <input
-              id="project-target"
-              value={value.investmentTarget}
-              onChange={(event) =>
-                onChange({ investmentTarget: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="project-yield-assumptions" className={labelClass}>
-            Giả định và giới hạn lợi suất
-          </label>
-          <textarea
-            id="project-yield-assumptions"
-            value={value.yieldAssumptions}
-            onChange={(event) =>
-              onChange({ yieldAssumptions: event.target.value })
-            }
-            rows={4}
-            className={inputClass}
-            placeholder="Nếu chưa đủ dữ liệu, ghi rõ chưa đủ dữ liệu và lý do."
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="project-pros" className={labelClass}>
-              Ưu điểm — mỗi dòng một ý
-            </label>
-            <textarea
-              id="project-pros"
-              value={value.pros}
-              onChange={(event) => onChange({ pros: event.target.value })}
-              rows={5}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-cons" className={labelClass}>
-              Rủi ro — mỗi dòng một ý
-            </label>
-            <textarea
-              id="project-cons"
-              value={value.cons}
-              onChange={(event) => onChange({ cons: event.target.value })}
-              rows={5}
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="project-not-suitable" className={labelClass}>
-            Đối tượng KHÔNG phù hợp (notSuitableFor) — mỗi dòng một ý
-          </label>
-          <textarea
-            id="project-not-suitable"
-            value={value.notSuitableFor}
-            onChange={(event) =>
-              onChange({ notSuitableFor: event.target.value })
-            }
-            rows={3}
-            placeholder={"Nhà đầu tư kỳ vọng lướt sóng ngắn hạn dưới 6 tháng\nKhách hàng phụ thuộc đòn bẩy 100% khi thu nhập không ổn định"}
-            className={inputClass}
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="project-analyst" className={labelClass}>
-              Người phân tích
-            </label>
-            <input
-              id="project-analyst"
-              value={value.analystName}
-              onChange={(event) => onChange({ analystName: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label htmlFor="project-reviewer" className={labelClass}>
-              Người kiểm duyệt
-            </label>
-            <input
-              id="project-reviewer"
-              value={value.reviewerName}
-              onChange={(event) =>
-                onChange({ reviewerName: event.target.value })
-              }
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="project-disclosure" className={labelClass}>
-            Công bố quan hệ thương mại / xung đột lợi ích
-          </label>
-          <textarea
-            id="project-disclosure"
-            value={value.commercialDisclosure}
-            onChange={(event) =>
-              onChange({ commercialDisclosure: event.target.value })
-            }
-            rows={4}
-            className={inputClass}
-          />
-        </div>
-
-        <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-sm text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={value.imageRightsConfirmed}
-            onChange={(event) =>
-              onChange({ imageRightsConfirmed: event.target.checked })
-            }
-            className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#1F3A32]"
-          />
-          <span>
-            Tôi xác nhận website có quyền sử dụng ảnh đại diện này trong nội dung
-            và social preview.
-          </span>
-        </label>
-      </ProjectQualitySection>
+        onChange={onChange}
+      />
 
       <ProjectQualitySection
         title="4. SEO, Thứ tự hiển thị & Giá trị độc bản"
@@ -591,7 +250,9 @@ export function ProjectQualityEditor({
             value={value.features}
             onChange={(event) => onChange({ features: event.target.value })}
             rows={4}
-            placeholder={"Sảnh thang máy riêng cho từng căn hộ\nBể bơi vô cực nước ấm trên cao"}
+            placeholder={
+              "Sảnh thang máy riêng cho từng căn hộ\nBể bơi vô cực nước ấm trên cao"
+            }
             className={inputClass}
           />
         </div>

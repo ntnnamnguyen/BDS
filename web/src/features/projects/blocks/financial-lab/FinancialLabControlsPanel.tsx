@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Calculator,
-  CheckCircle2,
-  ChevronDown,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Calculator, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -25,23 +20,68 @@ import {
   PrivateContactFormClient,
   type LeadInterestPrimitive,
 } from "@/features/leads/components/PrivateContactFormClient";
+import {
+  FinancialLabPaymentAssumptionsGrid,
+  FinancialLabPaymentSidebarControls,
+} from "@/features/projects/blocks/financial-lab/FinancialLabPaymentTabControls";
+import { FinancialLabStressTabControls } from "@/features/projects/blocks/financial-lab/FinancialLabStressTabControls";
+import { PAYMENT_OPTION_LABELS } from "@/features/projects/blocks/financial-lab/useFinancialLabState";
 import type { ProjectBlockLeadContext } from "@/features/projects/blocks/types";
 import type { FloorPlanSelectableUnit } from "@/features/projects/floor-plan";
 import type { FinancialLabBlockData } from "@/features/projects/schemas";
 import { formatCompactVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export const PAYMENT_OPTION_LABELS: Record<ProjectPaymentOptionKey, string> = {
-  htls_loan: "Vay ngân hàng có HTLS",
-  installment: "Thanh toán theo tiến độ",
-  early_payment: "Thanh toán sớm (chiết khấu)",
-};
+export { PAYMENT_OPTION_LABELS };
 
 const FIELD_LABEL_CLASS =
   "block font-sans text-xs font-medium leading-snug text-tlc-muted";
 const FIELD_LABEL_ROW_CLASS = "flex items-end sm:min-h-[1.75rem]";
 const NUMBER_INPUT_CLASS =
   "mt-1.5 h-[38px] w-full rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 py-2 font-sans text-sm tabular-nums text-tlc-ink transition-colors focus:border-tlc-pine focus:outline-none";
+const SELECTED_PINE_TINT_CLASS =
+  "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine";
+
+interface NumberInputFieldProps {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+function NumberInputField({
+  id,
+  label,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: NumberInputFieldProps) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <label
+        htmlFor={id}
+        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
+      >
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className={NUMBER_INPUT_CLASS}
+      />
+    </div>
+  );
+}
 
 interface FinancialLabControlsPanelProps {
   mode: "payment" | "stress";
@@ -283,123 +323,64 @@ export function FinancialLabControlsPanel({
   );
 
   const gracePeriodField = (
-    <div className="flex min-w-0 flex-col">
-      <label
-        htmlFor="flab-grace"
-        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-      >
-        Ân hạn &amp; HTLS (tháng)
-      </label>
-      <input
-        id="flab-grace"
-        type="number"
-        min={0}
-        max={60}
-        step={6}
-        value={gracePeriodMonths}
-        onChange={(event) =>
-          onGracePeriodChange(Math.max(0, Number(event.target.value) || 0))
-        }
-        className={NUMBER_INPUT_CLASS}
-      />
-    </div>
+    <NumberInputField
+      id="flab-grace"
+      label="Ân hạn & HTLS (tháng)"
+      min={0}
+      max={60}
+      step={6}
+      value={gracePeriodMonths}
+      onChange={(next) => onGracePeriodChange(Math.max(0, next || 0))}
+    />
   );
 
   const earlyDiscountField = (
-    <div className="flex min-w-0 flex-col">
-      <label
-        htmlFor="flab-discount"
-        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-      >
-        CK TT sớm (%)
-      </label>
-      <input
-        id="flab-discount"
-        type="number"
-        min={0}
-        max={40}
-        step={0.5}
-        value={earlyDiscountPercent}
-        onChange={(event) =>
-          onEarlyDiscountPercentChange(
-            Math.max(0, Number(event.target.value) || 0),
-          )
-        }
-        className={NUMBER_INPUT_CLASS}
-      />
-    </div>
+    <NumberInputField
+      id="flab-discount"
+      label="CK TT sớm (%)"
+      min={0}
+      max={40}
+      step={0.5}
+      value={earlyDiscountPercent}
+      onChange={(next) => onEarlyDiscountPercentChange(Math.max(0, next || 0))}
+    />
   );
 
   const floatingRateField = (
-    <div className="flex min-w-0 flex-col">
-      <label
-        htmlFor="flab-float"
-        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-      >
-        LS thả nổi (%)
-      </label>
-      <input
-        id="flab-float"
-        type="number"
-        min={0}
-        max={25}
-        step={0.5}
-        value={floatingInterestRate}
-        onChange={(event) =>
-          onFloatingInterestRateChange(
-            Math.max(0, Number(event.target.value) || 0),
-          )
-        }
-        className={NUMBER_INPUT_CLASS}
-      />
-    </div>
+    <NumberInputField
+      id="flab-float"
+      label="LS thả nổi (%)"
+      min={0}
+      max={25}
+      step={0.5}
+      value={floatingInterestRate}
+      onChange={(next) => onFloatingInterestRateChange(Math.max(0, next || 0))}
+    />
   );
 
   const loanTermField = (
-    <div className="flex min-w-0 flex-col">
-      <label
-        htmlFor="flab-term"
-        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-      >
-        Kỳ hạn (năm)
-      </label>
-      <input
-        id="flab-term"
-        type="number"
-        min={1}
-        max={35}
-        value={loanTermYears}
-        onChange={(event) =>
-          onLoanTermYearsChange(Math.max(1, Number(event.target.value) || 1))
-        }
-        className={NUMBER_INPUT_CLASS}
-      />
-    </div>
+    <NumberInputField
+      id="flab-term"
+      label="Kỳ hạn (năm)"
+      min={1}
+      max={35}
+      value={loanTermYears}
+      onChange={(next) => onLoanTermYearsChange(Math.max(1, next || 1))}
+    />
   );
 
   const oppRateField = (
-    <div className="flex min-w-0 flex-col">
-      <label
-        htmlFor="flab-opp-rate"
-        className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-      >
-        Chi phí cơ hội vốn r (%/năm)
-      </label>
-      <input
-        id="flab-opp-rate"
-        type="number"
-        min={0}
-        max={30}
-        step={0.5}
-        value={opportunityRatePercent}
-        onChange={(event) =>
-          onOpportunityRateChange?.(
-            Math.max(0, Math.min(30, Number(event.target.value) || 0)),
-          )
-        }
-        className={NUMBER_INPUT_CLASS}
-      />
-    </div>
+    <NumberInputField
+      id="flab-opp-rate"
+      label="Chi phí cơ hội vốn r (%/năm)"
+      min={0}
+      max={30}
+      step={0.5}
+      value={opportunityRatePercent}
+      onChange={(next) =>
+        onOpportunityRateChange?.(Math.max(0, Math.min(30, next || 0)))
+      }
+    />
   );
 
   const loanModeField = (
@@ -549,22 +530,17 @@ export function FinancialLabControlsPanel({
         </div>
 
         {showAssumptions && (
-          <div
-            id="flab-assumptions-panel"
-            className={cn(
-              "grid grid-cols-1 gap-4 border-t border-tlc-border pt-4 sm:grid-cols-2 sm:items-end",
-              hasOfficialSalesPolicy ? "lg:grid-cols-3" : "lg:grid-cols-4",
-            )}
-          >
-            {!hasOfficialSalesPolicy && gracePeriodField}
-            {!hasOfficialSalesPolicy && earlyDiscountField}
-            {floatingRateField}
-            {loanTermField}
-            {oppRateField}
-            {loanModeField}
-            {maxEquityField}
-            {maxMonthlyField}
-          </div>
+          <FinancialLabPaymentAssumptionsGrid
+            hasOfficialSalesPolicy={hasOfficialSalesPolicy}
+            gracePeriodField={gracePeriodField}
+            earlyDiscountField={earlyDiscountField}
+            floatingRateField={floatingRateField}
+            loanTermField={loanTermField}
+            oppRateField={oppRateField}
+            loanModeField={loanModeField}
+            maxEquityField={maxEquityField}
+            maxMonthlyField={maxMonthlyField}
+          />
         )}
       </div>
     );
@@ -601,207 +577,36 @@ export function FinancialLabControlsPanel({
       </div>
 
       {mode === "stress" && (
-        <div className="space-y-4 rounded-[4px] border border-tlc-border bg-tlc-surface p-4">
-          <label
-            htmlFor="flab-include-rent-offset"
-            className="flex cursor-pointer items-center justify-between gap-3 text-xs font-medium text-tlc-ink"
-          >
-            <span className="min-w-0">
-              Tính thêm dòng tiền cho thuê bù lãi
-            </span>
-            <input
-              id="flab-include-rent-offset"
-              type="checkbox"
-              checked={includeRentOffset}
-              onChange={(event) =>
-                onIncludeRentOffsetChange(event.target.checked)
-              }
-              className="h-4 w-4 shrink-0 cursor-pointer rounded-[4px] border-tlc-border accent-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-            />
-          </label>
-          {includeRentOffset && (
-            <div className="space-y-4 border-t border-tlc-border pt-4">
-              <div className="flex min-w-0 flex-col">
-                <label
-                  htmlFor="flab-rent"
-                  className={cn(FIELD_LABEL_CLASS, FIELD_LABEL_ROW_CLASS)}
-                >
-                  Giá thuê / tháng (VNĐ)
-                </label>
-                <VndCurrencyInput
-                  id="flab-rent"
-                  value={monthlyRent}
-                  min={0}
-                  onChange={(next) =>
-                    onMonthlyRentChange(Math.max(0, next ?? 0))
-                  }
-                  compactHint={
-                    monthlyRent > 0
-                      ? `${formatCompactVnd(monthlyRent)}/tháng`
-                      : null
-                  }
-                  ariaLabel="Giá thuê / tháng (VNĐ)"
-                  className="mt-1.5"
-                />
-                <MetricRow
-                  label={`Sau ${opexPercent}% vận hành`}
-                  value={formatVND(Math.round(result.netMonthlyRent))}
-                  labelClassName="text-[12px] text-tlc-muted"
-                  valueClassName="text-[12px] font-semibold text-tlc-ink"
-                  className="mt-1.5"
-                />
-              </div>
-              <div className="min-w-0">
-                <MetricRow
-                  label={
-                    <label htmlFor="flab-opex" className={FIELD_LABEL_CLASS}>
-                      Dự phòng phí quản lý / trống phòng
-                    </label>
-                  }
-                  value={`${opexPercent}%`}
-                  valueClassName="text-xs font-bold text-tlc-ink"
-                />
-                <input
-                  id="flab-opex"
-                  type="range"
-                  min={0}
-                  max={30}
-                  step={2}
-                  value={opexPercent}
-                  onChange={(event) =>
-                    onOpexPercentChange(Number(event.target.value) || 0)
-                  }
-                  className="mt-2 w-full accent-tlc-pine"
-                />
-              </div>
-            </div>
-          )}
-        </div>
+        <FinancialLabStressTabControls
+          includeRentOffset={includeRentOffset}
+          onIncludeRentOffsetChange={onIncludeRentOffsetChange}
+          monthlyRent={monthlyRent}
+          onMonthlyRentChange={onMonthlyRentChange}
+          opexPercent={opexPercent}
+          onOpexPercentChange={onOpexPercentChange}
+          netMonthlyRent={result.netMonthlyRent}
+          fieldLabelClass={FIELD_LABEL_CLASS}
+          fieldLabelRowClass={FIELD_LABEL_ROW_CLASS}
+        />
       )}
 
       {mode === "payment" && (
-        <>
-          <details className="group rounded-[4px] border border-tlc-border bg-tlc-surface">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-medium text-tlc-ink transition-colors hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine">
-              <span className="flex min-w-0 items-center gap-2">
-                <SlidersHorizontal
-                  className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
-                  aria-hidden="true"
-                />
-                <span className="truncate">
-                  Tham số nâng cao (Chi phí vốn{" "}
-                  {opportunityRatePercent.toFixed(1)}% · Ngân sách)
-                </span>
-              </span>
-              <ChevronDown
-                className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="space-y-4 border-t border-tlc-border px-3.5 py-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
-                {oppRateField}
-                {loanModeField}
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
-                {maxEquityField}
-                {maxMonthlyField}
-              </div>
-            </div>
-          </details>
-
-          <div className="border-t border-tlc-border pt-4">
-            <p className={FIELD_LABEL_CLASS}>Phương án muốn thẩm định sâu</p>
-            <div className="mt-2.5 grid gap-2">
-              {evaluatedSchemes.length > 0 && onSelectSchemeCode
-                ? evaluatedSchemes.map((scheme) => {
-                    const isSelected = selectedSchemeCode === scheme.schemeCode;
-                    const isRecommended =
-                      scheme.schemeCode === recommendedFeasibleSchemeCode;
-                    const isLowestPv = scheme.schemeCode === lowestPvSchemeCode;
-                    return (
-                      <button
-                        key={scheme.schemeCode}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => onSelectSchemeCode(scheme.schemeCode)}
-                        className={cn(
-                          "flex cursor-pointer flex-col gap-1 rounded-[4px] border px-3.5 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
-                          isSelected
-                            ? "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine"
-                            : scheme.isEligible
-                              ? "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-ink"
-                              : "border-tlc-border bg-tlc-surface/60 text-tlc-muted opacity-80 hover:opacity-100",
-                        )}
-                      >
-                        <span className="flex w-full items-center justify-between gap-2">
-                          <span className="min-w-0 truncate">
-                            {scheme.schemeName}
-                          </span>
-                          {isSelected && (
-                            <CheckCircle2
-                              className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-1.5 text-[12px] font-normal">
-                          {!scheme.isEligible ? (
-                            <span className="whitespace-nowrap rounded-[4px] border border-tlc-border px-1.5 py-0.5 text-tlc-muted">
-                              Không áp dụng
-                            </span>
-                          ) : !scheme.isFeasible ? (
-                            <span className="whitespace-nowrap rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg px-1.5 py-0.5 text-tlc-warn">
-                              Vượt ngân sách
-                            </span>
-                          ) : isRecommended ? (
-                            <span className="whitespace-nowrap rounded-[4px] border border-tlc-safe-border bg-tlc-safe-bg px-1.5 py-0.5 text-tlc-safe">
-                              Khuyến nghị phù hợp
-                            </span>
-                          ) : isLowestPv ? (
-                            <span className="whitespace-nowrap rounded-[4px] border border-tlc-bronze-border bg-tlc-bronze-tint px-1.5 py-0.5 text-tlc-bronze">
-                              Tối ưu chi phí vốn
-                            </span>
-                          ) : null}
-                          <span className="metric-value font-mono text-tlc-muted">
-                            PV {formatCompactVnd(scheme.pvCost)}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })
-                : (["htls_loan", "installment", "early_payment"] as const).map(
-                    (optionKey) => {
-                      const isSelected = selectedPaymentOption === optionKey;
-                      return (
-                        <button
-                          key={optionKey}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => onSelectPaymentOption(optionKey)}
-                          className={cn(
-                            "flex cursor-pointer items-center justify-between gap-2 rounded-[4px] border px-3.5 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
-                            isSelected
-                              ? "border-tlc-pine bg-tlc-pine-tint font-semibold text-tlc-pine"
-                              : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-ink",
-                          )}
-                        >
-                          <span className="min-w-0">
-                            {PAYMENT_OPTION_LABELS[optionKey]}
-                          </span>
-                          {isSelected && (
-                            <CheckCircle2
-                              className="h-3.5 w-3.5 shrink-0 text-tlc-pine"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      );
-                    },
-                  )}
-            </div>
-          </div>
-        </>
+        <FinancialLabPaymentSidebarControls
+          fieldLabelClass={FIELD_LABEL_CLASS}
+          opportunityRatePercent={opportunityRatePercent}
+          evaluatedSchemes={evaluatedSchemes}
+          selectedSchemeCode={selectedSchemeCode}
+          selectedPaymentOption={selectedPaymentOption}
+          lowestPvSchemeCode={lowestPvSchemeCode}
+          recommendedFeasibleSchemeCode={recommendedFeasibleSchemeCode}
+          selectedOptionClassName={SELECTED_PINE_TINT_CLASS}
+          oppRateField={oppRateField}
+          loanModeField={loanModeField}
+          maxEquityField={maxEquityField}
+          maxMonthlyField={maxMonthlyField}
+          onSelectPaymentOption={onSelectPaymentOption}
+          onSelectSchemeCode={onSelectSchemeCode}
+        />
       )}
 
       <div className="pt-2">
