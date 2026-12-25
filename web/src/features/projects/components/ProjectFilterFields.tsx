@@ -5,10 +5,10 @@ import { Check, ChevronDown } from "lucide-react";
 
 import type { ProjectsViewMode } from "@/features/projects/components/useProjectsMapSync";
 import {
+  HANOI_AREA_GROUPS,
   normalizeProjectAreaKey,
   normalizeQueryAreaList,
   normalizeQueryTagList,
-  TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
 import { getSalesStatusLabel, SALES_STATUSES } from "@/features/projects/schemas";
 import {
@@ -335,9 +335,12 @@ export interface ProjectMultiSelectProps {
 
 export type ProjectTagMultiSelectProps = ProjectMultiSelectProps;
 
-const AREA_FILTER_GROUPS: readonly FilterMultiSelectGroup[] = [
-  { id: "tay-ho", options: TAY_HO_AREA_CHIPS },
-];
+const AREA_FILTER_GROUPS: readonly FilterMultiSelectGroup[] =
+  HANOI_AREA_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    options: group.areas.map((area) => area.label),
+  }));
 
 const TAG_FILTER_GROUPS: readonly FilterMultiSelectGroup[] =
   PROJECT_LIFESTYLE_TAG_GROUPS.map((group) => ({
@@ -352,7 +355,7 @@ const normalizeAreaList = (values: readonly string[]) =>
 const normalizeTagList = (values: readonly string[]) =>
   normalizeQueryTagList({ tags: values });
 
-/** Multi-select popover for Tây Hồ areas (`OR` logic). */
+/** Multi-select popover for Hanoi-wide areas (`OR` logic). */
 export function ProjectAreaMultiSelect({
   id,
   name = "area",

@@ -51,6 +51,7 @@ import {
   LIFESTYLE_TAG_FILTER_OPTIONS,
   matchesProjectArea,
   matchesProjectQueryFilters,
+  matchesProjectSearch,
   normalizeQueryAreaList,
   normalizeQueryTagList,
   orderAreaChipsWithActiveFirst,
@@ -65,13 +66,22 @@ import {
   QUICK_PROJECT_LIFESTYLE_TAGS,
 } from "@/features/projects/tags";
 import {
+  findHanoiAreaByKeyOrLabel,
+  HANOI_AREA_GROUPS,
+  HANOI_AREA_NAMES,
+  HANOI_AREAS,
+  QUICK_HANOI_AREA_CHIPS,
+} from "@/features/projects/areas";
+import {
   areCoordinatesDistinct,
   buildCrowFliesLineFeature,
   calculateCrowFliesMeters,
   extractCoordinatesFromBlocks,
   formatCompactPricePill,
   formatCrowFliesDistance,
+  inferAreaViewport,
   isCoordinateInBounds,
+  resolveAreaFocusViewport,
   resolveProjectCoordinates,
 } from "@/features/projects/location";
 import {
@@ -125,6 +135,7 @@ import {
   legalDossierInputSchema,
   locationBlockDataSchema,
   projectAnalysisSchema,
+  projectAreaKeySchema,
   projectBlockSchema,
   projectListQuerySchema,
   projectOverviewBlockDataSchema,
@@ -3201,13 +3212,19 @@ test("Projects multi-area OR filter: normalizeQueryAreaList, schema areas, OR+AN
   assert.deepEqual(parsedMultiAreas.areas, ["Ciputra", "Starlake Tây Hồ Tây"]);
   assert.equal(
     projectListQuerySchema.safeParse({
-      areas: Array.from({ length: 12 }, (_, idx) => `Area ${idx + 1}`),
+      areas: Array.from(
+        { length: HANOI_AREA_NAMES.length },
+        (_, idx) => `Area ${idx + 1}`,
+      ),
     }).success,
     true,
   );
   assert.equal(
     projectListQuerySchema.safeParse({
-      areas: Array.from({ length: 13 }, (_, idx) => `Area ${idx + 1}`),
+      areas: Array.from(
+        { length: HANOI_AREA_NAMES.length + 1 },
+        (_, idx) => `Area ${idx + 1}`,
+      ),
     }).success,
     false,
   );
@@ -5896,5 +5913,122 @@ test("SPEC G: resolveProjectPriceDisplay promotes /m² for apartments and keeps 
       secondary: null,
       isPerSqmPrimary: false,
     },
+  );
+});
+
+test("SPEC H: Hanoi-wide 18 areas SSOT, areaKey exact match, legacy fallback, and map viewports", () => {
+  // 1. 4 groups x 18 canonical Hanoi areas + 8 quick chips
+  assert.equal(HANOI_AREA_GROUPS.length, 4);
+  assert.equal(HANOI_AREAS.length, 18);
+  assert.equal(HANOI_AREA_NAMES.length, 18);
+  assert.equal(QUICK_HANOI_AREA_CHIPS.length, 8);
+  for (const chip of QUICK_HANOI_AREA_CHIPS) {
+    assert.ok(
+      findHanoiAreaByKeyOrLabel(chip.value),
+      `Quick area chip "${chip.value}" must resolve to a canonical Hanoi area`,
+    );
+  }
+
+  // 2. Structured areaKey exact matching (no false positive between starlake and tay_ho)
+  const starlakeKeyed = {
+    name: "Starlake K8",
+    slug: "starlake-k8",
+    location: "Starlake Tây Hồ Tây, Hà Nội",
+    areaKey: "starlake",
+  };
+  assert.equal(matchesProjectArea(starlakeKeyed, "Starlake Tây Hồ Tây"), true);
+  assert.equal(matchesProjectArea(starlakeKeyed, "Starlake"), true);
+  assert.equal(matchesProjectArea(starlakeKeyed, "starlake"), true);
+  assert.equal(matchesProjectArea(starlakeKeyed, "Tây Hồ"), false);
+
+  const dongAnhModernWard = {
+    name: "Khu đô thị phía Bắc",
+    slug: "khu-do-thi-phia-bac",
+    location: "Xã mới không chứa tên cũ, Hà Nội",
+    areaKey: "dong_anh",
+  };
+  assert.equal(matchesProjectArea(dongAnhModernWard, "Đông Anh"), true);
+  assert.equal(matchesProjectArea(dongAnhModernWard, "Long Biên"), false);
+
+  // 3. Legacy fallback without areaKey respects excludeKeywords and legacy sub-areas
+  const legacyStarlake = {
+    name: "Starlake Legacy",
+    slug: "starlake-legacy",
+    location: "Starlake Tây Hồ Tây, Bắc Từ Liêm, Hà Nội",
+    areaKey: null,
+  };
+  assert.equal(matchesProjectArea(legacyStarlake, "Starlake Tây Hồ Tây"), true);
+  assert.equal(matchesProjectArea(legacyStarlake, "Tây Hồ"), false);
+
+  const legacyQuangAn = {
+    name: "Quảng An Legacy",
+    slug: "quang-an-legacy",
+    location: "Quảng An, Tây Hồ, Hà Nội",
+    areaKey: null,
+  };
+  assert.equal(matchesProjectArea(legacyQuangAn, "Tây Hồ"), true);
+  assert.equal(matchesProjectArea(legacyQuangAn, "Quảng An"), true);
+
+  // 4. resolveAreaFocusViewport covers all 18 canonical Hanoi areas
+  for (const area of HANOI_AREAS) {
+    const vp = resolveAreaFocusViewport(area.label);
+    assert.ok(vp, `Missing viewport for ${area.label}`);
+    assert.ok(Number.isFinite(vp.lat) && Number.isFinite(vp.lng) && vp.zoom > 0);
+  }
+  assert.equal(resolveAreaFocusViewport(""), null);
+  assert.equal(resolveAreaFocusViewport("Khu vực không tồn tại"), null);
+
+  // 5. projectAreaKeySchema accepts valid keys and rejects invalid
+  assert.equal(projectAreaKeySchema.safeParse("tay_ho").success, true);
+  assert.equal(projectAreaKeySchema.safeParse("cau_giay").success, true);
+  assert.equal(projectAreaKeySchema.safeParse("dong_anh").success, true);
+  assert.equal(projectAreaKeySchema.safeParse("invalid_area").success, false);
+
+  // 6. Audit regression guards: canonical area query normalization, areaKey search, and boundary matching
+  assert.deepEqual(
+    normalizeQueryAreaList({ area: "Starlake", areas: ["starlake", "tay_ho"] }),
+    ["Starlake Tây Hồ Tây", "Tây Hồ"],
+  );
+  const pinnedStarlakeShort = orderAreaChipsWithActiveFirst(
+    QUICK_HANOI_AREA_CHIPS,
+    "Starlake",
+  );
+  assert.equal(pinnedStarlakeShort.length, QUICK_HANOI_AREA_CHIPS.length);
+  assert.equal(pinnedStarlakeShort[0]?.value, "Starlake Tây Hồ Tây");
+
+  assert.equal(
+    matchesProjectSearch(dongAnhModernWard, "Đông Anh"),
+    true,
+  );
+  assert.equal(
+    matchesProjectSearch(dongAnhModernWard, "dong anh"),
+    true,
+  );
+  assert.equal(
+    matchesProjectSearch(dongAnhModernWard, "Cầu Giấy"),
+    false,
+  );
+
+  // Short ambiguous token `"buoi"` must not trigger false positive in project name/slug, only location;
+  // boundary check also prevents `"Tân Khánh"` from matching `"an khanh"`
+  const buoiNamedNonTayHo = {
+    name: "Buổi mở bán Tân Khánh",
+    slug: "buoi-mo-ban-tan-khanh",
+    location: "Xã Tân Khánh, Hà Nội",
+    areaKey: null,
+  };
+  assert.equal(matchesProjectArea(buoiNamedNonTayHo, "Tây Hồ"), false);
+  assert.equal(matchesProjectArea(buoiNamedNonTayHo, "Hoài Đức"), false);
+
+  const buoiLocationProject = {
+    name: "Penthouse Hà Nội",
+    slug: "penthouse-ha-noi",
+    location: "128 Đường Bưởi, Hà Nội",
+    areaKey: null,
+  };
+  assert.equal(matchesProjectArea(buoiLocationProject, "Tây Hồ"), true);
+  assert.ok(
+    inferAreaViewport("128 P.Bưởi, Hà Nội")?.lat ===
+      resolveAreaFocusViewport("Tây Hồ")?.lat,
   );
 });

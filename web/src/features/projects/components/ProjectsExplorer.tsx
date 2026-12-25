@@ -40,7 +40,7 @@ import {
   orderAreaChipsWithActiveFirst,
   orderLifestyleTagsWithActiveFirst,
   PRODUCT_TYPE_FILTER_OPTIONS,
-  TAY_HO_AREA_CHIPS,
+  QUICK_HANOI_AREA_CHIPS,
 } from "@/features/projects/filters";
 import type { MapBounds } from "@/features/projects/location";
 import {
@@ -136,17 +136,6 @@ export function buildProjectsHref(params: {
   return qs ? `/projects?${qs}` : "/projects";
 }
 
-const DESKTOP_QUICK_AREA_LABELS: Readonly<Record<string, string>> = {
-  "Starlake Tây Hồ Tây": "Starlake",
-  Ciputra: "Ciputra",
-  "Ngoại Giao Đoàn": "Ngoại Giao Đoàn",
-};
-
-const QUICK_AREA_CHIPS = TAY_HO_AREA_CHIPS.map((area) => ({
-  value: area,
-  label: DESKTOP_QUICK_AREA_LABELS[area] ?? area,
-}));
-
 export function ProjectsExplorer({
   projects,
   meta,
@@ -214,7 +203,7 @@ export function ProjectsExplorer({
     activeSalesStatus ?? "",
   ].join("|");
   const orderedAreaChips = orderAreaChipsWithActiveFirst(
-    QUICK_AREA_CHIPS,
+    QUICK_HANOI_AREA_CHIPS,
     activeAreas,
   );
   const orderedLifestyleTags = orderLifestyleTagsWithActiveFirst(
@@ -226,7 +215,13 @@ export function ProjectsExplorer({
     activeTags.length,
   );
   const totalPages = Math.max(1, meta.totalPages);
-  const mapFocusQuery = activeAreas[0] ?? activeSearch;
+  // Zoom directly when a single area is selected; clear focusViewport on multi-area so the map fits all matched pins.
+  const mapFocusQuery =
+    activeAreas.length === 1
+      ? activeAreas[0]
+      : activeAreas.length > 1
+        ? undefined
+        : activeSearch;
 
   const { areaFocusViewport, visibleProjects } = useProjectsMapSync({
     projects,

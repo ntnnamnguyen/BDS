@@ -30,7 +30,7 @@ import {
   type MapboxModule,
 } from "@/features/projects/components/map/useMapboxMap";
 import {
-  TAY_HO_DEFAULT_VIEWPORT,
+  HANOI_DEFAULT_VIEWPORT,
   type MapBounds,
   type MapViewport,
 } from "@/features/projects/location";
@@ -185,8 +185,8 @@ export function ProjectMapLocator({
 
       if (mappableProjects.length === 0) {
         map.easeTo({
-          center: [TAY_HO_DEFAULT_VIEWPORT.lng, TAY_HO_DEFAULT_VIEWPORT.lat],
-          zoom: TAY_HO_DEFAULT_VIEWPORT.zoom,
+          center: [HANOI_DEFAULT_VIEWPORT.lng, HANOI_DEFAULT_VIEWPORT.lat],
+          zoom: HANOI_DEFAULT_VIEWPORT.zoom,
           duration,
         });
         return;
@@ -432,8 +432,8 @@ export function ProjectMapLocator({
     <MapboxViewport
       enabled={hasPublicToken}
       styleUrl={getMapStyleUrl(styleMode, isDarkTheme)}
-      center={[TAY_HO_DEFAULT_VIEWPORT.lng, TAY_HO_DEFAULT_VIEWPORT.lat]}
-      zoom={TAY_HO_DEFAULT_VIEWPORT.zoom}
+      center={[HANOI_DEFAULT_VIEWPORT.lng, HANOI_DEFAULT_VIEWPORT.lat]}
+      zoom={HANOI_DEFAULT_VIEWPORT.zoom}
       scrollZoom={mode === "hero" ? "pinch-only" : true}
       cooperativeGestures={false}
       ariaLabel="Bản đồ tương tác vị trí các dự án bất động sản Hà Nội"

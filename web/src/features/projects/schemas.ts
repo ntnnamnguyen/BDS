@@ -9,6 +9,10 @@ import {
   type ListEnvelope,
 } from "@/lib/api/schemas";
 import {
+  HANOI_AREA_KEYS,
+  HANOI_AREA_NAMES,
+} from "@/features/projects/areas";
+import {
   MAX_PROJECT_TAG_LENGTH,
   PRESET_PROJECT_LIFESTYLE_TAGS,
 } from "@/features/projects/tags";
@@ -559,6 +563,9 @@ export const PROJECT_PRODUCT_TYPES = ["APARTMENT", "LOW_RISE"] as const;
 export const projectProductTypeSchema = z.enum(PROJECT_PRODUCT_TYPES);
 export type ProjectProductType = z.output<typeof projectProductTypeSchema>;
 
+export const projectAreaKeySchema = z.enum(HANOI_AREA_KEYS);
+export type ProjectAreaKey = z.output<typeof projectAreaKeySchema>;
+
 export const PROJECT_BUDGET_BUCKETS = [
   "under_3",
   "3_5",
@@ -726,6 +733,7 @@ export const projectSummarySchema = z.object({
   salesStatus: salesStatusSchema.nullable(),
   handoverTime: nullableTextSchema.optional(),
   location: nullableTextSchema,
+  areaKey: projectAreaKeySchema.nullable().optional(),
   priceRange: nullableTextSchema,
   minPriceBillion: z.number().nonnegative().nullable().optional().default(null),
   maxPriceBillion: z.number().nonnegative().nullable().optional().default(null),
@@ -784,7 +792,10 @@ export const projectListQuerySchema = z
     limit: z.number().int().min(1).max(100).optional(),
     search: z.string().optional(),
     area: z.string().trim().min(1).max(80).optional(),
-    areas: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
+    areas: z
+      .array(z.string().trim().min(1).max(80))
+      .max(HANOI_AREA_NAMES.length)
+      .optional(),
     featured: z.boolean().optional(),
     salesStatus: salesStatusSchema.optional(),
     productType: projectProductTypeSchema.optional(),
@@ -972,6 +983,10 @@ export const updateProjectMetadataInputSchema = z
     thumbnailUrl: z.string().trim().max(2_000).nullable().optional(),
     description: z.string().trim().max(5_000).nullable().optional(),
     location: z.string().trim().max(300).nullable().optional(),
+    areaKey: z.preprocess(
+      emptyStringToNull,
+      projectAreaKeySchema.nullable().optional(),
+    ),
     productType: projectProductTypeSchema.optional(),
     priceRange: z.string().trim().max(160).nullable().optional(),
     minPriceBillion: z.preprocess(

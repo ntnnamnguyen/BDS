@@ -1,3 +1,4 @@
+import { HANOI_AREA_NAMES } from "@/features/projects/areas";
 import { MAX_COMPARE_PROJECTS } from "@/features/projects/compare";
 import {
   MAX_PROJECT_TAGS,
@@ -13,7 +14,7 @@ export const TAG_DISPLAY_LIMITS = {
   detailHeader: MAX_PROJECT_TAGS,
   explorerQuickChips: 8,
   queryMaxTags: PRESET_PROJECT_LIFESTYLE_TAGS.length,
-  queryMaxAreas: 12,
+  queryMaxAreas: HANOI_AREA_NAMES.length,
 } as const;
 
 /** Single source of truth for project card counts, page sizes, and selector dropdown limits. */

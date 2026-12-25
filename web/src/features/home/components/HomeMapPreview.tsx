@@ -5,10 +5,11 @@ import { ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ScrollRail } from "@/components/ui/layout-primitives";
+import { HOME_HANOI_AREA_TABS } from "@/features/projects/areas";
 import { ProjectMapLocator } from "@/features/projects/components/ProjectMapLocator";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import {
-  TAY_HO_AREA_VIEWPORTS,
+  resolveAreaFocusViewport,
   type MapViewport,
 } from "@/features/projects/location";
 import type { ProjectSummary } from "@/features/projects/schemas";
@@ -18,13 +19,6 @@ interface HomeMapPreviewProps {
   projects: ProjectSummary[];
 }
 
-const HOME_AREA_CHIPS = [
-  { label: "Toàn Tây Hồ", query: "" },
-  { label: "Starlake", query: "Starlake Tây Hồ Tây" },
-  { label: "Ciputra", query: "Ciputra" },
-  { label: "Quảng An", query: "Quảng An" },
-] as const;
-
 export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
   const [selectedArea, setSelectedArea] = useState<string>("");
   const [focusViewport, setFocusViewport] = useState<MapViewport | null>(null);
@@ -32,7 +26,7 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
   const filteredProjects = useMemo(() => {
     if (!selectedArea) return projects;
     return projects.filter((project) =>
-      matchesProjectQueryFilters(project, { search: selectedArea }),
+      matchesProjectQueryFilters(project, { area: selectedArea }),
     );
   }, [projects, selectedArea]);
 
@@ -40,19 +34,19 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
     const params = new URLSearchParams();
     params.set("view", "map");
     if (selectedArea) {
-      params.set("search", selectedArea);
+      params.set("area", selectedArea);
     }
     return `/projects?${params.toString()}`;
   }, [selectedArea]);
 
-  const handleChipClick = (query: string) => {
-    if (!query || query === selectedArea) {
+  const handleChipClick = (area: string) => {
+    if (!area || area === selectedArea) {
       setSelectedArea("");
       setFocusViewport(null);
       return;
     }
-    setSelectedArea(query);
-    setFocusViewport(TAY_HO_AREA_VIEWPORTS[query] ?? null);
+    setSelectedArea(area);
+    setFocusViewport(resolveAreaFocusViewport(area));
   };
 
   return (
@@ -84,7 +78,7 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
           </div>
         </div>
 
-        {/* 4 Quick Area Jump Tabs — Editorial Tabs đồng bộ /projects */}
+        {/* 5 Quick Area Jump Tabs — Editorial Tabs đồng bộ /projects */}
         <ScrollRail
           wrapFrom="sm"
           fadeBgClassName="from-tlc-canvas"
@@ -93,13 +87,13 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
           className="mb-3.5"
           railClassName="gap-x-4 border-b border-tlc-border pb-0"
         >
-          {HOME_AREA_CHIPS.map((chip) => {
-            const isActive = selectedArea === chip.query;
+          {HOME_HANOI_AREA_TABS.map((chip) => {
+            const isActive = selectedArea === chip.area;
             return (
               <button
                 key={chip.label}
                 type="button"
-                onClick={() => handleChipClick(chip.query)}
+                onClick={() => handleChipClick(chip.area)}
                 aria-pressed={isActive}
                 className={cn(
                   "-mb-px inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-[1.5px] text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-pine",

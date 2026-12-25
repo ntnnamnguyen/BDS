@@ -1,5 +1,15 @@
+import {
+  findHanoiAreaByKeyOrLabel,
+  HANOI_AREA_VIEWPORTS,
+  HANOI_AREAS,
+  HANOI_DEFAULT_VIEWPORT,
+  matchesHanoiAreaText,
+  normalizeAreaTextKey,
+} from "@/features/projects/areas";
 import type { ProjectSummary } from "@/features/projects/schemas";
 import { isPlainRecord, normalizeVietnameseText } from "@/lib/format";
+
+export { HANOI_AREA_VIEWPORTS, HANOI_DEFAULT_VIEWPORT };
 
 export interface ProjectMapCoordinates {
   lat: number;
@@ -29,35 +39,18 @@ export const MAPBOX_STYLE_URLS = {
 
 export type MapboxStyleKey = keyof typeof MAPBOX_STYLE_URLS;
 
-export const TAY_HO_DEFAULT_VIEWPORT: MapViewport = {
-  lat: 21.064,
-  lng: 105.806,
-  zoom: 12.6,
-};
+/** Backward-compatible alias centered on Hanoi-wide default viewport. */
+export const TAY_HO_DEFAULT_VIEWPORT: MapViewport = HANOI_DEFAULT_VIEWPORT;
 
+/** Backward-compatible alias covering all 18 Hanoi area viewports. */
 export const TAY_HO_AREA_VIEWPORTS: Record<string, MapViewport> = {
-  "Starlake Tây Hồ Tây": { lat: 21.057, lng: 105.788, zoom: 14.2 },
-  Ciputra: { lat: 21.077, lng: 105.804, zoom: 14.0 },
-  "Ngoại Giao Đoàn": { lat: 21.066, lng: 105.796, zoom: 14.4 },
-  "Quảng An": { lat: 21.062, lng: 105.824, zoom: 14.4 },
-  "Phú Thượng": { lat: 21.079, lng: 105.808, zoom: 13.8 },
-  "Tây Hồ": { lat: 21.066, lng: 105.815, zoom: 13.0 },
+  ...HANOI_AREA_VIEWPORTS,
 };
 
-const FALLBACK_LOCATION_KEYWORDS: ReadonlyArray<{
-  keywords: readonly string[];
-  coords: { lat: number; lng: number };
-}> = [
-  { keywords: ["starlake", "tay ho tay"], coords: { lat: 21.057, lng: 105.788 } },
-  { keywords: ["ciputra"], coords: { lat: 21.077, lng: 105.804 } },
-  { keywords: ["ngoai giao doan"], coords: { lat: 21.066, lng: 105.796 } },
-  { keywords: ["quang an", "xuan dieu"], coords: { lat: 21.058, lng: 105.825 } },
-  { keywords: ["phu thuong", "vo chi cong"], coords: { lat: 21.073, lng: 105.812 } },
-  { keywords: ["tay ho"], coords: { lat: 21.066, lng: 105.815 } },
-  { keywords: ["hoan kiem"], coords: { lat: 21.0288, lng: 105.8525 } },
-  { keywords: ["thanh xuan", "nguyen tuan"], coords: { lat: 20.9968, lng: 105.8034 } },
-  { keywords: ["nam tu liem"], coords: { lat: 21.0181, lng: 105.7647 } },
-  { keywords: ["ha noi"], coords: { lat: 21.0285, lng: 105.8542 } },
+// Prefer narrower sub-areas (`starlake`, `ciputra`, `ngoai_giao_doan`) before broad `tay_ho`.
+const ORDERED_INFER_AREAS = [
+  ...HANOI_AREAS.filter((area) => area.key !== "tay_ho"),
+  ...HANOI_AREAS.filter((area) => area.key === "tay_ho"),
 ];
 
 export function boundedCoord(
@@ -114,21 +107,28 @@ export function extractCoordinatesFromBlocks(
 
 export function inferAreaViewport(
   locationText: string | null | undefined,
+  areaKey?: string | null,
 ): MapViewport | null {
+  const byKey = findHanoiAreaByKeyOrLabel(areaKey);
+  if (byKey) return byKey.viewport;
+
   if (!locationText) return null;
   const normalized = normalizeVietnameseText(locationText);
   if (!normalized) return null;
 
-  for (const [area, viewport] of Object.entries(TAY_HO_AREA_VIEWPORTS)) {
-    if (normalized.includes(normalizeVietnameseText(area))) {
-      return viewport;
+  for (const area of ORDERED_INFER_AREAS) {
+    if (
+      matchesHanoiAreaText(area, {
+        location: normalized,
+        includeLabel: true,
+      })
+    ) {
+      return area.viewport;
     }
   }
 
-  for (const entry of FALLBACK_LOCATION_KEYWORDS) {
-    if (entry.keywords.some((kw) => normalized.includes(kw))) {
-      return { ...entry.coords, zoom: 13.5 };
-    }
+  if (normalizeAreaTextKey(normalized).includes("ha noi")) {
+    return { lat: 21.0285, lng: 105.8542, zoom: 12.0 };
   }
 
   return null;
@@ -138,6 +138,7 @@ export function resolveProjectCoordinates(input: {
   coordinates?: ProjectMapCoordinates | null;
   blocks?: unknown;
   location?: string | null;
+  areaKey?: string | null;
 }): ProjectMapCoordinates | null {
   if (
     input.coordinates &&
@@ -157,7 +158,7 @@ export function resolveProjectCoordinates(input: {
   const fromBlocks = extractCoordinatesFromBlocks(input.blocks);
   if (fromBlocks) return fromBlocks;
 
-  const fallback = inferAreaViewport(input.location);
+  const fallback = inferAreaViewport(input.location, input.areaKey);
   if (!fallback) return null;
 
   return {
@@ -215,17 +216,12 @@ export function isCoordinateInBounds(
   );
 }
 
-/** Resolves a known Tay Ho sub-area viewport when `search` matches an area chip. */
+/** Resolves a canonical Hanoi area viewport when `search` matches a key, label, or shortLabel. */
 export function resolveAreaFocusViewport(
   search: string | undefined,
 ): MapViewport | null {
-  const trimmed = search?.trim();
-  if (!trimmed) return null;
-  const needle = trimmed.toLocaleLowerCase("vi");
-  const match = Object.entries(TAY_HO_AREA_VIEWPORTS).find(
-    ([area]) => area.toLocaleLowerCase("vi") === needle,
-  );
-  return match ? match[1] : null;
+  const matched = findHanoiAreaByKeyOrLabel(search);
+  return matched ? matched.viewport : null;
 }
 
 /** Filters projects whose display coordinates fall inside the active map bounds. */

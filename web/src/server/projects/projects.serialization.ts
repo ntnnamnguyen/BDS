@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
 import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
@@ -37,6 +38,7 @@ export const projectSummarySelect = {
   salesStatus: true,
   handoverTime: true,
   location: true,
+  areaKey: true,
   priceRange: true,
   minPriceBillion: true,
   maxPriceBillion: true,
@@ -140,9 +142,11 @@ function toStringArray(value: unknown): string[] {
 export function serializeProjectSummary(
   row: Omit<ProjectSummaryRow, "updatedAt"> & { updatedAt?: Date },
 ): ProjectSummary {
+  const areaKey = normalizeProjectAreaKeyInput(row.areaKey);
   const coordinates = resolveProjectCoordinates({
     blocks: row.page?.blocks,
     location: row.location,
+    areaKey,
   });
   const previewImages = collectProjectPreviewImages({
     thumbnailUrl: row.thumbnailUrl,
@@ -151,6 +155,7 @@ export function serializeProjectSummary(
 
   return projectSummarySchema.parse({
     ...row,
+    areaKey,
     previewImages,
     features: toStringArray(row.features),
     tags: normalizeProjectTags(toStringArray(row.tags)),
@@ -165,9 +170,11 @@ export function serializeProjectSummary(
 export function serializeProjectDetail(
   row: ProjectDetailRow & { createdAt?: Date },
 ): ProjectDetail {
+  const areaKey = normalizeProjectAreaKeyInput(row.areaKey);
   const coordinates = resolveProjectCoordinates({
     blocks: row.page?.blocks,
     location: row.location,
+    areaKey,
   });
   const previewImages = collectProjectPreviewImages({
     thumbnailUrl: row.thumbnailUrl,
@@ -176,6 +183,7 @@ export function serializeProjectDetail(
 
   return projectDetailSchema.parse({
     ...row,
+    areaKey,
     previewImages,
     features: toStringArray(row.features),
     tags: normalizeProjectTags(toStringArray(row.tags)),
@@ -266,6 +274,9 @@ export function normalizeEditorMetadata(
 
   if (metadata.productType !== undefined) {
     data.productType = metadata.productType as ProjectProductType;
+  }
+  if (metadata.areaKey !== undefined) {
+    data.areaKey = normalizeProjectAreaKeyInput(metadata.areaKey);
   }
   if (metadata.salesStatus !== undefined) {
     data.salesStatus = metadata.salesStatus as SalesStatus;

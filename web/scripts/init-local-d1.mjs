@@ -98,6 +98,8 @@ function shouldSkipLegacyMigration(db, file) {
       return hasTable(db, "project_sales_policies");
     case "0010_project_quote_snapshots.sql":
       return hasTable(db, "project_quote_snapshots");
+    case "0011_project_area_key.sql":
+      return hasColumn(db, "projects", "area_key");
     default:
       return false;
   }

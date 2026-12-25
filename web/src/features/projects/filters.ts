@@ -2,6 +2,15 @@ import {
   PRIMARY_BUDGET_BUCKETS,
   resolvePrimaryBudgetBucketForPrice,
 } from "@/features/investment/money-presets";
+import {
+  findHanoiAreaByKeyOrLabel,
+  getHanoiAreaLabel,
+  HANOI_AREA_GROUPS,
+  HANOI_AREA_NAMES,
+  matchesHanoiAreaText,
+  normalizeAreaTextKey,
+  QUICK_HANOI_AREA_CHIPS,
+} from "@/features/projects/areas";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
 import {
   matchesProjectTag,
@@ -14,6 +23,8 @@ import type {
   ProjectListQuery,
   ProjectProductType,
 } from "@/features/projects/schemas";
+
+export { HANOI_AREA_GROUPS, HANOI_AREA_NAMES, QUICK_HANOI_AREA_CHIPS };
 
 export const PRODUCT_TYPE_FILTER_OPTIONS = [
   { value: "", label: "Tất cả loại hình" },
@@ -47,14 +58,8 @@ export const LEGAL_MILESTONE_FILTER_OPTIONS = [
   { value: "6", label: "Hoàn tất 6/6 mốc" },
 ] as const;
 
-export const TAY_HO_AREA_CHIPS = [
-  "Starlake Tây Hồ Tây",
-  "Ciputra",
-  "Ngoại Giao Đoàn",
-  "Quảng An",
-  "Phú Thượng",
-  "Tây Hồ",
-] as const;
+/** Backward-compatible alias covering all 18 Hanoi-wide canonical areas. */
+export const TAY_HO_AREA_CHIPS = HANOI_AREA_NAMES;
 
 export const AREA_FILTER_OPTIONS = [
   { value: "", label: "Tất cả khu vực" },
@@ -124,6 +129,7 @@ export interface ProjectFilterCandidate {
   name?: string | null;
   slug?: string | null;
   location?: string | null;
+  areaKey?: string | null;
   description?: string | null;
   tags?: readonly string[] | null;
   productType?: ProjectProductType | null;
@@ -133,15 +139,7 @@ export interface ProjectFilterCandidate {
 }
 
 export function normalizeProjectAreaKey(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+  return normalizeAreaTextKey(value);
 }
 
 export function matchesProjectArea(
@@ -150,6 +148,19 @@ export function matchesProjectArea(
 ): boolean {
   const needle = area ? normalizeProjectAreaKey(area) : "";
   if (!needle) return true;
+
+  const canonical = findHanoiAreaByKeyOrLabel(area);
+  if (canonical) {
+    const projectCanonical = findHanoiAreaByKeyOrLabel(project.areaKey);
+    if (projectCanonical) {
+      return projectCanonical.key === canonical.key;
+    }
+
+    return matchesHanoiAreaText(canonical, {
+      location: project.location,
+      textFields: [project.name, project.slug],
+    });
+  }
 
   const textFields = [project.location, project.name, project.slug];
 
@@ -162,13 +173,23 @@ export function matchesProjectSearch(
   project: ProjectFilterCandidate,
   query: string | undefined,
 ): boolean {
-  const needle = query?.trim().toLocaleLowerCase("vi");
-  if (!needle) return true;
+  const trimmed = query?.trim();
+  const needle = trimmed?.toLocaleLowerCase("vi");
+  if (!trimmed || !needle) return true;
+
+  const areaLabel = getHanoiAreaLabel(project.areaKey);
+  if (areaLabel) {
+    const matchedArea = findHanoiAreaByKeyOrLabel(trimmed);
+    if (matchedArea && matchedArea.label === areaLabel) {
+      return true;
+    }
+  }
 
   const textFields = [
     project.name,
     project.slug,
     project.location,
+    areaLabel,
     project.description,
     ...(Array.isArray(project.tags) ? project.tags : []),
   ];
@@ -206,7 +227,12 @@ export function normalizeQueryAreaList(input: {
     ...(Array.isArray(input.areas) ? input.areas : []),
     ...(typeof input.area === "string" ? [input.area] : []),
   ];
-  return normalizeQueryFilterValues(candidates, normalizeProjectAreaKey);
+  const canonicalized = candidates.map((raw) => {
+    if (typeof raw !== "string") return raw;
+    const cleaned = raw.trim().replace(/\s+/g, " ");
+    return findHanoiAreaByKeyOrLabel(cleaned)?.label ?? cleaned;
+  });
+  return normalizeQueryFilterValues(canonicalized, normalizeProjectAreaKey);
 }
 
 export function normalizeQueryTagList(input: {

@@ -21,12 +21,12 @@ import type { ProjectsViewMode } from "@/features/projects/components/ProjectsEx
 import { cn } from "@/lib/utils";
 import {
   BUDGET_FILTER_OPTIONS,
+  HANOI_AREA_GROUPS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
   normalizeProjectAreaKey,
   normalizeQueryAreaList,
   normalizeQueryTagList,
   PRODUCT_TYPE_FILTER_OPTIONS,
-  TAY_HO_AREA_CHIPS,
 } from "@/features/projects/filters";
 import {
   normalizeProjectTagKey,
@@ -52,9 +52,12 @@ interface ProjectsFilterFormProps {
   activeView?: ProjectsViewMode;
 }
 
-const AREA_CHECKLIST_GROUPS: readonly FilterMultiSelectGroup[] = [
-  { id: "tay-ho", options: TAY_HO_AREA_CHIPS },
-];
+const AREA_CHECKLIST_GROUPS: readonly FilterMultiSelectGroup[] =
+  HANOI_AREA_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    options: group.areas.map((area) => area.label),
+  }));
 
 const TAG_CHECKLIST_GROUPS: readonly FilterMultiSelectGroup[] =
   PROJECT_LIFESTYLE_TAG_GROUPS.map((group) => ({

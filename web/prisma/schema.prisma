@@ -30,6 +30,7 @@ model Project {
   contentVersion       Int                @default(1) @map("content_version")
   productType          ProjectProductType @default(APARTMENT) @map("product_type")
   location             String?
+  areaKey              String?            @map("area_key")
   priceRange           String?            @map("price_range")
   minPriceBillion      Float?             @map("min_price_billion")
   maxPriceBillion      Float?             @map("max_price_billion")
@@ -63,6 +64,7 @@ model Project {
   updatedAt            DateTime          @updatedAt @map("updated_at")
 
   @@index([publicationStatus, productType])
+  @@index([publicationStatus, areaKey])
   @@map("projects")
 }
 

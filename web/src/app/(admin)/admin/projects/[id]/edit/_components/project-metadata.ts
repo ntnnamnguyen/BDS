@@ -1,3 +1,4 @@
+import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
 import { normalizeLegalDossier } from "@/features/projects/legal-dossier";
 import type {
   ProjectBlock,
@@ -40,6 +41,7 @@ export function createInitialQualityDraft(
   return {
     description: project.description ?? "",
     location: project.location ?? "",
+    areaKey: project.areaKey ?? "",
     productType: project.productType ?? "APARTMENT",
     priceRange: project.priceRange ?? "",
     minPriceBillion:
@@ -96,6 +98,7 @@ export function buildProjectMetadataPayload({
     thumbnailUrl: thumbnailUrl.trim() || null,
     description: quality.description.trim() || null,
     location: quality.location.trim() || null,
+    areaKey: normalizeProjectAreaKeyInput(quality.areaKey),
     productType: quality.productType,
     priceRange: quality.priceRange.trim() || null,
     minPriceBillion: toNullableBillion(quality.minPriceBillion),

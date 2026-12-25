@@ -25,6 +25,7 @@ import { RiskAndDisclosureSection } from "./quality/RiskAndDisclosureSection";
 export interface ProjectQualityDraft {
   description: string;
   location: string;
+  areaKey: string;
   productType: ProjectProductType;
   priceRange: string;
   minPriceBillion: string;

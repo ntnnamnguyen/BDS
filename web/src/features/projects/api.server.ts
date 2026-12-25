@@ -9,6 +9,7 @@ import {
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
+import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   parseAdminProjectListQuery,
@@ -74,6 +75,9 @@ function normalizeMockMetadata(
     ...(input.location !== undefined
       ? { location: normalizeNullableText(input.location) }
       : {}),
+    ...(input.areaKey !== undefined
+      ? { areaKey: normalizeProjectAreaKeyInput(input.areaKey) }
+      : {}),
     ...(input.priceRange !== undefined
       ? { priceRange: normalizeNullableText(input.priceRange) }
       : {}),
@@ -123,6 +127,7 @@ function getMockProjectWithOverride(project: ProjectDetail): ProjectDetail {
     coordinates: resolved.coordinates,
     blocks: resolved.page?.blocks,
     location: resolved.location,
+    areaKey: resolved.areaKey,
   });
   const previewImages = collectProjectPreviewImages({
     thumbnailUrl: resolved.thumbnailUrl,

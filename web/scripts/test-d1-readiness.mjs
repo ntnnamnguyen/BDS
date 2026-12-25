@@ -85,6 +85,7 @@ test("all migrations apply cleanly on SQLite and create required tables and colu
       "photo_taken_at",
       "tags",
       "handover_time",
+      "area_key",
     ];
     for (const column of requiredProjectColumns) {
       assert.ok(

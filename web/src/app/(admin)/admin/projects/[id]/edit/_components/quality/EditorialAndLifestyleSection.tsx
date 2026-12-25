@@ -4,6 +4,7 @@ import {
   adminCompactLabelClass,
   adminSubtleInputClass,
 } from "@/components/admin/form-styles";
+import { HANOI_AREA_GROUPS } from "@/features/projects/areas";
 import type {
   ProjectProductType,
   SalesStatus,
@@ -16,6 +17,7 @@ import { ProjectQualitySection } from "./ProjectQualitySection";
 export interface EditorialAndLifestyleValues {
   description: string;
   location: string;
+  areaKey: string;
   productType: ProjectProductType;
   priceRange: string;
   minPriceBillion: string;
@@ -85,6 +87,28 @@ export function EditorialAndLifestyleSection({
             onChange={(event) => onChange({ location: event.target.value })}
             className={inputClass}
           />
+        </div>
+        <div>
+          <label htmlFor="project-area-key" className={labelClass}>
+            Khu vực chuẩn hóa (lọc &amp; bản đồ Hà Nội)
+          </label>
+          <select
+            id="project-area-key"
+            value={value.areaKey}
+            onChange={(event) => onChange({ areaKey: event.target.value })}
+            className={inputClass}
+          >
+            <option value="">— Tự nhận diện theo địa điểm —</option>
+            {HANOI_AREA_GROUPS.map((group) => (
+              <optgroup key={group.id} label={group.label}>
+                {group.areas.map((area) => (
+                  <option key={area.key} value={area.key}>
+                    {area.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </div>
         <div>
           <label htmlFor="project-product-type" className={labelClass}>
