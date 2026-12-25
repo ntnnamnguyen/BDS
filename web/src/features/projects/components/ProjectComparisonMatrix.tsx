@@ -38,6 +38,7 @@ import { ComparisonTableGroups } from "@/features/projects/components/compare/Co
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
 import { ComparisonUnitFilterBar } from "@/features/projects/components/compare/ComparisonUnitFilterBar";
 import { useComparisonMatrixState } from "@/features/projects/components/compare/useComparisonMatrixState";
+import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { buildExportFileName } from "@/lib/export/brand-contract";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { cn } from "@/lib/utils";
@@ -124,7 +125,10 @@ export function ProjectComparisonMatrix({
     handleSelectHighlight,
   } = state;
 
-  const suggestedPairs = buildSuggestedComparisonPairs(availableProjects, 3);
+  const suggestedPairs = buildSuggestedComparisonPairs(
+    availableProjects,
+    CATALOG_DISPLAY_LIMITS.compareSuggestedPairs,
+  );
   const { activePayLabel, shareConfig } = buildComparisonShareConfig({
     activeItems,
     effectiveUnitCategory,

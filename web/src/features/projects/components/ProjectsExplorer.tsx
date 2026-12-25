@@ -30,6 +30,7 @@ import {
   syncViewModeToUrl,
   useProjectsMapSync,
 } from "@/features/projects/components/useProjectsMapSync";
+import { TAG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import {
   BUDGET_FILTER_OPTIONS,
   LEGAL_MILESTONE_FILTER_OPTIONS,
@@ -220,7 +221,10 @@ export function ProjectsExplorer({
     QUICK_PROJECT_LIFESTYLE_TAGS,
     activeTags,
   );
-  const visibleDesktopTagCount = Math.max(8, activeTags.length);
+  const visibleDesktopTagCount = Math.max(
+    TAG_DISPLAY_LIMITS.explorerQuickChips,
+    activeTags.length,
+  );
   const totalPages = Math.max(1, meta.totalPages);
   const mapFocusQuery = activeAreas[0] ?? activeSearch;
 

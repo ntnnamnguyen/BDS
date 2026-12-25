@@ -22,6 +22,7 @@ import {
 import { AnalysisKpiGrid } from "@/features/investment/components/AnalysisKpiGrid";
 import { LazyReportDownloadButton } from "@/features/investment/components/LazyReportDownloadButton";
 import { StepperSlider } from "@/features/investment/components/StepperSlider";
+import { PROPERTY_PRICE_PRESETS } from "@/features/investment/money-presets";
 import { StressBarChart } from "@/features/investment/components/StressBarChart";
 import {
   BudgetAlertCard,
@@ -34,14 +35,6 @@ import { formatCompactVnd } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import type { SummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
-
-const QUICK_PROPERTY_PRESETS = [
-  { label: "4 tỷ", price: 4_000_000_000, rent: 16_000_000 },
-  { label: "7 tỷ", price: 7_000_000_000, rent: 26_000_000 },
-  { label: "10 tỷ", price: 10_000_000_000, rent: 40_000_000 },
-  { label: "18 tỷ", price: 18_000_000_000, rent: 55_000_000 },
-  { label: "50 tỷ", price: 50_000_000_000, rent: 115_000_000 },
-] as const;
 
 const SAFETY_BADGE_CLASSES: Record<
   RateStressCardScenario["safetyLevel"],
@@ -107,11 +100,11 @@ export function ForwardCalculatorControls({
           aria-label="Chọn nhanh tầm tài chính"
           className="mt-3"
         >
-          {QUICK_PROPERTY_PRESETS.map((preset) => {
+          {PROPERTY_PRICE_PRESETS.map((preset) => {
             const isActive = input.price === preset.price;
             return (
               <button
-                key={preset.label}
+                key={preset.id}
                 type="button"
                 onClick={() => onApplyPreset(preset.price, preset.rent)}
                 className={cn(

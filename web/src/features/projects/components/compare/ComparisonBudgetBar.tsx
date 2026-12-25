@@ -5,6 +5,10 @@ import { Check, Pencil, RotateCcw } from "lucide-react";
 
 import { ScrollRail } from "@/components/ui/layout-primitives";
 import {
+  EQUITY_PRESETS,
+  MONTHLY_PAYMENT_PRESETS,
+} from "@/features/investment/money-presets";
+import {
   formatCashflowBillion,
   formatCashflowMonthlyMillions,
   type ComparePaymentMode,
@@ -18,19 +22,6 @@ interface ComparisonBudgetBarProps {
   embedded?: boolean;
   onChange: (nextEquity: number | null, nextMonthly: number | null) => void;
 }
-
-const EQUITY_PRESETS = [
-  { id: "eq-1.5", label: "1,5 tỷ", value: 1_500_000_000 },
-  { id: "eq-2", label: "2 tỷ", value: 2_000_000_000 },
-  { id: "eq-3", label: "3 tỷ", value: 3_000_000_000 },
-  { id: "eq-5", label: "5 tỷ", value: 5_000_000_000 },
-] as const;
-
-const MONTHLY_PRESETS = [
-  { id: "mo-30", label: "30 tr", value: 30_000_000 },
-  { id: "mo-50", label: "50 tr", value: 50_000_000 },
-  { id: "mo-80", label: "80 tr", value: 80_000_000 },
-] as const;
 
 function formatVndToUnitText(amount: number | null, unitDivisor: number): string {
   if (amount === null || !Number.isFinite(amount) || amount <= 0) return "";
@@ -258,7 +249,7 @@ export function ComparisonBudgetBar({
                 role="group"
                 aria-label="Chọn nhanh mức trả hàng tháng"
               >
-                {MONTHLY_PRESETS.map((preset) => {
+                {MONTHLY_PAYMENT_PRESETS.map((preset) => {
                   const active = monthlyBudget === preset.value;
                   return (
                     <button

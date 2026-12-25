@@ -3,6 +3,7 @@
 import type { ProjectComparisonItem } from "@/features/projects/compare";
 import { computeComparisonTagsDiff } from "@/features/projects/compare-tags";
 import { ComparisonDataRow } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+import { TAG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { cn } from "@/lib/utils";
 
 interface ComparisonTagsRowProps {
@@ -10,8 +11,6 @@ interface ComparisonTagsRowProps {
   onlyDifferences: boolean;
   isColumnHiddenOnMobile: (index: number) => boolean;
 }
-
-const MOBILE_VISIBLE_TAG_LIMIT = 4;
 
 /** Renders the positioning & lifestyle tags row pinned above comparison groups. */
 export function ComparisonTagsRow({
@@ -39,7 +38,11 @@ export function ComparisonTagsRow({
         };
 
         if (onlyDifferences) {
-          if (partition.distinctive.length === 0) {
+          const visibleDistinctive = partition.distinctive.slice(
+            0,
+            TAG_DISPLAY_LIMITS.compareRowDesktop,
+          );
+          if (visibleDistinctive.length === 0) {
             return (
               <span className="italic text-tlc-muted">
                 {partition.shared.length > 0
@@ -50,16 +53,16 @@ export function ComparisonTagsRow({
           }
 
           const hiddenCount =
-            partition.distinctive.length - MOBILE_VISIBLE_TAG_LIMIT;
+            visibleDistinctive.length - TAG_DISPLAY_LIMITS.compareRowMobile;
 
           return (
             <div className="flex flex-wrap gap-1.5">
-              {partition.distinctive.map((tag, index) => (
+              {visibleDistinctive.map((tag, index) => (
                 <span
                   key={tag}
                   className={cn(
                     "items-center rounded-[4px] border border-tlc-bronze-active-border bg-tlc-bronze-active-bg px-2 py-0.5 text-[11px] font-medium leading-4 text-tlc-bronze",
-                    index >= MOBILE_VISIBLE_TAG_LIMIT
+                    index >= TAG_DISPLAY_LIMITS.compareRowMobile
                       ? "hidden md:inline-flex"
                       : "inline-flex",
                   )}
@@ -76,16 +79,20 @@ export function ComparisonTagsRow({
           );
         }
 
-        if (partition.allOrdered.length === 0) {
+        const visibleAll = partition.allOrdered.slice(
+          0,
+          TAG_DISPLAY_LIMITS.compareRowDesktop,
+        );
+        if (visibleAll.length === 0) {
           return <span className="italic text-tlc-muted">Đang cập nhật</span>;
         }
 
         const hiddenCount =
-          partition.allOrdered.length - MOBILE_VISIBLE_TAG_LIMIT;
+          visibleAll.length - TAG_DISPLAY_LIMITS.compareRowMobile;
 
         return (
           <div className="flex flex-wrap gap-1.5">
-            {partition.allOrdered.map((tag, index) => {
+            {visibleAll.map((tag, index) => {
               const isDistinctive = index < partition.distinctive.length;
               return (
                 <span
@@ -95,7 +102,7 @@ export function ComparisonTagsRow({
                     isDistinctive
                       ? "border-tlc-bronze-active-border bg-tlc-bronze-active-bg font-medium"
                       : "border-tlc-bronze-border bg-tlc-bronze-tint font-normal",
-                    index >= MOBILE_VISIBLE_TAG_LIMIT
+                    index >= TAG_DISPLAY_LIMITS.compareRowMobile
                       ? "hidden md:inline-flex"
                       : "inline-flex",
                   )}

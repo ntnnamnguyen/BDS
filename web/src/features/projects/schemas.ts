@@ -560,6 +560,8 @@ export const projectProductTypeSchema = z.enum(PROJECT_PRODUCT_TYPES);
 export type ProjectProductType = z.output<typeof projectProductTypeSchema>;
 
 export const PROJECT_BUDGET_BUCKETS = [
+  "under_3",
+  "3_5",
   "under_5",
   "5_10",
   "10_15",

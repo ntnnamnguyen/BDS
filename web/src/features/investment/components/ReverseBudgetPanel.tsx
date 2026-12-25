@@ -18,6 +18,10 @@ import {
   type ReverseSafeBudgetResult,
 } from "@/features/investment/calculator";
 import { AnalysisKpiGrid } from "@/features/investment/components/AnalysisKpiGrid";
+import {
+  EQUITY_PRESETS,
+  MONTHLY_PAYMENT_PRESETS,
+} from "@/features/investment/money-presets";
 import { StepperSlider } from "@/features/investment/components/StepperSlider";
 import {
   BudgetAlertCard,
@@ -32,14 +36,6 @@ import { formatCompactVnd } from "@/lib/format";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import type { SummaryCardPayload } from "@/lib/share/summary-card";
 import { cn } from "@/lib/utils";
-
-const QUICK_EQUITY_PRESETS = [
-  { label: "2 tỷ", equity: 2_000_000_000 },
-  { label: "4 tỷ", equity: 4_000_000_000 },
-  { label: "6 tỷ", equity: 6_000_000_000 },
-  { label: "10 tỷ", equity: 10_000_000_000 },
-  { label: "20 tỷ", equity: 20_000_000_000 },
-] as const;
 
 const REVERSE_STRESS_RATE_OPTIONS = [
   { rate: 8.5, label: "8,5%", note: "Ưu đãi" },
@@ -109,15 +105,15 @@ export function ReverseBudgetControls({
             role="group"
             aria-label="Chọn nhanh vốn tự có"
           >
-            {QUICK_EQUITY_PRESETS.map((preset) => {
-              const isActive = equity === preset.equity;
+            {EQUITY_PRESETS.map((preset) => {
+              const isActive = equity === preset.value;
               return (
                 <button
-                  key={preset.label}
+                  key={preset.id}
                   type="button"
                   onClick={() => {
                     onTrackInteraction();
-                    onEquityChange(preset.equity);
+                    onEquityChange(preset.value);
                   }}
                   className={cn(
                     "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 text-xs font-medium tabular-nums transition-colors",
@@ -154,6 +150,34 @@ export function ReverseBudgetControls({
             value={formatVND(maxMonthlyPayment)}
             valueClassName="text-base font-bold text-tlc-ink"
           />
+          <ScrollRail
+            wrapFrom="sm"
+            fadeBgClassName="from-tlc-elevated"
+            role="group"
+            aria-label="Chọn nhanh mức trả góp hàng tháng"
+          >
+            {MONTHLY_PAYMENT_PRESETS.map((preset) => {
+              const isActive = maxMonthlyPayment === preset.value;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    onTrackInteraction();
+                    onMaxMonthlyPaymentChange(preset.value);
+                  }}
+                  className={cn(
+                    "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 text-xs font-medium tabular-nums transition-colors",
+                    isActive
+                      ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
+                      : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </ScrollRail>
           <StepperSlider
             ariaLabel="Khả năng trả góp mỗi tháng"
             value={maxMonthlyPayment}

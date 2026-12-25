@@ -10,6 +10,7 @@ import {
   useOptionalCompareTray,
 } from "@/features/projects/components/CompareTrayContext";
 import { LegalProgressBar } from "@/features/projects/components/LegalProgressBar";
+import { TAG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { getProjectImageSource } from "@/features/projects/image";
 import {
   formatProjectHandoverLabel,
@@ -20,8 +21,6 @@ import {
 } from "@/features/projects/schemas";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import { cn } from "@/lib/utils";
-
-const MAX_CARD_VISIBLE_TAGS = 2;
 
 function formatCompactCardLocation(location: string): string {
   const trimmed = location.trim();
@@ -154,7 +153,7 @@ export function ProjectCard({
   };
 
   const normalizedTags = normalizeProjectTags(tags ?? []);
-  const visibleTags = normalizedTags.slice(0, MAX_CARD_VISIBLE_TAGS);
+  const visibleTags = normalizedTags.slice(0, TAG_DISPLAY_LIMITS.projectCard);
   const overflowTagCount = Math.max(0, normalizedTags.length - visibleTags.length);
 
   return (

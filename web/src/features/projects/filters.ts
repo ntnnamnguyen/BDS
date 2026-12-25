@@ -1,3 +1,7 @@
+import {
+  PRIMARY_BUDGET_BUCKETS,
+  resolvePrimaryBudgetBucketForPrice,
+} from "@/features/investment/money-presets";
 import { summarizeLegalDossier } from "@/features/projects/legal-dossier";
 import {
   matchesProjectTag,
@@ -19,15 +23,15 @@ export const PRODUCT_TYPE_FILTER_OPTIONS = [
 
 export const BUDGET_FILTER_OPTIONS = [
   { value: "", label: "Mọi ngân sách" },
-  { value: "under_5", label: "Dưới 5 tỷ" },
-  { value: "5_10", label: "5 – 10 tỷ" },
-  { value: "10_15", label: "10 – 15 tỷ" },
-  { value: "15_30", label: "15 – 30 tỷ" },
-  { value: "30_50", label: "30 – 50 tỷ" },
-  { value: "over_50", label: "Trên 50 tỷ" },
+  ...PRIMARY_BUDGET_BUCKETS.map((bucket) => ({
+    value: bucket.value,
+    label: bucket.label,
+  })),
 ] as const;
 
 const BUDGET_BUCKET_LABELS: Record<ProjectBudgetBucket, string> = {
+  under_3: "Dưới 3 tỷ",
+  "3_5": "3 – 5 tỷ",
   under_5: "Dưới 5 tỷ",
   "5_10": "5 – 10 tỷ",
   "10_15": "10 – 15 tỷ",
@@ -66,6 +70,8 @@ const BUDGET_BOUNDS: Record<
   ProjectBudgetBucket,
   { min: number; max: number; inclusiveMin: boolean; inclusiveMax: boolean }
 > = {
+  under_3: { min: 0, max: 3, inclusiveMin: true, inclusiveMax: false },
+  "3_5": { min: 3, max: 5, inclusiveMin: true, inclusiveMax: false },
   under_5: { min: 0, max: 5, inclusiveMin: true, inclusiveMax: false },
   "5_10": { min: 5, max: 10, inclusiveMin: true, inclusiveMax: false },
   "10_15": { min: 10, max: 15, inclusiveMin: true, inclusiveMax: false },
@@ -83,15 +89,7 @@ const BUDGET_BOUNDS: Record<
 export function resolveBudgetBucketForPrice(
   priceVnd: number,
 ): ProjectBudgetBucket {
-  const priceBillion = Number.isFinite(priceVnd)
-    ? Math.max(0, priceVnd) / 1_000_000_000
-    : 0;
-  if (priceBillion < 5) return "under_5";
-  if (priceBillion < 10) return "5_10";
-  if (priceBillion < 15) return "10_15";
-  if (priceBillion <= 30) return "15_30";
-  if (priceBillion <= 50) return "30_50";
-  return "over_50";
+  return resolvePrimaryBudgetBucketForPrice(priceVnd).value;
 }
 
 export function matchesProjectBudget(

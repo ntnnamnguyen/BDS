@@ -37,12 +37,13 @@ const DEFAULT_RENT_TIERS = [
   { minPrice: 45_000_000_000, rent: 115_000_000 },
   { minPrice: 15_000_000_000, rent: 55_000_000 },
   { minPrice: 9_000_000_000, rent: 40_000_000 },
-  { minPrice: 6_000_000_000, rent: 26_000_000 },
+  { minPrice: 6_000_000_000, rent: 24_000_000 },
+  { minPrice: 4_500_000_000, rent: 16_000_000 },
 ] as const;
 
 export function resolveDefaultRentForPrice(price: number): number {
   const matched = DEFAULT_RENT_TIERS.find((tier) => price >= tier.minPrice);
-  return matched ? matched.rent : 16_000_000;
+  return matched ? matched.rent : 12_000_000;
 }
 
 function readSearchParamValue(

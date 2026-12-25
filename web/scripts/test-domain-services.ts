@@ -14,6 +14,7 @@ import {
 } from "@/lib/format";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
 import {
+  ANALYSIS_PARAM_BOUNDS,
   buildAnalysisSharePath,
   buildFinancialLabSharePath,
   buildFinancialLabZaloSummary,
@@ -28,6 +29,17 @@ import {
   type FinancialLabShareScenario,
 } from "@/features/investment/calculator";
 import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
+import {
+  EQUITY_PRESETS,
+  MONTHLY_PAYMENT_PRESETS,
+  PRIMARY_BUDGET_BUCKETS,
+  PROPERTY_PRICE_PRESETS,
+  resolvePrimaryBudgetBucketForPrice,
+} from "@/features/investment/money-presets";
+import {
+  CATALOG_DISPLAY_LIMITS,
+  TAG_DISPLAY_LIMITS,
+} from "@/features/projects/display-limits";
 import {
   AREA_FILTER_OPTIONS,
   BUDGET_FILTER_OPTIONS,
@@ -2220,7 +2232,7 @@ test("Expanded budget buckets: under_5, 5_10, 10_15 filter accurately, preserve 
   // BUDGET_FILTER_OPTIONS labels and legacy under_15 label resolution
   assert.deepEqual(
     BUDGET_FILTER_OPTIONS.map((item) => item.value),
-    ["", "under_5", "5_10", "10_15", "15_30", "30_50", "over_50"],
+    ["", "under_3", "3_5", "5_10", "10_15", "15_30", "30_50", "over_50"],
   );
   assert.equal(getBudgetBucketLabel("under_5"), "Dưới 5 tỷ");
   assert.equal(getBudgetBucketLabel("5_10"), "5 – 10 tỷ");
@@ -2228,7 +2240,7 @@ test("Expanded budget buckets: under_5, 5_10, 10_15 filter accurately, preserve 
   assert.equal(getBudgetBucketLabel("under_15"), "Dưới 15 tỷ");
 
   // Price VND -> ProjectBudgetBucket mapping
-  assert.equal(resolveBudgetBucketForPrice(4_200_000_000), "under_5");
+  assert.equal(resolveBudgetBucketForPrice(4_200_000_000), "3_5");
   assert.equal(resolveBudgetBucketForPrice(5_000_000_000), "5_10");
   assert.equal(resolveBudgetBucketForPrice(9_900_000_000), "5_10");
   assert.equal(resolveBudgetBucketForPrice(10_000_000_000), "10_15");
@@ -5653,4 +5665,141 @@ test("SPEC E: 16-axis preset tags, quick chips subset, schema limit, and custom 
   assert.equal(matchesProjectTag(mixedTags, "đủ chỗ đỗ ô tô"), true);
   assert.equal(matchesProjectTag(mixedTags, "sảnh thang máy riêng"), true);
   assert.equal(matchesProjectTag(mixedTags, "Thẻ không tồn tại"), false);
+});
+
+test("SPEC F: display-limits SSOT, money-presets 3 axes, and under_3/3_5 budget split with legacy compat", () => {
+  // 1. display-limits invariants
+  assert.ok(TAG_DISPLAY_LIMITS.projectCard < TAG_DISPLAY_LIMITS.compareRowMobile);
+  assert.ok(
+    TAG_DISPLAY_LIMITS.compareRowMobile <=
+      TAG_DISPLAY_LIMITS.compareRowDesktop,
+  );
+  assert.equal(
+    TAG_DISPLAY_LIMITS.compareRowDesktop,
+    TAG_DISPLAY_LIMITS.maxPerProject,
+  );
+  assert.equal(TAG_DISPLAY_LIMITS.explorerQuickChips, 8);
+  assert.equal(TAG_DISPLAY_LIMITS.queryMaxTags, 16);
+  assert.equal(CATALOG_DISPLAY_LIMITS.selectorDropdownMax, 100);
+  assert.equal(
+    projectListQuerySchema.safeParse({
+      limit: CATALOG_DISPLAY_LIMITS.selectorDropdownMax,
+    }).success,
+    true,
+  );
+
+  // 2. under_3 / 3_5 split with legacy under_5 & under_15 backward compatibility
+  const compactUnder3 = {
+    name: "Studio 2.5 tỷ",
+    productType: "APARTMENT" as const,
+    minPriceBillion: 2.2,
+    maxPriceBillion: 2.8,
+  };
+  const starter3To5 = {
+    name: "Căn 1PN+ 4.2 tỷ",
+    productType: "APARTMENT" as const,
+    minPriceBillion: 3.6,
+    maxPriceBillion: 4.8,
+  };
+
+  assert.equal(
+    matchesProjectQueryFilters(compactUnder3, { budget: "under_3" }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(compactUnder3, { budget: "3_5" }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(compactUnder3, { budget: "under_5" }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(compactUnder3, { budget: "under_15" }),
+    true,
+  );
+
+  assert.equal(
+    matchesProjectQueryFilters(starter3To5, { budget: "under_3" }),
+    false,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starter3To5, { budget: "3_5" }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starter3To5, { budget: "under_5" }),
+    true,
+  );
+  assert.equal(
+    matchesProjectQueryFilters(starter3To5, { budget: "under_15" }),
+    true,
+  );
+
+  assert.equal(resolveBudgetBucketForPrice(2_900_000_000), "under_3");
+  assert.equal(resolveBudgetBucketForPrice(3_000_000_000), "3_5");
+  assert.equal(resolveBudgetBucketForPrice(4_900_000_000), "3_5");
+  assert.equal(resolveBudgetBucketForPrice(5_000_000_000), "5_10");
+  assert.equal(getBudgetBucketLabel("under_3"), "Dưới 3 tỷ");
+  assert.equal(getBudgetBucketLabel("3_5"), "3 – 5 tỷ");
+
+  // 3. PRIMARY_BUDGET_BUCKETS matches BUDGET_FILTER_OPTIONS 1-1
+  assert.equal(PRIMARY_BUDGET_BUCKETS.length, 7);
+  assert.deepEqual(
+    BUDGET_FILTER_OPTIONS.slice(1).map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+    })),
+    PRIMARY_BUDGET_BUCKETS.map((bucket) => ({
+      value: bucket.value,
+      label: bucket.label,
+    })),
+  );
+  assert.deepEqual(
+    [
+      2_500_000_000,
+      4_200_000_000,
+      7_000_000_000,
+      12_000_000_000,
+      20_000_000_000,
+      40_000_000_000,
+      60_000_000_000,
+    ].map((price) => resolvePrimaryBudgetBucketForPrice(price).value),
+    PRIMARY_BUDGET_BUCKETS.map((bucket) => bucket.value),
+  );
+
+  // 4. Strictly increasing presets within ANALYSIS_PARAM_BOUNDS
+  assert.equal(PROPERTY_PRICE_PRESETS.length, 5);
+  assert.equal(PROPERTY_PRICE_PRESETS[0].price, 3_000_000_000);
+  assert.equal(EQUITY_PRESETS.length, 5);
+  assert.equal(EQUITY_PRESETS[0].value, 1_000_000_000);
+  assert.equal(MONTHLY_PAYMENT_PRESETS.length, 5);
+  assert.equal(MONTHLY_PAYMENT_PRESETS[0].value, 15_000_000);
+
+  for (let i = 0; i < PROPERTY_PRICE_PRESETS.length; i += 1) {
+    const item = PROPERTY_PRICE_PRESETS[i]!;
+    assert.ok(item.price >= ANALYSIS_PARAM_BOUNDS.price.min);
+    assert.ok(item.price <= ANALYSIS_PARAM_BOUNDS.price.max);
+    assert.ok(item.rent >= ANALYSIS_PARAM_BOUNDS.rent.min);
+    assert.ok(item.rent <= ANALYSIS_PARAM_BOUNDS.rent.max);
+    if (i > 0) {
+      assert.ok(item.price > PROPERTY_PRICE_PRESETS[i - 1]!.price);
+    }
+  }
+  for (let i = 0; i < EQUITY_PRESETS.length; i += 1) {
+    const item = EQUITY_PRESETS[i]!;
+    assert.ok(item.value >= ANALYSIS_PARAM_BOUNDS.equity.min);
+    assert.ok(item.value <= ANALYSIS_PARAM_BOUNDS.equity.max);
+    if (i > 0) {
+      assert.ok(item.value > EQUITY_PRESETS[i - 1]!.value);
+    }
+  }
+  for (let i = 0; i < MONTHLY_PAYMENT_PRESETS.length; i += 1) {
+    const item = MONTHLY_PAYMENT_PRESETS[i]!;
+    assert.ok(item.value >= ANALYSIS_PARAM_BOUNDS.cap.min);
+    assert.ok(item.value <= ANALYSIS_PARAM_BOUNDS.cap.max);
+    if (i > 0) {
+      assert.ok(item.value > MONTHLY_PAYMENT_PRESETS[i - 1]!.value);
+    }
+  }
 });

@@ -19,6 +19,7 @@ import {
   normalizeCompareUnitOverrides,
 } from "@/features/projects/compare-cashflow";
 import { ProjectComparisonMatrix } from "@/features/projects/components/ProjectComparisonMatrix";
+import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -151,7 +152,7 @@ export default async function ProjectComparePage({
 
   const [projects, catalogResponse] = await Promise.all([
     getProjectsBySlugsForComparison(slugs),
-    getProjects({ page: 1, limit: 24 }),
+    getProjects({ page: 1, limit: CATALOG_DISPLAY_LIMITS.selectorDropdownMax }),
   ]);
 
   let activePoliciesByProjectId = new Map<string, ProjectSalesPolicyRecord>();

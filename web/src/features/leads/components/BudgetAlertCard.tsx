@@ -5,6 +5,13 @@ import { useId, useState } from "react";
 import { ArrowRight, BellRing, CheckCircle2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import { ScrollRail } from "@/components/ui/layout-primitives";
+import {
+  PRIMARY_BUDGET_BUCKETS,
+  resolvePrimaryBudgetBucketForPrice,
+  type PrimaryBudgetBucketLabel,
+  type PrimaryBudgetBucketValue,
+} from "@/features/investment/money-presets";
 import { subscribeProjectWatchlist } from "@/features/leads/actions";
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
 import { TurnstileWidget } from "@/features/leads/components/TurnstileWidget";
@@ -14,42 +21,28 @@ import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { cn } from "@/lib/utils";
 
-export const BUDGET_ALERT_TIERS = [
-  { label: "Dưới 5 tỷ", defaultBucket: "under_5" },
-  { label: "5 – 10 tỷ", defaultBucket: "5_10" },
-  { label: "10 – 15 tỷ", defaultBucket: "10_15" },
-  { label: "Trên 15 tỷ", defaultBucket: "15_30" },
-] as const;
+export const BUDGET_ALERT_TIERS: readonly {
+  readonly label: PrimaryBudgetBucketLabel;
+  readonly defaultBucket: PrimaryBudgetBucketValue;
+}[] = PRIMARY_BUDGET_BUCKETS.map((bucket) => ({
+  label: bucket.label,
+  defaultBucket: bucket.value,
+}));
 
-export type BudgetAlertTierLabel = (typeof BUDGET_ALERT_TIERS)[number]["label"];
+export type BudgetAlertTierLabel = PrimaryBudgetBucketLabel;
 
 export function resolveBudgetAlertTierForPrice(
   priceVnd: number,
 ): BudgetAlertTierLabel {
-  const priceBillion = Number.isFinite(priceVnd)
-    ? Math.max(0, priceVnd) / 1_000_000_000
-    : 0;
-  if (priceBillion < 5) return "Dưới 5 tỷ";
-  if (priceBillion < 10) return "5 – 10 tỷ";
-  if (priceBillion < 15) return "10 – 15 tỷ";
-  return "Trên 15 tỷ";
+  return resolvePrimaryBudgetBucketForPrice(priceVnd).label;
 }
 
 function resolveBucketForTier(
   tier: BudgetAlertTierLabel,
   suggestedBudgetBucket?: ProjectBudgetBucket,
 ): ProjectBudgetBucket {
-  if (
-    tier === "Trên 15 tỷ" &&
-    suggestedBudgetBucket &&
-    (suggestedBudgetBucket === "15_30" ||
-      suggestedBudgetBucket === "30_50" ||
-      suggestedBudgetBucket === "over_50")
-  ) {
-    return suggestedBudgetBucket;
-  }
   const matched = BUDGET_ALERT_TIERS.find((item) => item.label === tier);
-  return matched?.defaultBucket ?? "5_10";
+  return matched?.defaultBucket ?? suggestedBudgetBucket ?? "5_10";
 }
 
 export interface BudgetAlertCardProps {
@@ -199,7 +192,12 @@ export function BudgetAlertCard({
             <span className="block font-sans text-xs font-medium text-tlc-muted">
               Chọn tầm tài chính muốn theo dõi
             </span>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <ScrollRail
+              wrapFrom="sm"
+              fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
+              role="group"
+              aria-label="Chọn tầm tài chính muốn theo dõi"
+            >
               {BUDGET_ALERT_TIERS.map((tier) => {
                 const isSelected = activeTier === tier.label;
                 return (
@@ -209,7 +207,7 @@ export function BudgetAlertCard({
                     aria-pressed={isSelected}
                     onClick={() => setManualTier(tier.label)}
                     className={cn(
-                      "h-9 cursor-pointer rounded-[4px] border px-2.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
+                      "h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-3 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine",
                       isSelected
                         ? "border-tlc-pine bg-tlc-pine text-tlc-pine-on"
                         : "border-tlc-border bg-tlc-surface text-tlc-body hover:border-tlc-pine hover:text-tlc-pine",
@@ -219,7 +217,7 @@ export function BudgetAlertCard({
                   </button>
                 );
               })}
-            </div>
+            </ScrollRail>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -4,11 +4,14 @@ import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplore
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
 import { getProjects } from "@/features/projects/api.server";
 import {
+  CATALOG_DISPLAY_LIMITS,
+  TAG_DISPLAY_LIMITS,
+} from "@/features/projects/display-limits";
+import {
   normalizeQueryAreaList,
   normalizeQueryTagList,
 } from "@/features/projects/filters";
 import { projectListQuerySchema } from "@/features/projects/schemas";
-import { PRESET_PROJECT_LIFESTYLE_TAGS } from "@/features/projects/tags";
 import {
   isApiMockFallbackEnabled,
   isPublicMockBadgeEnabled,
@@ -87,14 +90,14 @@ function parseProjectsQuery(resolved: ProjectsSearchParams) {
     shape.area,
     shape.areas,
     (areas) => normalizeQueryAreaList({ areas }),
-    12,
+    TAG_DISPLAY_LIMITS.queryMaxAreas,
   );
   const activeTags = parseMultiParam(
     resolved.tag,
     shape.tag,
     shape.tags,
     (tags) => normalizeQueryTagList({ tags }),
-    PRESET_PROJECT_LIFESTYLE_TAGS.length,
+    TAG_DISPLAY_LIMITS.queryMaxTags,
   );
   const activeProductType = parseSchemaField(
     shape.productType,
@@ -188,7 +191,10 @@ export default async function ProjectsPage({
 
   const response = await getProjects({
     page: activeView === "map" ? 1 : currentPage,
-    limit: activeView === "map" ? 50 : 12,
+    limit:
+      activeView === "map"
+        ? CATALOG_DISPLAY_LIMITS.projectsMapPageSize
+        : CATALOG_DISPLAY_LIMITS.projectsListPageSize,
     search: searchQuery,
     areas: activeAreas.length > 0 ? activeAreas : undefined,
     tags: activeTags.length > 0 ? activeTags : undefined,

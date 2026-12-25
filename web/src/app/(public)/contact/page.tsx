@@ -1,5 +1,6 @@
 import { ContactPageClient } from "@/features/leads/components/ContactPageClient";
 import { getProjects } from "@/features/projects/api.server";
+import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import {
   getMockLeadResult,
   isApiMockFallbackEnabled,
@@ -32,7 +33,10 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
   let watchlistProjects: Array<{ id: string; name: string; slug: string }> = [];
   try {
-    const response = await getProjects({ page: 1, limit: 12 });
+    const response = await getProjects({
+      page: 1,
+      limit: CATALOG_DISPLAY_LIMITS.selectorDropdownMax,
+    });
     watchlistProjects = response.data.map((project) => ({
       id: project.id,
       name: project.name,

@@ -8,6 +8,7 @@ import {
   type SuggestedComparisonPair,
 } from "@/features/projects/compare";
 import type { AvailableCompareOption } from "@/features/projects/components/compare/ComparisonTablePrimitives";
+import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { cn } from "@/lib/utils";
 
 interface ComparisonSelectorBarProps {
@@ -173,7 +174,9 @@ export function ComparisonSelectorBar({
             )}
 
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-            {remainingOptions.slice(0, 5).map((option) => (
+            {remainingOptions
+              .slice(0, CATALOG_DISPLAY_LIMITS.compareEmptyQuickAdd)
+              .map((option) => (
               <button
                 key={option.slug}
                 type="button"

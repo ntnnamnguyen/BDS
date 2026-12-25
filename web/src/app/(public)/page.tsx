@@ -6,6 +6,7 @@ import { HomeAudienceAndLiveIndex } from "@/features/home/components/HomeAudienc
 import { HomeBentoTools } from "@/features/home/components/HomeBentoTools";
 import { HomeMapPreview } from "@/features/home/components/HomeMapPreview";
 import { getProjects } from "@/features/projects/api.server";
+import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import type { ProjectSummary } from "@/features/projects/schemas";
 import { absoluteUrl, siteConfig } from "@/config/site";
@@ -65,7 +66,7 @@ function buildHeroSlides(projects: ProjectSummary[]): HomeHeroSlideItem[] {
   );
   const candidates = (withPhotos.length > 0 ? withPhotos : projects).slice(
     0,
-    4,
+    CATALOG_DISPLAY_LIMITS.homeHeroSlides,
   );
 
   return candidates.map((project) => ({
@@ -89,7 +90,10 @@ export default async function HomePage() {
   let projects: ProjectSummary[] = [];
 
   try {
-    const response = await getProjects({ page: 1, limit: 24 });
+    const response = await getProjects({
+      page: 1,
+      limit: CATALOG_DISPLAY_LIMITS.homeShowcaseFetch,
+    });
     showcaseCount = response.meta.total;
     projects = response.data;
   } catch {
@@ -97,7 +101,10 @@ export default async function HomePage() {
   }
 
   const heroSlides = buildHeroSlides(projects);
-  const recentProjects = projects.slice(0, 3);
+  const recentProjects = projects.slice(
+    0,
+    CATALOG_DISPLAY_LIMITS.homeRecentIndex,
+  );
 
   return (
     <main className="min-h-screen bg-tlc-canvas">

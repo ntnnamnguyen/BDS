@@ -10,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { TAG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 
 export interface ProjectDetailTagItem {
   label: string;
@@ -21,7 +22,8 @@ interface ProjectDetailTagListProps {
 }
 
 export function ProjectDetailTagList({ items }: ProjectDetailTagListProps) {
-  if (items.length === 0) return null;
+  const visibleItems = items.slice(0, TAG_DISPLAY_LIMITS.detailHeader);
+  if (visibleItems.length === 0) return null;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -31,7 +33,7 @@ export function ProjectDetailTagList({ items }: ProjectDetailTagListProps) {
         className="mt-2.5"
         railClassName="gap-1.5"
       >
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <Tooltip key={item.label}>
             <TooltipTrigger asChild>
               <Link
