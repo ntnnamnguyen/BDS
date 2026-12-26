@@ -13,7 +13,7 @@ import {
 const MOCK_ADMIN_USERS: AdminUserItem[] = [
   {
     id: "00000000-0000-4000-8000-000000000010",
-    email: "admin@hanoiestate.vn",
+    email: "admin@hosochungcu.com",
     name: "Quản trị viên (Mock)",
     role: "ADMIN",
     isActive: true,

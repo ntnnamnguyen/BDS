@@ -65,6 +65,7 @@ test("all migrations apply cleanly on SQLite and create required tables and colu
       "admin_sessions",
       "audit_logs",
       "poi_landmarks",
+      "site_contact_settings",
     ];
 
     for (const table of requiredTables) {

@@ -63,7 +63,7 @@ function InsertImageForm({
           id="article-img-alt"
           value={alt}
           onChange={(event) => setAlt(event.target.value)}
-          placeholder="VD: Hiện trường trục đường Võ Chí Công — Tây Hồ"
+          placeholder="VD: Trục đường Võ Chí Công và hạ tầng Tây Hồ Tây"
           className={adminInputClass}
         />
       </div>
@@ -76,7 +76,7 @@ function InsertImageForm({
           id="article-img-caption"
           value={caption}
           onChange={(event) => setCaption(event.target.value)}
-          placeholder="VD: Ảnh khảo sát thực địa tháng 12/2026"
+          placeholder="VD: Phối cảnh dự án hoặc hiện trạng khu vực — T12/2026"
           className={adminInputClass}
         />
       </div>

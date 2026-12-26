@@ -191,7 +191,7 @@ export function LocationMapViewport({
                 <p className="font-sans text-xs font-medium text-tlc-pine">
                   {mapStatus === 'loading'
                     ? 'Đang kết nối bản đồ'
-                    : 'Sơ đồ tọa độ & Liên kết vùng thực địa'}
+                    : 'Sơ đồ tọa độ & Liên kết hạ tầng khu vực'}
                 </p>
                 <p className="mt-1.5 font-heading text-xl font-medium text-tlc-ink">
                   {address || heading || 'Vị trí dự án tại Hà Nội'}

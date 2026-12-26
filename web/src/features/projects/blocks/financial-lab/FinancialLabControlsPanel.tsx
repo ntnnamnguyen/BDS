@@ -628,10 +628,10 @@ export function FinancialLabControlsPanel({
             scenarioSummary={scenarioSummary}
             defaultMessage={
               mode === "payment"
-                ? `Tôi muốn cố vấn thẩm định chi tiết phương án "${activeSchemeLabel}" cho ${unitDescriptor}.`
-                : `Tôi muốn cố vấn thẩm định kịch bản stress-test lãi suất (${floatingInterestRate.toFixed(1)}%/năm, vay ${ltvPercent}%) cho ${unitDescriptor}.`
+                ? `Tôi muốn kiểm tra chi tiết phương án "${activeSchemeLabel}" cho ${unitDescriptor}.`
+                : `Tôi muốn đối chiếu kịch bản stress-test lãi suất (${floatingInterestRate.toFixed(1)}%/năm, vay ${ltvPercent}%) cho ${unitDescriptor}.`
             }
-            triggerLabel="Gửi kịch bản cho cố vấn"
+            triggerLabel="Gửi kịch bản 1-1"
             triggerVariant="primary"
             triggerFit="truncate"
             triggerClassName="w-full"

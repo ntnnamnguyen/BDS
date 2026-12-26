@@ -11,7 +11,7 @@ function normalizeFolder(folder?: string): string {
     ?.trim()
     .replace(/[^a-zA-Z0-9/_-]+/g, "-")
     .replace(/^\/+|\/+$/g, "");
-  return clean ? `hanoi-estate/${clean}` : "hanoi-estate";
+  return clean ? `ho-so-chung-cu/${clean}` : "ho-so-chung-cu";
 }
 
 function getR2Bucket(): R2Bucket {

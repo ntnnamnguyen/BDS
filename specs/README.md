@@ -1,6 +1,6 @@
 # Quy trình Spec-Driven Handoff (Gemini Web → Antigravity)
 
-Thư mục `specs/` lưu trữ các đặc tả kỹ thuật (`spec.md`) và báo cáo nghiệm thu (`report.md`) cho dự án **BDS (Thế Nam Advisory)**. Mọi quyết định kỹ thuật nằm trong Git thay vì bị trôi trong lịch sử chat.
+Thư mục `specs/` lưu trữ các đặc tả kỹ thuật (`spec.md`) và báo cáo nghiệm thu (`report.md`) cho dự án **Hồ Sơ Chung Cư**. Mọi quyết định kỹ thuật nằm trong Git thay vì bị trôi trong lịch sử chat.
 
 ## Cấu trúc thư mục
 

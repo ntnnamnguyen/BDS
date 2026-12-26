@@ -7,6 +7,7 @@ import {
   DEFAULT_FORWARD_ASSUMPTIONS,
   formatBudgetRangeLabel,
   parseAnalysisSearchParams,
+  REVERSE_SAFETY_DEFAULTS,
   type AnalysisShareState,
 } from "@/features/investment/calculator";
 import { AnalysisClient } from "@/features/investment/components/AnalysisClient";
@@ -34,6 +35,8 @@ const PERSONALIZED_ANALYSIS_KEYS = [
   "rent",
   "equity",
   "cap",
+  "buffer",
+  "maxLtv",
   "ref",
 ] as const;
 
@@ -53,6 +56,11 @@ function buildReverseMetadata(state: AnalysisShareState): Metadata {
     stressInterestRate: state.rate,
     loanTermYears: state.term,
     estimatedRent: state.rent,
+    reserveMonths: state.buffer ? REVERSE_SAFETY_DEFAULTS.reserveMonths : 0,
+    hiddenCostPercent: state.buffer
+      ? REVERSE_SAFETY_DEFAULTS.hiddenCostPercent
+      : 0,
+    maxBankLtvPercent: state.maxLtv,
   });
   const equityLabel = formatCompactVnd(state.equity);
   const capLabel = formatCompactVnd(state.cap);
@@ -64,7 +72,7 @@ function buildReverseMetadata(state: AnalysisShareState): Metadata {
 
   const title = state.ref
     ? `Tầm giá an toàn cho ${state.ref} · Vốn ${equityLabel}`
-    : `Tầm giá BĐS an toàn với vốn ${equityLabel}`;
+    : `Tầm giá chung cư an toàn với vốn ${equityLabel}`;
   const description = `Vốn tự có ${equityLabel} · Trả góp tối đa ${capLabel}/tháng (Stress-Test ${state.rate.toFixed(1)}%/${state.term} năm) → Khung giá mua an toàn ${budgetRange}, vay khuyến nghị ${recLoanLabel}.`;
 
   return createPageMetadata({
@@ -141,7 +149,7 @@ export async function generateMetadata({
   const resolved = (await searchParams) ?? {};
 
   if (!hasPersonalizedAnalysisParams(resolved)) {
-    const title = "Tính dòng tiền & Stress-Test lãi suất bất động sản";
+    const title = "Tính dòng tiền & Stress-Test lãi suất mua chung cư";
     const description =
       "Mô phỏng áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) hoặc tính ngược tầm giá mua an toàn theo vốn tự có và khả năng trả góp.";
 

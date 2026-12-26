@@ -19,7 +19,7 @@ export function MobileProjectCtaBar({
       nextParams.set('tab', 'financial-lab');
       router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
       window.dispatchEvent(
-        new CustomEvent('hanoi-estate:select-project-tab', {
+        new CustomEvent('ho-so-chung-cu:select-project-tab', {
           detail: 'financial-lab',
         }),
       );

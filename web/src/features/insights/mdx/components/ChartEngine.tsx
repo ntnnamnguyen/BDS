@@ -204,7 +204,7 @@ export const ChartEngine = ({
           {title}
         </h4>
         <p className="text-xs text-tlc-muted">
-          {unit ? `Đơn vị: ${unit}` : "Dữ liệu thực địa"}
+          {unit ? `Đơn vị: ${unit}` : "Dữ liệu tham chiếu"}
         </p>
       </div>
 

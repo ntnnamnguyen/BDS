@@ -60,7 +60,7 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
             id="home-map-heading"
             className="font-heading text-[length:var(--text-fluid-h2)] font-medium leading-[1.25] tracking-[-0.01em] text-tlc-ink"
           >
-            Bản đồ giá &amp; pháp lý thực địa
+            Bản đồ giá &amp; pháp lý dự án
           </h2>
 
           <div className="flex items-center justify-between gap-3 md:justify-end md:gap-4">

@@ -120,7 +120,7 @@ export function BrandLogo({
         </span>
         {showSubtitleOnDesktop ? (
           <span className="mt-1 hidden font-sans text-[9.5px] font-semibold uppercase tracking-[0.13em] text-tlc-bronze lg:block">
-            Thực địa &amp; Dòng tiền · Hà Nội
+            Pháp lý &amp; Dòng tiền · Hà Nội
           </span>
         ) : null}
       </span>

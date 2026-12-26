@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 interface SocialLinksProps {
   variant?: "compact" | "buttons";
+  links?: readonly SocialLinkItem[];
   className?: string;
 }
 
@@ -28,12 +29,13 @@ function renderSocialIcon(id: SocialLinkItem["id"]) {
   return <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
 }
 
-/** Hiển thị các kênh mạng xã hội công khai đã cấu hình qua biến môi trường. */
+/** Hiển thị các kênh mạng xã hội công khai đã cấu hình trong Admin hoặc env. */
 export function SocialLinks({
   variant = "compact",
+  links: providedLinks,
   className,
 }: SocialLinksProps) {
-  const links = getConfiguredSocialLinks();
+  const links = providedLinks ?? getConfiguredSocialLinks();
   if (links.length === 0) return null;
 
   return (

@@ -164,10 +164,10 @@ export default function ProjectDetailTabs({
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
-    window.addEventListener('hanoi-estate:select-project-tab', handleSelectTab);
+    window.addEventListener('ho-so-chung-cu:select-project-tab', handleSelectTab);
     return () => {
       window.removeEventListener(
-        'hanoi-estate:select-project-tab',
+        'ho-so-chung-cu:select-project-tab',
         handleSelectTab,
       );
     };

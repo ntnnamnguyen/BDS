@@ -31,7 +31,7 @@ interface CompareTrayContextValue {
   canAddMore: boolean;
 }
 
-const STORAGE_KEY = "hanoi-estate:compare-tray:v1";
+const STORAGE_KEY = "ho-so-chung-cu:compare-tray:v1";
 const EMPTY_ITEMS: readonly CompareProjectRef[] = [];
 
 const listeners = new Set<() => void>();

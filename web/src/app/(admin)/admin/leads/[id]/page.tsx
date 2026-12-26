@@ -23,6 +23,7 @@ const INTEREST_SECTION_TITLES: Record<string, string> = {
   project_watchlist: "Thông tin đăng ký theo dõi (Watchlist)",
   project_comparison_scenario: "Kịch bản so sánh dự án đính kèm",
   consultation_request: "Yêu cầu trao đổi & Kênh liên hệ",
+  work_feedback: "Góp ý & Liên hệ công việc",
   project_unit_financial_scenario: "Kịch bản tài chính đính kèm",
   investment_cashflow_scenario: "Kịch bản tài chính đính kèm",
 };
@@ -43,7 +44,11 @@ function getPreferredContactBanner(data: Record<string, unknown>): {
   const channelLabel =
     preferredContactChannel === "ZALO_PDF_ONLY"
       ? "Chỉ gửi bảng tính & PDF qua Zalo — KHÔNG gọi điện"
-      : "Đặt lịch gọi tư vấn 15 phút";
+      : preferredContactChannel === "EMAIL"
+        ? "Phản hồi qua Email"
+        : preferredContactChannel === "ZALO_OR_PHONE"
+          ? "Phản hồi qua Zalo / SĐT"
+          : "Đặt lịch gọi tư vấn 15 phút";
 
   const callWindowLabel =
     preferredContactChannel === "CALL_SCHEDULED" &&

@@ -78,7 +78,7 @@ export async function generateMetadata({
       : unitLabel
         ? `So sánh ${namesJoined} (${unitLabel}) · Pháp lý & Giá thực tế`
         : `So sánh ${namesJoined} · Pháp lý & Giá thực tế`
-    : "So sánh dự án bất động sản Hà Nội";
+    : "So sánh dự án chung cư Hà Nội";
   const description = hasComparisonPair
     ? `Đặt lên cùng một bàn cân ${namesJoined}${unitLabel ? ` (phân khúc ${unitLabel}${payLabel ? ` · ${payLabel}` : ""})` : ""}: đơn giá thực tế, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và cảnh báo điểm trừ của từng dự án.`
     : "Đối chiếu song song đơn giá, hồ sơ pháp lý 6 cột mốc, mật độ tòa tháp và lưu ý rủi ro giữa các dự án tại Hà Nội.";

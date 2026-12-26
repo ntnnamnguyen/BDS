@@ -16,9 +16,9 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-const INSIGHTS_PAGE_TITLE = "Báo cáo và phân tích bất động sản Hà Nội";
+const INSIGHTS_PAGE_TITLE = "Báo cáo và phân tích chung cư Hà Nội";
 const INSIGHTS_PAGE_DESCRIPTION =
-  "Báo cáo thị trường bất động sản Hà Nội, phân tích quy hoạch, pháp lý, dòng tiền và các giả định có thể ảnh hưởng đến quyết định đầu tư.";
+  "Báo cáo thị trường chung cư Hà Nội, phân tích quy hoạch, pháp lý, dòng tiền và các giả định có thể ảnh hưởng đến quyết định mua nhà.";
 
 export async function generateMetadata() {
   const posts = await getAllPosts().catch(() => []);

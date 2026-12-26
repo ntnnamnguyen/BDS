@@ -65,6 +65,14 @@ export function buildSummaryCardPayload(
       ctx.reverseResult.safeBudgetMin,
       ctx.reverseResult.safeBudgetMax,
     );
+    const hasBuffer =
+      ctx.reverseResult.reserveMonths > 0 ||
+      ctx.reverseResult.hiddenCostPercent > 0;
+    const isSingleTier =
+      ctx.reverseResult.safeBudgetMax - ctx.reverseResult.safeBudgetMin <
+      50_000_000;
+    const isLtvLimited = ctx.reverseResult.limitingFactor === "ltv_cap";
+    const maxLtvLabel = `${ctx.reverseResult.maxBankLtvPercent}%`;
 
     return {
       kind: "analysis",
@@ -73,11 +81,16 @@ export function buildSummaryCardPayload(
       badge: "Tầm giá an toàn",
       highlightLabel: `Khung giá mua an toàn · Stress-Test ${ctx.stressRate.toFixed(1)}%/năm`,
       highlightValue: budgetRange,
-      highlightSubtext: `Vay khuyến nghị (LTV ≤ 50%): ${formatVND(Math.round(ctx.reverseResult.recommendedLoan))}`,
+      highlightSubtext: isSingleTier
+        ? `Chốt theo trần dòng tiền (LTV ${ctx.reverseResult.recommendedLtvPercent.toFixed(1)}%): vay ${formatVND(Math.round(ctx.reverseResult.recommendedLoan))}`
+        : `Thận trọng (50% LTV): ${formatVND(Math.round(ctx.reverseResult.recommendedLoan))} · Trần ${maxLtvLabel}: ${formatVND(Math.round(ctx.reverseResult.maxSafeLoan))}`,
       rows: [
         {
           label: "Vốn tự có hiện có",
           value: formatVND(ctx.equity),
+          note: hasBuffer
+            ? `Đã tách ${formatCompactVnd(ctx.reverseResult.reserveAtMax)} dự phòng 12th theo khoản vay & ~${formatCompactVnd(ctx.reverseResult.hiddenCostMax)} KPBT (2%)`
+            : "Vốn ròng dành cho thanh toán căn hộ (chưa trừ dự phòng & KPBT)",
           tone: "neutral",
         },
         {
@@ -90,20 +103,32 @@ export function buildSummaryCardPayload(
           tone: "neutral",
         },
         {
-          label: "Mức vay khuyến nghị (LTV ≤ 50%)",
+          label: isSingleTier
+            ? `Mức vay chốt theo dòng tiền (LTV ${ctx.reverseResult.recommendedLtvPercent.toFixed(1)}%)`
+            : "Mức vay thận trọng (LTV ≤ 50%)",
           value: formatVND(Math.round(ctx.reverseResult.recommendedLoan)),
-          note: `Ngưỡng thận trọng: tổng giá ${formatVND(Math.round(ctx.reverseResult.safeBudgetMin))}`,
+          note: `Tổng giá: ${formatVND(Math.round(ctx.reverseResult.safeBudgetMin))} · Trả ~${formatCompactVnd(ctx.reverseResult.monthlyPaymentAtMin)}/th`,
           tone: "safe",
         },
-        {
-          label: "Mức vay tối đa theo dòng tiền",
-          value: formatVND(Math.round(ctx.reverseResult.maxSafeLoan)),
-          note: `Lãi suất kiểm tra ${ctx.stressRate.toFixed(1)}%/năm · ${ctx.loanTerm} năm · LTV trần ${ctx.reverseResult.effectiveLtvPercent.toFixed(1)}%`,
-          tone: ctx.reverseResult.effectiveLtvPercent > 50 ? "warn" : "safe",
-        },
+        ...(isSingleTier
+          ? []
+          : [
+              {
+                label: isLtvLimited
+                  ? `Mức vay tối đa chuẩn NH (LTV ${ctx.reverseResult.effectiveLtvPercent.toFixed(1)}% ≤ ${maxLtvLabel})`
+                  : "Mức vay tối đa theo dòng tiền",
+                value: formatVND(Math.round(ctx.reverseResult.maxSafeLoan)),
+                note: `Tổng giá: ${formatVND(Math.round(ctx.reverseResult.safeBudgetMax))} · Trả ~${formatCompactVnd(ctx.reverseResult.monthlyPaymentAtMax)}/th`,
+                tone:
+                  ctx.reverseResult.effectiveLtvPercent > 50
+                    ? ("warn" as const)
+                    : ("safe" as const),
+              },
+            ]),
       ],
-      warning:
-        "Khuyến nghị giữ tỷ lệ vay ≤ 50% và dự phòng tối thiểu 12 tháng trả nợ để gia đình chủ động khi lãi suất thả nổi tăng.",
+      warning: hasBuffer
+        ? "Đã trích riêng quỹ dự phòng 12 tháng theo khoản vay thực tế và 2% KPBT; kiểm tra thêm phương thức trả gốc đều của ngân hàng."
+        : "Khuyến nghị dự phòng tối thiểu 12 tháng trả nợ thực tế cùng 2% KPBT trước khi xuống tiền.",
     };
   }
 
@@ -148,10 +173,16 @@ export function buildShareMessage(
       ctx.reverseResult.safeBudgetMin,
       ctx.reverseResult.safeBudgetMax,
     );
+    const isSingleTier =
+      ctx.reverseResult.safeBudgetMax - ctx.reverseResult.safeBudgetMin <
+      50_000_000;
+    const loanSummaryLine = isSingleTier
+      ? `• Vay chốt theo dòng tiền (LTV ${ctx.reverseResult.recommendedLtvPercent.toFixed(1)}%): ${formatCompactVnd(ctx.reverseResult.recommendedLoan)}`
+      : `• Thận trọng (LTV 50%): vay ${formatCompactVnd(ctx.reverseResult.recommendedLoan)} · Trần ${ctx.reverseResult.maxBankLtvPercent}% LTV: vay ${formatCompactVnd(ctx.reverseResult.maxSafeLoan)}`;
     return [
       `[Hồ Sơ Chung Cư] Tầm giá mua an toàn${refSuffix}`,
       `• Khung giá an toàn: ${budgetRange} (Vốn tự có ${formatCompactVnd(ctx.equity)})`,
-      `• Vay khuyến nghị (LTV ≤ 50%): ${formatCompactVnd(ctx.reverseResult.recommendedLoan)} · Trần dòng tiền: ${formatCompactVnd(ctx.reverseResult.maxSafeLoan)}`,
+      loanSummaryLine,
       `• Năng lực trả góp: ${formatCompactVnd(ctx.maxMonthlyPayment)}/tháng · Stress-Test ${ctx.stressRate.toFixed(1)}%/năm (${ctx.loanTerm} năm)`,
       `Xem bài toán chi tiết: ${absoluteUrl}`,
     ].join("\n");
@@ -192,6 +223,9 @@ export function buildAnalysisInterestData(
       maxSafeLoan: Math.round(ctx.reverseResult.maxSafeLoan),
       safeBudgetMin: Math.round(ctx.reverseResult.safeBudgetMin),
       safeBudgetMax: Math.round(ctx.reverseResult.safeBudgetMax),
+      reserveAmount: Math.round(ctx.reverseResult.reserveAtMax),
+      maxBankLtvPercent: ctx.reverseResult.maxBankLtvPercent,
+      limitingFactor: ctx.reverseResult.limitingFactor,
       effectiveLtvPercent: Number(
         ctx.reverseResult.effectiveLtvPercent.toFixed(1),
       ),
@@ -227,7 +261,11 @@ export function buildScenarioSummary(ctx: AnalysisShareContext): string {
       ctx.reverseResult.safeBudgetMin,
       ctx.reverseResult.safeBudgetMax,
     );
-    return `Tính ngược tầm giá an toàn: Vốn tự có ${formatVND(ctx.equity)} · Trả góp tối đa ${formatVND(ctx.maxMonthlyPayment)}/tháng · Lãi suất kiểm tra ${ctx.stressRate.toFixed(1)}% (${ctx.loanTerm} năm) · Khung giá an toàn ${budgetRange} · Vay khuyến nghị ${formatVND(Math.round(ctx.reverseResult.recommendedLoan))}.`;
+    const bufferNote =
+      ctx.reverseResult.reserveMonths > 0
+        ? ` · Đã tách ${formatCompactVnd(ctx.reverseResult.reserveAtMax)} dự phòng 12th & 2% KPBT`
+        : "";
+    return `Tính ngược tầm giá an toàn: Vốn tự có ${formatVND(ctx.equity)} · Trả góp tối đa ${formatVND(ctx.maxMonthlyPayment)}/tháng · Lãi suất kiểm tra ${ctx.stressRate.toFixed(1)}% (${ctx.loanTerm} năm) · Trần ngân hàng ${ctx.reverseResult.maxBankLtvPercent}% LTV · Khung giá an toàn ${budgetRange} · Vay ${formatVND(Math.round(ctx.reverseResult.maxSafeLoan))}${bufferNote}.`;
   }
 
   const { input, results } = ctx;

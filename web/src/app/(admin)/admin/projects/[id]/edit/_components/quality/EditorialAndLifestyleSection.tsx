@@ -159,7 +159,7 @@ export function EditorialAndLifestyleSection({
         </div>
         <div>
           <label htmlFor="project-photo-taken-at" className={labelClass}>
-            Tem thời điểm ảnh thực địa
+            Thời điểm cập nhật hình ảnh / giỏ hàng
           </label>
           <input
             id="project-photo-taken-at"

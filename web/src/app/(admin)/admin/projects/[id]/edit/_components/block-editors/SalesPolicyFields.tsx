@@ -89,7 +89,7 @@ export function SalesPolicyFields({
             className={inputClass}
           >
             <option value="cover">
-              Lấp đầy khung 16:10 — Ảnh phối cảnh / thực địa sạch
+              Lấp đầy khung 16:10 — Ảnh phối cảnh / hiện trạng sạch
             </option>
             <option value="contain">
               Hiển thị nguyên ảnh — Sơ đồ quy hoạch / slide có chữ (không cắt mép)

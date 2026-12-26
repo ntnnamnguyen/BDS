@@ -22,7 +22,7 @@ const remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
   },
   {
     protocol: "https",
-    hostname: "media.hanoiestate.vn",
+    hostname: "media.hosochungcu.com",
   },
   {
     protocol: "https",

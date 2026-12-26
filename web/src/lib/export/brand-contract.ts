@@ -40,7 +40,7 @@ export const EXPORT_BRAND = {
   url: siteConfig.url,
   domainLabel: siteConfig.metadataBase.hostname,
   filePrefix: "ho-so-chung-cu",
-  tagline: "Khảo sát thực địa · Pháp lý & Dòng tiền chung cư Hà Nội",
+  tagline: "Pháp lý, Mặt bằng & Dòng tiền chung cư Hà Nội",
   disclaimerShort:
     "Tài liệu tóm tắt tham khảo độc lập — không phải cam kết lợi nhuận.",
   disclaimerFull:

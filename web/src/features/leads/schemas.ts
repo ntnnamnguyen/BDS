@@ -129,12 +129,15 @@ export const createLeadInputSchema = z
   .superRefine((data, ctx) => {
     const hasPhone = PHONE_DIGITS_REGEX.test(data.phone ?? "");
     const hasEmail = Boolean(data.email && data.email.trim().length > 0);
-    if (data.intent === "WATCHLIST") {
+    const isWorkFeedback = data.interestData?.kind === "work_feedback";
+    if (data.intent === "WATCHLIST" || isWorkFeedback) {
       if (!hasPhone && !hasEmail) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["email"],
-          message: "Vui lòng cung cấp Email hoặc Số điện thoại/Zalo để nhận cập nhật.",
+          message: isWorkFeedback
+            ? "Vui lòng nhập Email hoặc Số điện thoại/Zalo để nhận phản hồi."
+            : "Vui lòng cung cấp Email hoặc Số điện thoại/Zalo để nhận cập nhật.",
         });
       }
       return;
@@ -239,6 +242,62 @@ export const submitContactFormSchema = z.object({
 });
 
 export type SubmitContactFormInput = z.output<typeof submitContactFormSchema>;
+
+export const submitWorkFeedbackFormSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Vui lòng nhập họ tên hoặc tên đơn vị (tối thiểu 2 ký tự).")
+      .max(120, "Họ tên tối đa 120 ký tự."),
+    email: z
+      .string()
+      .trim()
+      .max(254, "Email vượt quá độ dài cho phép.")
+      .refine(
+        (value) => value === "" || z.string().email().safeParse(value).success,
+        "Email chưa đúng định dạng, vui lòng kiểm tra lại.",
+      )
+      .optional()
+      .transform((value) =>
+        value && value.trim() ? value.trim().toLowerCase() : undefined,
+      ),
+    phone: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/[^\d+]/g, ""))
+      .refine(
+        (value) => value === "" || PHONE_DIGITS_REGEX.test(value),
+        "Số điện thoại/Zalo chưa đúng định dạng, vui lòng kiểm tra lại.",
+      )
+      .optional()
+      .default(""),
+    message: z
+      .string()
+      .trim()
+      .min(10, "Vui lòng mô tả ngắn gọn nội dung (tối thiểu 10 ký tự).")
+      .max(2_000, "Nội dung tối đa 2.000 ký tự."),
+    sourcePath: z.string().max(500).optional(),
+    clientRequestId: z
+      .string()
+      .trim()
+      .uuid("Phiên gửi biểu mẫu không hợp lệ, vui lòng tải lại trang."),
+  })
+  .superRefine((data, ctx) => {
+    const hasPhone = PHONE_DIGITS_REGEX.test(data.phone ?? "");
+    const hasEmail = Boolean(data.email && data.email.trim().length > 0);
+    if (!hasPhone && !hasEmail) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["email"],
+        message: "Vui lòng nhập Email hoặc Số điện thoại/Zalo để nhận phản hồi.",
+      });
+    }
+  });
+
+export type SubmitWorkFeedbackFormInput = z.output<
+  typeof submitWorkFeedbackFormSchema
+>;
 
 export const leadCreatedSchema = z.object({
   id: z.string().uuid(),

@@ -24,13 +24,13 @@ export function AdvisorAssessmentSection({
       className="scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-8 dark:bg-tlc-surface"
     >
       <h2 className="font-heading text-xl font-medium text-tlc-ink sm:text-2xl">
-        Thẩm định 2 chiều của Cố vấn
+        Đánh giá 2 chiều dự án
       </h2>
       {(pros.length > 0 || cons.length > 0) && (
         <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2">
           <div className="rounded-[4px] border border-tlc-safe-border border-l-2 border-l-tlc-safe bg-tlc-safe-bg p-4 sm:p-5">
             <h3 className="text-xs font-semibold text-tlc-safe">
-              Điểm cộng thực địa
+              Điểm cộng nổi bật
             </h3>
             <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-tlc-ink sm:mt-3 sm:space-y-2 sm:text-sm">
               {pros.map((item) => (

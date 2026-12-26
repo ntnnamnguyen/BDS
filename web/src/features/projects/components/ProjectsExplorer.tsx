@@ -243,14 +243,14 @@ export function ProjectsExplorer({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           as="h1"
-          subtitle="Thẩm định độc lập · Dữ liệu thực địa Hà Nội"
+          subtitle="Kiểm chứng độc lập · Pháp lý & Dòng tiền chung cư Hà Nội"
           title="Dự án đã Kiểm chứng"
           badge={
             showMockData ? (
               <MockDataBadge />
             ) : null
           }
-          description="Dữ liệu thẩm định thực địa công khai giá thực tế, pháp lý và điểm trừ."
+          description="Hồ sơ đối chiếu công khai giá bán gồm VAT, 6 mốc pháp lý và điểm trừ."
           descriptionClassName="hidden sm:block"
           className="mb-4 border-b border-tlc-border pb-4 sm:mb-5 sm:pb-5"
         />

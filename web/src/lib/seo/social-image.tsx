@@ -6,7 +6,7 @@ import {
   EXPORT_RADIUS,
 } from "@/lib/export/brand-contract";
 
-export const socialImageAlt = `${EXPORT_BRAND.name} — Thẩm định độc lập & công cụ ra quyết định bất động sản Hà Nội`;
+export const socialImageAlt = `${EXPORT_BRAND.name} — Hồ sơ pháp lý & công cụ mua chung cư Hà Nội`;
 
 export const socialImageSize = {
   width: 1200,
@@ -27,7 +27,7 @@ export interface SocialImageOptions {
   headers?: HeadersInit;
 }
 
-const DEFAULT_TITLE = "Thẩm định độc lập & Công cụ ra quyết định BĐS Hà Nội";
+const DEFAULT_TITLE = "Hồ sơ pháp lý & Công cụ mua chung cư Hà Nội";
 const DEFAULT_SUBTITLE =
   "Pháp lý minh bạch · Stress-Test dòng tiền · Theo dõi không làm phiền";
 

@@ -58,7 +58,7 @@ export const PostLayout = ({
               </li>
               <li className="shrink-0 whitespace-nowrap">
                 <Link href="/expert-insights" className="hover:text-tlc-bronze">
-                  Báo cáo thực địa
+                  Phân tích &amp; Thị trường
                 </Link>
               </li>
               <li aria-hidden="true" className="shrink-0">

@@ -13,6 +13,7 @@ import {
   LogOut,
   MapPinned,
   Menu,
+  PhoneCall,
   ShieldCheck,
   Users,
   X,
@@ -43,6 +44,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/media", label: "Thư viện Media", icon: ImageIcon, permission: "media:read" },
   { href: "/admin/content", label: "Nội dung (SEO)", icon: FileText, permission: "content:read" },
   { href: "/admin/audit", label: "Nhật ký Audit", icon: History, permission: "audit:read" },
+  { href: "/admin/contact-settings", label: "Thông tin liên hệ", icon: PhoneCall, permission: "site_contact:manage" },
   { href: "/admin/users", label: "Người dùng & Quyền", icon: ShieldCheck, permission: "users:manage" },
 ];
 

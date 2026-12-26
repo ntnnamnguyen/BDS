@@ -37,7 +37,7 @@ export function HomeBentoTools() {
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-tlc-pine">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  Hồ sơ thực địa &amp; 6 mốc pháp lý
+                  Hồ sơ dự án &amp; 6 mốc pháp lý
                 </span>
                 <ArrowRight
                   className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
@@ -185,7 +185,7 @@ export function HomeBentoTools() {
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-tlc-pine">
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  Báo cáo thực địa &amp; Nhật ký công trường
+                  Phân tích thị trường &amp; Tiến độ dự án
                 </span>
                 <ArrowRight
                   className="h-4 w-4 shrink-0 text-tlc-muted transition-transform group-hover:translate-x-0.5 group-hover:text-tlc-pine"
@@ -193,15 +193,14 @@ export function HomeBentoTools() {
                 />
               </div>
               <h3 className="font-heading text-[length:var(--text-fluid-h3)] font-medium leading-snug text-tlc-ink">
-                Tiến độ thật ngoài công trường &amp; mặt bằng giá đang đổi ra
-                sao?
+                Chính sách bán hàng, tiến độ &amp; mặt bằng giá đang đổi ra sao?
               </h3>
             </div>
 
             {/* Micro-UI: 30s TL;DR card */}
             <div className="space-y-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas/60 p-3.5 dark:bg-tlc-elevated/50">
               <p className="font-sans text-xs font-medium text-tlc-bronze">
-                Tóm tắt 30 giây · Có biểu đồ &amp; ảnh thật
+                Tóm tắt 30 giây · Biểu đồ &amp; dữ liệu đối chiếu
               </p>
               <p className="font-heading text-xs italic leading-relaxed text-tlc-body">
                 Kết luận nhanh đầu bài kèm biểu đồ &amp; nguồn đối chiếu.

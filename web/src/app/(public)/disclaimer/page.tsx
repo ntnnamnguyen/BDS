@@ -4,7 +4,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Miễn trừ trách nhiệm về thông tin đầu tư",
   description:
-    "Phạm vi tham khảo, giới hạn dữ liệu và trách nhiệm của người đọc khi sử dụng báo cáo, công cụ dòng tiền và nội dung bất động sản trên Hồ Sơ Chung Cư.",
+    "Phạm vi tham khảo, giới hạn dữ liệu và trách nhiệm của người đọc khi sử dụng báo cáo, công cụ dòng tiền và dữ liệu chung cư trên Hồ Sơ Chung Cư.",
   path: "/disclaimer",
 });
 
@@ -24,7 +24,7 @@ export default function DisclaimerPage() {
               1. Bản chất của thông tin
             </h2>
             <p>
-              Tất cả các báo cáo thực địa, thông số tài chính và công cụ tính
+              Tất cả các báo cáo phân tích, thông số tài chính và công cụ tính
               Stress-Test dòng tiền trên website chỉ mang tính chất{" "}
               <strong className="text-tlc-ink">tham khảo và mô phỏng</strong>.
               Các con số được tổng hợp tại thời điểm khảo sát và không cấu thành
@@ -37,7 +37,7 @@ export default function DisclaimerPage() {
               2. Rủi ro đầu tư &amp; Độc lập quyết định
             </h2>
             <p>
-              Thị trường bất động sản luôn chịu tác động bởi lãi suất, chính
+              Thị trường chung cư luôn chịu tác động bởi lãi suất, chính
               sách tín dụng và tiến độ triển khai thực tế. Anh/chị nên trực
               tiếp đối chiếu bản gốc hợp đồng, văn bản pháp lý và tham vấn luật
               sư hoặc tổ chức tài chính trước khi ký giao dịch.

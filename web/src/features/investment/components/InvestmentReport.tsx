@@ -126,7 +126,7 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
 
   return (
     <PdfDocumentShell
-      title={`Báo cáo dòng tiền BĐS ${data.forecastYears} năm — ${EXPORT_BRAND.name}`}
+      title={`Báo cáo dòng tiền chung cư ${data.forecastYears} năm — ${EXPORT_BRAND.name}`}
       docTypeLabel="Báo cáo Thẩm định Dòng tiền & Stress-Test Lãi vay"
       generatedAt={`Ngày lập: ${formattedDate}`}
       disclaimer="Báo cáo mô phỏng dựa trên giả định tài chính cá nhân; không thay thế cam kết tín dụng ngân hàng."
@@ -138,7 +138,7 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
             1. Thông số tài sản &amp; Giả định tài chính
           </Text>
           <View style={styles.row}>
-            <Text style={styles.label}>Giá trị bất động sản</Text>
+            <Text style={styles.label}>Giá trị căn hộ</Text>
             <Text style={styles.value}>{data.formatPrice}</Text>
           </View>
           <View style={styles.row}>

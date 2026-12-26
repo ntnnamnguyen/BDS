@@ -186,7 +186,7 @@ export function ProjectBlocksPanel({
           <h3 className="font-bold text-sm">Hành trình khách hàng</h3>
         </div>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Dự án BĐS Luxury nên bắt đầu bằng{" "}
+          Hồ sơ dự án chung cư nên bắt đầu bằng{" "}
           <strong className="text-[#63A68B]">LOCATION</strong> để khẳng định vị
           thế độc tôn, tiếp nối bằng{" "}
           <strong className="text-[#63A68B]">FACILITIES_GRID</strong> &amp;{" "}

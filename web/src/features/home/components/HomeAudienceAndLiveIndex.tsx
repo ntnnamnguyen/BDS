@@ -207,7 +207,7 @@ export function HomeAudienceAndLiveIndex({
                             project.location || "Hà Nội",
                             project.photoTakenAt ? (
                               <span key="photo-date" className="font-heading italic">
-                                Thực địa {project.photoTakenAt}
+                                Cập nhật {project.photoTakenAt}
                               </span>
                             ) : null,
                           ]}

@@ -1,4 +1,5 @@
 import { clampRounded } from "@/features/investment/amortization";
+import type { BankLtvCapOption } from "@/features/investment/reverse-budget";
 import type { ProjectPaymentOptionKey } from "@/features/investment/payment-comparison";
 import { formatCompactVnd } from "@/lib/format";
 
@@ -13,6 +14,8 @@ export interface AnalysisShareState {
   rent: number;
   equity: number;
   cap: number;
+  buffer: boolean;
+  maxLtv: BankLtvCapOption;
   ref?: string;
 }
 
@@ -133,6 +136,10 @@ export function parseAnalysisSearchParams(
     ANALYSIS_PARAM_BOUNDS.cap.max,
     ANALYSIS_PARAM_BOUNDS.cap.default,
   );
+  const rawBuffer = readSearchParamValue(params, "buffer");
+  const buffer = rawBuffer !== "0" && rawBuffer !== "false";
+  const rawMaxLtv = readSearchParamValue(params, "maxLtv");
+  const maxLtv: BankLtvCapOption = rawMaxLtv === "80" ? 80 : 70;
   const ref = sanitizeAnalysisRef(readSearchParamValue(params, "ref"));
 
   return {
@@ -144,6 +151,8 @@ export function parseAnalysisSearchParams(
     rent,
     equity,
     cap,
+    buffer,
+    maxLtv,
     ...(ref ? { ref } : {}),
   };
 }
@@ -192,6 +201,12 @@ export function buildAnalysisSharePath(
     search.set("term", String(term));
     if (rent > 0) {
       search.set("rent", String(rent));
+    }
+    if (state.buffer === false) {
+      search.set("buffer", "0");
+    }
+    if (state.maxLtv === 80) {
+      search.set("maxLtv", "80");
     }
   } else {
     const price = clampRounded(

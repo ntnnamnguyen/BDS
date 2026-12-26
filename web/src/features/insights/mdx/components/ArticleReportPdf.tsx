@@ -175,7 +175,7 @@ export function ArticleReportPdf({
   return (
     <PdfDocumentShell
       title={`${metadata.title} — ${EXPORT_BRAND.name}`}
-      docTypeLabel={`Báo cáo Thực địa · ${metadata.category}`}
+      docTypeLabel={`Báo cáo Phân tích · ${metadata.category}`}
       generatedAt={publishedMeta}
       disclaimer="Báo cáo lưu trữ cá nhân; vui lòng đối chiếu hồ sơ pháp lý gốc trước khi giao dịch."
     >

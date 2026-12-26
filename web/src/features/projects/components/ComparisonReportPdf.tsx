@@ -148,7 +148,7 @@ export function ComparisonReportPdf({
 
   return (
     <PdfDocumentShell
-      title={`Bảng So Sánh Dự Án BĐS — ${EXPORT_BRAND.name}`}
+      title={`Bảng So Sánh Chung Cư — ${EXPORT_BRAND.name}`}
       docTypeLabel="Bảng So Sánh Dự Án · Bản in Light Mode chuẩn"
       orientation="landscape"
       generatedAt={`Ngày xuất: ${generatedAt}`}

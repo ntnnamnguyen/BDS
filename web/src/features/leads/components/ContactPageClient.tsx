@@ -7,16 +7,23 @@ import {
   Bell,
   CheckCircle2,
   ChevronDown,
+  Mail,
   MessageCircle,
+  MessageSquareText,
+  Phone,
   ShieldCheck,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ScrollRail } from '@/components/ui/layout-primitives';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { SocialLinks } from '@/components/ui/social-links';
 import { Textarea } from '@/components/ui/textarea';
-import { getConfiguredSocialLinks } from '@/config/site';
+import {
+  buildResolvedSiteContact,
+  type ResolvedSiteContact,
+} from '@/config/site';
 import { submitContact } from '@/features/leads/actions';
 import {
   ContactChannelSelector,
@@ -25,6 +32,7 @@ import {
 import { LeadMockControls } from '@/features/leads/components/LeadMockControls';
 import { ProjectWatchlistWidget } from '@/features/leads/components/ProjectWatchlistWidget';
 import { TurnstileWidget } from '@/features/leads/components/TurnstileWidget';
+import { WorkFeedbackForm } from '@/features/leads/components/WorkFeedbackForm';
 import { useLeadFormSubmission } from '@/features/leads/components/use-lead-form-submission';
 import { PREFERRED_CALL_WINDOWS } from '@/features/leads/schemas';
 import { trackAnalyticsEventOnce } from '@/lib/analytics/events';
@@ -81,8 +89,12 @@ interface WatchlistProjectOption {
   slug: string;
 }
 
+export type ContactPageTab = 'consultation' | 'watchlist' | 'work';
+
 interface ContactPageClientProps {
   mockConfig: LeadMockUiConfig;
+  siteContact?: ResolvedSiteContact;
+  initialTab?: ContactPageTab;
   initialTopic?: string;
   initialProjectName?: string;
   watchlistProjects?: readonly WatchlistProjectOption[];
@@ -90,10 +102,13 @@ interface ContactPageClientProps {
 
 export function ContactPageClient({
   mockConfig,
+  siteContact,
+  initialTab = 'consultation',
   initialTopic,
   initialProjectName,
   watchlistProjects = [],
 }: ContactPageClientProps) {
+  const resolvedContact = siteContact ?? buildResolvedSiteContact();
   const [selectedTopicId, setSelectedTopicId] =
     useState<ConsultationTopicId | null>(
       () =>
@@ -109,12 +124,14 @@ export function ContactPageClient({
   const [watchlistProjectId, setWatchlistProjectId] = useState<string>(
     watchlistProjects[0]?.id ?? '',
   );
-  const [activeTab, setActiveTab] = useState<'consultation' | 'watchlist'>(
-    'consultation',
+  const hasWatchlist = watchlistProjects.length > 0;
+  const [activeTab, setActiveTab] = useState<ContactPageTab>(() =>
+    initialTab === 'watchlist' && !hasWatchlist ? 'consultation' : initialTab,
   );
 
   const consultationTabRef = useRef<HTMLButtonElement>(null);
   const watchlistTabRef = useRef<HTMLButtonElement>(null);
+  const workTabRef = useRef<HTMLButtonElement>(null);
 
   const {
     formRef,
@@ -161,12 +178,33 @@ export function ContactPageClient({
     watchlistProjects[0] ??
     null;
 
-  const handleSwitchTab = (tab: 'consultation' | 'watchlist') => {
+  const handleSwitchTab = (tab: ContactPageTab) => {
     if (tab === activeTab) return;
     setActiveTab(tab);
     if (tab !== 'consultation') {
       setTurnstileToken('');
     }
+  };
+
+  const tabOrder: ContactPageTab[] = selectedWatchlistProject
+    ? ['consultation', 'watchlist', 'work']
+    : ['consultation', 'work'];
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    current: ContactPageTab,
+  ) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const currentIndex = tabOrder.indexOf(current);
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const nextTab =
+      tabOrder[(currentIndex + step + tabOrder.length) % tabOrder.length];
+    if (!nextTab) return;
+    handleSwitchTab(nextTab);
+    if (nextTab === 'consultation') consultationTabRef.current?.focus();
+    else if (nextTab === 'watchlist') watchlistTabRef.current?.focus();
+    else workTabRef.current?.focus();
   };
 
   const handleSelectTopic = (topicId: ConsultationTopicId) => {
@@ -232,55 +270,72 @@ export function ContactPageClient({
               ))}
             </div>
 
-            {getConfiguredSocialLinks().length > 0 && (
-              <div className="rounded-[4px] border border-tlc-border bg-tlc-surface p-5">
-                <p className="font-sans text-xs font-semibold text-tlc-muted">
-                  Kênh kết nối trực tiếp
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-tlc-body">
-                  Nhắn nhanh qua Zalo hoặc theo dõi các bài thẩm định thực địa trên
-                  Facebook.
-                </p>
-                <SocialLinks variant="buttons" className="mt-3" />
+            <div className="space-y-3 rounded-[4px] border border-tlc-border bg-tlc-surface p-5">
+              <p className="font-sans text-xs font-semibold text-tlc-muted">
+                Kênh kết nối trực tiếp
+              </p>
+              <div className="space-y-2 text-xs text-tlc-body">
+                <a
+                  href={resolvedContact.telHref}
+                  className="inline-flex items-center gap-2 font-medium text-tlc-ink transition-colors hover:text-tlc-pine hover:underline"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-tlc-pine" aria-hidden="true" />
+                  <span className="tabular-nums">{resolvedContact.phoneDisplay}</span>
+                </a>
+                {resolvedContact.mailtoHref && resolvedContact.email && (
+                  <div>
+                    <a
+                      href={resolvedContact.mailtoHref}
+                      className="inline-flex items-center gap-2 font-medium text-tlc-ink transition-colors hover:text-tlc-pine hover:underline"
+                    >
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-tlc-pine" aria-hidden="true" />
+                      <span>{resolvedContact.email}</span>
+                    </a>
+                  </div>
+                )}
               </div>
-            )}
+              {resolvedContact.socialLinks.length > 0 && (
+                <SocialLinks
+                  variant="buttons"
+                  links={resolvedContact.socialLinks}
+                  className="pt-1"
+                />
+              )}
+            </div>
           </aside>
 
           {/* Cột phải trên desktop; hiển thị ngay trên mobile (< lg) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
             <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-5 sm:p-8 dark:bg-tlc-surface">
-              {selectedWatchlistProject && (
-                <div
-                  role="tablist"
-                  aria-label="Chọn nhu cầu liên hệ"
-                  className="mb-6 grid grid-cols-2 gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface p-1 dark:bg-tlc-canvas"
+              <ScrollRail
+                wrapFrom="sm"
+                role="tablist"
+                aria-label="Chọn nhu cầu liên hệ"
+                fadeBgClassName="from-tlc-elevated dark:from-tlc-surface"
+                className="mb-6"
+                railClassName="gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-surface p-1 sm:grid sm:grid-flow-col sm:auto-cols-fr dark:bg-tlc-canvas"
+              >
+                <button
+                  ref={consultationTabRef}
+                  id="contact-tab-consultation"
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'consultation'}
+                  aria-controls="contact-panel-consultation"
+                  tabIndex={activeTab === 'consultation' ? 0 : -1}
+                  onClick={() => handleSwitchTab('consultation')}
+                  onKeyDown={(event) => handleTabKeyDown(event, 'consultation')}
+                  className={cn(
+                    'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
+                    activeTab === 'consultation'
+                      ? 'bg-tlc-pine text-tlc-pine-on'
+                      : 'text-tlc-body hover:text-tlc-ink',
+                  )}
                 >
-                  <button
-                    ref={consultationTabRef}
-                    id="contact-tab-consultation"
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'consultation'}
-                    aria-controls="contact-panel-consultation"
-                    tabIndex={activeTab === 'consultation' ? 0 : -1}
-                    onClick={() => handleSwitchTab('consultation')}
-                    onKeyDown={(event) => {
-                      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                        event.preventDefault();
-                        handleSwitchTab('watchlist');
-                        watchlistTabRef.current?.focus();
-                      }
-                    }}
-                    className={cn(
-                      'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
-                      activeTab === 'consultation'
-                        ? 'bg-tlc-pine text-tlc-pine-on'
-                        : 'text-tlc-body hover:text-tlc-ink',
-                    )}
-                  >
-                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Tư vấn 1-1</span>
-                  </button>
+                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Tư vấn 1-1</span>
+                </button>
+                {selectedWatchlistProject && (
                   <button
                     ref={watchlistTabRef}
                     id="contact-tab-watchlist"
@@ -290,13 +345,7 @@ export function ContactPageClient({
                     aria-controls="contact-panel-watchlist"
                     tabIndex={activeTab === 'watchlist' ? 0 : -1}
                     onClick={() => handleSwitchTab('watchlist')}
-                    onKeyDown={(event) => {
-                      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                        event.preventDefault();
-                        handleSwitchTab('consultation');
-                        consultationTabRef.current?.focus();
-                      }
-                    }}
+                    onKeyDown={(event) => handleTabKeyDown(event, 'watchlist')}
                     className={cn(
                       'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
                       activeTab === 'watchlist'
@@ -305,20 +354,44 @@ export function ContactPageClient({
                     )}
                   >
                     <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Theo dõi tiến độ dự án</span>
+                    <span>Theo dõi dự án</span>
                   </button>
-                </div>
-              )}
+                )}
+                <button
+                  ref={workTabRef}
+                  id="contact-tab-work"
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'work'}
+                  aria-controls="contact-panel-work"
+                  tabIndex={activeTab === 'work' ? 0 : -1}
+                  onClick={() => handleSwitchTab('work')}
+                  onKeyDown={(event) => handleTabKeyDown(event, 'work')}
+                  className={cn(
+                    'flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
+                    activeTab === 'work'
+                      ? 'bg-tlc-pine text-tlc-pine-on'
+                      : 'text-tlc-body hover:text-tlc-ink',
+                  )}
+                >
+                  <MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Góp ý &amp; Công việc</span>
+                </button>
+              </ScrollRail>
 
-              {activeTab === 'consultation' || !selectedWatchlistProject ? (
+              {activeTab === 'work' ? (
+                <div
+                  id="contact-panel-work"
+                  role="tabpanel"
+                  aria-labelledby="contact-tab-work"
+                >
+                  <WorkFeedbackForm mockConfig={mockConfig} />
+                </div>
+              ) : activeTab === 'consultation' || !selectedWatchlistProject ? (
                 <div
                   id="contact-panel-consultation"
-                  role={selectedWatchlistProject ? 'tabpanel' : undefined}
-                  aria-labelledby={
-                    selectedWatchlistProject
-                      ? 'contact-tab-consultation'
-                      : undefined
-                  }
+                  role="tabpanel"
+                  aria-labelledby="contact-tab-consultation"
                 >
                   <form
                     ref={formRef}
@@ -423,7 +496,7 @@ export function ContactPageClient({
                           setMessageValue(event.target.value);
                           setMessageEditedByUser(true);
                         }}
-                        placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Biệt thự Ciputra Khu K, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
+                        placeholder="Ví dụ: Đang cân nhắc 3PN Starlake The Prime (~22 tỷ) hoặc Ngoại Giao Đoàn, muốn tính dòng tiền vay 50% và check tiến độ sổ hồng..."
                         className="min-h-[115px] resize-none rounded-[4px] border-tlc-border bg-tlc-canvas p-3 text-base leading-relaxed text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine sm:text-sm dark:border-tlc-border-strong"
                       />
                     </div>

@@ -1,19 +1,22 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 
-import { ActionBar } from "@/components/ui/layout-primitives";
+import { ActionBar, MetaList } from "@/components/ui/layout-primitives";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SocialLinks } from "@/components/ui/social-links";
 import { createPageMetadata } from "@/lib/seo/metadata";
+import { getPublicSiteContact } from "@/server/site/contact-settings.service";
 
 export const metadata = createPageMetadata({
   title: "Người xây dựng Hồ Sơ Chung Cư",
   description:
-    "Tìm hiểu người xây dựng Hồ Sơ Chung Cư và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích bất động sản Hà Nội.",
+    "Tìm hiểu người xây dựng Hồ Sơ Chung Cư và cách tư duy dữ liệu, tính minh bạch và phạm vi trách nhiệm được áp dụng vào phân tích chung cư Hà Nội.",
   path: "/about",
 });
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const siteContact = await getPublicSiteContact();
+
   return (
     <main className="min-h-screen bg-tlc-canvas py-12 text-tlc-ink sm:py-16">
       <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
@@ -21,7 +24,7 @@ export default function AboutPage() {
           as="h1"
           subtitle="Người xây dựng Hồ Sơ Chung Cư"
           title="Nguyễn Thế Nam"
-          description="Kết hợp tư duy phân tích dữ liệu với khảo sát thực địa bất động sản Hà Nội — cung cấp công cụ thẩm định độc lập, minh bạch và không làm phiền."
+          description="Kết hợp tư duy phân tích dữ liệu với đối chiếu pháp lý và hạ tầng khu vực chung cư Hà Nội — cung cấp hồ sơ minh bạch, công cụ dòng tiền và không làm phiền."
           className="mb-8 sm:mb-10"
         />
 
@@ -77,8 +80,31 @@ export default function AboutPage() {
             </Link>
           </ActionBar>
           <div className="mt-4">
-            <SocialLinks variant="buttons" />
+            <SocialLinks variant="buttons" links={siteContact.socialLinks} />
           </div>
+          <MetaList
+            showDotFrom="sm"
+            className="mt-4 text-xs text-tlc-body"
+            items={[
+              siteContact.mailtoHref && siteContact.email ? (
+                <a
+                  key="email"
+                  href={siteContact.mailtoHref}
+                  className="inline-flex items-center gap-1.5 font-medium text-tlc-ink transition-colors hover:text-tlc-pine hover:underline"
+                >
+                  <Mail className="h-3.5 w-3.5 text-tlc-muted" aria-hidden="true" />
+                  <span>{siteContact.email}</span>
+                </a>
+              ) : null,
+              <Link
+                key="work-feedback"
+                href="/contact?tab=work"
+                className="font-medium text-tlc-pine hover:underline"
+              >
+                Góp ý &amp; Liên hệ công việc
+              </Link>,
+            ]}
+          />
         </div>
       </article>
     </main>

@@ -3,7 +3,7 @@ import type { NavItem } from "@/components/layout/LuxuryNavigation";
 export const PUBLIC_NAVIGATION_ITEMS = [
   {
     id: "projects",
-    name: "Dự án thực địa",
+    name: "Danh mục dự án",
     link: "/projects",
     slug: "projects",
   },
@@ -21,7 +21,7 @@ export const PUBLIC_NAVIGATION_ITEMS = [
   },
   {
     id: "insights",
-    name: "Báo cáo thực địa",
+    name: "Phân tích & Thị trường",
     link: "/expert-insights",
     slug: "expert-insights",
   },

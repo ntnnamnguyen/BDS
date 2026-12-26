@@ -245,7 +245,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                     }
                   >
                     {activeStep.description ||
-                      `Ảnh tiến độ công trường: ${activeStep.title}`}
+                      `Ảnh tiến độ dự án: ${activeStep.title}`}
                   </DialogDescription>
                 </DialogHeader>
 

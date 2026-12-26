@@ -19,14 +19,14 @@ import { validateAdminSessionToken } from "@/server/auth/auth.service";
 
 const DEV_ADMIN_ACTOR: AdminActorProfile = {
   id: "dev-admin",
-  email: "dev@hanoiestate.vn",
+  email: "dev@hosochungcu.com",
   name: "Dev Admin",
   role: "ADMIN",
 };
 
 const DEV_FALLBACK_ADMIN_ACTOR: AdminActorProfile = {
   id: "dev-fallback-admin",
-  email: "admin@hanoiestate.vn",
+  email: "admin@hosochungcu.com",
   name: "Admin (Dev Fallback)",
   role: "ADMIN",
 };

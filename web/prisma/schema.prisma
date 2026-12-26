@@ -355,6 +355,20 @@ model PoiLandmark {
   @@map("poi_landmarks")
 }
 
+model SiteContactSetting {
+  id            String   @id @default("default")
+  phoneDisplay  String   @map("phone_display")
+  email         String?
+  zaloUrl       String?  @map("zalo_url")
+  facebookUrl   String?  @map("facebook_url")
+  updatedById   String?  @map("updated_by_id")
+  updatedByName String?  @map("updated_by_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("site_contact_settings")
+}
+
 enum AdminRole {
   ADMIN
   EDITOR

@@ -1,0 +1,32 @@
+{
+  "branch": "mbv2",
+  "targetMigrationBase": "0013",
+  "expectedTotalPois": 177,
+  "expectedExistingCoords": 47,
+  "expectedNeedCoords": 130,
+  "regionalSlugs": [
+    "ho-hoan-kiem",
+    "san-bay-quoc-te-noi-bai",
+    "keangnam-landmark-72",
+    "ga-ha-noi",
+    "bv-bach-mai",
+    "trung-tam-trien-lam-viet-nam-co-loa"
+  ],
+  "demoteRegionalSlugs": ["lotte-center-lieu-giai"],
+  "hanoiBoundingBoxExceptions": ["bv-vinmec-ocean-park-2"],
+  "sharedAddressClusters": [
+    "29 Liễu Giai",
+    "458 Minh Khai",
+    "Vinhomes Ocean Park 1",
+    "Vinhomes Global Gate",
+    "Số 1 Tôn Thất Tùng"
+  ],
+  "anchors": [
+    { "id": "ho-hoan-kiem", "name": "Hồ Hoàn Kiếm" },
+    { "id": "keangnam-landmark-72", "name": "Keangnam Landmark 72" },
+    { "id": "ocean-park-1", "name": "Vinhomes Ocean Park 1" }
+  ],
+  "mapboxMatrixMaxDestinationsPerBatch": 22,
+  "overpassRateLimitMs": 1200,
+  "phaseGate": "STOP_AFTER_PHASE_1_MASTER_JSON_APPROVAL"
+}

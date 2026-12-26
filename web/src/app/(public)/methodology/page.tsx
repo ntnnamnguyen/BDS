@@ -8,7 +8,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata = createPageMetadata({
   title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:
-    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Hồ Sơ Chung Cư sử dụng khi thẩm định độc lập bất động sản Hà Nội.",
+    "Khung đánh giá 5 bước và thang 6 cột mốc pháp lý gốc được Hồ Sơ Chung Cư sử dụng khi kiểm chứng hồ sơ chung cư Hà Nội.",
   path: "/methodology",
 });
 
@@ -21,7 +21,7 @@ const steps = [
   [
     "02",
     "Kiểm tra dữ liệu đầu vào",
-    "Ghi nguồn văn bản gốc, ngày khảo sát giá thực tế có VAT/KPBT và ảnh công trường thực địa có tem thời gian.",
+    "Ghi nguồn văn bản gốc, ngày kiểm tra giá bán gồm VAT/KPBT và hình ảnh phối cảnh hoặc tiến độ từ chủ đầu tư kèm thời điểm cập nhật.",
   ],
   [
     "03",

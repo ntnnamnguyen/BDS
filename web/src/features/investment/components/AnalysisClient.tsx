@@ -17,8 +17,10 @@ import {
   DEFAULT_FORWARD_ASSUMPTIONS,
   formatBudgetRangeLabel,
   resolveDefaultRentForPrice,
+  REVERSE_SAFETY_DEFAULTS,
   type AnalysisMode,
   type AnalysisShareState,
+  type BankLtvCapOption,
   type InvestmentCalculatorInput,
 } from "@/features/investment/calculator";
 import { AnalysisStickyFooter } from "@/features/investment/components/AnalysisStickyFooter";
@@ -128,6 +130,10 @@ export function AnalysisClient({
   const [reverseRent, setReverseRent] = useState(
     initialState.mode === "reverse" ? initialState.rent : 0,
   );
+  const [includeSafetyBuffer, setIncludeSafetyBuffer] = useState(
+    initialState.buffer,
+  );
+  const [maxLtv, setMaxLtv] = useState<BankLtvCapOption>(initialState.maxLtv);
   const refLabel = initialState.ref;
 
   const investmentInput: InvestmentCalculatorInput = {
@@ -178,6 +184,13 @@ export function AnalysisClient({
     stressInterestRate: stressRate,
     loanTermYears: loanTerm,
     estimatedRent: reverseRent,
+    reserveMonths: includeSafetyBuffer
+      ? REVERSE_SAFETY_DEFAULTS.reserveMonths
+      : 0,
+    hiddenCostPercent: includeSafetyBuffer
+      ? REVERSE_SAFETY_DEFAULTS.hiddenCostPercent
+      : 0,
+    maxBankLtvPercent: maxLtv,
   });
 
   const switchToReverseFromForward = () => {
@@ -197,22 +210,22 @@ export function AnalysisClient({
   ) => {
     trackCalculatorInteraction();
     const clampedPrice = clampRounded(
-      Math.round(targetBudget / 500_000_000) * 500_000_000,
+      Math.round(targetBudget / 10_000_000) * 10_000_000,
       ANALYSIS_PARAM_BOUNDS.price.min,
       ANALYSIS_PARAM_BOUNDS.price.max,
     );
-    const rawLtv = targetBudget > 0 ? (targetLoan / targetBudget) * 100 : 0;
+    const maxSafeLtv =
+      clampedPrice > 0 ? Math.floor((targetLoan / clampedPrice) * 100) : 0;
     const snappedLoanPcnt = clampRounded(
-      Math.round(rawLtv / 5) * 5,
+      maxSafeLtv,
       ANALYSIS_PARAM_BOUNDS.loan.min,
       ANALYSIS_PARAM_BOUNDS.loan.max,
     );
 
     setPrice(clampedPrice);
     setLoanPcnt(snappedLoanPcnt);
-    setRent(
-      reverseRent > 0 ? reverseRent : resolveDefaultRentForPrice(clampedPrice),
-    );
+    setInterest(stressRate);
+    setRent(reverseRent);
     setMode("forward");
   };
 
@@ -225,6 +238,8 @@ export function AnalysisClient({
           rate: stressRate,
           term: loanTerm,
           rent: reverseRent,
+          buffer: includeSafetyBuffer,
+          maxLtv,
           ref: refLabel,
         }
       : {
@@ -407,15 +422,20 @@ export function AnalysisClient({
                 stressRate={stressRate}
                 loanTerm={loanTerm}
                 reverseRent={reverseRent}
-                effectiveMonthlyCapacity={
-                  reverseResult.effectiveMonthlyCapacity
-                }
+                includeSafetyBuffer={includeSafetyBuffer}
+                maxLtv={maxLtv}
+                reverseResult={reverseResult}
                 onTrackInteraction={trackCalculatorInteraction}
                 onEquityChange={setEquity}
                 onMaxMonthlyPaymentChange={setMaxMonthlyPayment}
                 onStressRateChange={setStressRate}
                 onLoanTermChange={setLoanTerm}
                 onReverseRentChange={setReverseRent}
+                onToggleSafetyBuffer={() => {
+                  trackCalculatorInteraction();
+                  setIncludeSafetyBuffer((prev) => !prev);
+                }}
+                onMaxLtvChange={setMaxLtv}
               />
             )}
           </div>
@@ -445,6 +465,7 @@ export function AnalysisClient({
                 maxMonthlyPayment={maxMonthlyPayment}
                 stressRate={stressRate}
                 loanTerm={loanTerm}
+                includeSafetyBuffer={includeSafetyBuffer}
                 reverseResult={reverseResult}
                 sharePath={sharePath}
                 leadMockConfig={leadMockConfig}

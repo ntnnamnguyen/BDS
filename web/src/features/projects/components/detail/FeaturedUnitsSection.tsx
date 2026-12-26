@@ -14,7 +14,7 @@ interface FeaturedUnitsSectionProps {
 
 function selectProjectTab(tab: "floor-plan" | "financial-lab", unitId: string) {
   window.dispatchEvent(
-    new CustomEvent("hanoi-estate:select-project-tab", {
+    new CustomEvent("ho-so-chung-cu:select-project-tab", {
       detail: { tab, unitId },
     }),
   );

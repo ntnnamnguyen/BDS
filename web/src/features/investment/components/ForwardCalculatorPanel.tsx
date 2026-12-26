@@ -646,7 +646,7 @@ export function ForwardCalculatorResults({
             interestData={interestData}
             scenarioSummary={scenarioSummary}
             defaultMessage="Tôi muốn đối chiếu kịch bản dòng tiền Stress-Test này với các dự án thực tế phù hợp tầm tài chính."
-            triggerLabel="Gửi cố vấn"
+            triggerLabel="Gửi bảng tính"
             triggerVariant="outline"
             triggerSize="md"
             triggerFit="truncate"

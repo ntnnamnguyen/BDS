@@ -33,7 +33,7 @@ function getMockCookieSecret(): string {
 
 export function createSignedMockSessionToken(
   role: AdminRole,
-  email = `${role.toLowerCase()}@hanoiestate.vn`,
+  email = `${role.toLowerCase()}@hosochungcu.com`,
   name = `Mock ${role}`,
 ): string {
   const payload = Buffer.from(

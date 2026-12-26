@@ -32,7 +32,7 @@ const RAW_MOCK_PROJECTS = [
     photoTakenAt: "T12/2026",
     priceAsOf: "2026-12-01T00:00:00.000Z",
     legalStatus: "5/6 mốc hoàn tất · Đủ điều kiện ký HĐMB nhà ở hình thành trong tương lai",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/starlake-the-prime-k8ct1",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/starlake-the-prime-k8ct1",
     legalCheckedAt: "2026-12-05T00:00:00.000Z",
     legalDossier: {
       summaryNote:
@@ -87,7 +87,7 @@ const RAW_MOCK_PROJECTS = [
     analystName: "Nguyễn Thế Nam",
     reviewerName: "Ban Biên tập Hồ Sơ Chung Cư",
     commercialDisclosure:
-      "Báo cáo độc lập dựa trên khảo sát thực địa lô K8CT1 và bảng giá tham khảo có VAT T12/2026.",
+      "Báo cáo độc lập đối chiếu hồ sơ pháp lý lô K8CT1 và bảng giá tham khảo có VAT T12/2026.",
     imageRightsConfirmed: true,
     features: [
       "Mật độ căn hộ thấp, trung bình 8–10 căn/sàn",
@@ -152,7 +152,7 @@ const RAW_MOCK_PROJECTS = [
     photoTakenAt: "T12/2026",
     priceAsOf: "2026-12-08T00:00:00.000Z",
     legalStatus: "6/6 mốc hoàn tất · Đã cấp Sổ đỏ từng lô sang tên ngay",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/biet-thu-ciputra-khu-k-t",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/biet-thu-ciputra-khu-k-t",
     legalCheckedAt: "2026-12-08T00:00:00.000Z",
     legalDossier: {
       summaryNote:
@@ -274,7 +274,7 @@ const RAW_MOCK_PROJECTS = [
     photoTakenAt: "T11/2026",
     priceAsOf: "2026-11-25T00:00:00.000Z",
     legalStatus: "Đã bàn giao vận hành · Đang hoàn tất cấp Sổ hồng từng căn",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/heritage-west-lake",
     legalCheckedAt: "2026-11-25T00:00:00.000Z",
     legalDossier: {
       summaryNote:
@@ -286,7 +286,7 @@ const RAW_MOCK_PROJECTS = [
           status: "VERIFIED",
           documentNumber: "QĐ 218/QĐ-UBND",
           issuedAt: "2021-03-15",
-          sourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake/chu-truong",
+          sourceUrl: "https://hosochungcu.com/phap-ly/heritage-west-lake/chu-truong",
           note: "Chấp thuận đầu tư tổ hợp thương mại dịch vụ và căn hộ cao cấp.",
         },
         {
@@ -311,7 +311,7 @@ const RAW_MOCK_PROJECTS = [
           status: "VERIFIED",
           documentNumber: "GPXD 68/GPXD-SXD",
           issuedAt: "2022-05-10",
-          sourceUrl: "https://hanoiestate.vn/phap-ly/heritage-west-lake/gpxd",
+          sourceUrl: "https://hosochungcu.com/phap-ly/heritage-west-lake/gpxd",
         },
         {
           key: "FUTURE_HOME_ELIGIBILITY",
@@ -399,7 +399,7 @@ const RAW_MOCK_PROJECTS = [
     photoTakenAt: "T11/2026",
     priceAsOf: "2026-11-28T00:00:00.000Z",
     legalStatus: "6/6 mốc hoàn tất · Sổ hồng lâu dài sẵn công chứng",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/ngoai-giao-doan-n01t8",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/ngoai-giao-doan-n01t8",
     legalCheckedAt: "2026-11-28T00:00:00.000Z",
     legalDossier: {
       summaryNote: "Tòa nhà đã hoàn tất nghiệm thu PCCC và cấp Sổ hồng từng căn hộ.",
@@ -516,7 +516,7 @@ const RAW_MOCK_PROJECTS = [
     photoTakenAt: "T12/2026",
     priceAsOf: "2026-12-03T00:00:00.000Z",
     legalStatus: "5/6 mốc hoàn tất · Đang kiểm tra tiến độ bảo lãnh từng đợt",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/celestine-westlake",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/celestine-westlake",
     legalCheckedAt: "2026-12-03T00:00:00.000Z",
     legalDossier: {
       summaryNote: "Đã hoàn tất 5 mốc pháp lý triển khai bán hàng, đang hoàn thiện xây dựng.",
@@ -570,7 +570,7 @@ const RAW_MOCK_PROJECTS = [
     analystName: "Nguyễn Thế Nam",
     reviewerName: "Ban Biên tập Hồ Sơ Chung Cư",
     commercialDisclosure:
-      "Báo cáo ghi nhận hiện trạng công trường và thông báo mở bán quý IV/2026.",
+      "Báo cáo đối chiếu thông tin dự án và thông báo mở bán quý IV/2026 từ chủ đầu tư.",
     features: [
       "Mặt trục đại lộ Võ Chí Công, kết nối nhanh Lotte Mall & Ciputra",
       "Phân khúc diện tích lớn 3PN–4PN ít căn nhỏ",
@@ -599,7 +599,7 @@ const RAW_MOCK_PROJECTS = [
     sortOrder: 5,
     seoTitle: "Thẩm định Celestine Westlake | Võ Chí Công, Tây Hồ",
     seoDescription:
-      "Khảo sát thực địa & phân tích dữ liệu Celestine Westlake: khoảng giá 28,5–45 tỷ, 5/6 mốc pháp lý và lưu ý tiếng ồn trục đường lớn.",
+      "Phân tích dữ liệu & pháp lý Celestine Westlake: khoảng giá 28,5–45 tỷ, 5/6 mốc pháp lý và lưu ý tiếng ồn trục đường lớn.",
     updatedAt: "2026-12-03T08:00:00.000Z",
     publishedAt: "2026-10-20T08:00:00.000Z",
     createdAt: "2026-10-01T08:00:00.000Z",

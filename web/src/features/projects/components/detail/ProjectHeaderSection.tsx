@@ -45,8 +45,8 @@ function collectHeroGalleryImages(project: ProjectDetail): HeroGalleryImage[] {
   images.push({
     id: "hero-primary",
     url: primaryImageUrl,
-    alt: `Ảnh khảo sát thực địa ${project.name}`,
-    caption: `Thực địa ${project.name} · ${project.location || "Hà Nội"}`,
+    alt: `Hình ảnh dự án ${project.name}`,
+    caption: `${project.name} · ${project.location || "Hà Nội"}`,
   });
 
   for (const block of project.page?.blocks ?? []) {
@@ -62,7 +62,7 @@ function collectHeroGalleryImages(project: ProjectDetail): HeroGalleryImage[] {
       images.push({
         id: item.id || `hero-gal-${images.length}`,
         url: normalizedUrl,
-        alt: item.alt || `Ảnh thực tế ${project.name}`,
+        alt: item.alt || `Hình ảnh ${project.name}`,
         caption: item.caption || undefined,
       });
     }
@@ -244,7 +244,7 @@ export function ProjectHeaderSection({
               images={heroGalleryImages}
               productLabel={productLabel}
               photoTakenAt={project.photoTakenAt}
-              fallbackCaption={`Thực địa ${project.name} · ${project.location || "Hà Nội"}`}
+              fallbackCaption={`${project.name} · ${project.location || "Hà Nội"}`}
             />
           </div>
 

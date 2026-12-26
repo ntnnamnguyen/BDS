@@ -1,6 +1,6 @@
-# Thế Nam Advisory Web (Unified Cloudflare Workers App)
+# Hồ Sơ Chung Cư Web (Unified Cloudflare Workers App)
 
-Ứng dụng hợp nhất của Thế Nam Advisory chạy trên **Next.js 16 App Router** qua **`vinext` + `@vinext/cloudflare`** trên Cloudflare Workers, kết hợp **Cloudflare D1** (qua Prisma ORM), **Cloudflare R2** và **Cloudflare Turnstile**.
+Ứng dụng hợp nhất của **Hồ Sơ Chung Cư** chạy trên **Next.js 16 App Router** qua **`vinext` + `@vinext/cloudflare`** trên Cloudflare Workers, kết hợp **Cloudflare D1** (qua Prisma ORM), **Cloudflare R2** và **Cloudflare Turnstile**.
 
 ## Kiến trúc phân lớp
 

@@ -65,7 +65,7 @@ function CreateArticleDialogForm({ onClose }: { onClose: () => void }) {
           value={title}
           disabled={isPending}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="VD: Phân tích tiềm năng bất động sản Tây Hồ 2026"
+          placeholder="VD: Phân tích mặt bằng giá chung cư Tây Hồ 2026"
           className={adminInputClass}
         />
       </div>

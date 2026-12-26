@@ -114,7 +114,7 @@ export function LocationBlock({ data }: LocationBlockProps) {
             <div className="flex items-center justify-between gap-3 rounded-[4px] border border-tlc-border border-l-2 border-l-tlc-pine bg-tlc-surface px-3.5 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="font-sans text-[12px] font-medium text-tlc-muted">
-                  Địa chỉ thực địa
+                  Địa chỉ dự án
                 </p>
                 <p
                   className="mt-0.5 truncate font-sans text-sm font-medium text-tlc-ink"

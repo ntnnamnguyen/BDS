@@ -227,7 +227,7 @@ export function ProjectDetailView({
           ariaLabel="Nội dung liên quan"
           className="mx-auto max-w-7xl"
           links={[
-            { href: "/expert-insights", label: "Báo cáo phân tích thực địa" },
+            { href: "/expert-insights", label: "Phân tích & Thị trường" },
             { href: "/analysis", label: "Tính Stress-Test dòng tiền" },
             { href: "/projects/compare", label: "So sánh dự án song song" },
             { href: "/methodology", label: "Phương pháp 5 tiêu chí" },

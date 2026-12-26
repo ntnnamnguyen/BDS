@@ -319,7 +319,7 @@ test("Penpot v3 Dual-Theme, Tay Ho 4-axis filters & contact-channel preference c
       brandTokensCss.includes("#183930") &&
       brandTokensCss.includes("#63A68D") &&
       brandTokensCss.includes("#D4AE76"),
-    "brand-tokens.css must define Thế Nam Advisory Gallery Pine & Bronze palette (#101211 / #183930 / #63A68D / #D4AE76)",
+    "brand-tokens.css must define Hồ Sơ Chung Cư Gallery Pine & Bronze palette (#101211 / #183930 / #63A68D / #D4AE76)",
   );
   assert.ok(
     globalsCss.includes('@import "./brand-tokens.css"') &&
@@ -1056,7 +1056,7 @@ test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use un
   );
   const forwardPngLabel = forwardPanel.match(/label:\s*"(Lưu ảnh)"/);
   const forwardShareLabel = forwardPanel.match(/label:\s*"(Chia sẻ)"/);
-  const forwardCtaLabel = forwardPanel.match(/triggerLabel="(Gửi cố vấn)"/);
+  const forwardCtaLabel = forwardPanel.match(/triggerLabel="(Gửi bảng tính)"/);
   assert.ok(
     forwardPanel.includes('size="md"') &&
       forwardPanel.includes('triggerSize="md"') &&
@@ -1088,7 +1088,7 @@ test("SPEC L2 Lane 2: Calculator, Financial Lab & Quote share/action bars use un
       reversePanel.includes('heading="Chia sẻ bài toán"') &&
       reversePanel.includes("image={{") &&
       reversePanel.includes("share={{") &&
-      reversePanel.includes('triggerLabel="Nhờ cố vấn lọc dự án"') &&
+      reversePanel.includes('triggerLabel="Nhận gợi ý dự án"') &&
       reversePanel.includes('triggerSize="md"') &&
       reversePngLabel &&
       reversePngLabel[1].length <= 16 &&
@@ -1169,5 +1169,57 @@ test("22) SPEC L3 Lane 1: public horizontal tables use DataTableShell while Comp
       !compareSrc.includes("data-table-shell") &&
       !compareSrc.includes("<DataTableShell"),
     "ComparisonTableGroups.tsx must keep overflow-x-clip and sticky top-[68px] without DataTableShell",
+  );
+});
+
+test("Site contact settings (ADMIN-only RBAC + audit) and work_feedback Turnstile flow hold", async () => {
+  const rbacSource = await readFile(path.join(root, "src/lib/rbac.ts"), "utf8");
+  const permissionsBlock = rbacSource.split("ROLE_PERMISSIONS")[1] ?? "";
+  const adminBlock =
+    permissionsBlock.split("ADMIN:")[1]?.split("EDITOR:")[0] ?? "";
+  const editorBlock =
+    permissionsBlock.split("EDITOR:")[1]?.split("]")[0] ?? "";
+  assert.ok(adminBlock.includes("site_contact:manage"), "ADMIN must have site_contact:manage");
+  assert.ok(!editorBlock.includes("site_contact:manage"), "EDITOR must not have site_contact:manage");
+
+  const shellSource = await readFile(
+    path.join(root, "src/components/admin/AdminShell.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    shellSource.includes("/admin/contact-settings") &&
+      shellSource.includes("site_contact:manage") &&
+      !shellSource.includes("/admin/settings"),
+    "AdminShell must expose /admin/contact-settings gated on site_contact:manage without /admin/settings",
+  );
+
+  const siteContactAction = await readFile(
+    path.join(root, "src/features/site-contact/actions.ts"),
+    "utf8",
+  );
+  const siteContactService = await readFile(
+    path.join(root, "src/server/site/contact-settings.service.ts"),
+    "utf8",
+  );
+  assert.ok(
+    siteContactAction.includes('requireAdminPermission("site_contact:manage")'),
+    "updateSiteContactSettingsAction must enforce ADMIN permission",
+  );
+  assert.ok(
+    siteContactService.includes("recordAudit") &&
+      siteContactService.includes("site_contact.update"),
+    "updateSiteContactSettings must write audit log",
+  );
+
+  const leadActions = await readFile(
+    path.join(root, "src/features/leads/actions.ts"),
+    "utf8",
+  );
+  const workFeedbackBlock =
+    leadActions.split("export async function submitWorkFeedback")[1] ?? "";
+  assert.ok(
+    workFeedbackBlock.includes("verifyTurnstileToken") &&
+      workFeedbackBlock.includes('expectedAction: "work_feedback"'),
+    "submitWorkFeedback must verify Turnstile work_feedback action",
   );
 });

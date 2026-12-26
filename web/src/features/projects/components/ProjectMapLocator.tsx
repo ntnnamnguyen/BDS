@@ -436,7 +436,7 @@ export function ProjectMapLocator({
       zoom={HANOI_DEFAULT_VIEWPORT.zoom}
       scrollZoom={mode === "hero" ? "pinch-only" : true}
       cooperativeGestures={false}
-      ariaLabel="Bản đồ tương tác vị trí các dự án bất động sản Hà Nội"
+      ariaLabel="Bản đồ tương tác vị trí các dự án chung cư Hà Nội"
       initKey={mode}
       onMapCreated={(map, mapboxgl) => {
         mapRef.current = map;

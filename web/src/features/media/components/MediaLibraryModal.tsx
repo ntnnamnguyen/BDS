@@ -213,7 +213,7 @@ export function MediaLibraryModal({
                         {item.fileName || item.publicId.split("/").pop()}
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono truncate">
-                        {item.folder || "hanoi-estate"}
+                        {item.folder || "ho-so-chung-cu"}
                       </div>
                     </div>
                     {isSelected && (

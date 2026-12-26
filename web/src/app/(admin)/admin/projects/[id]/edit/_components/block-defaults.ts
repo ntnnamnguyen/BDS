@@ -195,7 +195,7 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
         type: "IMAGE_GALLERY",
         data: {
           heading: "Không gian sống giàu cảm xúc",
-          subHeading: "Tuyển tập hình ảnh kiến trúc và nội thất thực tế.",
+          subHeading: "Tuyển tập hình ảnh phối cảnh kiến trúc và mặt bằng căn hộ.",
           layout: "grid",
           aspectRatio: "video",
           images: [

@@ -353,7 +353,7 @@ export function ProjectsExplorerInteractive({
                 <p className="mx-auto max-w-md text-sm text-tlc-muted">
                   {boundsFilter
                     ? "Hãy thu nhỏ bản đồ hoặc xóa giới hạn vùng để xem lại danh sách đầy đủ."
-                    : "Hãy nới rộng tầm tài chính hoặc bỏ bớt điều kiện số mốc pháp lý để xem thêm hồ sơ thực địa."}
+                    : "Hãy nới rộng tầm tài chính hoặc bỏ bớt điều kiện số mốc pháp lý để xem thêm hồ sơ dự án."}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {boundsFilter && (

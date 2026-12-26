@@ -172,7 +172,7 @@ export async function uploadAdminMedia(
         );
       }
 
-      const targetFolder = folder ? `hanoi-estate/${folder}` : "hanoi-estate";
+      const targetFolder = folder ? `ho-so-chung-cu/${folder}` : "ho-so-chung-cu";
       const created: MediaItem = {
         id: randomUUID(),
         publicId: `mock/${targetFolder}/${Date.now().toString(36)}`,

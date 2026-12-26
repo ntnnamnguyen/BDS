@@ -29,6 +29,9 @@ export {
 export {
   calculateReverseSafeBudget,
   formatBudgetRangeLabel,
+  REVERSE_SAFETY_DEFAULTS,
+  type BankLtvCapOption,
+  type ReverseBudgetLimitingFactor,
   type ReverseSafeBudgetInput,
   type ReverseSafeBudgetResult,
 } from "@/features/investment/reverse-budget";

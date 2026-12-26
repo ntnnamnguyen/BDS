@@ -537,8 +537,8 @@ function SelectedSchemeSidebar({
             sourcePath={leadContext?.sourcePath}
             interestData={interestData}
             scenarioSummary={scenarioSummary}
-            defaultMessage={`Tôi muốn cố vấn thẩm định chi tiết phương án "${activeScheme.schemeName}" cho ${unitDescriptor || unitLabel || "dự án"}.`}
-            triggerLabel="Gửi kịch bản cho cố vấn"
+            defaultMessage={`Tôi muốn kiểm tra chi tiết phương án "${activeScheme.schemeName}" cho ${unitDescriptor || unitLabel || "dự án"}.`}
+            triggerLabel="Gửi kịch bản 1-1"
             triggerVariant="primary"
             triggerFit="truncate"
             triggerClassName="w-full"

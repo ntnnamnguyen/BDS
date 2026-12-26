@@ -18,7 +18,7 @@ import {
 } from "../src/lib/media/image-url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CUSTOM_R2_BASE_URL = "https://media.thenamadvisory.vn";
+const CUSTOM_R2_BASE_URL = "https://media.hosochungcu.com";
 const SAMPLE_R2_IMAGE = `${CUSTOM_R2_BASE_URL}/projects/tay-ho-villa/hero.webp`;
 
 async function readText(relPath: string): Promise<string> {
@@ -194,18 +194,18 @@ test("4) Quota/domain/format guards reject SVG, PDF, GIF, local/API, r2.dev, dat
       r2BaseUrl: "https://pub-1234567890abcdef.r2.dev",
     },
     { label: "data URI", src: "data:image/png;base64,iVBORw0KGgo=" },
-    { label: "blob URI", src: "blob:https://thenamadvisory.vn/550e8400-e29b" },
+    { label: "blob URI", src: "blob:https://hosochungcu.com/550e8400-e29b" },
     {
       label: "mismatched origin host",
       src: "https://cdn.other-domain.com/projects/hero.webp",
     },
     {
       label: "http downgraded origin",
-      src: "http://media.thenamadvisory.vn/projects/hero.webp",
+      src: "http://media.hosochungcu.com/projects/hero.webp",
     },
     {
       label: "mismatched origin port",
-      src: "https://media.thenamadvisory.vn:8443/projects/hero.webp",
+      src: "https://media.hosochungcu.com:8443/projects/hero.webp",
     },
     {
       label: "already /cdn-cgi/image/",

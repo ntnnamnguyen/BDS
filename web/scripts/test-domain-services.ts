@@ -87,8 +87,11 @@ import {
 import {
   adminLeadSchema,
   createLeadInputSchema,
+  submitWorkFeedbackFormSchema,
   subscribeWatchlistInputSchema,
 } from "@/features/leads/schemas";
+import { buildResolvedSiteContact } from "@/config/site";
+import { siteContactSettingsInputSchema } from "@/features/site-contact/schemas";
 import {
   applyUnitCategoryToComparison,
   buildCompareProjectsHref,
@@ -161,7 +164,7 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     slug: "the-heritage-west-lake",
     description:
       "Tổ hợp căn hộ hạng sang bên Hồ Tây với phân tích pháp lý, dòng tiền và rủi ro chi tiết cho nhà đầu tư.",
-    thumbnailUrl: "/api/media/hanoi-estate/projects/cover.png",
+    thumbnailUrl: "/api/media/ho-so-chung-cu/projects/cover.png",
     publicationStatus: "PUBLISHED",
     contentVersion: 1,
     productType: "APARTMENT",
@@ -172,7 +175,7 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
     maxPriceBillion: 28,
     photoTakenAt: "T12/2026",
     legalStatus: "Sổ hồng lâu dài",
-    legalSourceUrl: "https://hanoiestate.vn/phap-ly/heritage",
+    legalSourceUrl: "https://hosochungcu.com/phap-ly/heritage",
     legalCheckedAt: "2026-10-01T00:00:00.000Z",
     legalDossier: null,
     priceAsOf: "2026-10-01T00:00:00.000Z",
@@ -303,8 +306,8 @@ test("media-usage detects references in both Projects and Articles", () => {
   const refs = findMediaReferencesInContent(
     {
       id: "m1",
-      url: "/api/media/hanoi-estate/general/hero.webp",
-      publicId: "hanoi-estate/general/hero.webp",
+      url: "/api/media/ho-so-chung-cu/general/hero.webp",
+      publicId: "ho-so-chung-cu/general/hero.webp",
     },
     [],
     [
@@ -313,7 +316,7 @@ test("media-usage detects references in both Projects and Articles", () => {
         title: "Phân tích Tây Hồ",
         slug: "phan-tich-tay-ho",
         status: "PUBLISHED",
-        coverUrl: "/api/media/hanoi-estate/general/hero.webp",
+        coverUrl: "/api/media/ho-so-chung-cu/general/hero.webp",
         content: "Nội dung bài viết",
       },
     ],
@@ -480,7 +483,7 @@ test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / mult
     heading: "Mặt bằng Khu & Tòa",
     description: "Hỗ trợ đa phân khu và đa tòa",
     masterPlanImage: {
-      src: "/api/media/hanoi-estate/floor-plans/master.png",
+      src: "/api/media/ho-so-chung-cu/floor-plans/master.png",
       alt: "Tổng mặt bằng",
     },
     zones: [
@@ -499,7 +502,7 @@ test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / mult
                 id: "plate-1",
                 label: "Mặt bằng tầng 6-28",
                 image: {
-                  src: "/api/media/hanoi-estate/floor-plans/l1-plate.png",
+                  src: "/api/media/ho-so-chung-cu/floor-plans/l1-plate.png",
                   alt: "Mặt sàn L1",
                 },
               },
@@ -512,7 +515,7 @@ test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / mult
                 title: "Căn 2PN",
                 images: [
                   {
-                    src: "/api/media/hanoi-estate/floor-plans/l1-02.png",
+                    src: "/api/media/ho-so-chung-cu/floor-plans/l1-02.png",
                     alt: "L1-02",
                   },
                 ],
@@ -568,8 +571,8 @@ test("floorPlan hierarchy normalizes legacy tabs and validates multi-zone / mult
   const plateMediaRefs = findMediaReferencesInContent(
     {
       id: "m-plate",
-      url: "/api/media/hanoi-estate/floor-plans/l1-plate.png",
-      publicId: "hanoi-estate/floor-plans/l1-plate.png",
+      url: "/api/media/ho-so-chung-cu/floor-plans/l1-plate.png",
+      publicId: "ho-so-chung-cu/floor-plans/l1-plate.png",
     },
     [
       {
@@ -735,7 +738,7 @@ test("legal-dossier rejects VERIFIED milestones without evidence and detects R2 
         key: "CONSTRUCTION_PERMIT",
         label: "Giấy phép xây dựng",
         status: "VERIFIED",
-        sourceUrl: "/api/media/hanoi-estate/legal/gpxd-so-68.pdf",
+        sourceUrl: "/api/media/ho-so-chung-cu/legal/gpxd-so-68.pdf",
       },
     ],
   });
@@ -748,8 +751,8 @@ test("legal-dossier rejects VERIFIED milestones without evidence and detects R2 
   const legalMediaRefs = findMediaReferencesInContent(
     {
       id: "m-legal",
-      url: "/api/media/hanoi-estate/legal/gpxd-so-68.pdf",
-      publicId: "hanoi-estate/legal/gpxd-so-68.pdf",
+      url: "/api/media/ho-so-chung-cu/legal/gpxd-so-68.pdf",
+      publicId: "ho-so-chung-cu/legal/gpxd-so-68.pdf",
     },
     [
       {
@@ -1394,6 +1397,53 @@ test("watchlist lead schemas enforce intent rules, email-or-phone requirement, a
   });
   assert.equal(legacyLead.intent, "CONSULTATION");
   assert.equal(legacyLead.watchlistTopics, null);
+
+  // work_feedback allows email-only or phone-only without forcing mandatory phone
+  const emailOnlyFeedback = submitWorkFeedbackFormSchema.safeParse({
+    fullName: "Ban Quản trị Tòa A",
+    email: "bqt@example.com",
+    message: "Phí quản lý thực tế đã điều chỉnh lên 14.000đ/m2 từ T1/2027.",
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(emailOnlyFeedback.success, true);
+
+  const missingContactFeedback = submitWorkFeedbackFormSchema.safeParse({
+    fullName: "Ban Quản trị",
+    message: "Gửi nội dung góp ý nhưng thiếu email và số điện thoại.",
+    clientRequestId: "8a7ab1af-5ad1-4cdd-aec9-c1a558b1b78d",
+  });
+  assert.equal(missingContactFeedback.success, false);
+
+  const workFeedbackLead = createLeadInputSchema.safeParse({
+    fullName: "Đối tác CĐT",
+    email: "partner@example.com",
+    phone: "",
+    intent: "CONSULTATION",
+    interestData: { kind: "work_feedback" },
+  });
+  assert.equal(workFeedbackLead.success, true);
+
+  // Site contact settings validation & resolution
+  const parsedSiteContact = siteContactSettingsInputSchema.parse({
+    phoneDisplay: "0912 345 678",
+    email: "TEAM@HOSOCHUNGCU.COM",
+    zaloUrl: "https://zalo.me/0912345678",
+    facebookUrl: "",
+  });
+  assert.equal(parsedSiteContact.email, "team@hosochungcu.com");
+  assert.equal(parsedSiteContact.facebookUrl, null);
+
+  const resolvedContact = buildResolvedSiteContact(parsedSiteContact);
+  assert.equal(resolvedContact.phoneRaw, "0912345678");
+  assert.equal(resolvedContact.phoneE164, "+84912345678");
+  assert.equal(resolvedContact.mailtoHref, "mailto:team@hosochungcu.com");
+  assert.equal(resolvedContact.socialLinks.length, 1);
+
+  const invalidSiteContact = siteContactSettingsInputSchema.safeParse({
+    phoneDisplay: "123",
+    email: "invalid-email",
+  });
+  assert.equal(invalidSiteContact.success, false);
 });
 
 test("PROJECT_OVERVIEW block schema parses full overview and defaults safely", () => {
@@ -1958,8 +2008,8 @@ test("Admin media validation, usage tracking, and schemas guard uploads & deleti
   const refs = findMediaReferencesInContent(
     {
       id: "m-shared",
-      url: "/api/media/hanoi-estate/projects/shared.webp",
-      publicId: "hanoi-estate/projects/shared.webp",
+      url: "/api/media/ho-so-chung-cu/projects/shared.webp",
+      publicId: "ho-so-chung-cu/projects/shared.webp",
     },
     [
       {
@@ -1967,7 +2017,7 @@ test("Admin media validation, usage tracking, and schemas guard uploads & deleti
         name: "Dự án A",
         slug: "du-an-a",
         publicationStatus: "PUBLISHED",
-        thumbnailUrl: "/api/media/hanoi-estate/projects/shared.webp",
+        thumbnailUrl: "/api/media/ho-so-chung-cu/projects/shared.webp",
         page: null,
       },
     ],
@@ -1977,8 +2027,8 @@ test("Admin media validation, usage tracking, and schemas guard uploads & deleti
         title: "Bài viết B",
         slug: "bai-viet-b",
         status: "PUBLISHED",
-        coverUrl: "/api/media/hanoi-estate/general/other.webp",
-        content: "Nhúng ảnh ![alt](/api/media/hanoi-estate/projects/shared.webp)",
+        coverUrl: "/api/media/ho-so-chung-cu/general/other.webp",
+        content: "Nhúng ảnh ![alt](/api/media/ho-so-chung-cu/projects/shared.webp)",
       },
     ],
   );
@@ -1995,8 +2045,8 @@ test("Admin media validation, usage tracking, and schemas guard uploads & deleti
   const unwrapped = mediaItemPayloadSchema.parse({
     data: {
       id: "11111111-1111-4111-8111-111111111111",
-      publicId: "hanoi-estate/projects/cover.png",
-      url: "/api/media/hanoi-estate/projects/cover.png",
+      publicId: "ho-so-chung-cu/projects/cover.png",
+      url: "/api/media/ho-so-chung-cu/projects/cover.png",
       status: "DELETE_FAILED",
       deleteError: "R2 timeout",
       createdAt: "2026-10-01T00:00:00.000Z",
@@ -2021,7 +2071,7 @@ test("Admin article & user schemas enforce editorial fields, password length, an
     slug: "phan-tich-dong-tien-tay-ho-2026",
     category: "Pháp lý",
     readTime: "7 phút đọc",
-    cover: "/api/media/hanoi-estate/general/cover.webp",
+    cover: "/api/media/ho-so-chung-cu/general/cover.webp",
     excerpt: "Tóm tắt phân tích pháp lý và dòng tiền khu vực Tây Hồ.",
     summary:
       "Kết luận thẩm định chi tiết về pháp lý, tiến độ bàn giao và biên an toàn tài chính cho nhà đầu tư.",
@@ -2051,7 +2101,7 @@ test("Admin article & user schemas enforce editorial fields, password length, an
 
   assert.equal(
     createAdminUserInputSchema.safeParse({
-      email: "editor@hanoiestate.vn",
+      email: "editor@hosochungcu.com",
       name: "Biên tập viên",
       role: "EDITOR",
       password: "short",
@@ -2060,7 +2110,7 @@ test("Admin article & user schemas enforce editorial fields, password length, an
   );
   assert.equal(
     createAdminUserInputSchema.safeParse({
-      email: "editor@hanoiestate.vn",
+      email: "editor@hosochungcu.com",
       name: "Biên tập viên",
       role: "EDITOR",
       password: "SecurePassword#2026",
@@ -2134,6 +2184,99 @@ test("Reverse safe budget: calculateReverseSafeBudget solves amortizing loan cap
   assert.equal(cashOnly.safeBudgetMin, 5_000_000_000);
   assert.equal(cashOnly.safeBudgetMax, 5_000_000_000);
   assert.equal(cashOnly.effectiveLtvPercent, 0);
+
+  // Case 4: Coupled 12-month emergency reserve + 2% KPBT with cashflow bottleneck (6B equity, 40M/mo, 11%/20y)
+  const bufferedCashflow = calculateReverseSafeBudget({
+    equity: 6_000_000_000,
+    maxMonthlyPayment: 40_000_000,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+    reserveMonths: 12,
+    hiddenCostPercent: 2,
+  });
+  assert.equal(bufferedCashflow.limitingFactor, "cashflow");
+  assert.ok(Math.abs(bufferedCashflow.reserveAtMax - 480_000_000) < 1);
+  assert.equal(bufferedCashflow.recommendedLoan, bufferedCashflow.maxSafeLoan);
+  assert.equal(bufferedCashflow.safeBudgetMin, bufferedCashflow.safeBudgetMax);
+  assert.ok(
+    Math.abs(
+      bufferedCashflow.usableEquityForMin +
+        bufferedCashflow.hiddenCostMin +
+        bufferedCashflow.reserveAtMin -
+        6_000_000_000,
+    ) < 1,
+  );
+  assert.ok(bufferedCashflow.recommendedLtvPercent < 50);
+  assert.ok(bufferedCashflow.decliningFirstMonthAtRecommended > 50_000_000);
+
+  // Case 5: Coupled 12-month reserve + 2% KPBT on high-income first-time buyer (2B equity, 120M/mo, 8.5%/20y)
+  // Must hit 70% bank LTV cap with realistic actual-payment reserve & unlocked 12-month roadmap
+  const highEarner70 = calculateReverseSafeBudget({
+    equity: 2_000_000_000,
+    maxMonthlyPayment: 120_000_000,
+    stressInterestRate: 8.5,
+    loanTermYears: 20,
+    reserveMonths: 12,
+    hiddenCostPercent: 2,
+    maxBankLtvPercent: 70,
+  });
+  assert.equal(highEarner70.limitingFactor, "ltv_cap");
+  assert.ok(Math.abs(highEarner70.recommendedLtvPercent - 50) < 0.0001);
+  assert.ok(Math.abs(highEarner70.effectiveLtvPercent - 70) < 0.0001);
+  assert.ok(
+    highEarner70.safeBudgetMin > 3_400_000_000 &&
+      highEarner70.safeBudgetMin < 3_600_000_000,
+  );
+  assert.ok(
+    highEarner70.safeBudgetMax > 5_000_000_000 &&
+      highEarner70.safeBudgetMax < 5_200_000_000,
+  );
+  assert.ok(
+    Math.abs(
+      highEarner70.usableEquityForMax +
+        highEarner70.hiddenCostMax +
+        highEarner70.reserveAtMax -
+        2_000_000_000,
+    ) < 1,
+  );
+  assert.ok(highEarner70.reserveAtMax > highEarner70.reserveAtMin);
+  assert.ok(highEarner70.monthlySurplusAtMax > 80_000_000);
+  assert.ok(highEarner70.unlockedBudgetIn12Months > highEarner70.safeBudgetMax);
+
+  const highEarner80 = calculateReverseSafeBudget({
+    equity: 2_000_000_000,
+    maxMonthlyPayment: 120_000_000,
+    stressInterestRate: 8.5,
+    loanTermYears: 20,
+    reserveMonths: 12,
+    hiddenCostPercent: 2,
+    maxBankLtvPercent: 80,
+  });
+  assert.equal(highEarner80.limitingFactor, "ltv_cap");
+  assert.ok(Math.abs(highEarner80.effectiveLtvPercent - 80) < 0.0001);
+  assert.ok(highEarner80.safeBudgetMax > highEarner70.safeBudgetMax);
+
+  // Case 6: Coupled formula automatically downsizes loan on small equity (500M) without zero-shortfall dead-end
+  const smallEquityCoupled = calculateReverseSafeBudget({
+    equity: 500_000_000,
+    maxMonthlyPayment: 50_000_000,
+    stressInterestRate: 11,
+    loanTermYears: 20,
+    reserveMonths: 12,
+    hiddenCostPercent: 2,
+  });
+  assert.equal(smallEquityCoupled.limitingFactor, "ltv_cap");
+  assert.ok(Math.abs(smallEquityCoupled.effectiveLtvPercent - 70) < 0.0001);
+  assert.ok(smallEquityCoupled.safeBudgetMax > 1_000_000_000);
+  assert.ok(
+    Math.abs(
+      smallEquityCoupled.usableEquityForMax +
+        smallEquityCoupled.hiddenCostMax +
+        smallEquityCoupled.reserveAtMax -
+        500_000_000,
+    ) < 1,
+  );
+  assert.ok(smallEquityCoupled.monthlyPaymentAtMax < 15_000_000);
 });
 
 test("Analysis shareable URL: parseAnalysisSearchParams clamps bounds and round-trips buildAnalysisSharePath", () => {
@@ -2188,6 +2331,8 @@ test("Analysis shareable URL: parseAnalysisSearchParams clamps bounds and round-
   assert.equal(reverseDefaults.mode, "reverse");
   assert.equal(reverseDefaults.rate, 11);
   assert.equal(reverseDefaults.rent, 0);
+  assert.equal(reverseDefaults.buffer, true);
+  assert.equal(reverseDefaults.maxLtv, 70);
 
   const reversePath = buildAnalysisSharePath({
     mode: "reverse",
@@ -2196,6 +2341,8 @@ test("Analysis shareable URL: parseAnalysisSearchParams clamps bounds and round-
     rate: 12.5,
     term: 25,
     rent: 25_000_000,
+    buffer: false,
+    maxLtv: 80,
     ref: "Gia đình anh Nam",
   });
   const parsedReverse = parseAnalysisSearchParams(
@@ -2207,6 +2354,8 @@ test("Analysis shareable URL: parseAnalysisSearchParams clamps bounds and round-
   assert.equal(parsedReverse.rate, 12.5);
   assert.equal(parsedReverse.term, 25);
   assert.equal(parsedReverse.rent, 25_000_000);
+  assert.equal(parsedReverse.buffer, false);
+  assert.equal(parsedReverse.maxLtv, 80);
   assert.equal(parsedReverse.ref, "Gia đình anh Nam");
 });
 
@@ -2734,7 +2883,7 @@ test("parseFinancialLabSearchParams, buildFinancialLabSharePath, and buildFinanc
     sharePath.startsWith("/projects/celestine-westlake?"),
     `Unexpected sharePath: ${sharePath}`,
   );
-  const parsedUrl = new URL(sharePath, "https://thenamadvisory.vn");
+  const parsedUrl = new URL(sharePath, "https://hosochungcu.com");
   assert.equal(parsedUrl.searchParams.get("tab"), "financial-lab");
   assert.equal(
     parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.ltvPercent),
@@ -2798,11 +2947,11 @@ test("parseFinancialLabSearchParams, buildFinancialLabSharePath, and buildFinanc
     loanTermYears: 25,
     postGraceMonthlyPayment: 148_000_000,
     stress2MonthlyNet: -125_000_000,
-    shareUrl: `https://thenamadvisory.vn${sharePath}`,
+    shareUrl: `https://hosochungcu.com${sharePath}`,
   });
   assert.ok(summary.includes("Celestine Westlake"));
   assert.ok(summary.includes("Vay HTLS 100%"));
-  assert.ok(summary.includes("Xem kịch bản chi tiết: https://thenamadvisory.vn"));
+  assert.ok(summary.includes("Xem kịch bản chi tiết: https://hosochungcu.com"));
   assert.ok(!summary.includes("NaN") && !summary.includes("Infinity"));
 });
 
@@ -3481,7 +3630,7 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath round-trip op
     "/projects/celestine-westlake",
     policyScenario,
   );
-  const parsedUrl = new URL(sharePath, "https://thenamadvisory.vn");
+  const parsedUrl = new URL(sharePath, "https://hosochungcu.com");
   assert.equal(
     parsedUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.policyVersion),
     "CSBH_2026.05",
@@ -3544,7 +3693,7 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath handle flTab 
     "/projects/starlake-the-prime-k8ct1",
     { ...defaults, labMode: "stress" },
   );
-  const stressUrl = new URL(stressPath, "https://thenamadvisory.vn");
+  const stressUrl = new URL(stressPath, "https://hosochungcu.com");
   assert.equal(
     stressUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.labMode),
     "stress",
@@ -3560,7 +3709,7 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath handle flTab 
     "/projects/starlake-the-prime-k8ct1",
     { ...defaults, labMode: "living" },
   );
-  const livingUrl = new URL(livingPath, "https://thenamadvisory.vn");
+  const livingUrl = new URL(livingPath, "https://hosochungcu.com");
   assert.equal(
     livingUrl.searchParams.get(FINANCIAL_LAB_QUERY_KEYS.labMode),
     "living",
@@ -3581,7 +3730,7 @@ test("parseFinancialLabSearchParams and buildFinancialLabSharePath handle flTab 
     "/projects/starlake-the-prime-k8ct1",
     { ...defaults, labMode: "payment" },
   );
-  const paymentUrl = new URL(paymentPath, "https://thenamadvisory.vn");
+  const paymentUrl = new URL(paymentPath, "https://hosochungcu.com");
   assert.equal(
     paymentUrl.searchParams.has(FINANCIAL_LAB_QUERY_KEYS.labMode),
     false,

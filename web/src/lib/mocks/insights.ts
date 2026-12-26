@@ -17,20 +17,20 @@ export type MockInsightViewState =
 const DEFAULT_EDITORIAL_SOURCES = [
   {
     title: "Cổng thông tin Quy hoạch & Kiến trúc Hà Nội",
-    url: "https://hanoiestate.vn/methodology",
+    url: "https://hosochungcu.com/methodology",
     publisher: "Sở QHKT Hà Nội · Lưu trữ Hồ Sơ Chung Cư",
     accessedAt: "2026-12-01",
   },
   {
-    title: "Khảo sát thực địa & Rổ hàng chuyển nhượng Tây Hồ Q4/2026",
-    url: "https://hanoiestate.vn/projects",
+    title: "Phân tích rổ hàng mở bán & chuyển nhượng Tây Hồ Q4/2026",
+    url: "https://hosochungcu.com/projects",
     publisher: "Hồ Sơ Chung Cư Research",
     accessedAt: "2026-12-05",
   },
 ];
 
 /**
- * Dữ liệu bài viết nghiên cứu thực địa Tây Hồ & Hà Nội khi D1 fallback hoạt động.
+ * Dữ liệu bài viết phân tích thị trường & dự án chung cư Hà Nội khi D1 fallback hoạt động.
  */
 export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
   {
@@ -211,7 +211,7 @@ export const mockInsightPosts: PostSummary[] = postSummarySchema.array().parse([
     summary:
       "Không phải mọi khu đất sát sông Hồng đều được hưởng lợi như nhau: các dự án nằm trong đê có 1/500 như Ciputra, Celestine Võ Chí Công hưởng lợi kết nối cầu Tứ Liên – cầu Nhật Tân, trong khi đất xen kẹt ngoài đê tiềm ẩn rủi ro cấp sổ và giải tỏa hành lang thoát lũ.",
     methodology:
-      "Đối chiếu phân khu đô thị sông Hồng (R1–R5) với thực địa trục An Dương Vương – Âu Cơ – Xuân Diệu.",
+      "Đối chiếu phân khu đô thị sông Hồng (R1–R5) với dữ liệu hạ tầng trục An Dương Vương – Âu Cơ – Xuân Diệu.",
     sources: DEFAULT_EDITORIAL_SOURCES,
     indexable: true,
     cover:
@@ -354,7 +354,7 @@ Dữ liệu theo dõi liên tục giai đoạn 2022–2026 cho thấy tốc đ�
   unit="%"
 />
 
-<ExpertInsight name="Nguyễn Thế Nam · Cố vấn Thẩm định Độc lập">
+<ExpertInsight name="Nguyễn Thế Nam · Thẩm định Độc lập">
   Khi 74% nguồn cung mới nằm ở ngưỡng trên 75 triệu/m², người mua ở thực không nên chạy theo giá rẻ tương đối ở các dự án thiếu kết nối giao thông. Yếu tố quyết định khả năng giữ tài sản trong 3–5 năm tới là **tỷ lệ lấp đầy cư dân thực** và **chất lượng vận hành sau bàn giao**.
 </ExpertInsight>
 
@@ -372,7 +372,7 @@ So sánh trực tiếp mặt bằng giao dịch thực tế trong Q4/2026 cho th
 />
 
 <TwoColumn>
-### Khảo sát thực địa trục Tây Hồ Tây – Võ Chí Công
+### Phân tích trục Tây Hồ Tây – Võ Chí Công
 
 - Quỹ đất cao tầng nội đô khu vực Starlake và trục Võ Chí Công gần như không còn nguồn cung mới giá thấp.
 - Cộng đồng chuyên gia Hàn Quốc, Nhật Bản và khối đại sứ quán giúp tỷ lệ lấp đầy cho thuê duy trì quanh 88%–92%.
@@ -381,7 +381,7 @@ So sánh trực tiếp mặt bằng giao dịch thực tế trong Q4/2026 cho th
 <SafeImage
   src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2000"
   alt="Không gian đô thị và căn hộ cao cấp khu vực Tây Hồ Tây Hà Nội"
-  caption="Khảo sát thực địa mật độ cây xanh và trục kết nối khu vực Tây Hồ Tây — Q4/2026."
+  caption="Mật độ cây xanh và trục kết nối khu vực Tây Hồ Tây — cập nhật Q4/2026."
 />
 </TwoColumn>
 
@@ -490,7 +490,7 @@ Biểu đồ dưới đây mô phỏng dòng tiền ròng tích lũy (tiền thu
 Mỗi gia đình có mức vốn tự có và nguồn thu nhập khác nhau. Anh/chị có thể nhập trực tiếp giá căn hộ dự kiến, tỷ lệ vay và tiền thuê tham khảo trên [Máy tính Dòng tiền & Stress-Test](/analysis) hoặc đối chiếu trực tiếp từng dự án tại [Danh mục dự án đã kiểm chứng](/projects).
 
 <ContactCta
-  title="Muốn cố vấn chạy riêng bảng dòng tiền 5 năm cho mã căn đang xem?"
+  title="Muốn đối chiếu riêng bảng dòng tiền 5 năm cho mã căn đang xem?"
   description="Gửi thông số căn hộ và chính sách bán hàng, chúng tôi sẽ gửi lại bảng tính PDF chi tiết qua Zalo trong ngày."
 />
 `,
@@ -528,7 +528,7 @@ Qua hơn 60 hồ sơ dự án và sản phẩm chuyển nhượng được độ
   unit="%"
 />
 
-<ExpertInsight name="LS. Trần Quang Minh · Cố vấn Pháp lý Dự án">
+<ExpertInsight name="LS. Trần Quang Minh · Pháp lý Dự án">
   Theo Luật Kinh doanh BĐS 2023 (có hiệu lực đầy đủ), chủ đầu tư chỉ được thu tiền đặt cọc **không quá 5% giá bán** khi nhà ở đã có đủ điều kiện đưa vào kinh doanh. Mọi hình thức "thỏa thuận tư vấn" hay "phiếu giữ chỗ không hoàn lại" thu 15%–30% trước khi có văn bản chấp thuận của Sở Xây dựng đều đẩy toàn bộ rủi ro về phía người mua.
 </ExpertInsight>
 
@@ -557,7 +557,7 @@ Trước khi đặt bút ký bất kỳ văn bản đặt cọc hoặc Hợp đ�
 />
 </TwoColumn>
 
-## Hình ảnh thực địa hạ tầng & quy hoạch
+## Hình ảnh hạ tầng & quy hoạch khu vực
 
 <ImageGallery
   columns="2"
@@ -605,7 +605,7 @@ export function getMockInsightArticle(
   return {
     metadata: postMetadataSchema.parse(post),
     content: `
-## Bối cảnh khảo sát thực địa
+## Bối cảnh dữ liệu & phân tích khu vực
 
 ${post.excerpt}
 

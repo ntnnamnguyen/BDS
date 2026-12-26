@@ -59,7 +59,7 @@ export function ProjectHeroGallery({
       className="min-w-0"
       tabIndex={total > 1 ? 0 : undefined}
       aria-roledescription={total > 1 ? "carousel" : undefined}
-      aria-label={total > 1 ? "Bộ ảnh thực địa dự án" : undefined}
+      aria-label={total > 1 ? "Bộ hình ảnh dự án" : undefined}
       onKeyDown={(event) => {
         if (total <= 1) return;
         if (event.key === "ArrowLeft") {
@@ -122,7 +122,7 @@ export function ProjectHeroGallery({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-tlc-border bg-tlc-elevated px-3.5 py-2.5 dark:bg-tlc-surface">
           <p className="min-w-0 flex-1 truncate font-heading text-xs italic text-tlc-body">
             {currentSlide?.caption || fallbackCaption}
-            {photoTakenAt ? ` · Ảnh thực địa ${photoTakenAt}` : ""}
+            {photoTakenAt ? ` · Cập nhật ${photoTakenAt}` : ""}
             {!photoTakenAt && productLabel ? ` · ${productLabel}` : ""}
           </p>
 

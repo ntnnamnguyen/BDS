@@ -29,6 +29,7 @@ import {
   leadStatusSchema,
   reopenLeadInputSchema,
   submitContactFormSchema,
+  submitWorkFeedbackFormSchema,
   subscribeWatchlistInputSchema,
   updateLeadFollowUpInputSchema,
   WATCHLIST_TOPIC_LABELS,
@@ -189,6 +190,69 @@ export async function submitContact(formData: FormData): Promise<ActionResult> {
     {
       duplicate: "Thông tin này đã tồn tại trong hệ thống ưu tiên.",
       fallback: "Hệ thống đang bận, Quý khách vui lòng thử lại sau ít phút.",
+    },
+  );
+}
+
+export async function submitWorkFeedback(
+  formData: FormData,
+): Promise<ActionResult> {
+  const rawPhone =
+    readFormString(formData, "phone") || readFormString(formData, "phone_number");
+
+  const parsed = submitWorkFeedbackFormSchema.safeParse({
+    fullName:
+      readFormString(formData, "fullName") || readFormString(formData, "name"),
+    email: readFormString(formData, "email"),
+    phone: rawPhone,
+    message: readFormString(formData, "message"),
+    sourcePath: readFormString(formData, "sourcePath") || undefined,
+    clientRequestId: readFormString(formData, "clientRequestId"),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ||
+        "Vui lòng nhập đầy đủ thông tin và Email hoặc SĐT/Zalo.",
+    };
+  }
+
+  if (isApiMockFallbackEnabled()) {
+    const { leadActionResultFixtures } = await import("@/lib/mocks/leads");
+    return leadActionResultFixtures[
+      getMockLeadResult(readFormString(formData, "mockLead"))
+    ];
+  }
+
+  const turnstileCheck = await verifyTurnstileToken({
+    token: readFormString(formData, "cf-turnstile-response"),
+    remoteIp: await resolveClientIp(),
+    expectedAction: "work_feedback",
+  });
+  if (!turnstileCheck.ok) {
+    return { success: false, error: turnstileCheck.error };
+  }
+
+  const preferredContactChannel = parsed.data.email ? "EMAIL" : "ZALO_OR_PHONE";
+  return persistPublicLead(
+    {
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      message: `[Góp ý & Công việc] ${parsed.data.message}`,
+      sourcePath: parsed.data.sourcePath ?? "/contact?tab=work",
+      clientRequestId: parsed.data.clientRequestId,
+      intent: "CONSULTATION",
+      interestData: {
+        kind: "work_feedback",
+        preferredContactChannel,
+      },
+    },
+    {
+      duplicate: "Nội dung này đã được ghi nhận trước đó.",
+      fallback: "Hệ thống đang bận, vui lòng thử lại sau ít phút.",
     },
   );
 }

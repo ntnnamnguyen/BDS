@@ -11,7 +11,7 @@ const EXPLAINER_CARDS = [
   {
     title: "Ngưỡng dự phòng an toàn",
     description:
-      "Khuyến nghị vay tối đa 50% và chuẩn bị sẵn tối thiểu 12 tháng tiền mặt trả nợ khi hết thời gian HTLS 0%.",
+      "Thận trọng vay ≤ 50% hoặc tối đa 70%–80% chuẩn ngân hàng; dự phòng 12 tháng trả nợ thực tế và 2% KPBT.",
   },
   {
     title: "Chi phí ẩn cần dự trù",
@@ -27,11 +27,11 @@ const BENCHMARK_STANDARDS = [
   },
   {
     label: "Biên an toàn",
-    value: "LTV ≤ 50%",
+    value: "LTV 50% – 70%",
   },
   {
     label: "Quỹ dự phòng",
-    value: "≥ 12 tháng",
+    value: "≥ 12 tháng trả nợ",
   },
 ] as const;
 

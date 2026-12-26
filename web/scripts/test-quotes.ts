@@ -201,7 +201,7 @@ test("Fixture 4: buildQuoteSummaryCardPayload switches yearly vs installments an
   assert.equal(ttsPayload.scheduleMode, "installments");
   assert.equal(ttsPayload.scheduleRows.length, 4);
 
-  const quoteUrl = `https://hanoiestate.vn/q/${starlakePublic.shortCode}`;
+  const quoteUrl = `https://hosochungcu.com/q/${starlakePublic.shortCode}`;
   const zaloMsg = buildQuoteZaloMessage(starlakePublic, quoteUrl);
   assert.ok(zaloMsg.includes("Starlake The Prime"));
   assert.ok(zaloMsg.includes("K8C-1105"));

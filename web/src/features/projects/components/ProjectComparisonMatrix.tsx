@@ -490,7 +490,7 @@ export function ProjectComparisonMatrix({
               headingAs="h2"
               align="auto"
               tone="surface"
-              title="Cần cố vấn đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?"
+              title="Cần bảng đối chiếu chuyên sâu theo khẩu vị vốn của anh/chị?"
               description={
                 <span className="hidden sm:inline">
                   Gửi trực tiếp danh sách {activeItems.length} dự án
@@ -505,8 +505,8 @@ export function ProjectComparisonMatrix({
                   sourcePath="/projects/compare"
                   interestData={interestData}
                   scenarioSummary={scenarioSummary}
-                  defaultMessage={`Tôi muốn cố vấn phân tích chọn 1 trong ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""}: ${activeItems.map((item) => item.name).join(", ")}.`}
-                  triggerLabel={`Nhờ cố vấn chọn 1 trong ${activeItems.length} dự án`}
+                  defaultMessage={`Tôi muốn đối chiếu chi tiết 1 trong ${activeItems.length} dự án${activeUnitLabel ? ` (phân khúc ${activeUnitLabel})` : ""}: ${activeItems.map((item) => item.name).join(", ")}.`}
+                  triggerLabel={`Đối chiếu 1 trong ${activeItems.length} dự án`}
                   triggerVariant="primary"
                   triggerClassName="w-full"
                 />

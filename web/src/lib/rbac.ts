@@ -19,7 +19,8 @@ export type AdminPermission =
   | "leads:write"
   | "leads:anonymize"
   | "audit:read"
-  | "users:manage";
+  | "users:manage"
+  | "site_contact:manage";
 
 export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
   ADMIN: "Quản trị viên (ADMIN)",
@@ -45,6 +46,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "leads:anonymize",
     "audit:read",
     "users:manage",
+    "site_contact:manage",
   ],
   EDITOR: [
     "dashboard:read",

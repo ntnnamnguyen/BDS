@@ -27,7 +27,7 @@ const SLIDE_INTERVAL_MS = 6500;
 
 const FALLBACK_SLIDE: HomeHeroSlideItem = {
   id: "fallback-hero",
-  name: "Khảo sát thực địa Tây Hồ & Hà Nội",
+  name: "Hồ sơ dự án Tây Hồ & Hà Nội",
   slug: null,
   location: "Tây Hồ, Hà Nội",
   imageUrl: "/images/project-fallback.svg",
@@ -90,7 +90,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
   return (
     <section
       className="bg-tlc-canvas pb-6 pt-3 sm:pb-10 sm:pt-5 lg:pb-12 lg:pt-6"
-      aria-label="Giới thiệu Hồ Sơ Chung Cư và ảnh thực địa"
+      aria-label="Giới thiệu Hồ Sơ Chung Cư và hình ảnh dự án"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative isolate flex min-h-[430px] flex-col justify-between overflow-hidden rounded-none border border-tlc-border bg-tlc-scrim sm:min-h-[490px] lg:min-h-[540px]">
@@ -112,7 +112,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                 >
                   <ResponsiveImage
                     src={slide.imageUrl}
-                    alt={`Ảnh thực địa dự án ${slide.name} tại ${slide.location}`}
+                    alt={`Hình ảnh dự án ${slide.name} tại ${slide.location}`}
                     preset="hero"
                     fill
                     priority={index === 0}
@@ -137,7 +137,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
               Nhìn rõ rủi ro &amp; dòng tiền, trước khi xuống tiền.
             </h1>
             <p className="mt-4 max-w-[36ch] font-heading text-[length:var(--text-fluid-body)] italic leading-relaxed text-tlc-on-scrim/88 sm:mt-5 sm:max-w-xl sm:text-base">
-              Thẩm định độc lập BĐS Hà Nội — 6 mốc pháp lý gốc &amp;{" "}
+              Đối chiếu 6 mốc pháp lý gốc, mặt bằng &amp;{" "}
               <span className="whitespace-nowrap">Stress-Test dòng tiền.</span>
             </p>
             <MetaList
@@ -147,7 +147,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
               className="mt-5 font-sans text-xs font-normal text-tlc-on-scrim/80 sm:mt-6"
               items={[
                 <span key="showcase-count" className="tabular-nums">
-                  {showcaseCount} hồ sơ thực địa
+                  {showcaseCount} hồ sơ dự án
                 </span>,
                 "6 mốc pháp lý gốc",
                 "Không gọi làm phiền",
@@ -169,7 +169,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                   <div
                     className="flex items-center gap-1 sm:gap-1.5"
                     role="tablist"
-                    aria-label="Chọn ảnh thực địa"
+                    aria-label="Chọn ảnh dự án"
                   >
                     {safeSlides.map((slide, index) => {
                       const isActive = index === currentIndex;
@@ -179,7 +179,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                           type="button"
                           role="tab"
                           aria-selected={isActive}
-                          aria-label={`Xem ảnh thực địa ${slide.name}`}
+                          aria-label={`Xem ảnh dự án ${slide.name}`}
                           onClick={() => selectSlide(index)}
                           className="group flex h-6 cursor-pointer items-center py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tlc-on-scrim"
                         >
@@ -228,7 +228,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                 <span className="truncate font-medium">{activeSlide.name}</span>
                 {activeSlide.photoTakenAt && (
                   <span className="hidden shrink-0 font-heading text-xs italic text-tlc-on-scrim/75 md:inline">
-                    · Thực địa {activeSlide.photoTakenAt}
+                    · Cập nhật {activeSlide.photoTakenAt}
                   </span>
                 )}
                 {activeSlide.legalLabel && (

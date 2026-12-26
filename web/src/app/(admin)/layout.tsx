@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Hồ Sơ Chung Cư - Admin Panel",
-  description: "Hệ thống quản trị bất động sản hạng sang",
+  description: "Hệ thống quản trị Hồ Sơ Chung Cư",
   robots: {
     index: false,
     follow: false,

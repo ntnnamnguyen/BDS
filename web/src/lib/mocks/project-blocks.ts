@@ -758,7 +758,7 @@ const RAW_MOCK_CIPUTRA_VILLA_BLOCKS = [
     id: "ciputra-location",
     type: "LOCATION",
     data: {
-      tagline: "Vị trí thực địa",
+      tagline: "Vị trí dự án",
       heading: "Trung tâm khu compound Quốc tế Ciputra — Phú Thượng",
       description:
         "Tiếp cận trực tiếp trục Võ Chí Công — cầu Nhật Tân, chỉ 5 phút tới Lotte Mall West Lake và 18 phút tới sân bay Nội Bài.",
@@ -928,7 +928,7 @@ const RAW_MOCK_CIPUTRA_VILLA_BLOCKS = [
     id: "ciputra-gallery",
     type: "IMAGE_GALLERY",
     data: {
-      heading: "Hình ảnh thực địa Khu K & Khu T Ciputra",
+      heading: "Hình ảnh Khu K & Khu T Ciputra",
       subHeading: "Kiến trúc biệt thự song lập, sân vườn riêng và trục đường nội khu nhiều cây xanh.",
       layout: "grid",
       aspectRatio: "video",
@@ -1372,7 +1372,7 @@ const RAW_MOCK_STARLAKE_PRIME_BLOCKS = [
     id: "starlake-gallery",
     type: "IMAGE_GALLERY",
     data: {
-      heading: "Thư viện hình ảnh & Hiện trường Starlake K8CT1",
+      heading: "Thư viện hình ảnh & Phối cảnh Starlake K8CT1",
       subHeading: "Ảnh phối cảnh 2 tháp K8-A, K8-B và hạ tầng trục đường 40m đã thông xe.",
       layout: "grid",
       aspectRatio: "video",
@@ -1504,7 +1504,7 @@ const RAW_MOCK_NGOAI_GIAO_DOAN_BLOCKS = [
         "Ưu điểm lớn nhất của N01T8 là tính sẵn sàng cao: đã hoàn thiện pháp lý Sổ hồng từng căn, tiện ích chân đế và trường học quốc tế hoạt động ổn định, không phụ thuộc tiến độ xây dựng.\n\nĐiểm cần lưu ý là ngôn ngữ sảnh lễ tân và kính mặt ngoài thuộc thế hệ bàn giao trước năm 2021, đồng thời một số trục căn hướng Tây cần giải pháp rèm cách nhiệt buổi chiều.",
       image:
         "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1600&auto=format&fit=crop",
-      imageAlt: "Phối cảnh thực tế tòa Ngoại Giao Đoàn N01T8",
+      imageAlt: "Hình ảnh tòa Ngoại Giao Đoàn N01T8",
       keyFacts: [
         { label: "Khu đô thị", value: "Ngoại Giao Đoàn (Xuân Tảo)" },
         { label: "Diện tích khu căn hộ", value: "1,1 ha (cụm N01)" },
@@ -1624,7 +1624,7 @@ const RAW_MOCK_NGOAI_GIAO_DOAN_BLOCKS = [
     id: "ngd-gallery",
     type: "IMAGE_GALLERY",
     data: {
-      heading: "Hình ảnh thực tế cụm N01 Ngoại Giao Đoàn",
+      heading: "Hình ảnh cụm N01 Ngoại Giao Đoàn",
       subHeading: "Toàn cảnh tòa tháp, sảnh cư dân và trục căn 3PN góc nhìn công viên.",
       layout: "grid",
       aspectRatio: "video",
@@ -1860,7 +1860,7 @@ const RAW_MOCK_CELESTINE_BLOCKS = [
         "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
       imageAlt: "Phối cảnh Celestine Westlake Võ Chí Công Tây Hồ",
       keyFacts: [
-        { label: "Vị trí thực địa", value: "300 Võ Chí Công, Phú Thượng" },
+        { label: "Vị trí dự án", value: "300 Võ Chí Công, Phú Thượng" },
         { label: "Quy mô dự án", value: "2 tòa tháp cao cấp · 3 tầng hầm" },
         { label: "Mật độ căn", value: "216 căn giới hạn" },
         { label: "Cơ cấu diện tích", value: "126 m² – 220 m² (3PN–4PN)" },

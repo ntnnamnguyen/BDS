@@ -53,9 +53,9 @@ export function InsightsExplorer({ initialPosts }: Props) {
         <header className="mb-5 border-b border-tlc-border pb-4 sm:mb-7 sm:pb-6">
           <SectionHeading
             as="h1"
-            subtitle="Báo cáo thực địa · Cập nhật định kỳ"
-            title="Báo cáo & Ghi chép thực địa"
-            description="Khảo sát thực địa, bảng dữ liệu đối chiếu và tóm tắt nhanh 30 giây."
+            subtitle="Phân tích & Dữ liệu · Cập nhật định kỳ"
+            title="Phân tích & Thị trường"
+            description="Phân tích quy hoạch, pháp lý dự án, bảng dữ liệu đối chiếu và tóm tắt nhanh 30 giây."
             descriptionClassName="hidden sm:block"
             className="mb-0 sm:mb-0"
           />
@@ -97,7 +97,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Tìm kiếm báo cáo thực địa"
+                aria-label="Tìm kiếm báo cáo phân tích"
                 placeholder="Tìm Starlake, Ciputra, pháp lý..."
                 className="h-10 rounded-[4px] border-tlc-border bg-tlc-surface pl-9 pr-8 text-base text-tlc-ink placeholder:text-tlc-muted focus-visible:border-tlc-pine focus-visible:ring-0 md:text-xs"
               />
@@ -191,7 +191,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
 
         {/* Lưới danh sách các báo cáo còn lại */}
         {listPosts.length > 0 && (
-          <section aria-label="Danh sách báo cáo thực địa">
+          <section aria-label="Danh sách báo cáo phân tích">
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2 md:gap-y-7 lg:grid-cols-3 lg:gap-x-7">
               {listPosts.map((post) => (
                 <Link
@@ -230,7 +230,7 @@ export function InsightsExplorer({ initialPosts }: Props) {
                     </p>
 
                     <div className="mx-5 mt-auto mb-5 hidden items-center justify-between border-t border-tlc-border pt-3 text-xs font-medium text-tlc-pine md:flex">
-                      <span>Đọc báo cáo thực địa</span>
+                      <span>Đọc báo cáo phân tích</span>
                       <ArrowRight
                         className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                         aria-hidden="true"

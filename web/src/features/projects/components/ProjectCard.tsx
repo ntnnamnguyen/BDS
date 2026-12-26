@@ -178,7 +178,7 @@ export function ProjectCard({
           : "border-tlc-border",
       )}
     >
-      {/* Track 1: Ảnh thực địa sạch 100% sắc góc 0px — hỗ trợ lướt nhanh ảnh thực địa */}
+      {/* Track 1: Ảnh dự án sạch 100% sắc góc 0px — hỗ trợ lướt nhanh thư viện ảnh */}
       <div
         className="relative min-w-0 aspect-[16/10] overflow-hidden rounded-none bg-tlc-media"
         onTouchStart={handleTouchStart}

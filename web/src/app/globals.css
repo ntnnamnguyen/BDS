@@ -108,12 +108,12 @@
   color-scheme: light;
 
   --tlc-canvas: var(--bg-canvas);
-  --tlc-surface: var(--tna-neutral-100);
+  --tlc-surface: var(--hsc-neutral-100);
   --tlc-elevated: var(--bg-surface);
-  --tlc-subtle: var(--tna-pine-100);
-  --tlc-media: var(--tna-neutral-200);
-  --tlc-scrim: var(--tna-pine-950);
-  --tlc-on-scrim: var(--tna-neutral-50);
+  --tlc-subtle: var(--hsc-pine-100);
+  --tlc-media: var(--hsc-neutral-200);
+  --tlc-scrim: var(--hsc-pine-950);
+  --tlc-on-scrim: var(--hsc-neutral-50);
 
   --tlc-border: var(--border-default);
   --tlc-border-strong: #C6C0B4;
@@ -124,8 +124,8 @@
 
   --tlc-pine: var(--brand-primary);
   --tlc-pine-hover: #122C25;
-  --tlc-pine-on: var(--tna-neutral-0);
-  --tlc-pine-tint: var(--tna-pine-100);
+  --tlc-pine-on: var(--hsc-neutral-0);
+  --tlc-pine-tint: var(--hsc-pine-100);
   --tlc-pine-border: #C4D6CE;
 
   --tlc-bronze: var(--brand-accent-text);
@@ -135,10 +135,10 @@
   --tlc-bronze-active-border: #B58550;
   --tlc-brand-gold: var(--brand-accent);
 
-  --tlc-brand-panel: var(--tna-pine-800);
-  --tlc-brand-panel-border: var(--tna-pine-700);
-  --tlc-brand-panel-on: var(--tna-neutral-50);
-  --tlc-brand-panel-gold: var(--tna-bronze-300);
+  --tlc-brand-panel: var(--hsc-pine-800);
+  --tlc-brand-panel-border: var(--hsc-pine-700);
+  --tlc-brand-panel-on: var(--hsc-neutral-50);
+  --tlc-brand-panel-gold: var(--hsc-bronze-300);
 
   --tlc-safe: #1D6E42;
   --tlc-safe-bg: #EEF7F2;
@@ -209,7 +209,7 @@
   --tlc-brand-panel: #162B24;
   --tlc-brand-panel-border: #24453A;
   --tlc-brand-panel-on: #F3F2EE;
-  --tlc-brand-panel-gold: var(--tna-bronze-300);
+  --tlc-brand-panel-gold: var(--hsc-bronze-300);
 
   --tlc-safe: #57C488;
   --tlc-safe-bg: #12261C;

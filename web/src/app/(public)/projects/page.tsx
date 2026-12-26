@@ -24,9 +24,9 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-const PROJECTS_PAGE_TITLE = "Danh mục dự án BĐS Hà Nội đã thẩm định độc lập";
+const PROJECTS_PAGE_TITLE = "Danh mục dự án chung cư Hà Nội đã kiểm chứng";
 const PROJECTS_PAGE_DESCRIPTION =
-  "Danh mục dự án bất động sản Hà Nội đa dạng tầm tài chính, thẩm định công tâm theo 6 mốc pháp lý gốc, giá bán thực tế, dòng tiền và cảnh báo điểm trừ trước khi mua.";
+  "Danh mục dự án chung cư Hà Nội đa dạng tầm tài chính, đối chiếu công tâm theo 6 mốc pháp lý gốc, giá bán thực tế, dòng tiền và cảnh báo điểm trừ trước khi mua.";
 
 interface ProjectsSearchParams {
   search?: string;

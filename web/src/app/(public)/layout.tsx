@@ -9,15 +9,16 @@ import { PUBLIC_NAVIGATION_ITEMS } from "@/config/navigation";
 import { Analytics } from "@/components/analytics/Analytics";
 import { CompareTrayBar } from "@/features/projects/components/CompareTrayBar";
 import { CompareTrayProvider } from "@/features/projects/components/CompareTrayContext";
+import { getPublicSiteContact } from "@/server/site/contact-settings.service";
 
 export const metadata: Metadata = {
   title: {
-    default: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
+    default: `Hồ sơ pháp lý & Công cụ Chung cư Hà Nội | ${siteConfig.name}`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
   openGraph: {
-    title: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
+    title: `Hồ sơ pháp lý & Công cụ Chung cư Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     url: absoluteUrl("/"),
     siteName: siteConfig.name,
@@ -28,24 +29,26 @@ export const metadata: Metadata = {
         url: absoluteUrl("/opengraph-image"),
         width: 1200,
         height: 630,
-        alt: `${siteConfig.name} — Thẩm định bất động sản dựa trên dữ liệu thực địa`,
+        alt: `${siteConfig.name} — Hồ sơ pháp lý & công cụ chung cư Hà Nội`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Thẩm định độc lập & Công cụ BĐS Hà Nội | ${siteConfig.name}`,
+    title: `Hồ sơ pháp lý & Công cụ Chung cư Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
     images: [absoluteUrl("/twitter-image")],
   },
   robots: { index: true, follow: true },
 };
 
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const siteContact = await getPublicSiteContact();
+
   return (
     <ThemeProvider
       attribute="class"
@@ -65,7 +68,7 @@ export default function PublicLayout({
           <div id="main-content" tabIndex={-1} className="flex-1">
             {children}
           </div>
-          <Footer />
+          <Footer contact={siteContact} />
           <CompareTrayBar />
           <Analytics />
           <Toaster

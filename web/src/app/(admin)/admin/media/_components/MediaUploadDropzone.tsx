@@ -153,7 +153,7 @@ export function MediaUploadDropzone({
           <p className="text-xs text-slate-400 mt-1">
             Tệp sẽ được lưu vào thư mục{" "}
             <code className="font-mono text-[#1F3A32]">
-              hanoi-estate/{selectedFolder}
+              ho-so-chung-cu/{selectedFolder}
             </code>
           </p>
         </div>

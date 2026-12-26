@@ -142,6 +142,27 @@ function renderScenarioBody(data: Record<string, unknown>) {
       return <InterestMetricGrid columnsClass="grid-cols-1 sm:grid-cols-2" items={items} />;
     }
 
+    case "work_feedback":
+      return (
+        <InterestMetricGrid
+          columnsClass="grid-cols-1 sm:grid-cols-2"
+          items={[
+            {
+              label: "Phân loại",
+              value: "Góp ý & Liên hệ công việc",
+            },
+            {
+              label: "Kênh phản hồi",
+              value:
+                data.preferredContactChannel === "EMAIL"
+                  ? "Email"
+                  : "Zalo / SĐT",
+              valueClassName: "text-[#1F3A32]",
+            },
+          ]}
+        />
+      );
+
     default:
       return (
         <pre className="rounded-lg bg-slate-50 p-3 text-xs font-mono text-slate-700 overflow-x-auto">
