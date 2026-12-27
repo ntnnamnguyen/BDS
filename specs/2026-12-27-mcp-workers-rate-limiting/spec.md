@@ -1,6 +1,6 @@
 # SPEC: Workers Rate Limiting Binding cho MCP Endpoints (`/api/mcp/internal` & `/api/mcp` · Free Plan)
 
-> **Trạng thái:** `READY` *(Điều kiện tiên quyết: chỉ chạy sau khi `specs/2026-12-27-public-remote-mcp-server/spec.md` — SPEC 3 — đã hoàn tất `DONE` và có đủ cả 2 route `/api/mcp/internal` và `/api/mcp`)*
+> **Trạng thái:** `DONE` *(Điều kiện tiên quyết: chỉ chạy sau khi `specs/2026-12-27-public-remote-mcp-server/spec.md` — SPEC 3 — đã hoàn tất `DONE` và có đủ cả 2 route `/api/mcp/internal` và `/api/mcp`)*
 > **Ngày tạo:** `2026-12-27`
 > **Người lập SPEC (Architect):** Gemini (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`

@@ -15,8 +15,8 @@ Browser -> Cloudflare Workers (vinext / Next.js App Router :3001)
              ├── src/app/        (Public SSR/SEO routes, Admin routes, Route Handlers)
              ├── src/features/   (UI Components, Server Actions, Zod Schemas)
              └── src/server/     (Domain Services, Policies, Prisma D1, R2, Turnstile)
-                    ├── D1 Binding: DB (hanoi-estate-db)
-                    └── R2 Binding: MEDIA_BUCKET (hanoi-estate-media)
+                    ├── D1 Binding: DB (hosochungcu-db)
+                    └── R2 Binding: MEDIA_BUCKET (hosochungcu-media)
 ```
 
 ## Chạy local

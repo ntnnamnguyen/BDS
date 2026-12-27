@@ -1,6 +1,6 @@
 # SPEC 3: Public Read-Only Remote MCP Server (/api/mcp · Streamable HTTP · Public Discovery, Deterministic Financial Calculators & Deep-Link Funnel)
 
-> **Trạng thái:** `READY`
+> **Trạng thái:** `DONE`
 > **Ngày tạo:** `2026-12-27`
 > **Người lập SPEC (Architect):** Gemini (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`
