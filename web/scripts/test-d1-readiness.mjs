@@ -226,7 +226,7 @@ test("init-local-d1.mjs is idempotent across consecutive runs and records d1_mig
   }
 });
 
-test("package.json defines cf d1 migration scripts pointing to hanoi-estate-db and prisma/migrations", () => {
+test("package.json defines cf d1 migration scripts pointing to hosochungcu-db and prisma/migrations", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8"),
   );
@@ -243,8 +243,8 @@ test("package.json defines cf d1 migration scripts pointing to hanoi-estate-db a
     const command = scripts[name];
     assert.equal(typeof command, "string", `Missing script ${name}`);
     assert.ok(
-      command.includes("hanoi-estate-db"),
-      `Script ${name} must target hanoi-estate-db`,
+      command.includes("hosochungcu-db"),
+      `Script ${name} must target hosochungcu-db`,
     );
     assert.ok(
       command.includes("--dir prisma/migrations"),

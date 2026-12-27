@@ -6,7 +6,7 @@ const cache = await createWorkersCacheConfig();
 export default defineConfig({
   worker: defineWorker({
     ...cache,
-    name: "hanoi-estate-web",
+    name: "hosochungcu-web",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-10",
     compatibilityFlags: ["nodejs_compat"],
@@ -24,8 +24,16 @@ export default defineConfig({
     env: {
       ...cache.env,
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ name: "hanoi-estate-db" }),
-      MEDIA_BUCKET: bindings.r2({ name: "hanoi-estate-media" }),
+      DB: bindings.d1({ name: "hosochungcu-db" }),
+      MEDIA_BUCKET: bindings.r2({ name: "hosochungcu-media" }),
+      INTERNAL_MCP_LIMITER: bindings.rateLimit({
+        namespace: "1001",
+        simple: { limit: 60, period: 60 },
+      }),
+      PUBLIC_MCP_LIMITER: bindings.rateLimit({
+        namespace: "1002",
+        simple: { limit: 60, period: 60 },
+      }),
     },
   }),
 });

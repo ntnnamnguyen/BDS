@@ -3,6 +3,7 @@ import {
   readBoundedJsonBody,
 } from "@/server/mcp/internal-auth";
 import { handleInternalMcpRequest } from "@/server/mcp/internal-server";
+import { enforceInternalMcpRateLimit } from "@/server/mcp/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,9 @@ function jsonResponse(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimited = await enforceInternalMcpRateLimit(request);
+  if (rateLimited) return rateLimited;
+
   const auth = await authenticateInternalMcpRequest(request);
   if (!auth.ok) {
     return jsonResponse(
@@ -76,6 +80,9 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
+  const rateLimited = await enforceInternalMcpRateLimit(request);
+  if (rateLimited) return rateLimited;
+
   const auth = await authenticateInternalMcpRequest(request);
   if (!auth.ok) {
     return jsonResponse(

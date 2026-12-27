@@ -126,6 +126,27 @@ await requireFile("src/server/mcp/internal-auth.ts", [
   ["constant-time bearer verification", /verifyBearerTokenConstantTime/],
   ["internal mcp token env", /MCP_INTERNAL_TOKEN/],
 ]);
+await requireFile("src/app/api/mcp/route.ts", [
+  ["public mcp noindex header", /X-Robots-Tag/],
+  ["public mcp kill-switch", /PUBLIC_MCP_ENABLED/],
+  ["public mcp cors header", /PUBLIC_MCP_CORS_HEADERS|Access-Control-Allow-Origin/],
+]);
+await requireFile("src/server/mcp/public-tools-discovery.ts", [
+  ["geo project gate", /getGeoProjectDataBySlug/],
+  ["geo article gate", /getGeoArticleDataBySlug/],
+  ["geo index gate", /getLlmsIndexData/],
+]);
+await requireFile("src/lib/seo/geo-markdown.ts", [
+  ["public mcp endpoint discovery", /\/api\/mcp/],
+]);
+await requireFile(".env.example", [
+  ["public mcp kill-switch documented", /PUBLIC_MCP_ENABLED/],
+]);
+await requireFile("cloudflare.config.ts", [
+  ["internal mcp rate limiter binding", /INTERNAL_MCP_LIMITER/],
+  ["public mcp rate limiter binding", /PUBLIC_MCP_LIMITER/],
+  ["workers rateLimit helper", /bindings\.rateLimit/],
+]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");
 if (/pk\.[A-Za-z0-9_-]{20,}/.test(envExample)) {

@@ -753,6 +753,13 @@ export function renderLlmsIndexMarkdown(input: LlmsIndexInput): string {
 
   lines.push(
     "",
+    "## Public MCP Server (Remote Streamable HTTP)",
+    "",
+    `- **Endpoint (Open Read-Only):** ${absoluteUrl("/api/mcp")}`,
+    "- **8 công cụ công khai:** `search_projects`, `get_project_dossier`, `compare_projects`, `search_insights`, `simulate_project_payment_options`, `calculate_mortgage_stress_test`, `calculate_safe_budget`, `calculate_living_costs`.",
+    "- **Tài nguyên & Prompt:** 4 static resources (`hosochungcu://public/index`, `methodology`, `areas`, `tools-guide`), 2 dynamic templates (`projects/{slug}`, `articles/{slug}`) và 3 workflow prompts cho người mua nhà.",
+    "- **Lưu ý tích hợp:** Chỉ đọc dữ liệu đã vượt cổng công khai, không chứa PII, mọi kết quả đều gắn mốc `priceAsOf`/`legalCheckedAt` và `deepLinks` về công cụ trực quan trên web.",
+    "",
     "## Phiên bản đầy đủ",
     "",
     `- [Toàn bộ hồ sơ & phân tích (llms-full.txt)](${absoluteUrl("/llms-full.txt")}): Bản tổng hợp Markdown đầy đủ (quy trình thẩm định, hồ sơ dự án, bảng giá, căn mẫu, CSBH đang hiệu lực và bài viết chuyên sâu).`,
