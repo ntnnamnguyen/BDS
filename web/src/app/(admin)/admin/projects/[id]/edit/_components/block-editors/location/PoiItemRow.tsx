@@ -2,6 +2,11 @@
 
 import { MapPinned, Trash2 } from "lucide-react";
 
+import {
+  POI_OPERATIONAL_STATUSES,
+  POI_STATUS_META,
+  type PoiOperationalStatus,
+} from "@/features/pois/visuals";
 import type { LocationBlockData } from "@/features/projects/schemas";
 
 import {
@@ -125,7 +130,7 @@ export function PoiItemRow({
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
         <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
           <input
             type="checkbox"
@@ -137,6 +142,28 @@ export function PoiItemRow({
           />
           Đánh dấu điểm kết nối nổi bật
         </label>
+
+        <div className="flex items-center gap-2">
+          <label className="text-[11px] font-semibold text-slate-500">
+            Trạng thái:
+          </label>
+          <select
+            value={item.status ?? "OPERATIONAL"}
+            onChange={(event) =>
+              onChange({
+                ...item,
+                status: event.target.value as PoiOperationalStatus,
+              })
+            }
+            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-[#1F3A32] focus:outline-none"
+          >
+            {POI_OPERATIONAL_STATUSES.map((statusKey) => (
+              <option key={statusKey} value={statusKey}>
+                {POI_STATUS_META[statusKey].label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );

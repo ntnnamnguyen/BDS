@@ -20,7 +20,7 @@ import {
   WATCHLIST_TOPIC_LABELS,
   WATCHLIST_TOPICS,
   type WatchlistTopic,
-} from "@/features/leads/schemas";
+} from "@/features/leads/constants";
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 

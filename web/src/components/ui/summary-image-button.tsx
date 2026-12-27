@@ -17,10 +17,7 @@ import {
   isInAppBrowser,
   shouldUseNativeMobileShare,
 } from "@/lib/export/share-client";
-import {
-  renderSummaryCardPng,
-  type SummaryCardPayload,
-} from "@/lib/share/summary-card";
+import type { SummaryCardPayload } from "@/lib/share/summary-card";
 
 export interface SummaryImageButtonProps {
   buildPayload: () => SummaryCardPayload;
@@ -129,6 +126,7 @@ export function SummaryImageButton({
 
     try {
       const payload = buildPayload();
+      const { renderSummaryCardPng } = await import("@/lib/share/summary-card");
       const blob = await renderSummaryCardPng(payload);
       const inApp = isInAppBrowser();
 

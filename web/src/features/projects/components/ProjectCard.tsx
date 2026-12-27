@@ -19,9 +19,11 @@ import {
 import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
-  type LegalDossier,
-  type ProjectProductType,
-  type SalesStatus,
+} from "@/features/projects/labels";
+import type {
+  LegalDossier,
+  ProjectProductType,
+  SalesStatus,
 } from "@/features/projects/schemas";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import { cn } from "@/lib/utils";

@@ -104,6 +104,24 @@ test("all migrations apply cleanly on SQLite and create required tables and colu
     for (const column of ["intent", "watchlist_topics"]) {
       assert.ok(leadColumns.has(column), `Missing leads.${column} column`);
     }
+
+    const poiColumns = new Set(
+      db
+        .prepare('PRAGMA table_info("poi_landmarks")')
+        .all()
+        .map((column) => String(column.name)),
+    );
+    assert.ok(poiColumns.has("status"), "Missing poi_landmarks.status column");
+
+    const statusRows = db
+      .prepare('SELECT "status", COUNT(*) AS c FROM "poi_landmarks" GROUP BY "status"')
+      .all();
+    const countsByStatus = Object.fromEntries(
+      statusRows.map((row) => [String(row.status), Number(row.c)]),
+    );
+    assert.equal(countsByStatus.OPERATIONAL, 159);
+    assert.equal(countsByStatus.UNDER_CONSTRUCTION, 16);
+    assert.equal(countsByStatus.PLANNED, 2);
   } finally {
     db.close();
   }
@@ -186,6 +204,17 @@ test("init-local-d1.mjs is idempotent across consecutive runs and records d1_mig
 
     assert.equal(rows.length, migrationFiles.length);
     assert.deepEqual(rows, migrationFiles);
+
+    const correctedPois = db
+      .prepare(
+        `SELECT "slug", "lat", "lng" FROM "poi_landmarks" WHERE "slug" IN ('cong-vien-tuoi-tre-thu-do', 'dai-hoc-xay-dung-ha-noi')`,
+      )
+      .all();
+    assert.equal(correctedPois.length, 2);
+    for (const poi of correctedPois) {
+      assert.ok(Number(poi.lat) > 20.99 && Number(poi.lat) < 21.02, `${poi.slug} lat must be in inner Hai Ba Trung`);
+      assert.ok(Number(poi.lng) > 105.83 && Number(poi.lng) < 105.87, `${poi.slug} lng must be in inner Hai Ba Trung`);
+    }
   } finally {
     if (db) {
       db.close();

@@ -82,7 +82,7 @@ function isSafeExternalUrl(raw?: string | null): boolean {
   return (
     trimmed.startsWith("https://") ||
     trimmed.startsWith("http://") ||
-    trimmed.startsWith("/")
+    (trimmed.startsWith("/") && !trimmed.startsWith("//"))
   );
 }
 

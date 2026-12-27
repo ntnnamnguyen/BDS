@@ -52,6 +52,7 @@ function invalidateSalesPolicyPaths(projectId: string, projectSlug?: string) {
   updateTag("admin-projects");
   updateTag("projects");
   revalidatePath("/admin/projects");
+  revalidatePath("/projects/compare");
   revalidatePath(`/admin/projects/${projectId}/edit`);
   revalidatePath(`/admin/projects/${projectId}/preview`);
   if (projectSlug) {

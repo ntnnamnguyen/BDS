@@ -26,11 +26,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { suggestPoisForProjectAction } from "@/features/pois/actions";
+import { PoiStatusDot } from "@/features/pois/components/PoiStatusDot";
 import {
   POI_CATEGORIES,
   type PoiTravelTimeSource,
   type RankedPoiSuggestion,
 } from "@/features/pois/schemas";
+import {
+  POI_STATUS_META,
+  resolvePoiCategoryColor,
+} from "@/features/pois/visuals";
 import type { LocationBlockData } from "@/features/projects/schemas";
 import { normalizeVietnameseText } from "@/lib/format";
 
@@ -82,6 +87,8 @@ export function mergeSelectedCatalogPois(
         lng: landmark.lng,
       },
       highlight: false,
+      category: landmark.category,
+      status: landmark.status,
     };
 
     const targetGroupItem =
@@ -409,12 +416,24 @@ function PoiCatalogPickerBody({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <PoiStatusDot
+                      status={landmark.status}
+                      color={resolvePoiCategoryColor(landmark.category, false)}
+                      size={11}
+                    />
                     <span className="font-semibold text-slate-900">
                       {landmark.name}
                     </span>
                     <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                       {landmark.category}
                     </span>
+                    {landmark.status !== "OPERATIONAL" && (
+                      <span
+                        className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${POI_STATUS_META[landmark.status].adminBadgeClass}`}
+                      >
+                        {POI_STATUS_META[landmark.status].label}
+                      </span>
+                    )}
                     {landmark.isRegional && (
                       <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                         <Globe2 size={10} aria-hidden="true" />

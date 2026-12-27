@@ -2,18 +2,35 @@ import "server-only";
 
 import { calculateCrowFliesMeters } from "@/features/projects/location";
 import {
+  DEFAULT_VERIFICATION_ANCHORS,
+  evaluatePoiCoordinateQuality,
+  findNearestPeerPoi,
+  roundCoordinate6,
+} from "@/features/pois/coordinate-quality";
+import {
+  bulkImportPoisInputSchema,
   createPoiLandmarkInputSchema,
   DEFAULT_SEED_POI_LANDMARKS,
   estimateDrivingMinutesFromMeters,
   poiLandmarkListFilterSchema,
   poiLandmarkSchema,
+  poiOperationalStatusSchema,
+  searchMapboxPlaceInputSchema,
   updatePoiLandmarkInputSchema,
+  verifyPoiCoordinateInputSchema,
+  type BulkImportPoisInput,
+  type BulkImportPoisResult,
   type CreatePoiLandmarkInput,
   type GeoCoords,
+  type MapboxPlaceCandidate,
+  type PoiAnchorMetric,
+  type PoiCoordinateVerification,
   type PoiDistanceEstimate,
   type PoiLandmark,
   type PoiLandmarkListFilter,
+  type SearchMapboxPlaceInput,
   type UpdatePoiLandmarkInput,
+  type VerifyPoiCoordinateInput,
 } from "@/features/pois/schemas";
 import type { PoiLandmark as PrismaPoiLandmark } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
@@ -35,10 +52,27 @@ const MAPBOX_MATRIX_BASE_URL =
 const MAPBOX_MATRIX_MAX_DESTINATIONS = 24;
 const MAPBOX_MATRIX_TIMEOUT_MS = 4_000;
 
+interface MapboxMatrixDestination {
+  name?: string;
+  location?: [number, number];
+}
+
 interface MapboxMatrixResponse {
   code?: string;
+  destinations?: MapboxMatrixDestination[];
   durations?: Array<Array<number | null>>;
   distances?: Array<Array<number | null>>;
+}
+
+interface MapboxGeocodingFeature {
+  id?: string;
+  text?: string;
+  place_name?: string;
+  center?: [number, number];
+}
+
+interface MapboxGeocodingResponse {
+  features?: MapboxGeocodingFeature[];
 }
 
 function normalizeSearchText(value: string): string {
@@ -57,6 +91,7 @@ function serializePoiLandmark(row: PrismaPoiLandmark): PoiLandmark {
     name: row.name,
     slug: row.slug,
     category: row.category,
+    status: poiOperationalStatusSchema.catch("OPERATIONAL").parse(row.status),
     address: row.address ?? null,
     lat: row.lat,
     lng: row.lng,
@@ -72,11 +107,15 @@ function filterPoiLandmarks(
   filters?: PoiLandmarkListFilter,
 ): PoiLandmark[] {
   const category = filters?.category?.trim();
+  const status = filters?.status;
   const search = filters?.search ? normalizeSearchText(filters.search) : "";
 
   return items
     .filter((item) => {
       if (category && item.category !== category) {
+        return false;
+      }
+      if (status && item.status !== status) {
         return false;
       }
       if (!search) return true;
@@ -182,6 +221,7 @@ export async function createPoiLandmark(
         name: input.name.trim(),
         slug,
         category: input.category.trim(),
+        status: input.status,
         address: normalizeNullableText(input.address) ?? null,
         lat: input.lat,
         lng: input.lng,
@@ -252,6 +292,7 @@ export async function updatePoiLandmark(
         ...(input.category !== undefined
           ? { category: input.category.trim() }
           : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.address !== undefined
           ? { address: normalizeNullableText(input.address) ?? null }
           : {}),
@@ -352,6 +393,29 @@ function buildFallbackEstimate(
   };
 }
 
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  timeoutMs = MAPBOX_MATRIX_TIMEOUT_MS,
+): Promise<T | null> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      return null;
+    }
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 async function fetchMapboxMatrixChunk(
   projectCoords: GeoCoords,
   chunk: ReadonlyArray<{ key: string; lat: number; lng: number }>,
@@ -374,50 +438,30 @@ async function fetchMapboxMatrixChunk(
     `?sources=0&destinations=${destinationsParam}` +
     `&annotations=duration,distance&access_token=${encodeURIComponent(token)}`;
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    MAPBOX_MATRIX_TIMEOUT_MS,
-  );
-
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      return fallbacks;
-    }
-
-    const payload = (await response.json()) as MapboxMatrixResponse;
-    if (payload.code !== "Ok" || !Array.isArray(payload.durations?.[0])) {
-      return fallbacks;
-    }
-
-    const durationsRow = payload.durations[0];
-    return fallbacks.map((fallback, index) => {
-      const durationSeconds = durationsRow[index];
-      if (
-        typeof durationSeconds !== "number" ||
-        !Number.isFinite(durationSeconds) ||
-        durationSeconds < 0
-      ) {
-        return fallback;
-      }
-
-      const minutes = Math.max(1, Math.round(durationSeconds / 60));
-      return {
-        ...fallback,
-        value: String(minutes),
-        unit: "min",
-        source: "mapbox",
-      };
-    });
-  } catch {
+  const payload = await fetchJsonWithTimeout<MapboxMatrixResponse>(url);
+  if (!payload || payload.code !== "Ok" || !Array.isArray(payload.durations?.[0])) {
     return fallbacks;
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  const durationsRow = payload.durations[0];
+  return fallbacks.map((fallback, index) => {
+    const durationSeconds = durationsRow[index];
+    if (
+      typeof durationSeconds !== "number" ||
+      !Number.isFinite(durationSeconds) ||
+      durationSeconds < 0
+    ) {
+      return fallback;
+    }
+
+    const minutes = Math.max(1, Math.round(durationSeconds / 60));
+    return {
+      ...fallback,
+      value: String(minutes),
+      unit: "min",
+      source: "mapbox",
+    };
+  });
 }
 
 /**
@@ -454,4 +498,315 @@ export async function estimateProjectPoiTravelTimes(
   }
 
   return results;
+}
+
+/**
+ * Verifies a candidate POI coordinate against existing catalog peers, Hanoi bounds,
+ * and live Mapbox Matrix driving snap + detour metrics from 3 canonical anchors.
+ */
+export async function verifyPoiCoordinateQuality(
+  rawInput: VerifyPoiCoordinateInput,
+): Promise<PoiCoordinateVerification> {
+  const input = verifyPoiCoordinateInputSchema.parse(rawInput);
+  const coords = {
+    lat: roundCoordinate6(input.lat),
+    lng: roundCoordinate6(input.lng),
+  };
+
+  const peers = await withMockFallback(
+    async () => {
+      const prisma = getPrisma();
+      const rows = await prisma.poiLandmark.findMany({
+        select: { id: true, name: true, slug: true, lat: true, lng: true },
+      });
+      if (rows.length === 0 && isApiMockFallbackEnabled()) {
+        return DEFAULT_SEED_POI_LANDMARKS.map((item) => ({
+          id: item.id,
+          name: item.name,
+          slug: item.slug,
+          lat: item.lat,
+          lng: item.lng,
+        }));
+      }
+      return rows;
+    },
+    () =>
+      DEFAULT_SEED_POI_LANDMARKS.map((item) => ({
+        id: item.id,
+        name: item.name,
+        slug: item.slug,
+        lat: item.lat,
+        lng: item.lng,
+      })),
+  );
+
+  const nearestPeer = findNearestPeerPoi(coords, peers, input.excludeId);
+  const peerBySlug = new Map(peers.map((item) => [item.slug, item]));
+  const anchors = DEFAULT_VERIFICATION_ANCHORS.map((fallback) => {
+    const dbAnchor = peerBySlug.get(fallback.slug);
+    return dbAnchor
+      ? { slug: fallback.slug, name: fallback.name, lat: dbAnchor.lat, lng: dbAnchor.lng }
+      : fallback;
+  });
+
+  const token = resolveMapboxAccessToken();
+  if (!token) {
+    return evaluatePoiCoordinateQuality({
+      coords,
+      address: input.address,
+      nearestPeer,
+      snappedCoords: null,
+      waypointName: "",
+      anchorMetrics: anchors.map((anchor) => {
+        const crowDistanceMeters = calculateCrowFliesMeters(anchor, coords);
+        return {
+          anchorSlug: anchor.slug,
+          anchorName: anchor.name,
+          durationMinutes: estimateDrivingMinutesFromMeters(crowDistanceMeters),
+          drivingDistanceMeters: null,
+          crowDistanceMeters,
+          detourRatio: null,
+        };
+      }),
+      hasNullDuration: false,
+      routingSource: "estimate",
+    });
+  }
+
+  const coordString = [
+    ...anchors.map((a) => `${a.lng},${a.lat}`),
+    `${coords.lng},${coords.lat}`,
+  ].join(";");
+  const sourcesParam = anchors.map((_, idx) => String(idx)).join(";");
+  const destIndex = String(anchors.length);
+  const url =
+    `${MAPBOX_MATRIX_BASE_URL}/${coordString}` +
+    `?sources=${sourcesParam}&destinations=${destIndex}` +
+    `&annotations=duration,distance&access_token=${encodeURIComponent(token)}`;
+
+  const payload = await fetchJsonWithTimeout<MapboxMatrixResponse>(url);
+  if (!payload || payload.code !== "Ok") {
+    return evaluatePoiCoordinateQuality({
+      coords,
+      address: input.address,
+      nearestPeer,
+      snappedCoords: null,
+      waypointName: "",
+      anchorMetrics: anchors.map((anchor) => {
+        const crowDistanceMeters = calculateCrowFliesMeters(anchor, coords);
+        return {
+          anchorSlug: anchor.slug,
+          anchorName: anchor.name,
+          durationMinutes: estimateDrivingMinutesFromMeters(crowDistanceMeters),
+          drivingDistanceMeters: null,
+          crowDistanceMeters,
+          detourRatio: null,
+        };
+      }),
+      hasNullDuration: false,
+      routingSource: "estimate",
+    });
+  }
+
+  const dest = payload.destinations?.[0];
+  const snappedCoords =
+    Array.isArray(dest?.location) && dest.location.length >= 2
+      ? {
+          lat: roundCoordinate6(dest.location[1]),
+          lng: roundCoordinate6(dest.location[0]),
+        }
+      : null;
+
+  let hasNullDuration = false;
+  const anchorMetrics: PoiAnchorMetric[] = anchors.map((anchor, idx) => {
+    const durationS = payload.durations?.[idx]?.[0] ?? null;
+    const distanceM = payload.distances?.[idx]?.[0] ?? null;
+    const crowDistanceMeters = calculateCrowFliesMeters(anchor, coords);
+    if (
+      typeof durationS !== "number" ||
+      !Number.isFinite(durationS) ||
+      typeof distanceM !== "number" ||
+      !Number.isFinite(distanceM)
+    ) {
+      hasNullDuration = true;
+      return {
+        anchorSlug: anchor.slug,
+        anchorName: anchor.name,
+        durationMinutes: null,
+        drivingDistanceMeters: null,
+        crowDistanceMeters,
+        detourRatio: null,
+      };
+    }
+
+    const detourRatio =
+      crowDistanceMeters >= 500
+        ? Number((distanceM / crowDistanceMeters).toFixed(2))
+        : null;
+
+    return {
+      anchorSlug: anchor.slug,
+      anchorName: anchor.name,
+      durationMinutes: Math.max(1, Math.round(durationS / 60)),
+      drivingDistanceMeters: Math.round(distanceM),
+      crowDistanceMeters,
+      detourRatio,
+    };
+  });
+
+  return evaluatePoiCoordinateQuality({
+    coords,
+    address: input.address,
+    nearestPeer,
+    snappedCoords,
+    waypointName: typeof dest?.name === "string" ? dest.name.trim() : "",
+    anchorMetrics,
+    hasNullDuration,
+    routingSource: "mapbox",
+  });
+}
+
+/** Searches Mapbox Places in Vietnam to pan the Admin POI picker map to a target area. */
+export async function searchPoiPlaceCandidates(
+  rawInput: SearchMapboxPlaceInput,
+): Promise<MapboxPlaceCandidate[]> {
+  const input = searchMapboxPlaceInputSchema.parse(rawInput);
+  const token = resolveMapboxAccessToken();
+  if (!token) return [];
+
+  const url =
+    `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(input.query)}.json` +
+    `?country=vn&proximity=105.8342,21.0278&language=vi&limit=5&access_token=${encodeURIComponent(token)}`;
+
+  const payload = await fetchJsonWithTimeout<MapboxGeocodingResponse>(url);
+  if (!payload?.features) return [];
+
+  const results: MapboxPlaceCandidate[] = [];
+  for (const feature of payload.features) {
+    if (!Array.isArray(feature.center) || feature.center.length < 2) continue;
+    const [lng, lat] = feature.center;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    results.push({
+      id: feature.id || `${lat},${lng}`,
+      name: feature.text?.trim() || feature.place_name?.trim() || input.query,
+      placeName: feature.place_name?.trim() || feature.text?.trim() || input.query,
+      lat: roundCoordinate6(lat),
+      lng: roundCoordinate6(lng),
+    });
+  }
+  return results;
+}
+
+/**
+ * Bulk upserts validated POI items by `slug`, preserving existing UUIDs and recording
+ * a single consolidated audit log entry (`POI_LANDMARKS_BULK_IMPORTED`).
+ */
+export async function bulkImportPoiLandmarks(
+  rawItems: BulkImportPoisInput,
+  actor?: AdminActorProfile,
+): Promise<BulkImportPoisResult> {
+  const items = bulkImportPoisInputSchema.parse(rawItems);
+  const normalizedRows: Array<{
+    name: string;
+    slug: string;
+    category: string;
+    status: PoiLandmark["status"];
+    address: string | null;
+    lat: number;
+    lng: number;
+    note: string | null;
+    isRegional: boolean;
+  }> = [];
+  const batchSlugs = new Set<string>();
+
+  for (const item of items) {
+    const slug = slugifyVietnamese(item.slug || item.name);
+    if (!slug) {
+      throw new ApiError(`Không thể tạo slug hợp lệ cho "${item.name}".`, {
+        status: 400,
+        code: "POI_SLUG_INVALID",
+      });
+    }
+    if (batchSlugs.has(slug)) {
+      throw new ApiError(`File nhập có slug bị trùng lặp: "${slug}".`, {
+        status: 400,
+        code: "POI_BULK_DUPLICATE_SLUG",
+      });
+    }
+    batchSlugs.add(slug);
+    normalizedRows.push({
+      name: item.name.trim(),
+      slug,
+      category: item.category.trim(),
+      status: item.status,
+      address: normalizeNullableText(item.address) ?? null,
+      lat: roundCoordinate6(item.lat),
+      lng: roundCoordinate6(item.lng),
+      note: normalizeNullableText(item.note) ?? null,
+      isRegional: Boolean(item.isRegional),
+    });
+  }
+
+  const prisma = getPrisma();
+  try {
+    const existing = await prisma.poiLandmark.findMany({
+      where: { slug: { in: [...batchSlugs] } },
+      select: { slug: true },
+    });
+    const existingSlugs = new Set(existing.map((row) => row.slug));
+
+    const BULK_BATCH_SIZE = 25;
+    for (let offset = 0; offset < normalizedRows.length; offset += BULK_BATCH_SIZE) {
+      const chunk = normalizedRows.slice(offset, offset + BULK_BATCH_SIZE);
+      await prisma.$transaction(
+        chunk.map((row) =>
+          prisma.poiLandmark.upsert({
+            where: { slug: row.slug },
+            create: row,
+            update: {
+              name: row.name,
+              category: row.category,
+              status: row.status,
+              address: row.address,
+              lat: row.lat,
+              lng: row.lng,
+              note: row.note,
+              isRegional: row.isRegional,
+            },
+          }),
+        ),
+      );
+    }
+
+    let created = 0;
+    let updated = 0;
+    for (const row of normalizedRows) {
+      if (existingSlugs.has(row.slug)) {
+        updated += 1;
+      } else {
+        created += 1;
+      }
+    }
+
+    await recordAudit({
+      actor,
+      action: "POI_LANDMARKS_BULK_IMPORTED",
+      entityType: "poi_landmark",
+      entityId: "bulk",
+      afterState: {
+        totalProcessed: normalizedRows.length,
+        created,
+        updated,
+        sampleSlugs: normalizedRows.slice(0, 10).map((row) => row.slug),
+      },
+    });
+
+    return {
+      totalProcessed: normalizedRows.length,
+      created,
+      updated,
+    };
+  } catch (error: unknown) {
+    rethrowKnownPoiError(error);
+  }
 }

@@ -4,16 +4,12 @@ import type { Token, Tokens } from "marked";
 
 import { Typography } from "@/features/insights/mdx/components/Typography";
 
+import { isSafeNavigationHref } from "@/lib/format";
+
 export function isSafeLinkHref(
   href: string | undefined | null,
 ): href is string {
-  if (!href) return false;
-  const trimmed = href.trim();
-  return (
-    trimmed.startsWith("/") ||
-    trimmed.startsWith("#") ||
-    /^https?:\/\//i.test(trimmed)
-  );
+  return isSafeNavigationHref(href, { allowHash: true });
 }
 
 export function renderInlineTokens(
@@ -101,7 +97,9 @@ export function renderInlineTokens(
       }
       case "image": {
         const imgToken = token as Tokens.Image;
-        if (!isSafeLinkHref(imgToken.href)) return null;
+        if (!isSafeNavigationHref(imgToken.href, { allowHash: false })) {
+          return null;
+        }
         return (
           // Inline image inside paragraph text must stay phrasing content (never <figure> inside <p>).
           // eslint-disable-next-line @next/next/no-img-element

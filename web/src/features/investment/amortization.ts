@@ -94,10 +94,17 @@ export function toMonthlyRateFactor(
   annualRatePercent: number,
   months: number,
 ): { monthlyRate: number; factor: number } | null {
-  if (annualRatePercent <= 0 || months <= 0) return null;
+  if (
+    !Number.isFinite(annualRatePercent) ||
+    !Number.isFinite(months) ||
+    annualRatePercent <= 0 ||
+    months <= 0
+  ) {
+    return null;
+  }
   const monthlyRate = annualRatePercent / 100 / 12;
   const factor = Math.pow(1 + monthlyRate, months);
-  if (!Number.isFinite(factor) || factor <= 1) return null;
+  if (factor <= 1 || Number.isNaN(factor)) return null;
   return { monthlyRate, factor };
 }
 
@@ -106,9 +113,19 @@ export function calculateMonthlyAmortizingPayment(
   annualRatePercent: number,
   months: number,
 ): number {
-  if (principal <= 0 || months <= 0) return 0;
+  if (
+    !Number.isFinite(principal) ||
+    !Number.isFinite(months) ||
+    principal <= 0 ||
+    months <= 0
+  ) {
+    return 0;
+  }
   const compound = toMonthlyRateFactor(annualRatePercent, months);
   if (!compound) return principal / months;
+  if (!Number.isFinite(compound.factor)) {
+    return principal * compound.monthlyRate;
+  }
   return (principal * compound.monthlyRate * compound.factor) / (compound.factor - 1);
 }
 

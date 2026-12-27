@@ -4,7 +4,19 @@ import test from "node:test";
 import {
   createBreadcrumbSchema,
   createCollectionPageSchema,
+  createGlobalSiteGraphSchema,
+  resolveArticleAuthorType,
+  resolveSafeSchemaImageUrl,
 } from "@/lib/seo/json-ld";
+import {
+  createPageMetadata,
+  resolveSocialRasterImageUrl,
+} from "@/lib/seo/metadata";
+import {
+  buildOgImagePath,
+  STATIC_OG_IMAGE_PATH,
+} from "@/lib/seo/social-image";
+import { isKnownProjectBlock } from "@/features/projects/block-guards";
 import {
   buildQueryHref,
   formatViDate,
@@ -120,17 +132,33 @@ import {
   normalizeLegalDossier,
 } from "@/features/projects/legal-dossier";
 import {
+  evaluatePoiCoordinateQuality,
+  findNearestPeerPoi,
+} from "@/features/pois/coordinate-quality";
+import {
+  bulkImportPoisInputSchema,
   createPoiLandmarkInputSchema,
   DEFAULT_SEED_POI_LANDMARKS,
   estimateDrivingMinutesFromMeters,
   POI_CATEGORIES,
   poiCategorySchema,
   poiLandmarkSchema,
+  poiOperationalStatusSchema,
   rankPoiSuggestionsForProject,
   recalculatePoiDistancesInputSchema,
   suggestPoisInputSchema,
   updatePoiLandmarkInputSchema,
+  verifyPoiCoordinateInputSchema,
 } from "@/features/pois/schemas";
+import {
+  inferPoiStatusFromNote,
+  normalizePoiOperationalStatus,
+  POI_CATEGORY_COLORS,
+  resolvePoiCategoryColor,
+  resolvePoiGroupCategories,
+  resolvePoiItemCategory,
+  resolvePoiItemStatus,
+} from "@/features/pois/visuals";
 import {
   financialLabBlockDataSchema,
   floorPlanBlockDataSchema,
@@ -148,7 +176,12 @@ import {
 } from "@/features/projects/schemas";
 import { hasAdminPermission } from "@/lib/rbac";
 import { redactAuditPayload } from "@/server/audit/audit-redaction";
-import { hashPassword, verifyPassword } from "@/server/auth/password";
+import { scryptSync } from "node:crypto";
+import {
+  hashPassword,
+  needsPasswordRehash,
+  verifyPassword,
+} from "@/server/auth/password";
 import {
   resolveLeadReopen,
   resolveLeadStatusTransition,
@@ -342,11 +375,18 @@ test("audit-redaction redacts PII and secrets recursively", () => {
   });
 });
 
-test("password hashing verifies correct password and rejects wrong one", () => {
-  const hash = hashPassword("StrongPass#2026");
-  assert.ok(hash.startsWith("scrypt$"));
-  assert.equal(verifyPassword("StrongPass#2026", hash), true);
-  assert.equal(verifyPassword("WrongPass", hash), false);
+test("password hashing uses Web Crypto PBKDF2, verifies passwords, and supports legacy scrypt fallback", async () => {
+  const hash = await hashPassword("StrongPass#2026");
+  assert.ok(hash.startsWith("pbkdf2-sha256$100000$"));
+  assert.equal(needsPasswordRehash(hash), false);
+  assert.equal(await verifyPassword("StrongPass#2026", hash), true);
+  assert.equal(await verifyPassword("WrongPass", hash), false);
+
+  const legacySalt = "00112233445566778899aabbccddeeff";
+  const legacyHash = `scrypt$${legacySalt}$${scryptSync("StrongPass#2026", legacySalt, 64).toString("hex")}`;
+  assert.equal(needsPasswordRehash(legacyHash), true);
+  assert.equal(await verifyPassword("StrongPass#2026", legacyHash), true);
+  assert.equal(await verifyPassword("WrongPass", legacyHash), false);
 });
 
 test("editorial gate requires reviewer on high-risk categories and RBAC stays 2-role", () => {
@@ -2733,6 +2773,279 @@ test("locationBlockDataSchema stays backward-compatible with legacy POIs and acc
     highlights: [],
   });
   assert.equal(invalidPoiId.success, false);
+});
+
+test("POI coordinate quality evaluator, bulk import schema, and ADMIN-only pois:import RBAC", () => {
+  assert.equal(hasAdminPermission("ADMIN", "pois:import"), true);
+  assert.equal(hasAdminPermission("EDITOR", "pois:import"), false);
+
+  assert.equal(
+    verifyPoiCoordinateInputSchema.safeParse({
+      lat: 21.0288,
+      lng: 105.8525,
+      address: "Phố Đinh Tiên Hoàng, Hoàn Kiếm",
+    }).success,
+    true,
+  );
+  assert.equal(
+    verifyPoiCoordinateInputSchema.safeParse({ lat: 95, lng: 105.8 }).success,
+    false,
+  );
+
+  assert.equal(bulkImportPoisInputSchema.safeParse([]).success, false);
+  assert.equal(
+    bulkImportPoisInputSchema.safeParse([
+      {
+        name: "Ga Metro Cát Linh",
+        category: "Hạ tầng kết nối",
+        lat: 21.0281,
+        lng: 105.8272,
+        isRegional: false,
+      },
+    ]).success,
+    true,
+  );
+
+  const peers = [
+    {
+      id: "peer-1",
+      name: "UNIS Hanoi",
+      slug: "unis-hanoi",
+      lat: 21.076006,
+      lng: 105.80786,
+    },
+    {
+      id: "peer-2",
+      name: "Lotte Mall West Lake",
+      slug: "lotte-mall-west-lake",
+      lat: 21.0757,
+      lng: 105.8135,
+    },
+  ];
+
+  // Excludes self when editing peer-1
+  const nearestExcludingSelf = findNearestPeerPoi(
+    { lat: 21.076006, lng: 105.80786 },
+    peers,
+    "peer-1",
+  );
+  assert.equal(nearestExcludingSelf?.id, "peer-2");
+  assert.ok((nearestExcludingSelf?.distanceMeters ?? 0) > 400);
+
+  // Clean GREEN case
+  const green = evaluatePoiCoordinateQuality({
+    coords: { lat: 21.0757, lng: 105.8135 },
+    address: "272 Võ Chí Công, Phường Tây Hồ, Hà Nội",
+    nearestPeer: {
+      id: "peer-1",
+      name: "UNIS Hanoi",
+      slug: "unis-hanoi",
+      distanceMeters: 580,
+    },
+    snappedCoords: { lat: 21.0758, lng: 105.8136 },
+    waypointName: "Đường Võ Chí Công",
+    anchorMetrics: [
+      {
+        anchorSlug: "ho-hoan-kiem",
+        anchorName: "Hồ Hoàn Kiếm",
+        durationMinutes: 18,
+        drivingDistanceMeters: 8500,
+        crowDistanceMeters: 6600,
+        detourRatio: 1.29,
+      },
+    ],
+    hasNullDuration: false,
+    routingSource: "mapbox",
+  });
+  assert.equal(green.status, "GREEN");
+  assert.equal(green.inSuggestedBounds, true);
+  assert.equal(green.flags.length, 0);
+
+  // Outside Hanoi bounds produces YELLOW warning (still savable), not RED
+  const outsideBounds = evaluatePoiCoordinateQuality({
+    coords: { lat: 20.75, lng: 106.15 },
+    address: "KĐT Ecopark, Văn Giang, Hưng Yên",
+    nearestPeer: null,
+    snappedCoords: null,
+    waypointName: "",
+    anchorMetrics: [],
+    hasNullDuration: false,
+    routingSource: "estimate",
+  });
+  assert.equal(outsideBounds.status, "YELLOW");
+  assert.equal(outsideBounds.inSuggestedBounds, false);
+  assert.ok(
+    outsideBounds.flags.some((f) => f.code === "OUT_OF_HANOI_BOUNDS"),
+  );
+
+  // Duplicate peer < 5m, snap > 120m, and null duration trigger RED
+  const red = evaluatePoiCoordinateQuality({
+    coords: { lat: 21.0288, lng: 105.8525 },
+    address: "Phố Đinh Tiên Hoàng, Hoàn Kiếm",
+    nearestPeer: {
+      id: "peer-x",
+      name: "Điểm trùng",
+      slug: "diem-trung",
+      distanceMeters: 2,
+    },
+    snappedCoords: { lat: 21.0305, lng: 105.8525 },
+    waypointName: "Phố Hàng Bài",
+    anchorMetrics: [],
+    hasNullDuration: true,
+    routingSource: "mapbox",
+  });
+  assert.equal(red.status, "RED");
+  assert.ok(red.flags.some((f) => f.code === "PEER_DUPLICATE_LT_5M"));
+  assert.ok(red.flags.some((f) => f.code === "SNAP_GT_120M"));
+  assert.ok(red.flags.some((f) => f.code === "UNROUTABLE_NULL_DURATION"));
+  assert.ok(red.flags.some((f) => f.code === "ROAD_MISMATCH"));
+});
+
+test("POI 3-tier operational status, note inference, 6-category palette, and LocationBlock backward compatibility", () => {
+  for (const status of ["OPERATIONAL", "UNDER_CONSTRUCTION", "PLANNED"]) {
+    assert.equal(poiOperationalStatusSchema.safeParse(status).success, true);
+  }
+  assert.equal(poiOperationalStatusSchema.safeParse("CANCELLED").success, false);
+  assert.equal(normalizePoiOperationalStatus("UNKNOWN"), "OPERATIONAL");
+  assert.equal(normalizePoiOperationalStatus("PLANNED"), "PLANNED");
+
+  assert.equal(
+    inferPoiStatusFromNote("[Đang thi công] Cầu Tứ Liên (~27,3%)"),
+    "UNDER_CONSTRUCTION",
+  );
+  assert.equal(
+    inferPoiStatusFromNote("[Đang hoàn thiện] Hồ Thiên Nga 32 ha"),
+    "UNDER_CONSTRUCTION",
+  );
+  assert.equal(
+    inferPoiStatusFromNote("[Đang triển khai] Thành phố Thông minh Bắc Hà Nội"),
+    "UNDER_CONSTRUCTION",
+  );
+  assert.equal(
+    inferPoiStatusFromNote("[Quy hoạch] Dự án Trụ sở mới Bộ Ngoại giao"),
+    "PLANNED",
+  );
+  assert.equal(
+    inferPoiStatusFromNote("[Chuẩn bị triển khai] TTTM Hoàng Mai"),
+    "PLANNED",
+  );
+  assert.equal(
+    inferPoiStatusFromNote("Trường Quốc tế Liên Hợp Quốc Hà Nội"),
+    "OPERATIONAL",
+  );
+
+  // Every canonical category resolves to its distinct editorial color pair
+  const lightColors = new Set(
+    POI_CATEGORIES.map((category) => resolvePoiCategoryColor(category, false)),
+  );
+  assert.equal(lightColors.size, POI_CATEGORIES.length);
+  assert.equal(
+    resolvePoiCategoryColor("Hạ tầng kết nối", true),
+    POI_CATEGORY_COLORS["Hạ tầng kết nối"].dark,
+  );
+  // Keyword inference for legacy project group names & fallback
+  assert.equal(
+    resolvePoiCategoryColor("Giao thông & Metro", false),
+    POI_CATEGORY_COLORS["Hạ tầng kết nối"].light,
+  );
+  assert.equal(
+    resolvePoiCategoryColor("Nhóm tùy biến khác", false),
+    POI_CATEGORY_COLORS["Trung tâm & Hành chính"].light,
+  );
+  // Specific domain rules win over generic group labels like "giao thông" or "kết nối"
+  assert.equal(
+    resolvePoiItemCategory(
+      null,
+      "Trường Quốc tế Dewey Starlake",
+      "Giáo dục & Giao thông công cộng",
+    ),
+    "Giáo dục & Tiện ích",
+  );
+  assert.equal(
+    resolvePoiItemCategory(
+      null,
+      "Ga Metro số 2 Starlake (dự kiến)",
+      "Giáo dục & Giao thông công cộng",
+    ),
+    "Hạ tầng kết nối",
+  );
+  assert.equal(
+    resolvePoiItemCategory(null, "Hồ Tây (Lạc Long Quân)", "Kết nối vùng"),
+    "Công viên & Cảnh quan",
+  );
+  assert.equal(
+    resolvePoiItemCategory(null, "KĐT Starlake Tây Hồ Tây", "Công viên & Hồ nước"),
+    "Trung tâm & Hành chính",
+  );
+  assert.equal(
+    resolvePoiItemCategory(null, "Lotte Mall West Lake", "Mua sắm & Giao thông"),
+    "Mua sắm & Giải trí",
+  );
+  assert.equal(
+    resolvePoiItemCategory("Y tế & Sức khỏe", "Cổng Khu đô thị", "Kết nối vùng"),
+    "Y tế & Sức khỏe",
+  );
+  assert.deepEqual(
+    resolvePoiGroupCategories(
+      [
+        { name: "Trường Quốc tế Dewey Starlake" },
+        { name: "Ga Metro số 2 Starlake (dự kiến)" },
+      ],
+      "Giáo dục & Giao thông công cộng",
+    ),
+    ["Giáo dục & Tiện ích", "Hạ tầng kết nối"],
+  );
+  assert.equal(
+    resolvePoiItemStatus(undefined, "Ga Metro số 2 Starlake (dự kiến)"),
+    "PLANNED",
+  );
+  assert.equal(
+    resolvePoiItemStatus("OPERATIONAL", "Ga Metro số 2 Starlake (dự kiến)"),
+    "OPERATIONAL",
+  );
+  assert.equal(
+    resolvePoiItemStatus(undefined, "Cầu Tứ Liên [Đang thi công]"),
+    "UNDER_CONSTRUCTION",
+  );
+
+  // LocationBlock accepts both legacy items and status/category-enriched items
+  const parsedBlock = locationBlockDataSchema.parse({
+    tagline: "Vị trí",
+    heading: "Liên kết vùng",
+    description: "Kết nối đa tầng.",
+    mapConfig: {
+      lat: 21.0772,
+      lng: 105.8041,
+      zoom: 14,
+      style: "luxury-dark",
+      address: "Hà Nội",
+    },
+    poiGroups: [
+      {
+        groupName: "Hạ tầng kết nối",
+        items: [
+          {
+            name: "Cầu Nhật Tân",
+            value: "5",
+            unit: "min",
+            coordinates: { lat: 21.0938, lng: 105.8211 },
+          },
+          {
+            poiId: "10000000-0000-4000-8000-000000000156",
+            name: "Cầu Tứ Liên",
+            value: "8",
+            unit: "min",
+            coordinates: { lat: 21.08484, lng: 105.868744 },
+            category: "Hạ tầng kết nối",
+            status: "UNDER_CONSTRUCTION",
+          },
+        ],
+      },
+    ],
+    highlights: [],
+  });
+  assert.equal(parsedBlock.poiGroups[0]?.items[0]?.status, undefined);
+  assert.equal(parsedBlock.poiGroups[0]?.items[1]?.status, "UNDER_CONSTRUCTION");
 });
 
 test("calculateProjectPaymentComparison supports 100% HTLS LTV with finite numbers while reverse budget keeps 50% LTV cap", () => {
@@ -6180,4 +6493,130 @@ test("SPEC H: Hanoi-wide 18 areas SSOT, areaKey exact match, legacy fallback, an
     inferAreaViewport("128 P.Bưởi, Hà Nội")?.lat ===
       resolveAreaFocusViewport("Tây Hồ")?.lat,
   );
+});
+
+test("Pre-release security & logic regression guards: URL/redirect sanitization, CSRF referer, quote bounds, and amortization", async () => {
+  const { sanitizeAdminNextPath } = await import("@/lib/admin-auth-config");
+  const { isSafeNavigationHref } = await import("@/lib/format");
+  const { hasValidSameOrigin } = await import("@/lib/security/same-origin");
+  const { createQuoteSnapshotInputSchema } = await import("@/features/quotes/schemas");
+  const { calculateMonthlyAmortizingPayment } = await import(
+    "@/features/investment/amortization"
+  );
+
+  // Redirect & URL sanitization
+  assert.equal(sanitizeAdminNextPath("/admin/projects"), "/admin/projects");
+  assert.equal(sanitizeAdminNextPath("/admin/../contact"), "/admin");
+  assert.equal(sanitizeAdminNextPath("//evil.com/admin"), "/admin");
+  assert.equal(sanitizeAdminNextPath("/admin/login"), "/admin");
+
+  assert.equal(isSafeNavigationHref("https://hosochungcu.com/phap-ly"), true);
+  assert.equal(isSafeNavigationHref("/expert-insights/abc"), true);
+  assert.equal(isSafeNavigationHref("//evil.com/phishing"), false);
+  assert.equal(isSafeNavigationHref("javascript:alert(1)"), false);
+  assert.equal(isSafeNavigationHref("#section", { allowHash: true }), true);
+  assert.equal(isSafeNavigationHref("#section", { allowHash: false }), false);
+
+  // Same-origin CSRF guards
+  const makeReq = (method: string, hdrs: Record<string, string>) => ({
+    method,
+    headers: new Headers(hdrs),
+  });
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", { host: "app.example", "sec-fetch-site": "cross-site" }),
+    ),
+    false,
+  );
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", { host: "app.example", referer: "https://evil.example/a" }),
+    ),
+    false,
+  );
+  assert.equal(
+    hasValidSameOrigin(
+      makeReq("POST", {
+        host: "app.example",
+        origin: "https://evil.example",
+        "x-forwarded-host": "evil.example",
+      }),
+    ),
+    false,
+  );
+
+  // Quote override bound
+  assert.equal(
+    createQuoteSnapshotInputSchema.safeParse({
+      projectId: "p1",
+      selectedSchemeCode: "STD",
+      unitCode: "A101",
+      listedPriceWithVat: 5_000_000_000,
+      priceBeforeVatOverride: 5_500_000_000,
+    }).success,
+    false,
+  );
+
+  // Amortization NaN & overflow stability
+  assert.equal(calculateMonthlyAmortizingPayment(Number.NaN, 10, 240), 0);
+  const overflowPay = calculateMonthlyAmortizingPayment(1_200_000_000, 120, 12000);
+  assert.ok(Math.abs(overflowPay - 120_000_000) < 1);
+});
+
+test("SEO/Schema & Bundle Optimization contracts: global graph, SVG filtering, noindex+canonical guard, and block guard", () => {
+  const globalGraph = createGlobalSiteGraphSchema(buildResolvedSiteContact());
+  const graphNodes = globalGraph["@graph"];
+  assert.equal(graphNodes.length, 2);
+  assert.equal(graphNodes[0]?.["@type"], "Organization");
+  assert.ok(graphNodes[0]?.["@id"].endsWith("/#organization"));
+  assert.equal(graphNodes[1]?.["@type"], "WebSite");
+  assert.ok(graphNodes[1]?.["@id"].endsWith("/#website"));
+
+  assert.equal(resolveSocialRasterImageUrl("/window.svg"), null);
+  assert.equal(resolveSafeSchemaImageUrl("/images/project-fallback.svg"), null);
+  assert.ok(resolveSocialRasterImageUrl("/og-share-card.png")?.endsWith("/og-share-card.png"));
+  assert.ok(resolveSocialRasterImageUrl("/api/og?title=abc")?.includes("/api/og?title=abc"));
+  assert.equal(buildOgImagePath({ title: "Stress-Test" }), STATIC_OG_IMAGE_PATH);
+
+  const filteredMeta = createPageMetadata({
+    title: "Lọc dự án",
+    description: "Mô tả",
+    path: "/projects",
+    image: "/images/project-fallback.svg",
+    noIndex: true,
+    follow: true,
+    omitCanonical: true,
+  });
+  assert.equal(filteredMeta.alternates, undefined);
+  assert.deepEqual(filteredMeta.robots, { index: false, follow: true, nocache: true });
+  const ogImages = filteredMeta.openGraph?.images;
+  assert.ok(Array.isArray(ogImages));
+  const firstOgImage = ogImages[0];
+  assert.ok(typeof firstOgImage === "object" && firstOgImage !== null && "url" in firstOgImage);
+  assert.ok(String(firstOgImage.url).endsWith(STATIC_OG_IMAGE_PATH));
+
+  assert.equal(resolveArticleAuthorType("Ban Pháp lý Hồ Sơ Chung Cư"), "Organization");
+  assert.equal(resolveArticleAuthorType("Nguyễn Thế Nam"), "Person");
+
+  const emptyExcerptIssues = getPostIndexabilityIssues({
+    title: "Bài phân tích",
+    date: "2026-10-01",
+    updated: "2026-10-02",
+    category: "Thị trường",
+    author: "Nguyễn Thế Nam",
+    authorUrl: "/about",
+    readTime: "5 phút đọc",
+    excerpt: "   ",
+    summary: "Tóm tắt kết luận tối thiểu 40 ký tự để kiểm tra cổng duyệt indexable.",
+    methodology: "Đối chiếu dữ liệu giao dịch thực tế tại quận Tây Hồ.",
+    sources: [{ title: "Cổng thông tin", url: "https://hanoi.gov.vn" }],
+    indexable: true,
+    cover: "/og-share-card.png",
+  });
+  assert.ok(emptyExcerptIssues.some((issue) => issue.includes("excerpt")));
+
+  assert.equal(isKnownProjectBlock({ type: "PROJECT_OVERVIEW", data: {} }), true);
+  assert.equal(isKnownProjectBlock({ type: "LOCATION", data: {} }), true);
+  assert.equal(isKnownProjectBlock({ type: "UNKNOWN_TYPE", data: {} }), false);
+  assert.equal(isKnownProjectBlock(null), false);
 });

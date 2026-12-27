@@ -41,13 +41,35 @@ function getAllowedCorsOrigin(request: Request): string | null {
   }
 }
 
+const ALLOWED_SERVED_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+  "application/pdf",
+]);
+
+function normalizeContentType(raw: string | null): string {
+  return raw?.split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
 function buildMediaHeaders(request: Request, object: R2ObjectBody): Headers {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("etag", object.httpEtag);
-  if (!headers.get("content-type")) {
+
+  const normalizedType = normalizeContentType(headers.get("content-type"));
+  if (!ALLOWED_SERVED_CONTENT_TYPES.has(normalizedType)) {
     headers.set("content-type", "application/octet-stream");
+    headers.set("content-disposition", "attachment");
+  } else if (normalizedType === "application/pdf") {
+    headers.set("content-type", "application/pdf");
+    headers.set("content-security-policy", "sandbox; default-src 'none'");
+  } else {
+    headers.set("content-type", normalizedType);
   }
+
   if (!headers.get("cache-control")) {
     headers.set("cache-control", "public, max-age=31536000, immutable");
   }
@@ -92,13 +114,22 @@ async function resolveMediaObject(
 
   if (
     segments.some(
-      (segment) => segment === ".." || segment === "." || segment === "",
+      (segment) =>
+        segment === ".." ||
+        segment === "." ||
+        segment === "" ||
+        segment.includes("\\") ||
+        segment.includes("%"),
     )
   ) {
     return NextResponse.json({ error: "Invalid media key" }, { status: 400 });
   }
 
   const objectKey = segments.join("/");
+  if (!objectKey.startsWith("ho-so-chung-cu/")) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const object = await getFromR2(objectKey);
   if (!object) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

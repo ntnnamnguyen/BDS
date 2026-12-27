@@ -1,15 +1,21 @@
 import "server-only";
 
+import { headers } from "next/headers";
+
 import {
   isBasicAuthTransitionalMode,
   isDevAuthBypassEnabled,
 } from "@/lib/admin-auth-config";
 import {
+  getAdminUiCredentials,
+  isAdminUiAuthRequired,
+  isValidAdminAuthorization,
+} from "@/lib/admin-basic-auth";
+import {
   getAdminSessionCookieValue,
   parseSignedMockSessionToken,
 } from "@/lib/admin-session.server";
-import { ApiError, isApiError } from "@/lib/api/errors";
-import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { ApiError } from "@/lib/api/errors";
 import {
   hasAdminPermission,
   type AdminActorProfile,
@@ -24,18 +30,21 @@ const DEV_ADMIN_ACTOR: AdminActorProfile = {
   role: "ADMIN",
 };
 
-const DEV_FALLBACK_ADMIN_ACTOR: AdminActorProfile = {
-  id: "dev-fallback-admin",
-  email: "admin@hosochungcu.com",
-  name: "Admin (Dev Fallback)",
-  role: "ADMIN",
-};
-
 /**
- * Resolves the authenticated admin actor from transitional Basic Auth, session cookie, or explicit dev fallback.
+ * Resolves the authenticated admin actor from transitional Basic Auth, session cookie, or explicit dev opt-in bypass.
  */
 export async function getCurrentAdminActor(): Promise<AdminActorProfile | null> {
   if (isBasicAuthTransitionalMode()) {
+    if (isAdminUiAuthRequired()) {
+      const credentials = getAdminUiCredentials();
+      if (!credentials) return null;
+      const reqHeaders = await headers();
+      if (
+        !isValidAdminAuthorization(reqHeaders.get("authorization"), credentials)
+      ) {
+        return null;
+      }
+    }
     return {
       id: "basic-auth-admin",
       email: process.env.ADMIN_UI_USERNAME?.trim() || "admin",
@@ -54,11 +63,8 @@ export async function getCurrentAdminActor(): Promise<AdminActorProfile | null> 
 
   try {
     return await validateAdminSessionToken(rawCookie);
-  } catch (error: unknown) {
-    if (isApiError(error)) {
-      return null;
-    }
-    return isApiMockFallbackEnabled() ? DEV_FALLBACK_ADMIN_ACTOR : null;
+  } catch {
+    return null;
   }
 }
 

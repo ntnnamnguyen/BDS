@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ScrollRail } from "@/components/ui/layout-primitives";
 import { HOME_HANOI_AREA_TABS } from "@/features/projects/areas";
@@ -22,6 +22,31 @@ interface HomeMapPreviewProps {
 export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
   const [selectedArea, setSelectedArea] = useState<string>("");
   const [focusViewport, setFocusViewport] = useState<MapViewport | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const [isMapVisible, setIsMapVisible] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof IntersectionObserver === "undefined",
+  );
+
+  useEffect(() => {
+    if (isMapVisible) return;
+    const node = mapContainerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsMapVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isMapVisible]);
 
   const filteredProjects = useMemo(() => {
     if (!selectedArea) return projects;
@@ -108,19 +133,22 @@ export function HomeMapPreview({ projects }: HomeMapPreviewProps) {
           })}
         </ScrollRail>
 
-        <ProjectMapLocator
-          projects={filteredProjects}
-          mode="hero"
-          focusViewport={focusViewport}
-          expandMapHref={expandMapHref}
-          hideExpandButton
-          hasActiveFilters={Boolean(selectedArea)}
-          onClearAllFilters={() => {
-            setSelectedArea("");
-            setFocusViewport(null);
-          }}
-          className="h-[340px] rounded-none sm:h-[440px] lg:h-[500px]"
-        />
+        <div ref={mapContainerRef}>
+          <ProjectMapLocator
+            enabled={isMapVisible}
+            projects={filteredProjects}
+            mode="hero"
+            focusViewport={focusViewport}
+            expandMapHref={expandMapHref}
+            hideExpandButton
+            hasActiveFilters={Boolean(selectedArea)}
+            onClearAllFilters={() => {
+              setSelectedArea("");
+              setFocusViewport(null);
+            }}
+            className="h-[340px] rounded-none sm:h-[440px] lg:h-[500px]"
+          />
+        </div>
       </div>
     </section>
   );

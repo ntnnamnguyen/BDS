@@ -1,26 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 
+import type { ChartDatum } from "@/features/insights/mdx/components/RechartsRenderer";
 import { useIsClient } from "@/lib/use-is-client";
 import { parseData } from "@/lib/utils";
 
-type ChartDatum = Record<string, string | number | null | undefined>;
+const LazyRechartsRenderer = dynamic(
+  () =>
+    import.meta.env.SSR
+      ? Promise.resolve(() => null)
+      : import("@/features/insights/mdx/components/RechartsRenderer").then(
+          (mod) => mod.RechartsRenderer,
+        ),
+  { ssr: false },
+);
 
 interface ChartProps {
   type: "area" | "bar" | "pie";
@@ -33,14 +28,6 @@ interface ChartProps {
   colors?: string[];
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: { value?: string | number; name?: ReactNode }[];
-  label?: ReactNode;
-  unit: string;
-  yLabel?: string;
-}
-
 const COLORS = [
   "var(--tlc-pine)",
   "var(--tlc-bronze)",
@@ -48,39 +35,6 @@ const COLORS = [
   "var(--tlc-warn)",
   "var(--tlc-muted)",
 ];
-const AXIS_TICK_STYLE = { fill: "var(--tlc-muted)", fontSize: 11 };
-const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 0 };
-
-const formatNumericTick = (value: string | number) =>
-  typeof value === "number" ? value.toLocaleString("vi-VN") : String(value);
-
-function ChartTooltip({
-  active,
-  payload,
-  label,
-  unit,
-  yLabel,
-}: CustomTooltipProps) {
-  if (!active || !payload?.length) return null;
-  const firstEntry = payload[0];
-  if (!firstEntry) return null;
-  const tooltipLabel = label ?? firstEntry.name;
-
-  return (
-    <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-3 text-sm text-tlc-ink shadow-sm">
-      {tooltipLabel ? (
-        <p className="text-xs text-tlc-muted">{tooltipLabel}</p>
-      ) : null}
-      <p className="font-semibold tabular-nums">
-        {typeof firstEntry.value === "number"
-          ? firstEntry.value.toLocaleString("vi-VN")
-          : firstEntry.value}{" "}
-        {unit}
-      </p>
-      {yLabel ? <p className="text-xs text-tlc-muted">{yLabel}</p> : null}
-    </div>
-  );
-}
 
 export const ChartEngine = ({
   type,
@@ -93,8 +47,32 @@ export const ChartEngine = ({
   colors = COLORS,
 }: ChartProps) => {
   const isClient = useIsClient();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isNearViewport, setIsNearViewport] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof IntersectionObserver === "undefined",
+  );
   const safeData = parseData<ChartDatum>(data);
-  const mainColor = colors[0];
+
+  useEffect(() => {
+    if (isNearViewport) return;
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
 
   if (!safeData.length) {
     return (
@@ -116,89 +94,11 @@ export const ChartEngine = ({
   }, 0);
   const yAxisWidth = Math.max(56, Math.min(108, maxTickLength * 7 + 16));
 
-  const renderChart = () => {
-    switch (type) {
-      case "area":
-        return (
-          <AreaChart data={safeData} margin={CHART_MARGIN}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--tlc-border)" />
-            <XAxis
-              dataKey={xKey}
-              stroke="var(--tlc-muted)"
-              tick={AXIS_TICK_STYLE}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              width={yAxisWidth}
-              stroke="var(--tlc-muted)"
-              tick={AXIS_TICK_STYLE}
-              tickFormatter={formatNumericTick}
-              domain={[(min: number) => min - 10, (max: number) => max + 10]}
-            />
-            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
-            <Area
-              type="monotone"
-              dataKey={yKey}
-              stroke={mainColor}
-              fill={mainColor}
-              fillOpacity={0.2}
-            />
-          </AreaChart>
-        );
-
-      case "bar":
-        return (
-          <BarChart data={safeData} margin={CHART_MARGIN}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--tlc-border)" />
-            <XAxis
-              dataKey={xKey}
-              stroke="var(--tlc-muted)"
-              tick={AXIS_TICK_STYLE}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              width={yAxisWidth}
-              stroke="var(--tlc-muted)"
-              tick={AXIS_TICK_STYLE}
-              tickFormatter={formatNumericTick}
-            />
-            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
-            <Bar dataKey={yKey} fill={mainColor} />
-          </BarChart>
-        );
-
-      case "pie":
-        return (
-          <PieChart>
-            <Pie
-              data={safeData}
-              dataKey={yKey}
-              nameKey={xKey}
-              cx="50%"
-              cy="50%"
-              outerRadius="68%"
-              stroke="var(--tlc-elevated)"
-            >
-              {safeData.map((_, i) => (
-                <Cell key={i} fill={colors[i % colors.length]} />
-              ))}
-            </Pie>
-            <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
-            <Legend
-              formatter={(value) => (
-                <span className="text-xs text-tlc-body">{value}</span>
-              )}
-            />
-          </PieChart>
-        );
-
-      default:
-        return null;
-    }
-  };
-
   return (
-    <div className="w-full rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6 dark:bg-tlc-surface">
+    <div
+      ref={containerRef}
+      className="w-full rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6 dark:bg-tlc-surface"
+    >
       <div className="mb-4 text-center sm:mb-6">
         <h4 className="font-heading text-lg font-medium text-tlc-ink">
           {title}
@@ -209,10 +109,24 @@ export const ChartEngine = ({
       </div>
 
       <div className="h-[260px] w-full sm:h-[360px]">
-        {isClient && (
-          <ResponsiveContainer width="100%" height="100%" minWidth={10}>
-            {renderChart()}
-          </ResponsiveContainer>
+        {isClient && isNearViewport ? (
+          <LazyRechartsRenderer
+            type={type}
+            data={safeData}
+            xKey={xKey}
+            yKey={yKey}
+            yLabel={yLabel}
+            unit={unit}
+            colors={colors}
+            yAxisWidth={yAxisWidth}
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-full w-full items-center justify-center rounded-[4px] border border-dashed border-tlc-border bg-tlc-surface/60 text-xs text-tlc-muted"
+          >
+            Đang chuẩn bị biểu đồ…
+          </div>
         )}
       </div>
     </div>

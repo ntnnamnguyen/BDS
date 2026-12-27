@@ -9,57 +9,18 @@ import { getProjects } from "@/features/projects/api.server";
 import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import type { ProjectSummary } from "@/features/projects/schemas";
-import { absoluteUrl, siteConfig, type ResolvedSiteContact } from "@/config/site";
+import { siteConfig } from "@/config/site";
 import { isPublicMockBadgeEnabled } from "@/lib/env.server";
-import { serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { getPublicSiteContact } from "@/server/site/contact-settings.service";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata = createPageMetadata({
   title: "Hồ sơ pháp lý & Công cụ mua chung cư Hà Nội",
   description: siteConfig.description,
   path: "/",
 });
-
-function OrganizationSchema({ siteContact }: { siteContact: ResolvedSiteContact }) {
-  const schema = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${absoluteUrl("/")}#organization`,
-        name: siteConfig.name,
-        url: absoluteUrl("/"),
-        description: siteConfig.description,
-        telephone: siteContact.phoneE164,
-        ...(siteContact.email ? { email: siteContact.email } : {}),
-        areaServed: { "@type": "City", name: siteConfig.areaServed },
-        knowsAbout: [
-          "Pháp lý dự án chung cư",
-          "Phân tích dòng tiền và Stress-Test lãi suất mua chung cư",
-          "Đối chiếu tiến độ, mặt bằng và hạ tầng khu vực chung cư Hà Nội",
-        ],
-      },
-      {
-        "@type": "WebSite",
-        "@id": `${absoluteUrl("/")}#website`,
-        name: siteConfig.name,
-        url: absoluteUrl("/"),
-        inLanguage: siteConfig.language,
-        publisher: { "@id": `${absoluteUrl("/")}#organization` },
-      },
-    ],
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
-    />
-  );
-}
 
 function buildHeroSlides(projects: ProjectSummary[]): HomeHeroSlideItem[] {
   const withPhotos = projects.filter(
@@ -88,16 +49,18 @@ function buildHeroSlides(projects: ProjectSummary[]): HomeHeroSlideItem[] {
 
 export default async function HomePage() {
   const showMockData = isPublicMockBadgeEnabled();
-  const siteContact = await getPublicSiteContact();
 
   let showcaseCount = 5;
   let projects: ProjectSummary[] = [];
 
   try {
-    const response = await getProjects({
-      page: 1,
-      limit: CATALOG_DISPLAY_LIMITS.homeShowcaseFetch,
-    });
+    const [, response] = await Promise.all([
+      getPublicSiteContact(),
+      getProjects({
+        page: 1,
+        limit: CATALOG_DISPLAY_LIMITS.homeShowcaseFetch,
+      }),
+    ]);
     showcaseCount = response.meta.total;
     projects = response.data;
   } catch {
@@ -112,7 +75,6 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-tlc-canvas">
-      <OrganizationSchema siteContact={siteContact} />
 
       {/* 1. FRAMED EDITORIAL HERO SLIDE (REAL FIELD PHOTOS) */}
       <HomeHeroSlide slides={heroSlides} showcaseCount={showcaseCount} />

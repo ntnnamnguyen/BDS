@@ -12,7 +12,7 @@ const hankenGrotesk = Hanken_Grotesk({
 
 const newsreader = Newsreader({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-heading",
   display: "swap",
@@ -23,6 +23,7 @@ const ibmPlexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-plex-mono",
   display: "swap",
+  preload: false,
 });
 
 export const viewport: Viewport = {

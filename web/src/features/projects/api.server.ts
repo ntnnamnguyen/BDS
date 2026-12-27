@@ -39,12 +39,15 @@ import {
   findAdminProjectById,
   findAdminProjects,
   findPublishedProjectBySlug,
+  findPublishedProjectOptions,
   findPublishedProjects,
   findPublishedProjectsBySlugs,
+  findPublishedSitemapProjects,
   hasPersistedProjects,
   removeDraftProject,
   updateProjectEditor,
 } from "@/server/projects/projects.service";
+import type { ProjectSelectorOption } from "@/server/projects/projects.serialization";
 
 async function shouldServeMockProjects(): Promise<boolean> {
   if (!isApiMockFallbackEnabled()) return false;
@@ -238,6 +241,32 @@ export async function getProjects(
   return findPublishedProjects(parsedQuery);
 }
 
+export async function getPublishedProjectOptions(
+  limit = 100,
+): Promise<ProjectSelectorOption[]> {
+  if (await shouldServeMockProjects()) {
+    return MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride)
+      .filter((project) => project.publicationStatus === "PUBLISHED")
+      .slice(0, limit)
+      .map((project) => ({
+        id: project.id,
+        slug: project.slug,
+        name: project.name,
+        location: project.location,
+      }));
+  }
+
+  return findPublishedProjectOptions(limit);
+}
+
+export async function getPublishedSitemapProjects() {
+  if (await shouldServeMockProjects()) {
+    return [];
+  }
+
+  return findPublishedSitemapProjects();
+}
+
 export const getProjectBySlug = cache(
   async (slug: string): Promise<ProjectDetail> => {
     if (await shouldServeMockProjects()) {
@@ -376,7 +405,7 @@ export async function updateAdminProjectEditor(
     };
 
     if (
-      validatedInput.requestedPublicationAction === "PUBLISH" &&
+      publication.publicationStatus === "PUBLISHED" &&
       getProjectCompletenessIssues(candidate).length > 0
     ) {
       throw new ApiError("Dự án chưa đủ điều kiện xuất bản.", {

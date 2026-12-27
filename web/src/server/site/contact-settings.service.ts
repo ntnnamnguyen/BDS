@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import {
   buildResolvedSiteContact,
   type ResolvedSiteContact,
@@ -51,32 +53,35 @@ function serializeAdminSettings(
 /**
  * Reads public contact channels from Cloudflare D1, falling back cleanly
  * to `siteConfig` defaults during static builds or before migration `0012`.
+ * Memoized per SSR request via React `cache()`.
  */
-export async function getPublicSiteContact(): Promise<ResolvedSiteContact> {
-  try {
-    const prisma = getPrisma();
-    const row = await prisma.siteContactSetting.findUnique({
-      where: { id: SITE_CONTACT_SINGLETON_ID },
-      select: {
-        phoneDisplay: true,
-        email: true,
-        zaloUrl: true,
-        facebookUrl: true,
-      },
-    });
-    if (!row) {
+export const getPublicSiteContact = cache(
+  async (): Promise<ResolvedSiteContact> => {
+    try {
+      const prisma = getPrisma();
+      const row = await prisma.siteContactSetting.findUnique({
+        where: { id: SITE_CONTACT_SINGLETON_ID },
+        select: {
+          phoneDisplay: true,
+          email: true,
+          zaloUrl: true,
+          facebookUrl: true,
+        },
+      });
+      if (!row) {
+        return buildResolvedSiteContact();
+      }
+      return buildResolvedSiteContact({
+        phoneDisplay: row.phoneDisplay,
+        email: row.email,
+        zaloUrl: row.zaloUrl,
+        facebookUrl: row.facebookUrl,
+      });
+    } catch {
       return buildResolvedSiteContact();
     }
-    return buildResolvedSiteContact({
-      phoneDisplay: row.phoneDisplay,
-      email: row.email,
-      zaloUrl: row.zaloUrl,
-      facebookUrl: row.facebookUrl,
-    });
-  } catch {
-    return buildResolvedSiteContact();
-  }
-}
+  },
+);
 
 export async function readAdminSiteContact(): Promise<AdminSiteContactSettings> {
   try {

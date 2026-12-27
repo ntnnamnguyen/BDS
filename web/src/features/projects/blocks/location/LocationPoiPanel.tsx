@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, ChevronUp, MapPin, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { ScrollRail } from '@/components/ui/layout-primitives';
@@ -11,6 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PoiStatusDot } from '@/features/pois/components/PoiStatusDot';
+import {
+  POI_STATUS_META,
+  resolvePoiCategoryColor,
+  resolvePoiGroupCategories,
+  type PoiOperationalStatus,
+} from '@/features/pois/visuals';
 import { cn } from '@/lib/utils';
 
 export interface LocationPoiCoordinates {
@@ -19,9 +26,11 @@ export interface LocationPoiCoordinates {
 }
 
 export interface LocationPoiItem {
+  category: string;
   coordinates: LocationPoiCoordinates | null;
   highlight: boolean;
   name: string;
+  status: PoiOperationalStatus;
   unit: '' | 'km' | 'm' | 'min';
   value: string;
 }
@@ -63,12 +72,16 @@ interface LocationPoiPanelProps {
   filteredEntries: readonly FilteredLocationPoiEntry[];
   totalPoiCount: number;
   hasHighlightPois: boolean;
+  hasNonOperationalPois: boolean;
+  isDarkTheme: boolean;
   selectedGroupIndex: number | 'ALL';
   onSelectGroupIndex: (next: number | 'ALL') => void;
   searchQuery: string;
   onSearchQueryChange: (next: string) => void;
   onlyHighlighted: boolean;
   onToggleOnlyHighlighted: () => void;
+  onlyOperational: boolean;
+  onToggleOnlyOperational: () => void;
   onResetFilters: () => void;
   activePoiKey: string | null;
   hoveredPoiKey: string | null;
@@ -82,18 +95,22 @@ interface LocationPoiPanelProps {
 
 const DEFAULT_VISIBLE_POIS = 4;
 
-/** Compact POI filter tabs (+ overflow dropdown), accent-insensitive search, and bounded list. */
+/** Compact POI filter tabs (with 6-category color dots), accent-insensitive search, and status-encoded list. */
 export function LocationPoiPanel({
   poiGroups,
   filteredEntries,
   totalPoiCount,
   hasHighlightPois,
+  hasNonOperationalPois,
+  isDarkTheme,
   selectedGroupIndex,
   onSelectGroupIndex,
   searchQuery,
   onSearchQueryChange,
   onlyHighlighted,
   onToggleOnlyHighlighted,
+  onlyOperational,
+  onToggleOnlyOperational,
   onResetFilters,
   activePoiKey,
   hoveredPoiKey,
@@ -104,7 +121,7 @@ export function LocationPoiPanel({
   onBlurPoi,
   onSelectPoi,
 }: LocationPoiPanelProps) {
-  const expandScopeKey = `${String(selectedGroupIndex)}:${String(onlyHighlighted)}`;
+  const expandScopeKey = `${String(selectedGroupIndex)}:${String(onlyHighlighted)}:${String(onlyOperational)}`;
   const [prevExpandScopeKey, setPrevExpandScopeKey] = useState(expandScopeKey);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -120,7 +137,7 @@ export function LocationPoiPanel({
 
   const hasSearchText = searchQuery.trim().length > 0;
   const showSearch = totalPoiCount > 6;
-  const showToolsRow = showSearch || hasHighlightPois;
+  const showToolsRow = showSearch || hasHighlightPois || hasNonOperationalPois;
   const showGroupLabel = selectedGroupIndex === 'ALL' && poiGroups.length > 1;
 
   const isCollapsedList =
@@ -133,9 +150,9 @@ export function LocationPoiPanel({
   return (
     <div className="space-y-3" aria-label="Kết nối khu vực">
       {poiGroups.length > 1 && (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-start gap-2">
           <ScrollRail
-            wrapFrom="never"
+            wrapFrom="sm"
             fadeBgClassName="from-tlc-canvas"
             role="tablist"
             aria-label="Phân loại điểm kết nối"
@@ -159,6 +176,16 @@ export function LocationPoiPanel({
 
             {visibleGroups.map((group, idx) => {
               const isSelected = selectedGroupIndex === idx;
+              const useBrightDot = isSelected ? !isDarkTheme : isDarkTheme;
+              const groupCategories = resolvePoiGroupCategories(
+                group.items,
+                group.groupName,
+              ).slice(0, 3);
+              const dotEdgeRing = isSelected
+                ? isDarkTheme
+                  ? '0 0 0 1px rgba(255, 255, 255, 0.72)'
+                  : '0 0 0 1px rgba(13, 20, 18, 0.25)'
+                : undefined;
               return (
                 <button
                   key={`${group.groupName}-${idx}`}
@@ -167,13 +194,33 @@ export function LocationPoiPanel({
                   aria-selected={isSelected}
                   onClick={() => onSelectGroupIndex(idx)}
                   className={cn(
-                    'shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 py-1.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
+                    'inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
                     isSelected
                       ? 'border-tlc-pine bg-tlc-pine text-tlc-pine-on'
                       : 'border-tlc-border bg-tlc-surface text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink',
                   )}
                 >
-                  {group.groupName} ({group.items.length})
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex shrink-0 items-center gap-1"
+                  >
+                    {groupCategories.map((category) => (
+                      <span
+                        key={category}
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: resolvePoiCategoryColor(
+                            category,
+                            useBrightDot,
+                          ),
+                          boxShadow: dotEdgeRing,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span>
+                    {group.groupName} ({group.items.length})
+                  </span>
                 </button>
               );
             })}
@@ -207,13 +254,38 @@ export function LocationPoiPanel({
               >
                 {overflowGroups.map((group, offset) => {
                   const groupIndex = offset + 4;
+                  const groupCategories = resolvePoiGroupCategories(
+                    group.items,
+                    group.groupName,
+                  ).slice(0, 3);
                   return (
                     <SelectItem
                       key={`${group.groupName}-${groupIndex}`}
                       value={String(groupIndex)}
                       className="rounded-[4px] font-sans text-xs"
                     >
-                      {group.groupName} ({group.items.length})
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex shrink-0 items-center gap-1"
+                        >
+                          {groupCategories.map((category) => (
+                            <span
+                              key={category}
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor: resolvePoiCategoryColor(
+                                  category,
+                                  isDarkTheme,
+                                ),
+                              }}
+                            />
+                          ))}
+                        </span>
+                        <span>
+                          {group.groupName} ({group.items.length})
+                        </span>
+                      </span>
                     </SelectItem>
                   );
                 })}
@@ -224,7 +296,7 @@ export function LocationPoiPanel({
       )}
 
       {showToolsRow && (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           {showSearch && (
             <div className="relative min-w-0 flex-1">
               <Search
@@ -252,13 +324,29 @@ export function LocationPoiPanel({
             </div>
           )}
 
+          {hasNonOperationalPois && (
+            <button
+              type="button"
+              aria-pressed={onlyOperational}
+              onClick={onToggleOnlyOperational}
+              className={cn(
+                'h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
+                onlyOperational
+                  ? 'border-tlc-pine bg-tlc-pine-tint text-tlc-pine'
+                  : 'border-tlc-border bg-tlc-surface text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink',
+              )}
+            >
+              Chỉ hiện hữu
+            </button>
+          )}
+
           {hasHighlightPois && (
             <button
               type="button"
               aria-pressed={onlyHighlighted}
               onClick={onToggleOnlyHighlighted}
               className={cn(
-                'h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2.5 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
+                'h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-[4px] border px-2 font-sans text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine',
                 onlyHighlighted
                   ? 'border-tlc-bronze-border bg-tlc-bronze-tint text-tlc-bronze'
                   : 'border-tlc-border bg-tlc-surface text-tlc-muted hover:border-tlc-pine hover:text-tlc-ink',
@@ -286,6 +374,13 @@ export function LocationPoiPanel({
               const isEmphasized = isActivePoi || isHoveredPoi;
               const distanceLabel = formatPoiDistance(item.value, item.unit);
               const canFlyToPoi = Boolean(item.coordinates && mapReady);
+              const dotColor = resolvePoiCategoryColor(
+                item.category || groupName,
+                isDarkTheme,
+              );
+              const statusMeta = POI_STATUS_META[item.status];
+              const statusTooltip =
+                item.status !== 'OPERATIONAL' ? statusMeta.label : undefined;
 
               const content = (
                 <>
@@ -298,17 +393,13 @@ export function LocationPoiPanel({
                           ? 'font-medium text-tlc-ink'
                           : 'text-tlc-body',
                     )}
+                    title={statusTooltip}
                   >
-                    <MapPin
-                      aria-hidden="true"
-                      className={cn(
-                        'size-3.5 shrink-0',
-                        isEmphasized
-                          ? 'text-tlc-pine'
-                          : item.highlight
-                            ? 'text-tlc-bronze'
-                            : 'text-tlc-muted',
-                      )}
+                    <PoiStatusDot
+                      status={item.status}
+                      color={dotColor}
+                      size={12}
+                      isDarkSurface={isDarkTheme}
                     />
                     <span className="truncate">{item.name}</span>
                     {showGroupLabel && (
@@ -332,6 +423,11 @@ export function LocationPoiPanel({
                       type="button"
                       disabled={!canFlyToPoi}
                       aria-pressed={isActivePoi}
+                      aria-label={
+                        statusTooltip
+                          ? `${item.name} (${statusTooltip})`
+                          : item.name
+                      }
                       onPointerEnter={(event) => {
                         if (
                           event.pointerType === 'mouse' &&

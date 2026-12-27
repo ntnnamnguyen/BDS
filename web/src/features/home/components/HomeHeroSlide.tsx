@@ -45,6 +45,7 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
   }>({ activeIndex: 0, previousIndex: null });
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [hasFirstSlideLoaded, setHasFirstSlideLoaded] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -116,7 +117,14 @@ export function HomeHeroSlide({ slides, showcaseCount }: HomeHeroSlideProps) {
                     preset="hero"
                     fill
                     priority={index === 0}
-                    loading={isActive || isNext ? "eager" : "lazy"}
+                    loading={
+                      index === 0 || isActive || (isNext && hasFirstSlideLoaded)
+                        ? "eager"
+                        : "lazy"
+                    }
+                    onLoad={
+                      index === 0 ? () => setHasFirstSlideLoaded(true) : undefined
+                    }
                     sizes="(max-width: 1280px) 100vw, 1280px"
                     className="object-cover object-center"
                   />

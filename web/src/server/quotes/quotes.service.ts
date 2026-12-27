@@ -154,6 +154,18 @@ function resolveLegacyPolicyFromBlocks(
  * Recomputes the pricing, schedule, loan stress test, and PV_cost server-side
  * and stores an immutable frozen quote snapshot in D1.
  */
+const DATE_ONLY_EXPIRY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizeQuoteExpiresAtInput(raw: string | null | undefined): string | null | undefined {
+  if (raw === undefined || raw === null) return raw;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (DATE_ONLY_EXPIRY_RE.test(trimmed)) {
+    return `${trimmed}T23:59:59.999+07:00`;
+  }
+  return trimmed;
+}
+
 export async function createProjectQuoteSnapshot(
   rawInput: CreateQuoteSnapshotInput,
   actor: AdminActorProfile,
@@ -247,10 +259,13 @@ export async function createProjectQuoteSnapshot(
     referenceDate: input.referenceDate,
   });
 
-  const expiresAt = parseOptionalApiDate(input.expiresAt, {
-    code: "QUOTE_EXPIRES_AT_INVALID",
-    messagePrefix: "Định dạng ngày hết hạn không hợp lệ",
-  });
+  const expiresAt = parseOptionalApiDate(
+    normalizeQuoteExpiresAtInput(input.expiresAt),
+    {
+      code: "QUOTE_EXPIRES_AT_INVALID",
+      messagePrefix: "Định dạng ngày hết hạn không hợp lệ",
+    },
+  );
   let created: QuoteSnapshotWithProject | null = null;
   let lastError: unknown;
 
@@ -473,11 +488,15 @@ export async function restoreProjectQuoteSnapshot(
   }
 
   const beforeState = summarizeQuoteForAudit(serializeAdminQuote(existing));
+  const shouldClearPastExpiry = Boolean(
+    existing.expiresAt && existing.expiresAt.getTime() < Date.now(),
+  );
   const updated = await prisma.projectQuoteSnapshot.update({
     where: { id },
     data: {
       status: "ACTIVE",
       revokedAt: null,
+      ...(shouldClearPastExpiry ? { expiresAt: null } : {}),
     },
     include: { project: { select: { name: true, slug: true } } },
   });

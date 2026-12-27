@@ -142,3 +142,23 @@ export function buildQueryHref(
   const qs = query.toString();
   return qs ? `${basePath}?${qs}` : basePath;
 }
+
+/**
+ * Validates that a user/CMS URL is safe to render as a link target:
+ * allows `http(s)://`, root-relative `/path` (rejecting protocol-relative `//`), and optional `#anchor`.
+ */
+export function isSafeNavigationHref(
+  href: string | undefined | null,
+  options?: { allowHash?: boolean },
+): href is string {
+  if (!href) return false;
+  const trimmed = href.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//");
+  }
+  if (options?.allowHash && trimmed.startsWith("#")) {
+    return true;
+  }
+  return /^https?:\/\//i.test(trimmed);
+}

@@ -18,7 +18,7 @@ import {
   ComparisonPdfUnitTotalRow,
 } from "@/features/projects/components/comparison-pdf/ComparisonPdfCashflowRows";
 import { comparisonPdfStyles as styles } from "@/features/projects/components/comparison-pdf/ComparisonPdfStyles";
-import { getSalesStatusLabel } from "@/features/projects/schemas";
+import { getSalesStatusLabel } from "@/features/projects/labels";
 import { EXPORT_BRAND } from "@/lib/export/brand-contract";
 import { formatMillionPerSqm, formatViDate } from "@/lib/format";
 import { PdfDocumentShell } from "@/lib/pdf/PdfDocumentShell";

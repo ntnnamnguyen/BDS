@@ -4,8 +4,10 @@ export {
   findAdminProjectById,
   findAdminProjects,
   findPublishedProjectBySlug,
+  findPublishedProjectOptions,
   findPublishedProjects,
   findPublishedProjectsBySlugs,
+  findPublishedSitemapProjects,
   hasPersistedProjects,
 } from "./projects.queries";
 export {

@@ -6,6 +6,9 @@ export function getPostIndexabilityIssues(metadata: PostMetadata): string[] {
   if (!metadata.author) issues.push("Thiếu tác giả đã xác minh");
   if (!metadata.authorUrl) issues.push("Thiếu liên kết hồ sơ tác giả");
   if (!metadata.updated) issues.push("Thiếu ngày cập nhật");
+  if (!metadata.excerpt || metadata.excerpt.trim().length === 0) {
+    issues.push("Thiếu mô tả ngắn (excerpt)");
+  }
   if (metadata.summary.length < 40) issues.push("Thiếu tóm tắt kết luận");
   if (metadata.methodology.length < 20) issues.push("Thiếu phương pháp/giả định");
   if (metadata.sources.length === 0) issues.push("Thiếu nguồn có liên kết");

@@ -19,10 +19,13 @@ import { buildPaginationMeta, paginateItems } from "@/lib/api/pagination";
 import { getPrisma } from "@/server/db/prisma";
 import {
   projectDetailInclude,
+  projectOptionSelect,
+  projectSitemapSelect,
   projectSummarySelect,
   publicProjectDetailSelect,
   serializeProjectDetail,
   serializeProjectSummary,
+  type ProjectSelectorOption,
 } from "./projects.serialization";
 
 type PrismaClientInstance = ReturnType<typeof getPrisma>;
@@ -143,6 +146,31 @@ export async function findPublishedProjectBySlug(
   }
 
   return serializeProjectDetail(row);
+}
+
+export async function findPublishedProjectOptions(
+  limit = 100,
+): Promise<ProjectSelectorOption[]> {
+  const prisma = getPrisma();
+  return prisma.project.findMany({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+    select: projectOptionSelect,
+    orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
+    take: limit,
+  });
+}
+
+export async function findPublishedSitemapProjects(
+  limit = 1000,
+): Promise<ProjectSummary[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.project.findMany({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+    select: projectSitemapSelect,
+    orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
+    take: limit,
+  });
+  return rows.map((row) => serializeProjectSummary(row));
 }
 
 export async function findPublishedProjectsBySlugs(

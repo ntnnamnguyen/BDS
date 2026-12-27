@@ -3,7 +3,7 @@
 import { MessageCircle, PhoneCall } from "lucide-react";
 
 import { ScrollRail } from "@/components/ui/layout-primitives";
-import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
+import { PREFERRED_CALL_WINDOWS } from "@/features/leads/constants";
 import { cn } from "@/lib/utils";
 
 export type ContactChannelPreference = "ZALO_PDF_ONLY" | "CALL_SCHEDULED";

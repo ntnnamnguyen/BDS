@@ -15,7 +15,7 @@ import {
 import { Prisma, PublicationStatus } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
 import { slugifyVietnamese } from "@/lib/format";
-import type { AdminActorProfile } from "@/lib/rbac";
+import { hasAdminPermission, type AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
@@ -95,6 +95,40 @@ function parseSources(raw: unknown) {
   return parsed.success ? parsed.data : [];
 }
 
+const DEFAULT_ARTICLE_COVER = "/images/project-fallback.svg";
+
+function normalizeArticleCover(raw: string | null | undefined): string {
+  const trimmed = raw?.trim();
+  if (!trimmed || trimmed === "/window.svg") {
+    return DEFAULT_ARTICLE_COVER;
+  }
+  return trimmed;
+}
+
+const articleSummarySelect = {
+  slug: true,
+  title: true,
+  category: true,
+  excerpt: true,
+  summary: true,
+  methodology: true,
+  coverUrl: true,
+  readTime: true,
+  author: true,
+  authorUrl: true,
+  reviewer: true,
+  reviewerUrl: true,
+  sources: true,
+  indexable: true,
+  publishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.ArticleSelect;
+
+type ArticleSummaryRow = Prisma.ArticleGetPayload<{
+  select: typeof articleSummarySelect;
+}>;
+
 function serializeArticle(row: ArticleRow): AdminArticle {
   return adminArticleSchema.parse({
     id: row.id,
@@ -105,7 +139,7 @@ function serializeArticle(row: ArticleRow): AdminArticle {
     summary: row.summary,
     methodology: row.methodology,
     content: row.content,
-    cover: row.coverUrl || "/window.svg",
+    cover: normalizeArticleCover(row.coverUrl),
     readTime: row.readTime || "5 phút đọc",
     author: row.author || undefined,
     authorUrl: row.authorUrl || undefined,
@@ -221,13 +255,35 @@ function buildArticleUpdateData(
   };
 }
 
+function toPostSummaryFromRow(row: ArticleSummaryRow): PostSummary {
+  return {
+    slug: row.slug,
+    title: row.title,
+    date: toIsoDate(row.publishedAt ?? row.createdAt),
+    updated: toIsoDate(row.updatedAt),
+    category: row.category,
+    author: row.author || undefined,
+    authorUrl: row.authorUrl || undefined,
+    reviewer: row.reviewer || undefined,
+    reviewerUrl: row.reviewerUrl || undefined,
+    readTime: row.readTime || "5 phút đọc",
+    excerpt: row.excerpt,
+    summary: row.summary,
+    methodology: row.methodology,
+    sources: parseSources(row.sources),
+    indexable: row.indexable,
+    cover: normalizeArticleCover(row.coverUrl),
+  };
+}
+
 export async function findPublishedArticles(): Promise<PostSummary[]> {
   const prisma = getPrisma();
   const rows = await prisma.article.findMany({
     where: { status: PublicationStatus.PUBLISHED },
+    select: articleSummarySelect,
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
   });
-  return rows.map((row) => toPostSummary(serializeArticle(row)));
+  return rows.map(toPostSummaryFromRow);
 }
 
 export async function findPublishedArticleBySlug(
@@ -312,6 +368,17 @@ export async function updateArticle(
 ): Promise<AdminArticle> {
   const prisma = getPrisma();
   const current = await requireArticleById(prisma, id);
+
+  if (
+    actor &&
+    current.status === PublicationStatus.PUBLISHED &&
+    !hasAdminPermission(actor.role, "content:publish")
+  ) {
+    throw new ApiError(
+      "Chỉ ADMIN mới có quyền chỉnh sửa trực tiếp bài viết đã xuất bản.",
+      { status: 403, code: "ADMIN_PERMISSION_REQUIRED" },
+    );
+  }
 
   const transition = applyPublicationTransition({
     currentStatus: current.status,

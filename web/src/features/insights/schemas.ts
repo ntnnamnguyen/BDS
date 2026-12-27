@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isSafeNavigationHref } from "@/lib/format";
+
 import { isoDateTimeSchema } from "@/lib/api/schemas";
 
 export const ARTICLE_CATEGORIES = [
@@ -102,9 +104,27 @@ export const updateArticleInputSchema = z
     methodology: z.string().trim().max(2000).default(""),
     content: z.string().min(1).max(150_000),
     author: z.string().trim().max(160).nullable().optional(),
-    authorUrl: z.string().trim().max(500).nullable().optional(),
+    authorUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .refine(
+        (value) => !value || isSafeNavigationHref(value),
+        "URL tác giả phải bắt đầu bằng https://, http:// hoặc /.",
+      ),
     reviewer: z.string().trim().max(160).nullable().optional(),
-    reviewerUrl: z.string().trim().max(500).nullable().optional(),
+    reviewerUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .refine(
+        (value) => !value || isSafeNavigationHref(value),
+        "URL người kiểm duyệt phải bắt đầu bằng https://, http:// hoặc /.",
+      ),
     sources: z.array(contentSourceSchema).max(30).default([]),
     indexable: z.boolean().default(false),
     requestedAction: z.enum(ARTICLE_PUBLICATION_ACTIONS).default("NONE"),

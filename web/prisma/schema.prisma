@@ -343,6 +343,7 @@ model PoiLandmark {
   name       String
   slug       String   @unique
   category   String
+  status     String   @default("OPERATIONAL")
   address    String?
   lat        Float
   lng        Float
@@ -352,6 +353,7 @@ model PoiLandmark {
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@index([category])
+  @@index([status])
   @@map("poi_landmarks")
 }
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { AdminUserItem } from "@/features/users/schemas";
-import type { Prisma } from "@/generated/prisma/client";
+import { AdminRole as PrismaAdminRole, type Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
 import type { AdminActorProfile, AdminRole } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
@@ -75,15 +75,15 @@ async function revokeActiveUserSessions(
   return result.count;
 }
 
-function buildUserUpdateData(
+async function buildUserUpdateData(
   input: UpdateAdminUserInput,
-): Prisma.AdminUserUpdateInput {
+): Promise<Prisma.AdminUserUpdateInput> {
   return {
     ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     ...(input.role !== undefined ? { role: input.role } : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     ...(input.password !== undefined
-      ? { passwordHash: hashPassword(input.password) }
+      ? { passwordHash: await hashPassword(input.password) }
       : {}),
   };
 }
@@ -121,7 +121,7 @@ export async function createAdminUser(
         email,
         name: input.name.trim(),
         role: input.role,
-        passwordHash: hashPassword(input.password),
+        passwordHash: await hashPassword(input.password),
         isActive: true,
       },
       select: safeUserSelect,
@@ -157,9 +157,43 @@ export async function updateAdminUser(
   const prisma = getPrisma();
   const current = await requireAdminUserById(prisma, id);
 
+  if (
+    actor?.id === id &&
+    (input.isActive === false ||
+      (input.role !== undefined && input.role !== "ADMIN"))
+  ) {
+    throw new ApiError(
+      "Không thể tự vô hiệu hóa hoặc tự hạ quyền tài khoản của chính mình.",
+      { status: 400, code: "ADMIN_SELF_LOCKOUT_FORBIDDEN" },
+    );
+  }
+
+  const nextRole = input.role ?? current.role;
+  const nextIsActive = input.isActive ?? current.isActive;
+  const demotingOrDeactivatingAdmin =
+    current.role === "ADMIN" &&
+    current.isActive &&
+    (nextRole !== "ADMIN" || !nextIsActive);
+
+  if (demotingOrDeactivatingAdmin) {
+    const remainingAdmins = await prisma.adminUser.count({
+      where: {
+        role: PrismaAdminRole.ADMIN,
+        isActive: true,
+        NOT: { id },
+      },
+    });
+    if (remainingAdmins === 0) {
+      throw new ApiError(
+        "Hệ thống phải duy trì ít nhất một tài khoản ADMIN đang hoạt động.",
+        { status: 400, code: "LAST_ADMIN_PROTECTED" },
+      );
+    }
+  }
+
   const updated = await prisma.adminUser.update({
     where: { id },
-    data: buildUserUpdateData(input),
+    data: await buildUserUpdateData(input),
     select: safeUserSelect,
   });
 

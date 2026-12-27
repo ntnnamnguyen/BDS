@@ -7,6 +7,8 @@ import { SocialLinks } from "@/components/ui/social-links";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { getPublicSiteContact } from "@/server/site/contact-settings.service";
 
+export const revalidate = 3600;
+
 export const metadata = createPageMetadata({
   title: "Người xây dựng Hồ Sơ Chung Cư",
   description:

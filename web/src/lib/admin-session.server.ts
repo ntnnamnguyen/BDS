@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import {
 export { ADMIN_SESSION_COOKIE };
 
 const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
+let ephemeralDevMockSecret: string | null = null;
 
 const mockSessionPayloadSchema = z.object({
   id: z.string().min(1),
@@ -25,10 +26,12 @@ const mockSessionPayloadSchema = z.object({
 });
 
 function getMockCookieSecret(): string {
-  return (
-    process.env.ADMIN_UI_SESSION_SECRET?.trim() ||
-    "dev-only-mock-session-secret-key"
-  );
+  const configured = process.env.ADMIN_UI_SESSION_SECRET?.trim() ?? "";
+  if (configured.length >= 16 && !/^(?:replace|change)(?:[-_\s]|$)/i.test(configured)) {
+    return configured;
+  }
+  ephemeralDevMockSecret ??= randomBytes(32).toString("hex");
+  return ephemeralDevMockSecret;
 }
 
 export function createSignedMockSessionToken(

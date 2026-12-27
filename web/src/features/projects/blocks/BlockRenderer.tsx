@@ -1,21 +1,41 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
 import type { ProjectSalesPolicyVersion } from '@/features/investment/policy-schema';
 import type { FloorPlanSelectableUnit } from '@/features/projects/floor-plan';
 import type { ProjectBlock } from '@/features/projects/schemas';
-import { FacilitiesBlock } from './FacilitiesBlock';
-import { FinancialLabBlock } from './FinancialLabBlock';
-import { FloorPlanBlock } from './FloorPlanBlock';
-import { GalleryBlock } from './GalleryBlock';
-import { LocationBlock } from './LocationBlock';
-import { PricingBlock } from './PricingBlock';
 import { ProjectOverviewBlock } from './ProjectOverviewBlock';
-import { SalesPolicyBlock } from './SalesPolicyBlock';
-import { TimelineBlock } from './TimelineBlock';
 import type { ProjectBlockLeadContext } from './types';
+
+const FacilitiesBlock = dynamic(() =>
+  import('./FacilitiesBlock').then((mod) => mod.FacilitiesBlock),
+);
+const FinancialLabBlock = dynamic(() =>
+  import('./FinancialLabBlock').then((mod) => mod.FinancialLabBlock),
+);
+const FloorPlanBlock = dynamic(() =>
+  import('./FloorPlanBlock').then((mod) => mod.FloorPlanBlock),
+);
+const GalleryBlock = dynamic(() =>
+  import('./GalleryBlock').then((mod) => mod.GalleryBlock),
+);
+const LocationBlock = dynamic(() =>
+  import('./LocationBlock').then((mod) => mod.LocationBlock),
+);
+const PricingBlock = dynamic(() =>
+  import('./PricingBlock').then((mod) => mod.PricingBlock),
+);
+const SalesPolicyBlock = dynamic(() =>
+  import('./SalesPolicyBlock').then((mod) => mod.SalesPolicyBlock),
+);
+const TimelineBlock = dynamic(() =>
+  import('./TimelineBlock').then((mod) => mod.TimelineBlock),
+);
 
 interface BlockRendererProps {
   blocks: readonly ProjectBlock[];
+  isTabActive?: boolean;
   floorPlanUnits?: readonly FloorPlanSelectableUnit[];
   selectedUnitId?: string;
   unitSelectionNonce?: number;
@@ -27,6 +47,7 @@ interface BlockRendererProps {
 
 export default function BlockRenderer({
   blocks,
+  isTabActive = true,
   floorPlanUnits = [],
   selectedUnitId,
   unitSelectionNonce = 0,
@@ -54,7 +75,13 @@ export default function BlockRenderer({
 
           case 'LOCATION':
           case 'LOCATION_MAP':
-            return <LocationBlock key={key} data={block.data} />;
+            return (
+              <LocationBlock
+                key={key}
+                data={block.data}
+                isActive={isTabActive}
+              />
+            );
 
           case 'FLOOR_PLAN':
             return (

@@ -183,6 +183,7 @@ export function ProjectsExplorerInteractive({
           : "space-y-3 sm:space-y-6",
       )}
     >
+      <h2 className="sr-only">Kết quả danh mục dự án chung cư Hà Nội</h2>
       <div
         className={cn(
           "flex flex-col lg:flex-row lg:items-center lg:justify-between",

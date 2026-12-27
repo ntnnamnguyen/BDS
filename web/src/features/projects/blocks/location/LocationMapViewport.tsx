@@ -10,13 +10,16 @@ import {
 } from 'lucide-react';
 import type { RefObject } from 'react';
 
+import { PoiStatusDot } from '@/features/pois/components/PoiStatusDot';
+import {
+  resolvePoiCategoryColor,
+  type CanonicalPoiCategory,
+} from '@/features/pois/visuals';
 import {
   formatPoiDistance,
   type LocationPoiGroup,
 } from '@/features/projects/blocks/location/LocationPoiPanel';
 import {
-  DEFAULT_POI_MARKER_COLOR,
-  HIGHLIGHT_POI_MARKER_COLOR,
   PROJECT_MARKER_COLOR,
   type ActiveCrowFliesInfo,
   type LocationMapStatus,
@@ -33,6 +36,61 @@ import {
 } from '@/features/projects/location';
 import { cn } from '@/lib/utils';
 
+function MapStatusLegendItems({
+  isDarkTheme,
+  hasUnderConstructionPois,
+  hasPlannedPois,
+}: {
+  isDarkTheme: boolean;
+  hasUnderConstructionPois: boolean;
+  hasPlannedPois: boolean;
+}) {
+  const neutralDotColor = isDarkTheme ? '#A5AAA7' : '#4F4C46';
+  return (
+    <>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: PROJECT_MARKER_COLOR }}
+        />
+        <span>Dự án</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <PoiStatusDot
+          status="OPERATIONAL"
+          color={neutralDotColor}
+          size={10}
+          isDarkSurface={isDarkTheme}
+        />
+        <span>Hiện hữu</span>
+      </span>
+      {hasUnderConstructionPois && (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <PoiStatusDot
+            status="UNDER_CONSTRUCTION"
+            color={neutralDotColor}
+            size={10}
+            isDarkSurface={isDarkTheme}
+          />
+          <span>Đang thi công</span>
+        </span>
+      )}
+      {hasPlannedPois && (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <PoiStatusDot
+            status="PLANNED"
+            color={neutralDotColor}
+            size={10}
+            isDarkSurface={isDarkTheme}
+          />
+          <span>Quy hoạch</span>
+        </span>
+      )}
+    </>
+  );
+}
+
 interface LocationMapViewportProps {
   mapWrapperRef: RefObject<HTMLDivElement | null>;
   canRenderMap: boolean;
@@ -40,7 +98,10 @@ interface LocationMapViewportProps {
   mapStatus: LocationMapStatus;
   activeStyle: MapboxStyleKey;
   isSatellite: boolean;
-  hasHighlightPois: boolean;
+  isDarkTheme: boolean;
+  hasUnderConstructionPois: boolean;
+  hasPlannedPois: boolean;
+  activeCategories: readonly CanonicalPoiCategory[];
   activeCrowFlies: ActiveCrowFliesInfo | null;
   heading: string;
   address: string;
@@ -62,7 +123,10 @@ export function LocationMapViewport({
   mapStatus,
   activeStyle,
   isSatellite,
-  hasHighlightPois,
+  isDarkTheme,
+  hasUnderConstructionPois,
+  hasPlannedPois,
+  activeCategories,
   activeCrowFlies,
   heading,
   address,
@@ -77,7 +141,7 @@ export function LocationMapViewport({
   onCleanup,
 }: LocationMapViewportProps) {
   return (
-    <div ref={mapWrapperRef} className="min-w-0 flex-1">
+    <div ref={mapWrapperRef} className="flex min-w-0 flex-1 flex-col">
       <MapboxViewport
         enabled={canRenderMap}
         styleUrl={MAPBOX_STYLE_URLS[activeStyle]}
@@ -92,7 +156,7 @@ export function LocationMapViewport({
         onMapLoad={onMapLoad}
         onMapError={onMapError}
         onCleanup={onCleanup}
-        className="h-full min-h-[340px] rounded-none border border-tlc-border bg-tlc-scrim lg:min-h-[460px]"
+        className="min-h-[340px] flex-1 rounded-none border border-tlc-border bg-tlc-scrim lg:min-h-[440px]"
         canvasClassName="absolute inset-0"
       >
         {mapStatus === 'ready' && (
@@ -140,32 +204,11 @@ export function LocationMapViewport({
             aria-label="Chú giải bản đồ"
             className="pointer-events-none absolute right-3 bottom-3 z-10 hidden items-center gap-3 rounded-[4px] border border-tlc-border bg-tlc-elevated/95 px-2.5 py-1.5 text-[12px] font-medium text-tlc-ink backdrop-blur-sm sm:inline-flex"
           >
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: PROJECT_MARKER_COLOR }}
-              />
-              <span>Dự án</span>
-            </span>
-            {hasHighlightPois && (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: HIGHLIGHT_POI_MARKER_COLOR }}
-                />
-                <span>Nổi bật</span>
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: DEFAULT_POI_MARKER_COLOR }}
-              />
-              <span>Lân cận</span>
-            </span>
+            <MapStatusLegendItems
+              isDarkTheme={isDarkTheme}
+              hasUnderConstructionPois={hasUnderConstructionPois}
+              hasPlannedPois={hasPlannedPois}
+            />
           </div>
         )}
 
@@ -240,6 +283,46 @@ export function LocationMapViewport({
           </div>
         )}
       </MapboxViewport>
+      {mapStatus === 'ready' && (
+        <div
+          aria-label="Chú giải màu sắc và trạng thái bản đồ"
+          className={cn(
+            'flex flex-col items-start gap-1.5 border border-t-0 border-tlc-border bg-tlc-surface px-3 py-2 text-[11px] font-medium text-tlc-body sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:py-1.5',
+            activeCategories.length === 0 && 'sm:hidden',
+          )}
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
+            <MapStatusLegendItems
+              isDarkTheme={isDarkTheme}
+              hasUnderConstructionPois={hasUnderConstructionPois}
+              hasPlannedPois={hasPlannedPois}
+            />
+          </div>
+
+          {activeCategories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-tlc-muted">
+              {activeCategories.map((category) => (
+                <span
+                  key={category}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: resolvePoiCategoryColor(
+                        category,
+                        isDarkTheme,
+                      ),
+                    }}
+                  />
+                  <span>{category}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

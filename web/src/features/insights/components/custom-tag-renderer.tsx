@@ -8,6 +8,7 @@ import { DataTable } from "@/features/insights/mdx/components/DataTable";
 import { ExpertInsight } from "@/features/insights/mdx/components/ExpertInsight";
 import { ProjectHighlight } from "@/features/insights/mdx/components/ProjectHighlight";
 import { TwoColumn } from "@/features/insights/mdx/components/TwoColumn";
+import { getProjectImageSource } from "@/features/projects/image";
 
 interface GalleryImageItem {
   src: string;
@@ -44,7 +45,10 @@ function parseGalleryImages(rawJson: string | undefined): GalleryImageItem[] {
     return parsed
       .map((item, idx): GalleryImageItem | null => {
         if (typeof item === "string") {
-          return { src: item, alt: `Hình ảnh ${idx + 1}` };
+          return {
+            src: getProjectImageSource(item),
+            alt: `Hình ảnh ${idx + 1}`,
+          };
         }
         if (
           item &&
@@ -57,7 +61,7 @@ function parseGalleryImages(rawJson: string | undefined): GalleryImageItem[] {
             caption?: unknown;
           };
           return {
-            src: entry.src,
+            src: getProjectImageSource(entry.src),
             alt:
               typeof entry.alt === "string"
                 ? entry.alt
@@ -129,7 +133,7 @@ export function renderCustomTag(
       return (
         <SafeImage
           key={key}
-          src={attrs.src ?? "/images/project-fallback.svg"}
+          src={getProjectImageSource(attrs.src)}
           alt={attrs.alt ?? attrs.caption ?? "Hình ảnh minh họa"}
           caption={attrs.caption}
         />

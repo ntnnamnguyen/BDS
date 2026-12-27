@@ -9,7 +9,14 @@ import { PUBLIC_NAVIGATION_ITEMS } from "@/config/navigation";
 import { Analytics } from "@/components/analytics/Analytics";
 import { CompareTrayBar } from "@/features/projects/components/CompareTrayBar";
 import { CompareTrayProvider } from "@/features/projects/components/CompareTrayContext";
+import {
+  createGlobalSiteGraphSchema,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
+import { STATIC_OG_IMAGE_PATH } from "@/lib/seo/social-image";
 import { getPublicSiteContact } from "@/server/site/contact-settings.service";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: {
@@ -26,7 +33,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: absoluteUrl("/opengraph-image"),
+        url: absoluteUrl(STATIC_OG_IMAGE_PATH),
         width: 1200,
         height: 630,
         alt: `${siteConfig.name} — Hồ sơ pháp lý & công cụ chung cư Hà Nội`,
@@ -37,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Hồ sơ pháp lý & Công cụ Chung cư Hà Nội | ${siteConfig.name}`,
     description: siteConfig.description,
-    images: [absoluteUrl("/twitter-image")],
+    images: [absoluteUrl(STATIC_OG_IMAGE_PATH)],
   },
   robots: { index: true, follow: true },
 };
@@ -48,6 +55,7 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }>) {
   const siteContact = await getPublicSiteContact();
+  const siteGraphSchema = createGlobalSiteGraphSchema(siteContact);
 
   return (
     <ThemeProvider
@@ -57,6 +65,12 @@ export default async function PublicLayout({
       disableTransitionOnChange
     >
       <CompareTrayProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(siteGraphSchema),
+          }}
+        />
         <div className="flex min-h-screen flex-col bg-tlc-canvas text-tlc-ink">
           <a
             href="#main-content"

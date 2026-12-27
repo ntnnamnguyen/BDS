@@ -6,6 +6,7 @@ import {
   isSvgFile,
   MAX_MEDIA_FILE_SIZE_BYTES,
 } from "@/features/media/utils";
+import { requireAdminPermission } from "@/lib/admin-access.server";
 import { isBasicAuthTransitionalMode } from "@/lib/admin-auth-config";
 import {
   getAdminUiCredentials,
@@ -94,6 +95,24 @@ export async function POST(request: Request): Promise<NextResponse> {
   const basicAuthResponse = enforceBasicAuthTransitionalMode(request);
   if (basicAuthResponse) {
     return basicAuthResponse;
+  }
+
+  try {
+    await requireAdminPermission("media:write");
+  } catch (error: unknown) {
+    return jsonNoStore(
+      {
+        success: false,
+        code: isApiError(error)
+          ? (error.code ?? "ADMIN_PERMISSION_REQUIRED")
+          : "ADMIN_PERMISSION_REQUIRED",
+        error: getApiErrorMessage(
+          error,
+          "Vui lòng đăng nhập với quyền tải tệp lên.",
+        ),
+      },
+      isApiError(error) ? error.status : 401,
+    );
   }
 
   let formData: FormData;

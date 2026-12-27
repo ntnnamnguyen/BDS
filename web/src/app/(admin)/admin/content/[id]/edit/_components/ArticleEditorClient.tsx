@@ -161,7 +161,7 @@ export function ArticleEditorClient({
         methodology: draft.methodology.trim(),
         sources: draft.sources,
         indexable: draft.indexable,
-        cover: draft.cover.trim() || "/window.svg",
+        cover: draft.cover.trim() || "/images/project-fallback.svg",
       }),
     [article.date, draft],
   );

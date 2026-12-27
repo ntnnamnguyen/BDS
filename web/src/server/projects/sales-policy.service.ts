@@ -131,6 +131,17 @@ export async function getActiveSalesPoliciesByProjectIds(
   return result;
 }
 
+export function toPublicProjectSalesPolicy(
+  policy: ProjectSalesPolicyRecord,
+): ProjectSalesPolicyRecord {
+  return {
+    ...policy,
+    note: null,
+    createdBy: null,
+    updatedBy: null,
+  };
+}
+
 export async function getProjectSalesPolicyByVersionCode(
   projectId: string,
   versionCode: string,
@@ -145,6 +156,21 @@ export async function getProjectSalesPolicyByVersionCode(
     },
   });
   return row ? serializeSalesPolicy(row) : null;
+}
+
+export async function getPublicProjectSalesPolicyByVersionCode(
+  projectId: string,
+  versionCode: string,
+): Promise<ProjectSalesPolicyRecord | null> {
+  const prisma = getPrisma();
+  const row = await prisma.projectSalesPolicy.findFirst({
+    where: {
+      projectId,
+      versionCode: versionCode.trim(),
+      status: { in: ["ACTIVE", "ARCHIVED"] },
+    },
+  });
+  return row ? toPublicProjectSalesPolicy(serializeSalesPolicy(row)) : null;
 }
 
 export async function createProjectSalesPolicyDraft(

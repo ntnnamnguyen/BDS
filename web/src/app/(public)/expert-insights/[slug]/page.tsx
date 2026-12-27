@@ -13,10 +13,15 @@ import { isPostIndexable } from "@/features/insights/editorial";
 import { isPublicMockBadgeEnabled } from "@/lib/env.server";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import { getMockInsightArticle } from "@/lib/mocks/insights";
-import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
+import {
+  createBreadcrumbSchema,
+  resolveArticleAuthorType,
+  resolveSafeSchemaImageUrl,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -46,10 +51,12 @@ export async function generateMetadata({
   }
 
   const indexable = isPostIndexable(post.metadata) && !resolvedPost.isMock;
+  const description =
+    post.metadata.excerpt.trim() || post.metadata.summary.trim();
 
   return createPageMetadata({
     title: post.metadata.title,
-    description: post.metadata.excerpt,
+    description,
     path: `/expert-insights/${slug}`,
     type: "article",
     image: post.metadata.cover,
@@ -72,27 +79,48 @@ export default async function PostPage({ params }: PageProps) {
   const { post, isMock } = resolvedPost;
   const indexable = isPostIndexable(post.metadata) && !isMock;
   const canonical = absoluteUrl(`/expert-insights/${slug}`);
-  const image = safeAbsoluteHttpUrl(post.metadata.cover);
+  const image = resolveSafeSchemaImageUrl(post.metadata.cover);
+  const description =
+    post.metadata.excerpt.trim() || post.metadata.summary.trim();
   const breadcrumbSchema = createBreadcrumbSchema([
     { name: "Trang chủ", path: "/" },
-    { name: "Góc nhìn chuyên gia", path: "/expert-insights" },
+    { name: "Phân tích & Thị trường", path: "/expert-insights" },
     { name: post.metadata.title, path: `/expert-insights/${slug}` },
   ]);
+  const citations = post.metadata.sources
+    .map((source) => safeAbsoluteHttpUrl(source.url))
+    .filter((url): url is string => Boolean(url));
   const articleSchema = indexable
     ? {
         "@context": "https://schema.org",
         "@type": "Article",
         headline: post.metadata.title,
-        description: post.metadata.excerpt,
+        description,
         mainEntityOfPage: canonical,
         ...(image ? { image } : {}),
         datePublished: post.metadata.date,
         dateModified: post.metadata.updated,
-        author: {
-          "@type": "Person",
-          name: post.metadata.author,
-          url: absoluteUrl(post.metadata.authorUrl || "/about"),
-        },
+        ...(post.metadata.author
+          ? {
+              author: {
+                "@type": resolveArticleAuthorType(post.metadata.author),
+                name: post.metadata.author,
+                url: absoluteUrl(post.metadata.authorUrl || "/about"),
+              },
+            }
+          : {}),
+        ...(post.metadata.reviewer
+          ? {
+              reviewedBy: {
+                "@type": resolveArticleAuthorType(post.metadata.reviewer),
+                name: post.metadata.reviewer,
+                ...(post.metadata.reviewerUrl
+                  ? { url: absoluteUrl(post.metadata.reviewerUrl) }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(citations.length > 0 ? { citation: citations } : {}),
         publisher: {
           "@id": `${absoluteUrl("/")}#organization`,
           "@type": "Organization",

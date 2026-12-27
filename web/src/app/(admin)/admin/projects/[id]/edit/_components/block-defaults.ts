@@ -176,6 +176,8 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
                   unit: "min",
                   coordinates: { lat: 21.213, lng: 105.804 },
                   highlight: true,
+                  category: "Hạ tầng kết nối",
+                  status: "OPERATIONAL",
                 },
               ],
             },

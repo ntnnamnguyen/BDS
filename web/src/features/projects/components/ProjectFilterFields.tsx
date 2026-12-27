@@ -10,7 +10,7 @@ import {
   normalizeQueryAreaList,
   normalizeQueryTagList,
 } from "@/features/projects/filters";
-import { getSalesStatusLabel, SALES_STATUSES } from "@/features/projects/schemas";
+import { getSalesStatusLabel, SALES_STATUSES } from "@/features/projects/labels";
 import {
   normalizeProjectTagKey,
   PROJECT_LIFESTYLE_TAG_GROUPS,

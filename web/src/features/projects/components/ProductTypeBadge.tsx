@@ -1,7 +1,5 @@
-import {
-  getProductTypeLabel,
-  type ProjectProductType,
-} from "@/features/projects/schemas";
+import { getProductTypeLabel } from "@/features/projects/labels";
+import type { ProjectProductType } from "@/features/projects/schemas";
 import { cn } from "@/lib/utils";
 
 interface ProductTypeBadgeProps {

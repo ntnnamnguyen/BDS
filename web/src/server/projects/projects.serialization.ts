@@ -26,7 +26,7 @@ import {
   toDiagnosticDatabaseError,
 } from "@/server/db/prisma-errors";
 
-export const projectSummarySelect = {
+export const projectSitemapSelect = {
   id: true,
   slug: true,
   name: true,
@@ -63,11 +63,22 @@ export const projectSummarySelect = {
   seoDescription: true,
   publishedAt: true,
   updatedAt: true,
+} satisfies Prisma.ProjectSelect;
+
+export const projectSummarySelect = {
+  ...projectSitemapSelect,
   page: {
     select: {
       blocks: true,
     },
   },
+} satisfies Prisma.ProjectSelect;
+
+export const projectOptionSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  location: true,
 } satisfies Prisma.ProjectSelect;
 
 export const publicProjectDetailSelect = {
@@ -89,9 +100,19 @@ export const projectDetailInclude = {
   },
 } satisfies Prisma.ProjectInclude;
 
-export type ProjectSummaryRow = Prisma.ProjectGetPayload<{
-  select: typeof projectSummarySelect;
-}>;
+export type ProjectSummaryRow = Omit<
+  Prisma.ProjectGetPayload<{ select: typeof projectSummarySelect }>,
+  "page"
+> & {
+  page?: { blocks: unknown } | null;
+};
+
+export interface ProjectSelectorOption {
+  id: string;
+  slug: string;
+  name: string;
+  location: string | null;
+}
 
 export type ProjectDetailRow =
   | Prisma.ProjectGetPayload<{ include: typeof projectDetailInclude }>

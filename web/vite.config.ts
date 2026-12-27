@@ -1,12 +1,18 @@
 import { defineConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { responseStoreAdapter } from "@vinext/cloudflare/cache/response-store-adapter";
+import { workersCacheCdnAdapter } from "@vinext/cloudflare/cache/workers-cache-cdn-adapter";
 
 export default defineConfig({
   server: {
     watch: {
-      ignored: ["**/src/generated/prisma/**", "**/.cloudflare/**"],
+      ignored: [
+        "**/src/generated/prisma/**",
+        "**/.cloudflare/**",
+        "**/.vinext/**",
+        "**/dist/**",
+        "**/.next/**",
+      ],
     },
   },
   environments: {
@@ -25,7 +31,6 @@ export default defineConfig({
           "clsx",
           "date-fns",
           "date-fns/locale",
-          "framer-motion",
           "lucide-react",
           "mapbox-gl",
           "marked",
@@ -33,7 +38,6 @@ export default defineConfig({
           "next > styled-jsx",
           "next > styled-jsx/style",
           "radix-ui",
-          "react-medium-image-zoom",
           "react-server-dom-webpack/client.browser",
           "react-zoom-pan-pinch",
           "recharts",
@@ -54,7 +58,9 @@ export default defineConfig({
   },
   plugins: [
     vinext({
-      cache: responseStoreAdapter({ mode: "self-contained" }),
+      cache: {
+        cdn: workersCacheCdnAdapter(),
+      },
     }),
     cloudflare({
       viteEnvironment: {

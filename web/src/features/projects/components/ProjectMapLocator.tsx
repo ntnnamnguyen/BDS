@@ -39,6 +39,7 @@ import { useHasMounted } from "@/lib/use-has-mounted";
 import { cn } from "@/lib/utils";
 
 export interface ProjectMapLocatorProps {
+  enabled?: boolean;
   projects: ProjectSummary[];
   visibleProjectCount?: number;
   mode: "hero" | "split" | "full";
@@ -73,6 +74,7 @@ const CONTAINER_HEIGHT_BY_MODE: Record<ProjectMapLocatorProps["mode"], string> =
   };
 
 export function ProjectMapLocator({
+  enabled = true,
   projects,
   visibleProjectCount,
   mode,
@@ -430,7 +432,7 @@ export function ProjectMapLocator({
 
   return (
     <MapboxViewport
-      enabled={hasPublicToken}
+      enabled={enabled && hasPublicToken}
       styleUrl={getMapStyleUrl(styleMode, isDarkTheme)}
       center={[HANOI_DEFAULT_VIEWPORT.lng, HANOI_DEFAULT_VIEWPORT.lat]}
       zoom={HANOI_DEFAULT_VIEWPORT.zoom}

@@ -4,6 +4,14 @@ import { useTheme } from 'next-themes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  POI_STATUS_META,
+  resolvePoiCategoryColor,
+  resolvePoiItemCategory,
+  resolvePoiItemStatus,
+  type CanonicalPoiCategory,
+  type PoiOperationalStatus,
+} from '@/features/pois/visuals';
+import {
   formatPoiDistance,
   normalizeViSearch,
   type FilteredLocationPoiEntry,
@@ -134,6 +142,65 @@ function syncCrowFliesLine(
   });
 }
 
+function updatePoiMarkerDotSvg(
+  button: HTMLElement,
+  options: {
+    color: string;
+    status: PoiOperationalStatus;
+    highlight: boolean;
+    isDarkSurface: boolean;
+  },
+) {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const px = options.highlight ? 16 : 13;
+  const cutColor = options.isDarkSurface ? '#101211' : '#FFFFFF';
+
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', String(px));
+  svg.setAttribute('height', String(px));
+  svg.setAttribute('viewBox', '0 0 14 14');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+
+  if (options.status === 'OPERATIONAL') {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', '7');
+    circle.setAttribute('cy', '7');
+    circle.setAttribute('r', '5.2');
+    circle.setAttribute('fill', options.color);
+    circle.setAttribute('stroke', cutColor);
+    circle.setAttribute('stroke-width', '1.4');
+    svg.appendChild(circle);
+  } else if (options.status === 'UNDER_CONSTRUCTION') {
+    const outer = document.createElementNS(SVG_NS, 'circle');
+    outer.setAttribute('cx', '7');
+    outer.setAttribute('cy', '7');
+    outer.setAttribute('r', '5.6');
+    outer.setAttribute('fill', cutColor);
+    outer.setAttribute('stroke', options.color);
+    outer.setAttribute('stroke-width', '1.6');
+    const core = document.createElementNS(SVG_NS, 'circle');
+    core.setAttribute('cx', '7');
+    core.setAttribute('cy', '7');
+    core.setAttribute('r', '2.7');
+    core.setAttribute('fill', options.color);
+    svg.appendChild(outer);
+    svg.appendChild(core);
+  } else {
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('cx', '7');
+    ring.setAttribute('cy', '7');
+    ring.setAttribute('r', '4.8');
+    ring.setAttribute('fill', cutColor);
+    ring.setAttribute('fill-opacity', '0.88');
+    ring.setAttribute('stroke', options.color);
+    ring.setAttribute('stroke-width', '2.2');
+    svg.appendChild(ring);
+  }
+
+  button.replaceChildren(svg);
+}
+
 function focusProjectToPoi(
   map: MapboxMap,
   mapboxgl: MapboxModule | null,
@@ -218,6 +285,8 @@ function normalizeLocation(input: unknown): NormalizedLocation | null {
         if (!isPlainRecord(candidate) || !Array.isArray(candidate.items)) {
           return [];
         }
+        const groupName =
+          textValue(candidate.groupName) || `Kết nối ${groupIndex + 1}`;
 
         const items = candidate.items.flatMap((item): LocationPoiItem[] => {
           if (!isPlainRecord(item)) return [];
@@ -231,11 +300,18 @@ function normalizeLocation(input: unknown): NormalizedLocation | null {
               ? rawUnit
               : '';
 
+          const resolvedName = name || `Điểm kết nối ${groupIndex + 1}`;
           return [
             {
+              category: resolvePoiItemCategory(
+                textValue(item.category),
+                resolvedName,
+                groupName,
+              ),
               coordinates: normalizeCoordinates(item.coordinates),
               highlight: item.highlight === true,
-              name: name || `Điểm kết nối ${groupIndex + 1}`,
+              name: resolvedName,
+              status: resolvePoiItemStatus(item.status, resolvedName),
               unit,
               value,
             },
@@ -245,8 +321,7 @@ function normalizeLocation(input: unknown): NormalizedLocation | null {
         if (items.length === 0) return [];
         return [
           {
-            groupName:
-              textValue(candidate.groupName) || `Kết nối ${groupIndex + 1}`,
+            groupName,
             items,
           },
         ];
@@ -327,6 +402,7 @@ function addLocationMarkers(
   map: MapboxMap,
   mapboxgl: MapboxModule,
   location: NormalizedLocation,
+  isDarkSurface: boolean,
   callbacks: {
     onProjectMarkerClick: (marker: MapboxMarker) => void;
     onPoiMarkerClick: (poiKey: string, coords: Coordinates, marker: MapboxMarker) => void;
@@ -335,13 +411,20 @@ function addLocationMarkers(
 ): {
   projectMarker: MapboxMarker | null;
   poiMarkers: Map<string, MapboxMarker>;
+  poiItemsByKey: Map<string, LocationPoiItem>;
   removeListeners: () => void;
 } {
   const { mapConfig, heading: locationHeading, poiGroups } = location;
   const poiMarkers = new Map<string, MapboxMarker>();
+  const poiItemsByKey = new Map<string, LocationPoiItem>();
   const cleanups: Array<() => void> = [];
   if (!mapConfig) {
-    return { projectMarker: null, poiMarkers, removeListeners: () => {} };
+    return {
+      projectMarker: null,
+      poiMarkers,
+      poiItemsByKey,
+      removeListeners: () => {},
+    };
   }
 
   map.addControl(
@@ -374,54 +457,78 @@ function addLocationMarkers(
       if (!coords) return;
 
       const poiKey = buildPoiKey(groupIndex, itemIndex);
-      const marker = new mapboxgl.Marker({
-        color: item.highlight
-          ? HIGHLIGHT_POI_MARKER_COLOR
-          : DEFAULT_POI_MARKER_COLOR,
-        scale: item.highlight ? 0.8 : 0.65,
-      })
+      const markerBtn = document.createElement('button');
+      markerBtn.type = 'button';
+      markerBtn.style.display = 'inline-flex';
+      markerBtn.style.alignItems = 'center';
+      markerBtn.style.justifyContent = 'center';
+      markerBtn.style.width = '22px';
+      markerBtn.style.height = '22px';
+      markerBtn.style.padding = '0';
+      markerBtn.style.border = '0';
+      markerBtn.style.background = 'transparent';
+      markerBtn.style.cursor = 'pointer';
+
+      const statusSuffix =
+        item.status !== 'OPERATIONAL' ? POI_STATUS_META[item.status].label : '';
+      markerBtn.setAttribute(
+        'aria-label',
+        statusSuffix ? `${item.name} (${statusSuffix})` : item.name,
+      );
+
+      updatePoiMarkerDotSvg(markerBtn, {
+        color: resolvePoiCategoryColor(item.category || group.groupName, isDarkSurface),
+        status: item.status,
+        highlight: item.highlight,
+        isDarkSurface,
+      });
+
+      const marker = new mapboxgl.Marker({ element: markerBtn, anchor: 'center' })
         .setLngLat([coords.lng, coords.lat])
         .setPopup(
-          new mapboxgl.Popup({ offset: 18, focusAfterOpen: false }).setText(
-            [item.name, formatPoiDistance(item.value, item.unit)]
+          new mapboxgl.Popup({ offset: 14, focusAfterOpen: false }).setText(
+            [item.name, formatPoiDistance(item.value, item.unit), statusSuffix]
               .filter(Boolean)
               .join(' — '),
           ),
         )
         .addTo(map);
-      const markerEl = marker.getElement();
-      markerEl.setAttribute('aria-label', item.name);
-      markerEl.style.cursor = 'pointer';
       const handlePoiClick = () => callbacks.onPoiMarkerClick(poiKey, coords, marker);
       const handlePoiEnter = () => callbacks.onPoiMarkerHover(poiKey);
       const handlePoiLeave = () => callbacks.onPoiMarkerHover(null);
-      markerEl.addEventListener('click', handlePoiClick);
-      markerEl.addEventListener('mouseenter', handlePoiEnter);
-      markerEl.addEventListener('mouseleave', handlePoiLeave);
+      markerBtn.addEventListener('click', handlePoiClick);
+      markerBtn.addEventListener('mouseenter', handlePoiEnter);
+      markerBtn.addEventListener('mouseleave', handlePoiLeave);
       cleanups.push(() => {
-        markerEl.removeEventListener('click', handlePoiClick);
-        markerEl.removeEventListener('mouseenter', handlePoiEnter);
-        markerEl.removeEventListener('mouseleave', handlePoiLeave);
+        markerBtn.removeEventListener('click', handlePoiClick);
+        markerBtn.removeEventListener('mouseenter', handlePoiEnter);
+        markerBtn.removeEventListener('mouseleave', handlePoiLeave);
       });
       poiMarkers.set(poiKey, marker);
+      poiItemsByKey.set(poiKey, item);
     });
   });
 
   return {
     projectMarker,
     poiMarkers,
+    poiItemsByKey,
     removeListeners: () => {
       for (const cleanup of cleanups) cleanup();
     },
   };
 }
 
-export function useLocationMapbox(data: LocationBlockData | null) {
+export function useLocationMapbox(
+  data: LocationBlockData | null,
+  enabled = true,
+) {
   const mapRef = useRef<MapboxMap | null>(null);
   const mapboxModuleRef = useRef<MapboxModule | null>(null);
   const mapWrapperRef = useRef<HTMLDivElement>(null);
   const projectMarkerRef = useRef<MapboxMarker | null>(null);
   const poiMarkersRef = useRef<Map<string, MapboxMarker>>(new Map());
+  const poiItemsByKeyRef = useRef<Map<string, LocationPoiItem>>(new Map());
   const markerListenersCleanupRef = useRef<(() => void) | null>(null);
   const styleLoadCleanupRef = useRef<(() => void) | null>(null);
   const hoverLeaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -459,12 +566,14 @@ export function useLocationMapbox(data: LocationBlockData | null) {
   const [selectedGroupIndex, setSelectedGroupIndex] = useState<number | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyHighlighted, setOnlyHighlighted] = useState(false);
+  const [onlyOperational, setOnlyOperational] = useState(false);
 
   if (mapIdentity !== prevMapIdentity) {
     setPrevMapIdentity(mapIdentity);
     setSelectedGroupIndex('ALL');
     setSearchQuery('');
     setOnlyHighlighted(false);
+    setOnlyOperational(false);
     setActivePoiKey(null);
     setHoveredPoiKey(null);
   }
@@ -490,11 +599,36 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     () => allPoiEntries.some((entry) => entry.item.highlight),
     [allPoiEntries],
   );
+  const hasUnderConstructionPois = useMemo(
+    () => allPoiEntries.some((entry) => entry.item.status === 'UNDER_CONSTRUCTION'),
+    [allPoiEntries],
+  );
+  const hasPlannedPois = useMemo(
+    () => allPoiEntries.some((entry) => entry.item.status === 'PLANNED'),
+    [allPoiEntries],
+  );
+  const hasNonOperationalPois = hasUnderConstructionPois || hasPlannedPois;
+  const activeCategories = useMemo<CanonicalPoiCategory[]>(() => {
+    const seen = new Set<CanonicalPoiCategory>();
+    for (const entry of allPoiEntries) {
+      seen.add(
+        resolvePoiItemCategory(
+          entry.item.category,
+          entry.item.name,
+          entry.groupName,
+        ),
+      );
+    }
+    return [...seen];
+  }, [allPoiEntries]);
 
   const normalizedSearch = normalizeViSearch(searchQuery);
   const filteredEntries = useMemo(() => {
     return allPoiEntries.filter((entry) => {
       if (selectedGroupIndex !== 'ALL' && entry.groupIndex !== selectedGroupIndex) {
+        return false;
+      }
+      if (onlyOperational && entry.item.status !== 'OPERATIONAL') {
         return false;
       }
       if (onlyHighlighted && !entry.item.highlight) {
@@ -516,7 +650,13 @@ export function useLocationMapbox(data: LocationBlockData | null) {
       }
       return true;
     });
-  }, [allPoiEntries, normalizedSearch, onlyHighlighted, selectedGroupIndex]);
+  }, [
+    allPoiEntries,
+    normalizedSearch,
+    onlyHighlighted,
+    onlyOperational,
+    selectedGroupIndex,
+  ]);
 
   const visiblePoiKeys = useMemo(
     () => new Set(filteredEntries.map((entry) => entry.poiKey)),
@@ -534,12 +674,15 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     status: 'loading',
   });
 
-  const canRenderMap = Boolean(location?.mapConfig && hasPublicToken && mapIdentity);
-  const mapStatus: LocationMapStatus = canRenderMap
-    ? mapState.identity === mapIdentity
-      ? mapState.status
-      : 'loading'
-    : 'unavailable';
+  const canRenderMap = Boolean(
+    enabled && location?.mapConfig && hasPublicToken && mapIdentity,
+  );
+  const mapStatus: LocationMapStatus =
+    location?.mapConfig && hasPublicToken && mapIdentity
+      ? !enabled || mapState.identity !== mapIdentity
+        ? 'loading'
+        : mapState.status
+      : 'unavailable';
 
   const activeStyle = effectiveMapStyle ?? location?.mapConfig?.style ?? 'luxury-dark';
 
@@ -590,6 +733,22 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     if (!map || mapStatus !== 'ready') return;
     syncCrowFliesLine(map, activeRoute, routeColors);
   }, [activeRoute, routeColors, mapStatus]);
+
+  const isDarkOrSatellite = isDarkTheme || isSatellite;
+
+  useEffect(() => {
+    if (mapStatus !== 'ready') return;
+    for (const [poiKey, marker] of poiMarkersRef.current.entries()) {
+      const item = poiItemsByKeyRef.current.get(poiKey);
+      if (!item) continue;
+      updatePoiMarkerDotSvg(marker.getElement(), {
+        color: resolvePoiCategoryColor(item.category, isDarkOrSatellite),
+        status: item.status,
+        highlight: item.highlight,
+        isDarkSurface: isDarkOrSatellite,
+      });
+    }
+  }, [isDarkOrSatellite, mapStatus]);
 
   useEffect(() => {
     if (mapStatus !== 'ready') return;
@@ -785,32 +944,37 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     setHoveredPoiKey((current) => (current === poiKey ? null : current));
 
   const handleToggleOnlyHighlighted = () => setOnlyHighlighted((prev) => !prev);
+  const handleToggleOnlyOperational = () => setOnlyOperational((prev) => !prev);
 
   const handleResetFilters = () => {
     setSelectedGroupIndex('ALL');
     setSearchQuery('');
     setOnlyHighlighted(false);
+    setOnlyOperational(false);
   };
 
   const handleMapCreated = (map: MapboxMap, mapboxgl: MapboxModule) => {
     if (!location) return;
     mapRef.current = map;
     mapboxModuleRef.current = mapboxgl;
-    const { projectMarker, poiMarkers, removeListeners } = addLocationMarkers(
-      map,
-      mapboxgl,
-      location,
-      {
-        onProjectMarkerClick: (marker) =>
-          markerCallbacksRef.current.onProjectMarkerClick(marker),
-        onPoiMarkerClick: (poiKey, coords, marker) =>
-          markerCallbacksRef.current.onPoiMarkerClick(poiKey, coords, marker),
-        onPoiMarkerHover: (poiKey) =>
-          markerCallbacksRef.current.onPoiMarkerHover(poiKey),
-      },
-    );
+    const { projectMarker, poiMarkers, poiItemsByKey, removeListeners } =
+      addLocationMarkers(
+        map,
+        mapboxgl,
+        location,
+        isDarkTheme || isSatellite,
+        {
+          onProjectMarkerClick: (marker) =>
+            markerCallbacksRef.current.onProjectMarkerClick(marker),
+          onPoiMarkerClick: (poiKey, coords, marker) =>
+            markerCallbacksRef.current.onPoiMarkerClick(poiKey, coords, marker),
+          onPoiMarkerHover: (poiKey) =>
+            markerCallbacksRef.current.onPoiMarkerHover(poiKey),
+        },
+      );
     projectMarkerRef.current = projectMarker;
     poiMarkersRef.current = poiMarkers;
+    poiItemsByKeyRef.current = poiItemsByKey;
     markerListenersCleanupRef.current = removeListeners;
 
     const handleStyleLoad = () => {
@@ -845,6 +1009,7 @@ export function useLocationMapbox(data: LocationBlockData | null) {
       marker.remove();
     }
     poiMarkersRef.current.clear();
+    poiItemsByKeyRef.current.clear();
     mapboxModuleRef.current = null;
     mapRef.current = null;
   };
@@ -858,15 +1023,21 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     mapStatus,
     activeStyle,
     isSatellite,
+    isDarkTheme,
     activeCrowFlies,
     filteredEntries,
     totalPoiCount,
     hasHighlightPois,
+    hasUnderConstructionPois,
+    hasPlannedPois,
+    hasNonOperationalPois,
+    activeCategories,
     selectedGroupIndex,
     setSelectedGroupIndex,
     searchQuery,
     setSearchQuery,
     onlyHighlighted,
+    onlyOperational,
     effectiveActivePoiKey,
     effectiveHoveredPoiKey,
     handleToggleSatellite,
@@ -877,6 +1048,7 @@ export function useLocationMapbox(data: LocationBlockData | null) {
     handleFocusPoi,
     handleBlurPoi,
     handleToggleOnlyHighlighted,
+    handleToggleOnlyOperational,
     handleResetFilters,
     handleMapCreated,
     handleMapLoad,

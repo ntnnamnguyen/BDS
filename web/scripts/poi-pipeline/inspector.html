@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanoi POI Satellite Inspector — Phase 1</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+  <style>
+    :root {
+      --bg: #101211;
+      --surface: #171a19;
+      --card: #1e2220;
+      --border: #2c3330;
+      --text: #f3f2ee;
+      --muted: #9ca39f;
+      --pine: #63a68d;
+      --bronze: #d4ae76;
+      --red: #e65c6c;
+      --yellow: #e5ad48;
+      --green: #52c284;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 390px 1fr 340px;
+      height: 100vh;
+    }
+    .sidebar, .inspector {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar { border-right: 1px solid var(--border); }
+    .inspector { border-left: 1px solid var(--border); }
+
+    .panel-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .panel-head h1 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .counts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .count-box {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      cursor: pointer;
+      text-align: center;
+    }
+    .count-box.active { border-color: var(--bronze); background: #262925; }
+    .count-box .num { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .count-box .lbl { font-size: 11px; color: var(--muted); }
+    .c-red { color: var(--red); }
+    .c-yellow { color: var(--yellow); }
+    .c-green { color: var(--green); }
+    .c-cyan { color: var(--cyan); }
+
+    .filters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    input, select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+    input:focus, select:focus { outline: 1px solid var(--pine); }
+    button {
+      cursor: pointer;
+      background: var(--card);
+      transition: background 0.12s;
+    }
+    button:hover { background: #292f2c; }
+    button.primary {
+      background: #183930;
+      border-color: #2f6958;
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #214e42; }
+    button.bronze {
+      background: #4e381f;
+      border-color: var(--bronze);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.danger {
+      background: #4d1c23;
+      border-color: var(--red);
+      color: #fff;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .poi-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .poi-item {
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-bottom-color: var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      margin-bottom: 3px;
+    }
+    .poi-item:hover { background: #202523; }
+    .poi-item.selected {
+      background: #1e2d28;
+      border-color: var(--pine);
+    }
+    .poi-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.RED { background: var(--red); }
+    .dot.YELLOW { background: var(--yellow); }
+    .dot.GREEN { background: var(--green); }
+    .poi-name {
+      font-weight: 600;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.reg { border-color: var(--bronze); color: var(--bronze); }
+    .badge.grpC { border-color: var(--red); color: var(--red); }
+    .badge.grpB { border-color: var(--yellow); color: var(--yellow); }
+    .badge.edited { border-color: var(--cyan); color: var(--cyan); }
+    .poi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .map-wrap {
+      position: relative;
+      height: 100%;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .map-toolbar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 60px);
+    }
+    .map-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(16, 18, 17, 0.92);
+      border: 1px solid var(--bronze);
+      padding: 8px 14px;
+      border-radius: 4px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .map-banner.show { display: flex; }
+
+    .detail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 4px;
+      padding: 10px;
+    }
+    .section h3 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #262c29;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-variant-numeric: tabular-nums; text-align: right; word-break: break-word; }
+    .flag-item {
+      padding: 5px 7px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .flag-item.RED { background: rgba(230, 92, 108, 0.14); border-left: 3px solid var(--red); }
+    .flag-item.YELLOW { background: rgba(229, 173, 72, 0.14); border-left: 3px solid var(--yellow); }
+    .flag-item.INFO { background: rgba(99, 166, 141, 0.12); border-left: 3px solid var(--pine); }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .footer-bar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .toast {
+      position: fixed;
+      top: 14px;
+      right: 356px;
+      z-index: 999;
+      background: #183930;
+      border: 1px solid var(--pine);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 4px;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="panel-head">
+        <h1>
+          <span>POI Hanoi Inspector</span>
+          <span id="totalBadge" class="mono" style="color: var(--muted)">177</span>
+        </h1>
+        <div class="counts">
+          <div class="count-box active" data-status="ALL">
+            <div class="num" id="cntAll">0</div>
+            <div class="lbl">Tất cả</div>
+          </div>
+          <div class="count-box" data-status="RED">
+            <div class="num c-red" id="cntRed">0</div>
+            <div class="lbl">RED</div>
+          </div>
+          <div class="count-box" data-status="YELLOW">
+            <div class="num c-yellow" id="cntYellow">0</div>
+            <div class="lbl">YELLOW</div>
+          </div>
+          <div class="count-box" data-status="GREEN">
+            <div class="num c-green" id="cntGreen">0</div>
+            <div class="lbl">GREEN</div>
+          </div>
+        </div>
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="Tìm tên POI, slug, đường, địa chỉ..." />
+          <div class="filter-row">
+            <select id="clusterFilter">
+              <option value="ALL">Tất cả cụm (5)</option>
+              <option value="0007">0007 (Hiện có — 20)</option>
+              <option value="cum_1">Cụm 1 — Tây & Tây Nam</option>
+              <option value="cum_2">Cụm 2 — Nội đô & Tây Hồ</option>
+              <option value="cum_3">Cụm 3 — Đông & Nam</option>
+              <option value="cum_4">Cụm 4 — Phía Bắc</option>
+            </select>
+            <select id="groupFilter">
+              <option value="ALL">Mọi nhóm cờ</option>
+              <option value="C">Nhóm C (Thi công / QH)</option>
+              <option value="B">Nhóm B (Khuôn viên/Cầu)</option>
+              <option value="SHARED">Chung số nhà (17)</option>
+              <option value="REGIONAL">Regional (6 mốc)</option>
+              <option value="EDITED">Đã kéo/chỉnh tay</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="poi-list" id="poiList"></div>
+    </aside>
+
+    <!-- CENTER MAP -->
+    <main class="map-wrap">
+      <div class="map-toolbar">
+        <button id="btnToggleStyle" title="Chuyển ảnh vệ tinh / bản đồ đường phố">Chế độ: Satellite Streets</button>
+        <button id="btnPrevIssue">◀ Điểm lỗi trước</button>
+        <button id="btnNextIssue">Điểm lỗi tiếp ▶</button>
+        <input id="quickPanInput" type="text" placeholder="Nhảy tới địa danh/đường (chỉ pan)..." style="width: 220px;" />
+        <button id="btnQuickPan">Tìm vị trí</button>
+      </div>
+      <div id="map"></div>
+      <div class="map-banner" id="placeBanner">
+        <span id="placeBannerText">Chưa có tọa độ — Click trực tiếp lên bản đồ để thả ghim</span>
+        <button id="btnPlaceCenter" class="bronze">Thả ghim tại tâm</button>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector">
+      <div class="panel-head">
+        <h1 style="margin:0;">
+          <span id="detailTitle">Chọn 1 POI bên trái</span>
+        </h1>
+        <div id="detailSlug" class="mono" style="color: var(--muted); font-size: 11px; margin-top: 2px;"></div>
+      </div>
+      <div class="detail-body" id="detailBody">
+        <div class="section">
+          <h3>Hướng dẫn thao tác nhanh</h3>
+          <p style="margin: 0; color: var(--muted); line-height: 1.5;">
+            1. Lọc <b>RED</b> trước, rồi <b>YELLOW</b>.<br/>
+            2. Kéo ghim màu cam/đỏ trên ảnh vệ tinh tới đúng <b>cổng ô tô / đầu dẫn cầu</b> (hoặc dán cặp <span class="mono">lat, lng</span> từ Google Maps).<br/>
+            3. Bấm <b>Re-check Snap</b> để kiểm tra đường nét đứt (ghim ↔ điểm Mapbox snap trên mặt đường) và detour ratio.<br/>
+            4. Khi sạch RED, bấm <b>Export hanoi-pois.master.json</b>.
+          </p>
+        </div>
+      </div>
+      <div class="footer-bar">
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+          <span id="editedSummary">Đã chỉnh tay: 0</span>
+          <span id="nullSummary">Chưa có tọa độ: 0</span>
+        </div>
+        <button id="btnSaveServer" class="primary">Lưu trực tiếp → output/hanoi-pois.master.json</button>
+        <button id="btnExportJson" class="bronze">Tải xuống hanoi-pois.master.json</button>
+        <button id="btnClearLocal" style="font-size:11px; color:var(--muted);">Xóa bản nháp localStorage (tải lại verified.json)</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "bds_hanoi_poi_inspector_edits_v1";
+    const STATUS_ORDER = { RED: 0, YELLOW: 1, GREEN: 2 };
+
+    const state = {
+      config: null,
+      rawVerified: null,
+      pois: [],
+      originalsBySlug: new Map(),
+      edits: {},
+      selectedSlug: null,
+      statusFilter: "ALL",
+      clusterFilter: "ALL",
+      groupFilter: "ALL",
+      searchQuery: "",
+      styleMode: "satellite",
+      map: null,
+      dragMarker: null,
+      snapMarker: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function round6(n) {
+      return typeof n === "number" && Number.isFinite(n) ? Number(n.toFixed(6)) : null;
+    }
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function normalizeText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .replace(/[–—-]/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isInsideBbox(lat, lng, slug) {
+      if (typeof lat !== "number" || typeof lng !== "number") return false;
+      const exc = state.config.bboxExceptions?.[slug];
+      const box = exc || state.config.hanoiBbox;
+      return lat >= box.minLat && lat <= box.maxLat && lng >= box.minLng && lng <= box.maxLng;
+    }
+
+    function roadMatchesWaypoint(waypointName, expectedRoads) {
+      if (!waypointName || !waypointName.trim()) return { matched: null };
+      if (!expectedRoads || expectedRoads.length === 0) return { matched: null };
+      const wp = normalizeText(waypointName).replace(/^(duong|pho|dai lo|cau|ngo|ql|quoc lo)\s+/g, "").trim();
+      if (!wp || wp.length < 2) return { matched: null };
+      for (const road of expectedRoads) {
+        const cleanRoad = road.replace(/^(duong|pho|dai lo|cau|ngo|ql|quoc lo)\s+/g, "").trim();
+        if (!cleanRoad || cleanRoad.length < 3) continue;
+        if (wp.includes(cleanRoad) || cleanRoad.includes(wp)) return { matched: true };
+        const wpWords = wp.split(" ").filter((w) => w.length >= 2);
+        const rWords = cleanRoad.split(" ").filter((w) => w.length >= 2);
+        const overlap = rWords.filter((w) => wpWords.includes(w));
+        if (rWords.length >= 2 && overlap.length >= Math.min(2, rWords.length)) return { matched: true };
+      }
+      return { matched: false };
+    }
+
+    function recomputePeerDistancesAndStatus() {
+      const valid = state.pois.filter((p) => typeof p.lat === "number" && typeof p.lng === "number");
+      for (const poi of state.pois) {
+        let minDist = Infinity;
+        let nearestSlug = null;
+        let nearestName = null;
+        if (typeof poi.lat === "number" && typeof poi.lng === "number") {
+          for (const other of valid) {
+            if (other.slug === poi.slug) continue;
+            const d = haversineMeters(poi.lat, poi.lng, other.lat, other.lng);
+            if (d < minDist) {
+              minDist = d;
+              nearestSlug = other.slug;
+              nearestName = other.name;
+            }
+          }
+        }
+        poi.verification.min_peer_distance_m = Number.isFinite(minDist) ? Math.round(minDist * 10) / 10 : null;
+        poi.verification.nearest_peer_slug = nearestSlug;
+        poi.verification.nearest_peer_name = nearestName;
+
+        // Recompute flags from current verification object
+        const red = [];
+        const yellow = [];
+        const hasCoords = typeof poi.lat === "number" && typeof poi.lng === "number";
+        const inBbox = hasCoords ? isInsideBbox(poi.lat, poi.lng, poi.slug) : false;
+        poi.verification.in_bbox = inBbox;
+
+        if (!hasCoords) {
+          red.push({ code: poi.group_flag === "C" ? "GROUP_C_MANUAL_REQUIRED" : "MISSING_COORDS", detail: "Chưa có tọa độ — cần thả ghim trên bản đồ" });
+        } else if (!inBbox) {
+          red.push({ code: "OUT_OF_BBOX", detail: `Tọa độ (${poi.lat}, ${poi.lng}) nằm ngoài khung Hà Nội` });
+        }
+
+        const v = poi.verification;
+        if (v.snap_distance_m !== null) {
+          if (v.snap_distance_m > 120) red.push({ code: "SNAP_GT_120M", detail: `Snap cách ${v.snap_distance_m}m (> 120m)` });
+          else if (v.snap_distance_m > 50) yellow.push({ code: "SNAP_GT_50M", detail: `Snap cách ${v.snap_distance_m}m (> 50m)` });
+        }
+        const rm = roadMatchesWaypoint(v.waypoint_name, poi.expected_roads);
+        v.road_match = rm;
+        if (rm.matched === false) {
+          yellow.push({ code: "ROAD_MISMATCH", detail: `Snap vào "${v.waypoint_name}" ≠ [${(poi.expected_roads || []).join(", ")}]` });
+        }
+        if (v.min_peer_distance_m !== null) {
+          if (v.min_peer_distance_m < 5) red.push({ code: "PEER_DUPLICATE_LT_5M", detail: `Trùng ghim (${v.min_peer_distance_m}m) với ${v.nearest_peer_name}` });
+          else if (v.min_peer_distance_m < 30) yellow.push({ code: "PEER_TOO_CLOSE_LT_30M", detail: `Cách ${v.nearest_peer_name} chỉ ${v.min_peer_distance_m}m (< 30m)` });
+        }
+        if (v.has_null_duration) {
+          red.push({ code: "UNROUTABLE_NULL_DURATION", detail: "Mapbox Matrix trả về duration = null" });
+        } else if (v.max_detour_ratio !== null) {
+          if (v.max_detour_ratio > 3.0) red.push({ code: "DETOUR_RATIO_GT_3_0", detail: `detour_ratio = ${v.max_detour_ratio} (> 3.0)` });
+          else if (v.max_detour_ratio > 2.2) yellow.push({ code: "DETOUR_RATIO_GT_2_2", detail: `detour_ratio = ${v.max_detour_ratio} (> 2.2)` });
+        }
+        if (poi.slug === "ga-metro-so-2-nam-thang-long" && !poi._reviewed) {
+          yellow.push({ code: "EXPLICIT_REVIEW_GA_C1", detail: "Rà lại tọa độ cũ Ciputra vs Ga C1 Xuân Đỉnh" });
+        }
+
+        poi.red_flags = red;
+        poi.yellow_flags = yellow;
+        poi.status = red.length > 0 ? "RED" : yellow.length > 0 ? "YELLOW" : "GREEN";
+      }
+    }
+
+    function saveEditsToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.edits));
+    }
+
+    function applyEdit(poi, patch) {
+      Object.assign(poi, patch);
+      state.edits[poi.slug] = {
+        lat: poi.lat,
+        lng: poi.lng,
+        coord_source: poi.coord_source,
+        _reviewed: Boolean(poi._reviewed),
+        verification: poi.verification,
+      };
+      saveEditsToStorage();
+      recomputePeerDistancesAndStatus();
+      updateAllMapSources();
+      renderCountsAndList();
+      renderDetailPanel();
+    }
+
+    function getFilteredPois() {
+      const q = normalizeText(state.searchQuery);
+      return state.pois
+        .filter((p) => {
+          if (state.statusFilter !== "ALL" && p.status !== state.statusFilter) return false;
+          if (state.clusterFilter !== "ALL" && p.cluster !== state.clusterFilter) return false;
+          if (state.groupFilter === "C" && !p.is_group_c) return false;
+          if (state.groupFilter === "B" && p.group_flag !== "B") return false;
+          if (state.groupFilter === "SHARED" && !p.shared_address_cluster) return false;
+          if (state.groupFilter === "REGIONAL" && !p.is_regional) return false;
+          if (state.groupFilter === "EDITED" && !state.edits[p.slug]) return false;
+          if (q) {
+            const hay = normalizeText(`${p.name} ${p.slug} ${p.address} ${p.note} ${p.review_note || ""}`);
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const sDiff = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+          if (sDiff !== 0) return sDiff;
+          if (a.cluster !== b.cluster) return a.cluster.localeCompare(b.cluster);
+          return (a.sheet_stt || 0) - (b.sheet_stt || 0);
+        });
+    }
+
+    function renderCountsAndList() {
+      const c = { ALL: state.pois.length, RED: 0, YELLOW: 0, GREEN: 0 };
+      let nullCnt = 0;
+      for (const p of state.pois) {
+        c[p.status] += 1;
+        if (p.lat === null || p.lng === null) nullCnt += 1;
+      }
+      $("cntAll").textContent = c.ALL;
+      $("cntRed").textContent = c.RED;
+      $("cntYellow").textContent = c.YELLOW;
+      $("cntGreen").textContent = c.GREEN;
+      $("editedSummary").textContent = `Đã chỉnh tay: ${Object.keys(state.edits).length}`;
+      $("nullSummary").textContent = `Chưa có tọa độ: ${nullCnt}`;
+
+      const filtered = getFilteredPois();
+      $("totalBadge").textContent = `${filtered.length}/${state.pois.length}`;
+
+      const listEl = $("poiList");
+      listEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (const p of filtered) {
+        const div = document.createElement("div");
+        div.className = `poi-item${p.slug === state.selectedSlug ? " selected" : ""}`;
+        div.dataset.slug = p.slug;
+        const badges = [];
+        if (p.is_regional) badges.push('<span class="badge reg">REG</span>');
+        if (p.is_group_c) badges.push('<span class="badge grpC">C</span>');
+        else if (p.group_flag === "B") badges.push('<span class="badge grpB">B</span>');
+        if (state.edits[p.slug]) badges.push('<span class="badge edited">Sửa</span>');
+
+        const snapStr = p.verification.snap_distance_m != null ? `snap ${p.verification.snap_distance_m}m` : "chưa có tọa độ";
+        div.innerHTML = `
+          <div class="poi-top">
+            <span class="dot ${p.status}"></span>
+            <span class="poi-name" title="${p.name}">${p.name}</span>
+            ${badges.join("")}
+          </div>
+          <div class="poi-sub">
+            <span>${p.cluster} · #${p.sheet_stt}</span>
+            <span class="mono">${snapStr}</span>
+          </div>
+        `;
+        div.onclick = () => selectPoi(p.slug, true);
+        frag.appendChild(div);
+      }
+      listEl.appendChild(frag);
+    }
+
+    function getSelectedPoi() {
+      return state.pois.find((p) => p.slug === state.selectedSlug) || null;
+    }
+
+    function renderDetailPanel() {
+      const poi = getSelectedPoi();
+      const banner = $("placeBanner");
+      if (!poi) {
+        banner.classList.remove("show");
+        return;
+      }
+
+      $("detailTitle").textContent = poi.name;
+      $("detailSlug").textContent = `${poi.slug} · ${poi.cluster_label} (#${poi.sheet_stt})`;
+
+      const hasCoords = typeof poi.lat === "number" && typeof poi.lng === "number";
+      if (!hasCoords) {
+        $("placeBannerText").textContent = `[${poi.name}] chưa có tọa độ — Click trực tiếp lên bản đồ để đặt ghim`;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+
+      const v = poi.verification;
+      const gmapsQuery = hasCoords
+        ? `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(poi.name + " " + poi.address)}`;
+
+      const flagsHtml = [
+        ...poi.red_flags.map((f) => `<div class="flag-item RED"><b>[RED] ${f.code}</b><br/>${f.detail}</div>`),
+        ...poi.yellow_flags.map((f) => `<div class="flag-item YELLOW"><b>[YELLOW] ${f.code}</b><br/>${f.detail}</div>`),
+        ...(poi.group_b_reasons || []).map((r) => `<div class="flag-item INFO"><b>[Nhóm B]</b> ${r}</div>`),
+      ].join("") || '<div class="flag-item INFO">Đạt cả 4 tiêu chí kiểm định Mapbox.</div>';
+
+      const anchorsHtml = (v.anchors || [])
+        .map(
+          (a) => `<div class="kv"><span class="k">${a.anchor_name}</span><span class="v mono">${
+            a.duration_min != null ? `${a.duration_min}p · ${(a.driving_distance_m / 1000).toFixed(1)}km (r=${a.detour_ratio ?? "-"})` : "NULL"
+          }</span></div>`
+        )
+        .join("");
+
+      $("detailBody").innerHTML = `
+        <div class="section">
+          <h3>Trạng thái & Cờ kiểm định (${poi.status})</h3>
+          ${flagsHtml}
+        </div>
+
+        <div class="section">
+          <h3>Tọa độ & Thao tác</h3>
+          <div class="kv"><span class="k">lat, lng</span><span class="v mono">${hasCoords ? `${poi.lat}, ${poi.lng}` : "null, null"}</span></div>
+          <div class="kv"><span class="k">coord_source</span><span class="v mono">${poi.coord_source || "null"}</span></div>
+          <div class="kv"><span class="k">Snap distance</span><span class="v mono">${v.snap_distance_m != null ? v.snap_distance_m + " m" : "—"}</span></div>
+          <div class="kv"><span class="k">Mapbox road</span><span class="v">${v.waypoint_name || "—"}</span></div>
+          <div class="kv"><span class="k">Nearest peer</span><span class="v">${v.min_peer_distance_m != null ? `${v.min_peer_distance_m}m (${v.nearest_peer_name})` : "—"}</span></div>
+          <div class="kv"><span class="k">Max detour</span><span class="v mono">${v.max_detour_ratio ?? "—"}</span></div>
+
+          <div style="margin-top:8px; display:flex; gap:6px;">
+            <input id="pasteCoordInput" type="text" placeholder="Dán lat, lng từ Google Maps..." style="flex:1;" />
+            <button id="btnApplyPaste">Áp dụng</button>
+          </div>
+
+          <div class="actions-grid" style="margin-top:8px;">
+            <button id="btnRecheckSnap" class="primary" ${hasCoords ? "" : "disabled"}>Re-check Snap</button>
+            <a href="${gmapsQuery}" target="_blank" rel="noopener" style="text-decoration:none;">
+              <button type="button" style="width:100%;">Mở Google Maps ↗</button>
+            </a>
+            <button id="btnMarkReviewed">${poi._reviewed ? "✓ Đã duyệt tay" : "Đánh dấu đã rà"}</button>
+            <button id="btnResetPoi">Khôi phục gốc</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Thời gian lái xe từ 3 điểm neo</h3>
+          ${anchorsHtml || '<div style="color:var(--muted)">Bấm Re-check Snap sau khi đặt ghim để đo.</div>'}
+        </div>
+
+        <div class="section">
+          <h3>Hồ sơ Sheet (Read-only)</h3>
+          <div class="kv"><span class="k">Nhóm</span><span class="v">${poi.category}</span></div>
+          <div class="kv"><span class="k">is_regional</span><span class="v mono">${poi.is_regional ? "TRUE (1)" : "FALSE (0)"}</span></div>
+          <div class="kv"><span class="k">Địa chỉ NQ 1656</span><span class="v">${poi.address}</span></div>
+          <div class="kv"><span class="k">Ghi chú</span><span class="v">${poi.note || "—"}</span></div>
+          ${poi.review_note ? `<div class="kv"><span class="k">Ghi chú kiểm duyệt</span><span class="v" style="color:var(--bronze)">${poi.review_note}</span></div>` : ""}
+          ${poi.selection_reason ? `<div class="kv"><span class="k">Nguồn ứng viên</span><span class="v mono">${poi.selection_reason}</span></div>` : ""}
+        </div>
+      `;
+
+      $("btnApplyPaste").onclick = () => {
+        const raw = $("pasteCoordInput").value.trim();
+        const m = raw.match(/(-?\d+\.\d+)\s*[,\s]\s*(-?\d+\.\d+)/);
+        if (!m) {
+          showToast("Định dạng không hợp lệ. Ví dụ: 21.028812, 105.852534");
+          return;
+        }
+        const lat = round6(Number(m[1]));
+        const lng = round6(Number(m[2]));
+        applyEdit(poi, { lat, lng, coord_source: "manual_inspector" });
+        state.map.flyTo({ center: [lng, lat], zoom: 17 });
+        syncSelectedMarkers();
+        recheckSnapForSelected();
+      };
+
+      $("btnRecheckSnap").onclick = () => recheckSnapForSelected();
+
+      $("btnMarkReviewed").onclick = () => {
+        applyEdit(poi, { _reviewed: !poi._reviewed });
+        showToast(poi._reviewed ? "Đã đánh dấu đã rà" : "Đã bỏ đánh dấu");
+      };
+
+      $("btnResetPoi").onclick = () => {
+        const orig = state.originalsBySlug.get(poi.slug);
+        if (!orig) return;
+        delete state.edits[poi.slug];
+        const idx = state.pois.findIndex((p) => p.slug === poi.slug);
+        state.pois[idx] = structuredClone(orig);
+        saveEditsToStorage();
+        recomputePeerDistancesAndStatus();
+        updateAllMapSources();
+        renderCountsAndList();
+        renderDetailPanel();
+        syncSelectedMarkers();
+        showToast("Đã khôi phục tọa độ gốc từ verified.json");
+      };
+    }
+
+    async function recheckSnapForSelected() {
+      const poi = getSelectedPoi();
+      if (!poi || typeof poi.lat !== "number" || typeof poi.lng !== "number") return;
+      const btn = $("btnRecheckSnap");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Đang kiểm tra...";
+      }
+      try {
+        const anchors = state.config.anchors;
+        const coords = [...anchors.map((a) => `${a.lng},${a.lat}`), `${poi.lng},${poi.lat}`].join(";");
+        const url =
+          `https://api.mapbox.com/directions-matrix/v1/mapbox/driving/${coords}` +
+          `?sources=0;1;2&destinations=3&annotations=duration,distance&access_token=${encodeURIComponent(state.config.mapboxToken)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.code !== "Ok") throw new Error(json.message || json.code);
+
+        const dest = json.destinations?.[0];
+        const snappedLng = Array.isArray(dest?.location) ? round6(dest.location[0]) : null;
+        const snappedLat = Array.isArray(dest?.location) ? round6(dest.location[1]) : null;
+        const snapDistM =
+          snappedLat != null && snappedLng != null
+            ? Math.round(haversineMeters(poi.lat, poi.lng, snappedLat, snappedLng) * 10) / 10
+            : null;
+
+        let hasNullDuration = false;
+        const validRatios = [];
+        const anchorMetrics = anchors.map((anchor, idx) => {
+          const durS = json.durations?.[idx]?.[0] ?? null;
+          const distM = json.distances?.[idx]?.[0] ?? null;
+          const crowM = Math.round(haversineMeters(anchor.lat, anchor.lng, poi.lat, poi.lng));
+          const detourRatio = distM !== null && crowM >= 500 ? Number((distM / crowM).toFixed(2)) : null;
+          if (durS === null || distM === null) hasNullDuration = true;
+          else if (detourRatio !== null) validRatios.push(detourRatio);
+          return {
+            anchor_id: anchor.id,
+            anchor_name: anchor.name,
+            duration_s: durS !== null ? Math.round(durS) : null,
+            duration_min: durS !== null ? Number((durS / 60).toFixed(1)) : null,
+            driving_distance_m: distM !== null ? Math.round(distM) : null,
+            crow_distance_m: crowM,
+            detour_ratio: detourRatio,
+          };
+        });
+
+        const newVerification = {
+          ...poi.verification,
+          snapped_lat: snappedLat,
+          snapped_lng: snappedLng,
+          snap_distance_m: snapDistM,
+          waypoint_name: dest?.name ?? "",
+          max_detour_ratio: validRatios.length ? Math.max(...validRatios) : null,
+          has_null_duration: hasNullDuration,
+          anchors: anchorMetrics,
+        };
+
+        applyEdit(poi, { verification: newVerification });
+        syncSelectedMarkers();
+        showToast(`Re-check xong: ${poi.status} · snap ${snapDistM}m (${dest?.name || "unnamed"})`);
+      } catch (err) {
+        showToast("Lỗi Re-check Snap: " + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Re-check Snap";
+        }
+      }
+    }
+
+    function buildPointsGeoJson() {
+      return {
+        type: "FeatureCollection",
+        features: state.pois
+          .filter((p) => typeof p.lat === "number" && typeof p.lng === "number")
+          .map((p) => ({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [p.lng, p.lat] },
+            properties: {
+              slug: p.slug,
+              name: p.name,
+              status: p.status,
+              selected: p.slug === state.selectedSlug ? 1 : 0,
+            },
+          })),
+      };
+    }
+
+    function buildSnapLineGeoJson() {
+      const poi = getSelectedPoi();
+      if (
+        !poi ||
+        typeof poi.lat !== "number" ||
+        typeof poi.lng !== "number" ||
+        typeof poi.verification.snapped_lat !== "number" ||
+        typeof poi.verification.snapped_lng !== "number"
+      ) {
+        return { type: "FeatureCollection", features: [] };
+      }
+      return {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [poi.lng, poi.lat],
+                [poi.verification.snapped_lng, poi.verification.snapped_lat],
+              ],
+            },
+            properties: {},
+          },
+        ],
+      };
+    }
+
+    function updateAllMapSources() {
+      if (!state.map || !state.map.isStyleLoaded()) return;
+      const ptsSrc = state.map.getSource("all-pois");
+      if (ptsSrc) ptsSrc.setData(buildPointsGeoJson());
+      const lineSrc = state.map.getSource("snap-line");
+      if (lineSrc) lineSrc.setData(buildSnapLineGeoJson());
+    }
+
+    function ensureMapLayers() {
+      if (!state.map.getSource("all-pois")) {
+        state.map.addSource("all-pois", { type: "geojson", data: buildPointsGeoJson() });
+        state.map.addLayer({
+          id: "all-pois-circle",
+          type: "circle",
+          source: "all-pois",
+          paint: {
+            "circle-radius": ["case", ["==", ["get", "selected"], 1], 9, 6],
+            "circle-color": [
+              "match",
+              ["get", "status"],
+              "RED", "#e65c6c",
+              "YELLOW", "#e5ad48",
+              "GREEN", "#52c284",
+              "#999",
+            ],
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#101211",
+          },
+        });
+        state.map.addLayer({
+          id: "all-pois-label",
+          type: "symbol",
+          source: "all-pois",
+          minzoom: 13.5,
+          layout: {
+            "text-field": ["get", "name"],
+            "text-size": 11,
+            "text-offset": [0, 1.4],
+            "text-anchor": "top",
+          },
+          paint: {
+            "text-color": "#ffffff",
+            "text-halo-color": "#101211",
+            "text-halo-width": 1.5,
+          },
+        });
+      }
+
+      if (!state.map.getSource("snap-line")) {
+        state.map.addSource("snap-line", { type: "geojson", data: buildSnapLineGeoJson() });
+        state.map.addLayer({
+          id: "snap-line-layer",
+          type: "line",
+          source: "snap-line",
+          paint: {
+            "line-color": "#38bdf8",
+            "line-width": 3,
+            "line-dasharray": [2, 2],
+          },
+        });
+      }
+    }
+
+    function syncSelectedMarkers() {
+      if (state.dragMarker) {
+        state.dragMarker.remove();
+        state.dragMarker = null;
+      }
+      if (state.snapMarker) {
+        state.snapMarker.remove();
+        state.snapMarker = null;
+      }
+
+      const poi = getSelectedPoi();
+      if (!poi || !state.map) return;
+
+      if (typeof poi.lat === "number" && typeof poi.lng === "number") {
+        const pinColor = poi.status === "RED" ? "#e65c6c" : poi.status === "YELLOW" ? "#e5ad48" : "#52c284";
+        state.dragMarker = new mapboxgl.Marker({ color: pinColor, draggable: true })
+          .setLngLat([poi.lng, poi.lat])
+          .addTo(state.map);
+
+        state.dragMarker.on("dragend", () => {
+          const ll = state.dragMarker.getLngLat();
+          applyEdit(poi, {
+            lat: round6(ll.lat),
+            lng: round6(ll.lng),
+            coord_source: "manual_inspector",
+          });
+          syncSelectedMarkers();
+          showToast("Đã cập nhật ghim — bấm Re-check Snap để kiểm định");
+        });
+      }
+
+      if (typeof poi.verification.snapped_lat === "number" && typeof poi.verification.snapped_lng === "number") {
+        const el = document.createElement("div");
+        el.style.width = "14px";
+        el.style.height = "14px";
+        el.style.borderRadius = "50%";
+        el.style.background = "#38bdf8";
+        el.style.border = "2px solid #101211";
+        el.title = `Mapbox Snap: ${poi.verification.waypoint_name || "unnamed"} (${poi.verification.snap_distance_m}m)`;
+        state.snapMarker = new mapboxgl.Marker({ element: el })
+          .setLngLat([poi.verification.snapped_lng, poi.verification.snapped_lat])
+          .addTo(state.map);
+      }
+
+      updateAllMapSources();
+    }
+
+    function selectPoi(slug, fly = true) {
+      state.selectedSlug = slug;
+      const poi = getSelectedPoi();
+      renderCountsAndList();
+      renderDetailPanel();
+      syncSelectedMarkers();
+
+      if (fly && poi && state.map) {
+        if (typeof poi.lat === "number" && typeof poi.lng === "number") {
+          state.map.flyTo({ center: [poi.lng, poi.lat], zoom: 16.8, essential: true });
+        }
+      }
+      const activeEl = document.querySelector(`.poi-item[data-slug="${slug}"]`);
+      if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
+    }
+
+    function buildMasterExportPayload() {
+      const missing = state.pois.filter((p) => typeof p.lat !== "number" || typeof p.lng !== "number");
+      const outBbox = state.pois.filter((p) => p.red_flags.some((f) => f.code === "OUT_OF_BBOX"));
+      const counts = { GREEN: 0, YELLOW: 0, RED: 0 };
+      for (const p of state.pois) counts[p.status] += 1;
+
+      return {
+        missing,
+        outBbox,
+        payload: {
+          schema_version: "1.0",
+          exported_at: new Date().toISOString(),
+          total: state.pois.length,
+          status_counts: counts,
+          pois: state.pois.map((p) => ({
+            sheet_stt: p.sheet_stt,
+            existing_id: p.existing_id,
+            cluster: p.cluster,
+            source_csv: p.source_csv,
+            name: p.name,
+            slug: p.slug,
+            category: p.category,
+            address: p.address,
+            is_regional: p.is_regional,
+            note: p.note,
+            review_note: p.review_note,
+            lat: round6(p.lat),
+            lng: round6(p.lng),
+            coord_source: p.coord_source,
+            status: p.status,
+            snap_distance_m: p.verification.snap_distance_m,
+            waypoint_name: p.verification.waypoint_name,
+            min_peer_distance_m: p.verification.min_peer_distance_m,
+            max_detour_ratio: p.verification.max_detour_ratio,
+          })),
+        },
+      };
+    }
+
+    async function init() {
+      const [cfgRes, verRes] = await Promise.all([
+        fetch("./output/inspector-config.json"),
+        fetch("./output/verified.json"),
+      ]);
+      if (!cfgRes.ok || !verRes.ok) {
+        alert("Không tải được output/verified.json hoặc output/inspector-config.json. Hãy chạy 02-verify-mapbox.mjs và mở qua serve-inspector.mjs.");
+        return;
+      }
+      state.config = await cfgRes.json();
+      state.rawVerified = await verRes.json();
+      state.pois = structuredClone(state.rawVerified.pois);
+      for (const p of state.rawVerified.pois) {
+        state.originalsBySlug.set(p.slug, structuredClone(p));
+      }
+
+      // Restore localStorage edits
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        state.edits = saved;
+        for (const p of state.pois) {
+          if (saved[p.slug]) {
+            Object.assign(p, saved[p.slug]);
+          }
+        }
+      } catch {}
+
+      recomputePeerDistancesAndStatus();
+
+      mapboxgl.accessToken = state.config.mapboxToken;
+      state.map = new mapboxgl.Map({
+        container: "map",
+        style: "mapbox://styles/mapbox/satellite-streets-v12",
+        center: [105.8342, 21.0278],
+        zoom: 11.5,
+      });
+      state.map.addControl(new mapboxgl.NavigationControl(), "top-right");
+
+      state.map.on("style.load", () => {
+        ensureMapLayers();
+        updateAllMapSources();
+      });
+
+      state.map.on("click", "all-pois-circle", (e) => {
+        const feat = e.features?.[0];
+        if (feat?.properties?.slug) {
+          selectPoi(feat.properties.slug, false);
+        }
+      });
+
+      // Click empty map to place pin if selected POI has null coordinates
+      state.map.on("click", (e) => {
+        const hits = state.map.queryRenderedFeatures(e.point, { layers: ["all-pois-circle"] });
+        if (hits.length > 0) return;
+        const poi = getSelectedPoi();
+        if (poi && (poi.lat === null || poi.lng === null)) {
+          applyEdit(poi, {
+            lat: round6(e.lngLat.lat),
+            lng: round6(e.lngLat.lng),
+            coord_source: "manual_inspector",
+          });
+          syncSelectedMarkers();
+          recheckSnapForSelected();
+        }
+      });
+
+      // UI bindings
+      document.querySelectorAll(".count-box").forEach((box) => {
+        box.onclick = () => {
+          document.querySelectorAll(".count-box").forEach((b) => b.classList.remove("active"));
+          box.classList.add("active");
+          state.statusFilter = box.dataset.status;
+          renderCountsAndList();
+        };
+      });
+
+      $("searchInput").oninput = (e) => {
+        state.searchQuery = e.target.value;
+        renderCountsAndList();
+      };
+      $("clusterFilter").onchange = (e) => {
+        state.clusterFilter = e.target.value;
+        renderCountsAndList();
+      };
+      $("groupFilter").onchange = (e) => {
+        state.groupFilter = e.target.value;
+        renderCountsAndList();
+      };
+
+      $("btnToggleStyle").onclick = () => {
+        if (state.styleMode === "satellite") {
+          state.styleMode = "streets";
+          state.map.setStyle("mapbox://styles/mapbox/streets-v12");
+          $("btnToggleStyle").textContent = "Chế độ: Streets v12";
+        } else {
+          state.styleMode = "satellite";
+          state.map.setStyle("mapbox://styles/mapbox/satellite-streets-v12");
+          $("btnToggleStyle").textContent = "Chế độ: Satellite Streets";
+        }
+      };
+
+      $("btnPlaceCenter").onclick = () => {
+        const poi = getSelectedPoi();
+        if (!poi) return;
+        const c = state.map.getCenter();
+        applyEdit(poi, { lat: round6(c.lat), lng: round6(c.lng), coord_source: "manual_inspector" });
+        syncSelectedMarkers();
+        recheckSnapForSelected();
+      };
+
+      $("btnQuickPan").onclick = async () => {
+        const q = $("quickPanInput").value.trim();
+        if (!q) return;
+        const url =
+          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(q + ", Hà Nội")}.json` +
+          `?country=vn&limit=1&access_token=${encodeURIComponent(state.config.mapboxToken)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const f = json.features?.[0];
+        if (f?.center) {
+          state.map.flyTo({ center: f.center, zoom: 16 });
+          showToast(`Đã nhảy tới: ${f.place_name}`);
+        } else {
+          showToast("Không tìm thấy địa danh trên Mapbox");
+        }
+      };
+
+      function stepIssue(dir) {
+        const list = getFilteredPois();
+        if (list.length === 0) return;
+        const idx = list.findIndex((p) => p.slug === state.selectedSlug);
+        const nextIdx = idx < 0 ? 0 : (idx + dir + list.length) % list.length;
+        selectPoi(list[nextIdx].slug, true);
+      }
+      $("btnNextIssue").onclick = () => stepIssue(1);
+      $("btnPrevIssue").onclick = () => stepIssue(-1);
+
+      $("btnExportJson").onclick = () => {
+        const { missing, outBbox, payload } = buildMasterExportPayload();
+        if (missing.length > 0 || outBbox.length > 0) {
+          const ok = confirm(
+            `Cảnh báo: còn ${missing.length} điểm chưa có tọa độ và ${outBbox.length} điểm lệch khung Hà Nội.\nVẫn muốn xuất file hanoi-pois.master.json?`
+          );
+          if (!ok) return;
+        }
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "hanoi-pois.master.json";
+        a.click();
+        showToast("Đã tải xuống hanoi-pois.master.json");
+      };
+
+      $("btnSaveServer").onclick = async () => {
+        const { missing, outBbox, payload } = buildMasterExportPayload();
+        if (missing.length > 0 || outBbox.length > 0) {
+          const ok = confirm(
+            `Cảnh báo: còn ${missing.length} điểm chưa có tọa độ và ${outBbox.length} điểm lệch khung Hà Nội.\nVẫn muốn lưu vào output/hanoi-pois.master.json?`
+          );
+          if (!ok) return;
+        }
+        const res = await fetch("/api/save-master", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (json.ok) {
+          showToast("Đã lưu trực tiếp vào output/hanoi-pois.master.json!");
+        } else {
+          alert("Lỗi lưu file: " + (json.error || res.status));
+        }
+      };
+
+      $("btnClearLocal").onclick = () => {
+        if (!confirm("Xóa toàn bộ chỉnh sửa lưu trong localStorage và nạp lại verified.json gốc?")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      };
+
+      renderCountsAndList();
+      const firstList = getFilteredPois();
+      if (firstList.length > 0) selectPoi(firstList[0].slug, true);
+    }
+
+    init();
+  </script>
+</body>
+</html>

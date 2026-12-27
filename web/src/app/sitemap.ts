@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
-import { absoluteUrl, safeAbsoluteHttpUrl } from "@/config/site";
+import { absoluteUrl } from "@/config/site";
 import { getAllPosts } from "@/features/insights/content.server";
 import { isPostIndexable } from "@/features/insights/editorial";
-import { getProjects } from "@/features/projects/api.server";
+import { getPublishedSitemapProjects } from "@/features/projects/api.server";
 import { isProjectComplete } from "@/features/projects/completeness";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
+import { resolveSocialRasterImageUrl } from "@/lib/seo/metadata";
 
 const staticRoutes: MetadataRoute.Sitemap = [
   { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
@@ -52,18 +53,7 @@ async function getProjectEntries(): Promise<MetadataRoute.Sitemap> {
   if (isApiMockFallbackEnabled()) return [];
 
   try {
-    const firstPage = await getProjects({ page: 1, limit: 100 });
-    const remainingPageNumbers = Array.from(
-      { length: Math.max(0, Math.min(firstPage.meta.totalPages, 499) - 1) },
-      (_, index) => index + 2,
-    );
-    const remainingPages = await Promise.all(
-      remainingPageNumbers.map((page) => getProjects({ page, limit: 100 })),
-    );
-    const projects = [
-      ...firstPage.data,
-      ...remainingPages.flatMap((page) => page.data),
-    ];
+    const projects = await getPublishedSitemapProjects();
 
     return projects
       .filter(
@@ -73,7 +63,7 @@ async function getProjectEntries(): Promise<MetadataRoute.Sitemap> {
       )
       .map((project) => {
         const image = project.thumbnailUrl
-          ? safeAbsoluteHttpUrl(project.thumbnailUrl)
+          ? resolveSocialRasterImageUrl(project.thumbnailUrl)
           : null;
         return {
           url: absoluteUrl(`/projects/${project.slug}`),
@@ -99,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const indexablePosts = allPosts.filter((post) => isPostIndexable(post));
       hasIndexablePosts = indexablePosts.length > 0;
       insightEntries = indexablePosts.map((post) => {
-        const image = safeAbsoluteHttpUrl(post.cover);
+        const image = resolveSocialRasterImageUrl(post.cover);
         return {
           url: absoluteUrl(`/expert-insights/${post.slug}`),
           lastModified: post.updated || post.date,

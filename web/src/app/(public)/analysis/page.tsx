@@ -22,12 +22,13 @@ import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { buildOgImagePath } from "@/lib/seo/social-image";
 
+export const revalidate = 3600;
+
 interface AnalysisPageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const PERSONALIZED_ANALYSIS_KEYS = [
-  "mode",
   "price",
   "loan",
   "rate",
@@ -47,6 +48,13 @@ function hasPersonalizedAnalysisParams(
     const raw = params[key];
     return Array.isArray(raw) ? Boolean(raw[0]?.trim()) : Boolean(raw?.trim());
   });
+}
+
+function resolveModeParam(
+  params: Record<string, string | string[] | undefined>,
+): string | undefined {
+  const raw = params.mode;
+  return (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
 }
 
 function buildReverseMetadata(state: AnalysisShareState): Metadata {
@@ -79,6 +87,9 @@ function buildReverseMetadata(state: AnalysisShareState): Metadata {
     title,
     description,
     path: "/analysis",
+    noIndex: true,
+    follow: true,
+    omitCanonical: true,
     image: buildOgImagePath({
       title,
       subtitle: `Vốn tự có ${equityLabel} · Trả góp ${capLabel}/th · Lãi suất kiểm tra ${state.rate.toFixed(1)}%/năm`,
@@ -127,6 +138,9 @@ function buildForwardMetadata(state: AnalysisShareState): Metadata {
     title,
     description,
     path: "/analysis",
+    noIndex: true,
+    follow: true,
+    omitCanonical: true,
     image: buildOgImagePath({
       title,
       subtitle: `Vốn tự có ${equityLabel} · Vay ${state.loan}% trong ${state.term} năm · Thuê ${rentLabel}/th`,
@@ -149,18 +163,25 @@ export async function generateMetadata({
   const resolved = (await searchParams) ?? {};
 
   if (!hasPersonalizedAnalysisParams(resolved)) {
-    const title = "Tính dòng tiền & Stress-Test lãi suất mua chung cư";
-    const description =
-      "Mô phỏng áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) hoặc tính ngược tầm giá mua an toàn theo vốn tự có và khả năng trả góp.";
+    const isReverseMode = resolveModeParam(resolved) === "reverse";
+    const title = isReverseMode
+      ? "Tính ngược tầm giá chung cư an toàn theo vốn tự có"
+      : "Tính dòng tiền & Stress-Test lãi suất mua chung cư";
+    const description = isReverseMode
+      ? "Xác định khung giá mua chung cư an toàn từ vốn tự có, mức trả góp tối đa hàng tháng, LTV ≤ 50% và 3 mốc Stress-Test lãi suất."
+      : "Mô phỏng áp lực trả nợ sau khi hết ân hạn 0% tại 3 mức lãi suất (8,5% · 11,0% · 12,5%) hoặc tính ngược tầm giá mua an toàn theo vốn tự có và khả năng trả góp.";
 
     return createPageMetadata({
       title,
       description,
-      path: "/analysis",
+      path: isReverseMode ? "/analysis?mode=reverse" : "/analysis",
       image: buildOgImagePath({
-        title: "Tính dòng tiền & Stress-Test lãi suất",
-        subtitle:
-          "Mô phỏng áp lực trả nợ sau ân hạn ở 3 mốc lãi suất 8,5% · 11,0% · 12,5%",
+        title: isReverseMode
+          ? "Tính ngược tầm giá an toàn"
+          : "Tính dòng tiền & Stress-Test lãi suất",
+        subtitle: isReverseMode
+          ? "Xác định trần giá mua an toàn theo vốn tự có & trả góp hàng tháng"
+          : "Mô phỏng áp lực trả nợ sau ân hạn ở 3 mốc lãi suất 8,5% · 11,0% · 12,5%",
         badge: "Công cụ tài chính",
         metrics: [
           { label: "3 mốc lãi suất", value: "8,5% · 11% · 12,5%" },

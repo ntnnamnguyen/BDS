@@ -43,10 +43,11 @@ Mặc định dev server chạy tại `http://localhost:3001`.
 ### Các biến môi trường chính (`.env.example`)
 
 - `DATABASE_URL`: Đường dẫn SQLite phục vụ Prisma CLI ở local (`file:./prisma/dev.db`); runtime Workers dùng D1 binding `DB` khai báo trong `cloudflare.config.ts`.
-- `NEXT_PUBLIC_SITE_URL`: Origin canonical dùng cho metadata, `robots.txt` và `sitemap.xml`.
-- `ADMIN_UI_SESSION_SECRET`: Khóa ký/mã hóa phiên quản trị (tối thiểu 32 ký tự ở production).
-- `ADMIN_UI_USERNAME` / `ADMIN_UI_PASSWORD`: Thông tin Basic Auth dự phòng khi cấu hình `ADMIN_AUTH_MODE=basic` trong môi trường chuyển tiếp/dev.
-- `R2_PUBLIC_BASE_URL` *(tùy chọn)*: Custom domain công khai cho bucket R2 (mặc định dùng `/api/media/...`).
+- `NEXT_PUBLIC_SITE_URL`: Origin canonical dùng cho metadata, `robots.txt` và `sitemap.xml` (cần nạp **trước khi `pnpm build`/`pnpm deploy`**).
+- `ADMIN_BOOTSTRAP_SECRET` *(khuyến nghị)*: Mã bí mật (>= 16 ký tự) bảo vệ thao tác khởi tạo ADMIN đầu tiên qua `/admin/login` trên production (bỏ trống sẽ tắt hoàn toàn bootstrap trên web và cần seed trực tiếp vào D1).
+- `ADMIN_UI_SESSION_SECRET`, `ADMIN_UI_USERNAME`, `ADMIN_UI_PASSWORD`: Chỉ dùng cho mock dev cookie hoặc chế độ chuyển tiếp `ADMIN_AUTH_MODE=basic` (không đặt `basic` ở production).
+- `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` *(tùy chọn)*: Custom domain công khai cho bucket R2 `hanoi-estate-media` (cần đặt biến `NEXT_PUBLIC_` lúc build; bỏ trống để dùng `/api/media/...`).
+- **Bindings Cloudflare (`cloudflare.config.ts`):** Cần tạo đủ D1 `hanoi-estate-db`, R2 media `hanoi-estate-media` và R2 cache `hanoi-estate-web-response-store-cache-bodies` (khuyến nghị chạy trên Workers Paid).
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`: Cấu hình xác thực Cloudflare Turnstile cho form liên hệ công khai.
 - `NEXT_PUBLIC_UI_ENABLE_MOCKS`, `API_ENABLE_MOCK_FALLBACK`, `API_MOCK_LEAD_RESULT`: Công tắc dữ liệu mô phỏng phục vụ phát triển khi D1 local chưa khởi tạo (luôn tự động tắt ở production).
 - `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`: Public browser token cho bản đồ Mapbox.

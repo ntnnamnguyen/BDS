@@ -1,6 +1,8 @@
 import { SectionHeading } from "@/components/ui/section-heading";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
+export const revalidate = 3600;
+
 export const metadata = createPageMetadata({
   title: "Miễn trừ trách nhiệm về thông tin đầu tư",
   description:

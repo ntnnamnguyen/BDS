@@ -13,7 +13,7 @@ import { ProductTypeBadge } from "@/features/projects/components/ProductTypeBadg
 import type { MappableProject } from "@/features/projects/components/map/map-markers";
 import { getProjectImageSource } from "@/features/projects/image";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
-import { getSalesStatusLabel } from "@/features/projects/schemas";
+import { getSalesStatusLabel } from "@/features/projects/labels";
 import { cn } from "@/lib/utils";
 
 interface HoverTooltipCardProps {

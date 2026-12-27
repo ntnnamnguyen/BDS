@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import {
-  getProjects,
+  getPublishedProjectOptions,
   getProjectsBySlugsForComparison,
 } from "@/features/projects/api.server";
 import {
@@ -32,7 +32,7 @@ import {
   type ProjectSalesPolicyRecord,
 } from "@/server/projects/sales-policy.service";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 interface ProjectComparePageProps {
   searchParams?: Promise<{
@@ -128,6 +128,8 @@ export async function generateMetadata({
     image: ogImage,
     imageAlt: title,
     noIndex: true,
+    follow: true,
+    omitCanonical: true,
   });
 
   return {
@@ -150,9 +152,9 @@ export default async function ProjectComparePage({
   const initialBudgetEquity = normalizeCompareBudgetParam(resolved.budgetEq);
   const initialBudgetMonthly = normalizeCompareBudgetParam(resolved.budgetPay);
 
-  const [projects, catalogResponse] = await Promise.all([
+  const [projects, availableOptions] = await Promise.all([
     getProjectsBySlugsForComparison(slugs),
-    getProjects({ page: 1, limit: CATALOG_DISPLAY_LIMITS.selectorDropdownMax }),
+    getPublishedProjectOptions(CATALOG_DISPLAY_LIMITS.selectorDropdownMax),
   ]);
 
   let activePoliciesByProjectId = new Map<string, ProjectSalesPolicyRecord>();
@@ -173,7 +175,7 @@ export default async function ProjectComparePage({
     ),
   );
   const benchmark = computeComparisonBenchmark(items);
-  const availableProjects = catalogResponse.data.map((project) => ({
+  const availableProjects = availableOptions.map((project) => ({
     slug: project.slug,
     name: project.name,
     location: project.location,

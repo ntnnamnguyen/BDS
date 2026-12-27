@@ -88,7 +88,16 @@ export const createQuoteSnapshotInputSchema = z.object({
   advisorNote: optionalTrimmedText(1200),
   internalNote: optionalTrimmedText(1200),
   expiresAt: optionalIsoDateOrDatetime,
-});
+}).refine(
+  (value) =>
+    value.priceBeforeVatOverride === undefined ||
+    value.priceBeforeVatOverride === null ||
+    value.priceBeforeVatOverride <= value.listedPriceWithVat,
+  {
+    message: "Giá trước VAT không được lớn hơn giá niêm yết gồm VAT.",
+    path: ["priceBeforeVatOverride"],
+  },
+);
 
 export const listAdminQuoteSnapshotsQuerySchema = z.object({
   projectId: z.string().trim().min(1).optional(),

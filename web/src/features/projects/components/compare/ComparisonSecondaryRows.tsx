@@ -12,7 +12,7 @@ import {
   ComparisonDataRow,
   hasRowDifference,
 } from "@/features/projects/components/compare/ComparisonTablePrimitives";
-import { getSalesStatusLabel } from "@/features/projects/schemas";
+import { getSalesStatusLabel } from "@/features/projects/labels";
 import { formatViDate } from "@/lib/format";
 
 interface ComparisonLegalRowsProps {

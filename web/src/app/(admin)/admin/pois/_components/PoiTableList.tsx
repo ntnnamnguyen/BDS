@@ -2,7 +2,12 @@
 
 import { Globe2, MapPin, Pencil, Trash2 } from "lucide-react";
 
+import { PoiStatusDot } from "@/features/pois/components/PoiStatusDot";
 import type { PoiLandmark } from "@/features/pois/schemas";
+import {
+  POI_STATUS_META,
+  resolvePoiCategoryColor,
+} from "@/features/pois/visuals";
 
 export interface PoiTableListProps {
   pois: PoiLandmark[];
@@ -43,9 +48,21 @@ export function PoiTableList({
             >
               <td className="px-6 py-4 align-top">
                 <div className="flex flex-wrap items-center gap-2">
+                  <PoiStatusDot
+                    status={poi.status}
+                    color={resolvePoiCategoryColor(poi.category, false)}
+                    size={12}
+                  />
                   <span className="font-semibold text-slate-900">
                     {poi.name}
                   </span>
+                  {poi.status !== "OPERATIONAL" && (
+                    <span
+                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold ${POI_STATUS_META[poi.status].adminBadgeClass}`}
+                    >
+                      {POI_STATUS_META[poi.status].label}
+                    </span>
+                  )}
                   {poi.isRegional && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                       <Globe2 size={11} aria-hidden="true" />
@@ -58,7 +75,17 @@ export function PoiTableList({
                 </div>
               </td>
               <td className="px-6 py-4 align-top">
-                <span className="inline-flex items-center rounded-md bg-[#EDF3F0] border border-[#C5D8CF] px-2.5 py-1 text-xs font-semibold text-[#1F3A32]">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: resolvePoiCategoryColor(
+                        poi.category,
+                        false,
+                      ),
+                    }}
+                  />
                   {poi.category}
                 </span>
               </td>

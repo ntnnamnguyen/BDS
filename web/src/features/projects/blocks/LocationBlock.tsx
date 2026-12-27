@@ -11,13 +11,20 @@ import { cn } from '@/lib/utils';
 
 interface LocationBlockProps {
   data: LocationBlockData | null;
+  isActive?: boolean;
 }
 
-export function LocationBlock({ data }: LocationBlockProps) {
+export function LocationBlock({ data, isActive = true }: LocationBlockProps) {
   const headingId = useId();
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isAddressCopied, setIsAddressCopied] = useState(false);
-  const mapState = useLocationMapbox(data);
+  const [hasActivated, setHasActivated] = useState(isActive);
+
+  if (isActive && !hasActivated) {
+    setHasActivated(true);
+  }
+
+  const mapState = useLocationMapbox(data, isActive || hasActivated);
 
   useEffect(() => {
     return () => {
@@ -169,12 +176,16 @@ export function LocationBlock({ data }: LocationBlockProps) {
               filteredEntries={mapState.filteredEntries}
               totalPoiCount={mapState.totalPoiCount}
               hasHighlightPois={mapState.hasHighlightPois}
+              hasNonOperationalPois={mapState.hasNonOperationalPois}
+              isDarkTheme={mapState.isDarkTheme}
               selectedGroupIndex={mapState.selectedGroupIndex}
               onSelectGroupIndex={mapState.setSelectedGroupIndex}
               searchQuery={mapState.searchQuery}
               onSearchQueryChange={mapState.setSearchQuery}
               onlyHighlighted={mapState.onlyHighlighted}
               onToggleOnlyHighlighted={mapState.handleToggleOnlyHighlighted}
+              onlyOperational={mapState.onlyOperational}
+              onToggleOnlyOperational={mapState.handleToggleOnlyOperational}
               onResetFilters={mapState.handleResetFilters}
               activePoiKey={mapState.effectiveActivePoiKey}
               hoveredPoiKey={mapState.effectiveHoveredPoiKey}
@@ -196,7 +207,10 @@ export function LocationBlock({ data }: LocationBlockProps) {
             mapStatus={mapState.mapStatus}
             activeStyle={mapState.activeStyle}
             isSatellite={mapState.isSatellite}
-            hasHighlightPois={mapState.hasHighlightPois}
+            isDarkTheme={mapState.isDarkTheme}
+            hasUnderConstructionPois={mapState.hasUnderConstructionPois}
+            hasPlannedPois={mapState.hasPlannedPois}
+            activeCategories={mapState.activeCategories}
             activeCrowFlies={mapState.activeCrowFlies}
             heading={location.heading}
             address={address}

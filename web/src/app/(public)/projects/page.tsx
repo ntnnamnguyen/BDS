@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { ProjectsExplorer } from "@/features/projects/components/ProjectsExplorer";
 import type { ProjectsViewMode } from "@/features/projects/components/ProjectsExplorerInteractive";
@@ -17,12 +18,13 @@ import {
   isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
 import {
+  createBreadcrumbSchema,
   createCollectionPageSchema,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const PROJECTS_PAGE_TITLE = "Danh mục dự án chung cư Hà Nội đã kiểm chứng";
 const PROJECTS_PAGE_DESCRIPTION =
@@ -153,6 +155,8 @@ export async function generateMetadata({
 }: ProjectsPageProps): Promise<Metadata> {
   const resolved = (await searchParams) ?? {};
   const { currentPage, isFiltered, activeView } = parseProjectsQuery(resolved);
+  const isAlternateView = activeView === "map" || activeView === "list";
+  const isNoIndex = isFiltered || isAlternateView || isApiMockFallbackEnabled();
   const pageSuffix = currentPage > 1 ? ` - Trang ${currentPage}` : "";
 
   return createPageMetadata({
@@ -167,7 +171,8 @@ export async function generateMetadata({
       !isFiltered && currentPage > 1
         ? `/projects?page=${currentPage}`
         : "/projects",
-    noIndex: isFiltered || Boolean(activeView) || isApiMockFallbackEnabled(),
+    noIndex: isNoIndex,
+    ...(isNoIndex ? { follow: true, omitCanonical: true } : {}),
   });
 }
 
@@ -205,9 +210,22 @@ export default async function ProjectsPage({
     featured: activeFeatured,
   });
 
+  if (
+    currentPage > 1 &&
+    response.meta.total > 0 &&
+    currentPage > Math.max(1, response.meta.totalPages)
+  ) {
+    notFound();
+  }
+
   const isMock = isApiMockFallbackEnabled();
+  const isAlternateView = activeView === "map" || activeView === "list";
+  const breadcrumbSchema = createBreadcrumbSchema([
+    { name: "Trang chủ", path: "/" },
+    { name: "Dự án", path: "/projects" },
+  ]);
   const collectionSchema =
-    !isFiltered && !isMock && response.data.length > 0
+    !isFiltered && !isAlternateView && !isMock && response.data.length > 0
       ? createCollectionPageSchema({
           name:
             currentPage > 1
@@ -226,6 +244,10 @@ export default async function ProjectsPage({
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
+      />
       {collectionSchema && (
         <script
           type="application/ld+json"

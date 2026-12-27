@@ -22,8 +22,8 @@ import {
   formatProjectHandoverLabel,
   getProductTypeLabel,
   getSalesStatusLabel,
-  type ProjectDetail,
-} from "@/features/projects/schemas";
+} from "@/features/projects/labels";
+import type { ProjectDetail } from "@/features/projects/schemas";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import { formatViDate } from "@/lib/format";
 
@@ -227,7 +227,7 @@ export function ProjectHeaderSection({
           </ol>
         </nav>
 
-        {issues.length > 0 && (
+        {preview && issues.length > 0 && (
           <aside className="mb-6 rounded-[4px] border border-tlc-warn-border bg-tlc-warn-bg p-4 text-tlc-ink sm:mb-8 sm:p-5">
             <h2 className="font-heading text-base font-medium text-tlc-warn sm:text-lg">
               Hồ sơ chưa đủ điều kiện xuất bản công khai
@@ -401,7 +401,7 @@ export function ProjectHeaderSection({
                 </Link>
               </div>
 
-              {(project.analystName || project.updatedAt) && (
+              {(project.analystName || project.reviewerName || project.updatedAt) && (
                 <MetaList
                   showDotFrom="sm"
                   className="text-xs text-tlc-muted"
@@ -414,6 +414,17 @@ export function ProjectHeaderSection({
                         </span>
                       </>
                     ) : null,
+                    project.reviewerName ? (
+                      <>
+                        Kiểm duyệt:{" "}
+                        <Link
+                          href="/methodology"
+                          className="font-medium text-tlc-ink underline-offset-4 transition-colors hover:text-tlc-pine hover:underline"
+                        >
+                          {project.reviewerName}
+                        </Link>
+                      </>
+                    ) : null,
                     project.updatedAt ? (
                       <span className="font-heading italic tabular-nums">
                         Cập nhật{" "}
@@ -422,6 +433,12 @@ export function ProjectHeaderSection({
                     ) : null,
                   ]}
                 />
+              )}
+
+              {project.commercialDisclosure && (
+                <p className="border-l-2 border-tlc-border-strong pl-2.5 text-[11px] leading-relaxed text-tlc-muted">
+                  {project.commercialDisclosure}
+                </p>
               )}
             </div>
           </div>

@@ -4,6 +4,8 @@ import { ShieldCheck } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
+export const revalidate = 3600;
+
 export const metadata = createPageMetadata({
   title: "Chính sách bảo mật thông tin",
   description:

@@ -28,6 +28,8 @@ export function AnalyticsRuntime() {
   useReportWebVitals(reportWebVital);
 
   useEffect(() => {
+    if (!pathname) return;
+    if (pathname.startsWith("/admin") || pathname.startsWith("/q/")) return;
     if (lastTrackedPathname === pathname) return;
     lastTrackedPathname = pathname;
     trackAnalyticsEvent("page_view", { page_path: pathname });

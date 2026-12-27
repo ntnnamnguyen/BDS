@@ -5,6 +5,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
+export const revalidate = 3600;
+
 export const metadata = createPageMetadata({
   title: "Phương pháp thẩm định & Thang 6 mốc pháp lý",
   description:

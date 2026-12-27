@@ -243,8 +243,10 @@ test("Fixture 5: RBAC, recordAudit, REVOKED/EXPIRED guard, robots.ts, and migrat
   assert.ok(serviceSrc.includes('state: "EXPIRED"'));
   assert.ok(!serviceSrc.includes("new PrismaClient("));
 
-  assert.ok(robotsSrc.includes('"/q"'));
-  assert.ok(robotsSrc.includes('"/q/"'));
+  // Allow crawling /q/[code] so search engines observe <meta name="robots" content="noindex"> (Test 7).
+  assert.ok(robotsSrc.includes('"/admin"'));
+  assert.ok(!robotsSrc.includes('"/q"'));
+  assert.ok(!robotsSrc.includes('"/q/"'));
 
   assert.ok(
     migrationSrc.includes('CREATE TABLE IF NOT EXISTS "project_quote_snapshots"'),

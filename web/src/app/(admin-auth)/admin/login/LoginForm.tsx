@@ -23,14 +23,22 @@ import {
 interface LoginFormProps {
   nextPath: string;
   mockEnabled: boolean;
+  bootstrapAllowed?: boolean;
+  requiresBootstrapSecret?: boolean;
 }
 
-export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
+export function LoginForm({
+  nextPath,
+  mockEnabled,
+  bootstrapAllowed = false,
+  requiresBootstrapSecret = false,
+}: LoginFormProps) {
   const { isPending, runAction, router } = useAdminAction();
   const [mode, setMode] = useState<"login" | "bootstrap">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -41,7 +49,12 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
     formData.append("email", email);
     formData.append("password", password);
     formData.append("next", nextPath);
-    if (mode === "bootstrap") formData.append("name", name);
+    if (mode === "bootstrap") {
+      formData.append("name", name);
+      if (bootstrapSecret) {
+        formData.append("bootstrapSecret", bootstrapSecret);
+      }
+    }
 
     runAction(
       () =>
@@ -136,14 +149,37 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
             id="login-password"
             type="password"
             required
-            minLength={8}
+            minLength={mode === "bootstrap" ? 12 : 8}
             autoComplete={mode === "bootstrap" ? "new-password" : "current-password"}
             value={password}
             disabled={isPending}
             onChange={(event) => setPassword(event.target.value)}
             className={adminInputClass}
           />
+          {mode === "bootstrap" && (
+            <p className="mt-1 text-[11px] text-slate-500">
+              Tối thiểu 12 ký tự cho tài khoản quản trị đầu tiên.
+            </p>
+          )}
         </div>
+
+        {mode === "bootstrap" && requiresBootstrapSecret && (
+          <div>
+            <label htmlFor="login-bootstrap-secret" className={adminLabelClass}>
+              Mã bí mật khởi tạo (ADMIN_BOOTSTRAP_SECRET)
+            </label>
+            <input
+              id="login-bootstrap-secret"
+              type="password"
+              required
+              autoComplete="off"
+              value={bootstrapSecret}
+              disabled={isPending}
+              onChange={(event) => setBootstrapSecret(event.target.value)}
+              className={adminInputClass}
+            />
+          </div>
+        )}
 
         <button
           type="submit"
@@ -157,20 +193,22 @@ export function LoginForm({ nextPath, mockEnabled }: LoginFormProps) {
         </button>
       </form>
 
-      <div className="text-center">
-        <button
-          type="button"
-          onClick={() => {
-            setError(null);
-            setMode((prev) => (prev === "login" ? "bootstrap" : "login"));
-          }}
-          className="text-xs font-medium text-[#1F3A32] hover:underline"
-        >
-          {mode === "login"
-            ? "Hệ thống mới chưa có tài khoản? Khởi tạo ADMIN đầu tiên"
-            : "Đã có tài khoản? Quay lại đăng nhập"}
-        </button>
-      </div>
+      {bootstrapAllowed && (
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setMode((prev) => (prev === "login" ? "bootstrap" : "login"));
+            }}
+            className="text-xs font-medium text-[#1F3A32] hover:underline"
+          >
+            {mode === "login"
+              ? "Hệ thống mới chưa có tài khoản? Khởi tạo ADMIN đầu tiên"
+              : "Đã có tài khoản? Quay lại đăng nhập"}
+          </button>
+        </div>
+      )}
 
       {mockEnabled && (
         <div className="border-t border-slate-200 pt-4 space-y-2.5">

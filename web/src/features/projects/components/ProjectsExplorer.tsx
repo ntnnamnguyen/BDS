@@ -54,6 +54,7 @@ import type {
   SalesStatus,
 } from "@/features/projects/schemas";
 import type { PaginationMeta } from "@/lib/api/schemas";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 interface ProjectsExplorerProps {
@@ -152,6 +153,7 @@ export function ProjectsExplorer({
     null,
   );
   const [boundsFilter, setBoundsFilter] = useState<MapBounds | null>(null);
+  const isDesktopViewport = useMediaQuery("(min-width: 1024px)");
 
   if (initialView !== prevInitialView) {
     setPrevInitialView(initialView);
@@ -608,23 +610,30 @@ export function ProjectsExplorer({
 
           {isSplitView && (
             <div className="hidden min-w-0 lg:col-span-7 lg:flex lg:flex-col lg:gap-1.5">
-              <ProjectMapLocator
-                projects={projects}
-                visibleProjectCount={visibleProjects.length}
-                mode="split"
-                hoveredProjectId={hoveredProjectId}
-                selectedProjectId={selectedProjectId}
-                onHoverProject={setHoveredProjectId}
-                onSelectProject={handleSelectFromMap}
-                focusViewport={areaFocusViewport}
-                activeBoundsFilter={boundsFilter}
-                onApplyBoundsFilter={setBoundsFilter}
-                onClearBoundsFilter={() => setBoundsFilter(null)}
-                hasActiveFilters={hasFilters}
-                clearFiltersHref={buildProjectsHref({ view: activeView })}
-                onClearAllFilters={() => setBoundsFilter(null)}
-                className="lg:flex-1"
-              />
+              {isDesktopViewport ? (
+                <ProjectMapLocator
+                  projects={projects}
+                  visibleProjectCount={visibleProjects.length}
+                  mode="split"
+                  hoveredProjectId={hoveredProjectId}
+                  selectedProjectId={selectedProjectId}
+                  onHoverProject={setHoveredProjectId}
+                  onSelectProject={handleSelectFromMap}
+                  focusViewport={areaFocusViewport}
+                  activeBoundsFilter={boundsFilter}
+                  onApplyBoundsFilter={setBoundsFilter}
+                  onClearBoundsFilter={() => setBoundsFilter(null)}
+                  hasActiveFilters={hasFilters}
+                  clearFiltersHref={buildProjectsHref({ view: activeView })}
+                  onClearAllFilters={() => setBoundsFilter(null)}
+                  className="lg:flex-1"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="min-h-[340px] rounded-none border border-tlc-border bg-tlc-surface lg:flex-1"
+                />
+              )}
               <p className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-tlc-muted">
                 <span className="font-heading italic">
                   Chạm ghim giá để xem nhanh hoặc kéo bản đồ để lọc theo vùng.

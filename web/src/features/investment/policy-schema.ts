@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isSafeNavigationHref } from "@/lib/format";
+
 export const salesPolicyStatusSchema = z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]);
 export const discountKindSchema = z.enum(["PERCENT", "FIXED_VND"]);
 export const discountBaseSchema = z.enum([
@@ -201,7 +203,16 @@ export const createProjectSalesPolicyDraftInputSchema = z.object({
   title: z.string().trim().min(1, "Thiếu tiêu đề chính sách.").max(200),
   effectiveFrom: optionalIsoDatetimeOrDateSchema,
   effectiveTo: optionalIsoDatetimeOrDateSchema,
-  sourceDocumentUrl: z.string().trim().max(500).nullable().optional(),
+  sourceDocumentUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .optional()
+    .refine(
+      (value) => !value || isSafeNavigationHref(value),
+      "URL tài liệu chính sách phải bắt đầu bằng https://, http:// hoặc /.",
+    ),
   sourceDocumentName: z.string().trim().max(240).nullable().optional(),
   note: z.string().trim().max(1000).nullable().optional(),
   schemes: policySchemesArraySchema,
@@ -213,7 +224,16 @@ export const updateProjectSalesPolicyDraftInputSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   effectiveFrom: optionalIsoDatetimeOrDateSchema,
   effectiveTo: optionalIsoDatetimeOrDateSchema,
-  sourceDocumentUrl: z.string().trim().max(500).nullable().optional(),
+  sourceDocumentUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .optional()
+    .refine(
+      (value) => !value || isSafeNavigationHref(value),
+      "URL tài liệu chính sách phải bắt đầu bằng https://, http:// hoặc /.",
+    ),
   sourceDocumentName: z.string().trim().max(240).nullable().optional(),
   note: z.string().trim().max(1000).nullable().optional(),
   schemes: policySchemesArraySchema.optional(),

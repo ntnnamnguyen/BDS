@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  PREFERRED_CALL_WINDOWS,
+  WATCHLIST_TOPIC_LABELS,
+  WATCHLIST_TOPICS,
+  type WatchlistTopic,
+} from "@/features/leads/constants";
 
 import {
   isoDateTimeSchema,
@@ -76,26 +82,14 @@ export const LEAD_INTENT_LABELS: Record<LeadIntent, string> = {
   PROJECT_COMPARISON: "So sánh dự án",
 };
 
-export const PREFERRED_CALL_WINDOWS = [
-  "Sáng 9–11h",
-  "Chiều 14–17h",
-  "Tối 19–21h",
-] as const;
-
-export const WATCHLIST_TOPICS = [
-  "PRICE_UPDATE",
-  "LEGAL_MILESTONE",
-  "CONSTRUCTION_PROGRESS",
-] as const;
+export {
+  PREFERRED_CALL_WINDOWS,
+  WATCHLIST_TOPIC_LABELS,
+  WATCHLIST_TOPICS,
+  type WatchlistTopic,
+};
 
 export const watchlistTopicSchema = z.enum(WATCHLIST_TOPICS);
-export type WatchlistTopic = z.infer<typeof watchlistTopicSchema>;
-
-export const WATCHLIST_TOPIC_LABELS: Record<WatchlistTopic, string> = {
-  PRICE_UPDATE: "Bảng giá & Quỹ căn mới",
-  LEGAL_MILESTONE: "Cập nhật văn bản pháp lý",
-  CONSTRUCTION_PROGRESS: "Tiến độ xây dựng định kỳ",
-};
 
 export function getLeadIntentLabel(intent: LeadIntent): string {
   return LEAD_INTENT_LABELS[intent];

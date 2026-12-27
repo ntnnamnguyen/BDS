@@ -359,13 +359,16 @@ test("6) Public & Admin UI surfaces use ResponsiveImage with safe loading & 2-st
       "SafeImage must not invoke preloadHD inside useEffect auto-preload logic",
     );
   }
+  const safeImageModalSrc = await readText(
+    "src/components/ui/SafeImageZoomModal.tsx",
+  );
   assert.ok(
     /preset\s*=\s*"hero"/.test(safeImageSrc),
     "SafeImage must use preset='hero' for standard view",
   );
   assert.ok(
-    /preset\s*=\s*"original"/.test(safeImageSrc),
-    "SafeImage must use preset='original' inside Zoom view",
+    /preset\s*=\s*"original"/.test(safeImageModalSrc),
+    "SafeImageZoomModal must use preset='original' inside Zoom view",
   );
 
   const projectCardSrc = await readText(
@@ -388,10 +391,10 @@ test("6) Public & Admin UI surfaces use ResponsiveImage with safe loading & 2-st
 
   const publicSurfaces = [
     "src/components/ui/safe-image.tsx",
+    "src/components/ui/SafeImageZoomModal.tsx",
     "src/features/home/components/HomeHeroSlide.tsx",
     "src/features/projects/components/ProjectCard.tsx",
     "src/features/projects/components/ProjectHeroGallery.tsx",
-    "src/features/projects/blocks/GalleryBlock.tsx",
     "src/features/projects/blocks/floor-plan/FloorPlanViews.tsx",
     "src/features/projects/blocks/FacilitiesBlock.tsx",
     "src/features/projects/blocks/TimelineBlock.tsx",
@@ -402,6 +405,7 @@ test("6) Public & Admin UI surfaces use ResponsiveImage with safe loading & 2-st
   ];
 
   const safeImageWrappedSurfaces = [
+    "src/features/projects/blocks/GalleryBlock.tsx",
     "src/features/projects/blocks/SalesPolicyBlock.tsx",
   ];
 

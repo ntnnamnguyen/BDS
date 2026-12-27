@@ -14,22 +14,36 @@ const REQUIRED_D1_TABLES = [
   "articles",
   "Media",
   "leads",
+  "lead_activities",
   "admin_users",
+  "admin_sessions",
   "audit_logs",
+  "media_reconciliations",
+  "site_contact_settings",
   "poi_landmarks",
 ] as const;
 
 export async function GET() {
   const timestamp = new Date().toISOString();
+  const isProduction = process.env.NODE_ENV === "production";
   try {
     const prisma = getPrisma();
     const rows = await prisma.$queryRaw<{ name: string }[]>`
       SELECT name FROM sqlite_master WHERE type = 'table'
     `;
     const existing = new Set(rows.map((row) => row.name));
-    const missingTables = REQUIRED_D1_TABLES.filter(
+    const missingTables: string[] = REQUIRED_D1_TABLES.filter(
       (table) => !existing.has(table),
     );
+
+    if (existing.has("poi_landmarks")) {
+      const poiCols = await prisma.$queryRaw<{ name: string }[]>`
+        PRAGMA table_info("poi_landmarks")
+      `;
+      if (!poiCols.some((col) => col.name === "status")) {
+        missingTables.push("poi_landmarks.status");
+      }
+    }
 
     if (missingTables.length > 0) {
       return NextResponse.json(
@@ -37,7 +51,8 @@ export async function GET() {
           status: "degraded",
           database: "cloudflare-d1",
           schemaReady: false,
-          missingTables,
+          missingTables: isProduction ? [] : missingTables,
+          missingCount: missingTables.length,
           message: D1_SCHEMA_NOT_READY_MESSAGE,
           timestamp,
         },
@@ -62,7 +77,11 @@ export async function GET() {
         status: "error",
         database: "unavailable",
         schemaReady: false,
-        message: error instanceof Error ? error.message : "Database check failed",
+        message: isProduction
+          ? "Database check failed"
+          : error instanceof Error
+            ? error.message
+            : "Database check failed",
         timestamp: new Date().toISOString(),
       },
       { status: 503 },

@@ -126,6 +126,8 @@ function invalidateProjectPaths(id: string, slug?: string) {
   updateTag("projects");
   revalidatePath("/");
   revalidatePath("/projects");
+  revalidatePath("/projects/compare");
+  revalidatePath("/contact");
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${id}/edit`);
   revalidatePath(`/admin/projects/${id}/preview`);

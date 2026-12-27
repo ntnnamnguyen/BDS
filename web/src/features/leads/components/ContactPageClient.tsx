@@ -34,7 +34,7 @@ import { ProjectWatchlistWidget } from '@/features/leads/components/ProjectWatch
 import { TurnstileWidget } from '@/features/leads/components/TurnstileWidget';
 import { WorkFeedbackForm } from '@/features/leads/components/WorkFeedbackForm';
 import { useLeadFormSubmission } from '@/features/leads/components/use-lead-form-submission';
-import { PREFERRED_CALL_WINDOWS } from '@/features/leads/schemas';
+import { PREFERRED_CALL_WINDOWS } from '@/features/leads/constants';
 import { trackAnalyticsEventOnce } from '@/lib/analytics/events';
 import type { LeadMockUiConfig } from '@/lib/mocks/leads';
 import { cn } from '@/lib/utils';

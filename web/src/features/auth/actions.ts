@@ -14,6 +14,11 @@ import {
   getApiErrorMessage,
   logUnexpectedActionError,
 } from "@/lib/api/errors";
+import {
+  getConfiguredAdminBootstrapSecret,
+  isAdminWebBootstrapAllowed,
+  sanitizeAdminNextPath,
+} from "@/lib/admin-auth-config";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { ADMIN_ROLES, type AdminRole } from "@/lib/rbac";
 import { resolveClientIpFromHeaders } from "@/lib/request-ip.server";
@@ -28,19 +33,12 @@ const loginSchema = z.object({
   password: z.string().min(8).max(200),
 });
 
-const bootstrapSchema = loginSchema.extend({
+const bootstrapSchema = z.object({
   name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email(),
+  password: z.string().min(12).max(200),
+  bootstrapSecret: z.string().trim().max(200).optional(),
 });
-
-function sanitizeNextPath(rawNext: unknown): string {
-  if (typeof rawNext !== "string") return "/admin";
-  const trimmed = rawNext.trim();
-  if (!trimmed.startsWith("/admin") || trimmed.startsWith("//")) {
-    return "/admin";
-  }
-  if (trimmed === "/admin/login") return "/admin";
-  return trimmed;
-}
 
 export type AuthActionResult =
   | { success: true; redirectTo: string }
@@ -58,7 +56,7 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     };
   }
 
-  const nextPath = sanitizeNextPath(formData.get("next"));
+  const nextPath = sanitizeAdminNextPath(formData.get("next"));
 
   try {
     const reqHeaders = await headers();
@@ -81,15 +79,35 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 export async function bootstrapAdminAction(
   formData: FormData,
 ): Promise<AuthActionResult> {
+  if (!isAdminWebBootstrapAllowed()) {
+    return {
+      success: false,
+      error:
+        "Khởi tạo quản trị viên qua web đang tắt trên production.",
+    };
+  }
+
   const parsed = bootstrapSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
+    bootstrapSecret:
+      typeof formData.get("bootstrapSecret") === "string"
+        ? formData.get("bootstrapSecret")
+        : undefined,
   });
   if (!parsed.success) {
     return {
       success: false,
-      error: "Vui lòng nhập đầy đủ tên, email và mật khẩu (tối thiểu 8 ký tự).",
+      error:
+        "Vui lòng nhập đầy đủ tên, email và mật khẩu (tối thiểu 12 ký tự).",
+    };
+  }
+
+  if (getConfiguredAdminBootstrapSecret() && !parsed.data.bootstrapSecret) {
+    return {
+      success: false,
+      error: "Vui lòng nhập mã bí mật khởi tạo (ADMIN_BOOTSTRAP_SECRET).",
     };
   }
 
@@ -125,7 +143,7 @@ export async function loginMockRoleAction(
 
   const token = createSignedMockSessionToken(role);
   await setAdminSessionCookie(token);
-  return { success: true, redirectTo: sanitizeNextPath(nextPath) };
+  return { success: true, redirectTo: sanitizeAdminNextPath(nextPath) };
 }
 
 export async function logoutAction(): Promise<void> {

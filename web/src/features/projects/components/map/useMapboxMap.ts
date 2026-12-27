@@ -106,7 +106,12 @@ export function useMapboxMap({
 
     async function init(): Promise<void> {
       try {
-        const mapboxgl = (await import("mapbox-gl")).default;
+        if (import.meta.env.SSR || typeof window === "undefined") return;
+        const [mapboxModule] = await Promise.all([
+          import("mapbox-gl"),
+          import("mapbox-gl/dist/mapbox-gl.css"),
+        ]);
+        const mapboxgl = mapboxModule.default;
         if (disposed || !container) return;
 
         mapboxModuleRef.current = mapboxgl;

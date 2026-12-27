@@ -23,7 +23,7 @@ import {
 import { LeadMockControls } from "@/features/leads/components/LeadMockControls";
 import { TurnstileWidget } from "@/features/leads/components/TurnstileWidget";
 import { useLeadFormSubmission } from "@/features/leads/components/use-lead-form-submission";
-import { PREFERRED_CALL_WINDOWS } from "@/features/leads/schemas";
+import { PREFERRED_CALL_WINDOWS } from "@/features/leads/constants";
 import { trackAnalyticsEventOnce } from "@/lib/analytics/events";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 

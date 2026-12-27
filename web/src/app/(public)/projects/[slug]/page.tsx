@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { absoluteUrl, safeAbsoluteHttpUrl, siteConfig } from "@/config/site";
+import { absoluteUrl, siteConfig } from "@/config/site";
 import { getProjectBySlug } from "@/features/projects/api.server";
 import {
   isProjectComplete,
@@ -14,15 +14,20 @@ import {
   isApiMockFallbackEnabled,
   isPublicMockBadgeEnabled,
 } from "@/lib/env.server";
-import { createBreadcrumbSchema, serializeJsonLd } from "@/lib/seo/json-ld";
+import {
+  createBreadcrumbSchema,
+  resolveSafeSchemaImageUrl,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import {
   getActiveProjectSalesPolicy,
-  getProjectSalesPolicyByVersionCode,
+  getPublicProjectSalesPolicyByVersionCode,
+  toPublicProjectSalesPolicy,
   type ProjectSalesPolicyRecord,
 } from "@/server/projects/sales-policy.service";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -127,13 +132,17 @@ export default async function ProjectDetailPage({
   let activeSalesPolicy: ProjectSalesPolicyRecord | null = null;
   let requestedSalesPolicy: ProjectSalesPolicyRecord | null = null;
   try {
-    activeSalesPolicy = await getActiveProjectSalesPolicy(project.id);
-    if (requestedPolicyVersion) {
-      requestedSalesPolicy = await getProjectSalesPolicyByVersionCode(
-        project.id,
-        requestedPolicyVersion,
-      );
-    }
+    const [active, requested] = await Promise.all([
+      getActiveProjectSalesPolicy(project.id),
+      requestedPolicyVersion
+        ? getPublicProjectSalesPolicyByVersionCode(
+            project.id,
+            requestedPolicyVersion,
+          )
+        : Promise.resolve(null),
+    ]);
+    activeSalesPolicy = active ? toPublicProjectSalesPolicy(active) : null;
+    requestedSalesPolicy = requested;
   } catch {
     activeSalesPolicy = null;
     requestedSalesPolicy = null;
@@ -148,25 +157,28 @@ export default async function ProjectDetailPage({
     { name: project.name, path: `/projects/${project.slug}` },
   ]);
   const offerRange = extractNumericOfferRange(project);
+  const listingImage = resolveSafeSchemaImageUrl(project.thumbnailUrl);
+  const aboutEntity = project.location?.trim()
+    ? {
+        "@type":
+          project.productType === "LOW_RISE" ? "Residence" : "ApartmentComplex",
+        name: project.name,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: project.location.trim(),
+          addressLocality: siteConfig.areaServed,
+          addressCountry: "VN",
+        },
+      }
+    : undefined;
   const listingSchema = {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
     name: project.name,
     description: project.description ?? undefined,
     url: canonical,
-    ...(safeAbsoluteHttpUrl(project.thumbnailUrl || "")
-      ? { image: safeAbsoluteHttpUrl(project.thumbnailUrl || "") }
-      : {}),
-    ...(project.location?.trim()
-      ? {
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: project.location.trim(),
-            addressLocality: siteConfig.areaServed,
-            addressCountry: "VN",
-          },
-        }
-      : {}),
+    ...(listingImage ? { image: listingImage } : {}),
+    ...(aboutEntity ? { about: aboutEntity } : {}),
     ...(offerRange ? { offers: offerRange } : {}),
     ...(project.publishedAt ? { datePosted: project.publishedAt } : {}),
     ...(project.updatedAt ? { dateModified: project.updatedAt } : {}),

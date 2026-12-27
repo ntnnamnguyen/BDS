@@ -1,10 +1,7 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
-import { createWorkersResponseStoreSelfContainedConfig } from "@vinext/cloudflare/cache/config";
+import { createWorkersCacheConfig } from "@vinext/cloudflare/cache/config";
 
-const cache = await createWorkersResponseStoreSelfContainedConfig({
-  worker: "hanoi-estate-web",
-  bucket: "hanoi-estate-web-response-store-cache-bodies",
-});
+const cache = await createWorkersCacheConfig();
 
 export default defineConfig({
   worker: defineWorker({

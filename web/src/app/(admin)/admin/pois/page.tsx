@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPoisPage() {
   const actor = await requireAdminPermission("projects:read");
   const canWrite = hasAdminPermission(actor.role, "projects:write");
+  const canBulkImport = hasAdminPermission(actor.role, "pois:import");
 
   let pois: PoiLandmark[] = [];
   let backendError: string | null = null;
@@ -49,7 +50,11 @@ export default async function AdminPoisPage() {
           message={backendError}
         />
       ) : (
-        <PoisManagerClient pois={pois} canWrite={canWrite} />
+        <PoisManagerClient
+          pois={pois}
+          canWrite={canWrite}
+          canBulkImport={canBulkImport}
+        />
       )}
     </div>
   );

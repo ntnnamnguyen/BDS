@@ -9,11 +9,11 @@ import {
   collectFloorPlanUnits,
   type FloorPlanSelectableUnit,
 } from '@/features/projects/floor-plan';
-import {
-  isProjectBlock,
-  type FloorPlanBlockData,
-  type ProjectBlock,
-  type ProjectBlockType,
+import { isKnownProjectBlock } from '@/features/projects/block-guards';
+import type {
+  FloorPlanBlockData,
+  ProjectBlock,
+  ProjectBlockType,
 } from '@/features/projects/schemas';
 import { cn } from '@/lib/utils';
 import BlockRenderer from './BlockRenderer';
@@ -54,7 +54,7 @@ const TAB_DEFINITIONS: readonly TabDefinition[] = [
 ];
 
 function groupBlocks(blocks: readonly ProjectBlock[]): TabGroup[] {
-  const safeBlocks = blocks.filter(isProjectBlock);
+  const safeBlocks = blocks.filter(isKnownProjectBlock);
 
   return TAB_DEFINITIONS.flatMap((definition) => {
     const matchingBlocks = safeBlocks.filter((block) =>
@@ -88,7 +88,10 @@ export default function ProjectDetailTabs({
   const pathname = usePathname();
   const router = useRouter();
   const tabNavRef = useRef<HTMLElement>(null);
-  const safeBlocks = useMemo(() => (blocks ?? []).filter(isProjectBlock), [blocks]);
+  const safeBlocks = useMemo(
+    () => (blocks ?? []).filter(isKnownProjectBlock),
+    [blocks],
+  );
   const groups = useMemo(() => groupBlocks(safeBlocks), [safeBlocks]);
   const floorPlanUnits = useMemo(() => {
     const floorPlanData = safeBlocks
@@ -303,6 +306,7 @@ export default function ProjectDetailTabs({
           >
             <BlockRenderer
               blocks={group.blocks}
+              isTabActive={selected}
               floorPlanUnits={floorPlanUnits}
               selectedUnitId={selectedUnitId}
               unitSelectionNonce={unitSelectionNonce}

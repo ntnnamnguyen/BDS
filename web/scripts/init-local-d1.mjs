@@ -102,6 +102,8 @@ function shouldSkipLegacyMigration(db, file) {
       return hasColumn(db, "projects", "area_key");
     case "0012_site_contact_settings.sql":
       return hasTable(db, "site_contact_settings");
+    case "0014_poi_operational_status.sql":
+      return hasColumn(db, "poi_landmarks", "status");
     default:
       return false;
   }

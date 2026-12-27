@@ -10,7 +10,7 @@ import type {
 import { PublicationStatus, type Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
 import { slugifyVietnamese } from "@/lib/format";
-import type { AdminActorProfile } from "@/lib/rbac";
+import { hasAdminPermission, type AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
@@ -287,6 +287,17 @@ export async function updateProjectEditor(
       throw projectVersionConflict(current.contentVersion, currentPageVersion);
     }
 
+    if (
+      actor &&
+      current.publicationStatus === PublicationStatus.PUBLISHED &&
+      !hasAdminPermission(actor.role, "projects:publish")
+    ) {
+      throw new ApiError(
+        "Chỉ ADMIN mới có quyền chỉnh sửa trực tiếp hồ sơ dự án đã xuất bản.",
+        { status: 403, code: "ADMIN_PERMISSION_REQUIRED" },
+      );
+    }
+
     const metadata = normalizeEditorMetadata(input.metadata);
     const transition = resolvePublicationTransition(
       current.publicationStatus,
@@ -294,7 +305,7 @@ export async function updateProjectEditor(
       input.requestedPublicationAction,
     );
 
-    if (input.requestedPublicationAction === "PUBLISH") {
+    if (transition.publicationStatus === PublicationStatus.PUBLISHED) {
       const candidateSummary = buildCandidateSummaryForCompleteness(
         current,
         input.metadata,
@@ -402,6 +413,16 @@ export async function removeDraftProject(
   actor?: AdminActorProfile,
 ): Promise<void> {
   const prisma = getPrisma();
+  const quoteSnapshotCount = await prisma.projectQuoteSnapshot.count({
+    where: { projectId: id },
+  });
+  if (quoteSnapshotCount > 0) {
+    throw new ApiError(
+      `Dự án nháp đang có ${quoteSnapshotCount} phiếu tính giá (/q/[code]). Vui lòng thu hồi và xóa phiếu tính giá trước khi xóa dự án.`,
+      { status: 409, code: "PROJECT_DRAFT_HAS_QUOTES" },
+    );
+  }
+
   await deleteDraftEntity({
     id,
     actor,

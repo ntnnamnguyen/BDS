@@ -3,21 +3,30 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  bulkImportPoisInputSchema,
   createPoiLandmarkInputSchema,
   poiLandmarkListFilterSchema,
   rankPoiSuggestionsForProject,
   recalculatePoiDistancesInputSchema,
+  searchMapboxPlaceInputSchema,
   suggestPoisInputSchema,
   updatePoiLandmarkInputSchema,
+  verifyPoiCoordinateInputSchema,
+  type BulkImportPoisInput,
+  type BulkImportPoisResult,
   type CreatePoiLandmarkInput,
+  type MapboxPlaceCandidate,
+  type PoiCoordinateVerification,
   type PoiDistanceEstimate,
   type PoiLandmark,
   type PoiLandmarkListFilter,
   type PoiTravelTimeSource,
   type RankedPoiSuggestion,
   type RecalculateProjectPoiDistancesInput,
+  type SearchMapboxPlaceInput,
   type SuggestPoisForProjectInput,
   type UpdatePoiLandmarkInput,
+  type VerifyPoiCoordinateInput,
 } from "@/features/pois/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import {
@@ -26,11 +35,14 @@ import {
   logUnexpectedActionError,
 } from "@/lib/api/errors";
 import {
+  bulkImportPoiLandmarks,
   createPoiLandmark,
   deletePoiLandmark,
   estimateProjectPoiTravelTimes,
   listPoiLandmarks,
+  searchPoiPlaceCandidates,
   updatePoiLandmark,
+  verifyPoiCoordinateQuality,
 } from "@/server/pois/pois.service";
 
 export type PoiActionFailure = {
@@ -61,6 +73,18 @@ export type SuggestPoisForProjectActionResult =
 
 export type RecalculateProjectPoiDistancesActionResult =
   | { success: true; data: PoiDistanceEstimate[] }
+  | PoiActionFailure;
+
+export type VerifyPoiCoordinateActionResult =
+  | { success: true; data: PoiCoordinateVerification }
+  | PoiActionFailure;
+
+export type SearchPoiPlaceCandidatesActionResult =
+  | { success: true; data: MapboxPlaceCandidate[] }
+  | PoiActionFailure;
+
+export type BulkImportPoiLandmarksActionResult =
+  | { success: true; data: BulkImportPoisResult }
   | PoiActionFailure;
 
 function toActionFailure(
@@ -290,6 +314,86 @@ export async function recalculateProjectPoiDistancesAction(
       error,
       "Không thể tính lại khoảng cách/thời gian di chuyển cho các POI.",
       "recalculateProjectPoiDistancesAction",
+    );
+  }
+}
+
+export async function verifyPoiCoordinateAction(
+  input: VerifyPoiCoordinateInput,
+): Promise<VerifyPoiCoordinateActionResult> {
+  try {
+    await requireAdminPermission("projects:read");
+    const parsed = verifyPoiCoordinateInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        code: "POI_VERIFY_INPUT_INVALID",
+        error: "Tọa độ kiểm định không hợp lệ.",
+      };
+    }
+
+    const data = await verifyPoiCoordinateQuality(parsed.data);
+    return { success: true, data };
+  } catch (error: unknown) {
+    return toActionFailure(
+      error,
+      "Không thể kiểm định chất lượng tọa độ POI.",
+      "verifyPoiCoordinateAction",
+    );
+  }
+}
+
+export async function searchPoiPlaceCandidatesAction(
+  input: SearchMapboxPlaceInput,
+): Promise<SearchPoiPlaceCandidatesActionResult> {
+  try {
+    await requireAdminPermission("projects:read");
+    const parsed = searchMapboxPlaceInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        code: "POI_PLACE_QUERY_INVALID",
+        error:
+          parsed.error.issues[0]?.message ||
+          "Từ khóa tìm kiếm địa điểm không hợp lệ.",
+      };
+    }
+
+    const data = await searchPoiPlaceCandidates(parsed.data);
+    return { success: true, data };
+  } catch (error: unknown) {
+    return toActionFailure(
+      error,
+      "Không thể tìm vị trí trên bản đồ Mapbox.",
+      "searchPoiPlaceCandidatesAction",
+    );
+  }
+}
+
+export async function bulkImportPoiLandmarksAction(
+  items: BulkImportPoisInput,
+): Promise<BulkImportPoiLandmarksActionResult> {
+  try {
+    const actor = await requireAdminPermission("pois:import");
+    const parsed = bulkImportPoisInputSchema.safeParse(items);
+    if (!parsed.success) {
+      return {
+        success: false,
+        code: "POI_BULK_IMPORT_INVALID",
+        error:
+          parsed.error.issues[0]?.message ||
+          "Dữ liệu JSON nhập hàng loạt không hợp lệ.",
+      };
+    }
+
+    const data = await bulkImportPoiLandmarks(parsed.data, actor);
+    revalidatePath("/admin/pois");
+    return { success: true, data };
+  } catch (error: unknown) {
+    return toActionFailure(
+      error,
+      "Không thể nhập hàng loạt danh sách POI.",
+      "bulkImportPoiLandmarksAction",
     );
   }
 }

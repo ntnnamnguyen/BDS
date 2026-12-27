@@ -14,7 +14,7 @@ import {
 import { createCollectionPageSchema, serializeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const INSIGHTS_PAGE_TITLE = "Báo cáo và phân tích chung cư Hà Nội";
 const INSIGHTS_PAGE_DESCRIPTION =

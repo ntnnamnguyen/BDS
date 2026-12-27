@@ -5,6 +5,7 @@ import {
   safeAbsoluteHttpUrl,
   siteConfig,
 } from "@/config/site";
+import { STATIC_OG_IMAGE_PATH } from "@/lib/seo/social-image";
 
 interface PageMetadataInput {
   title: string;
@@ -17,6 +18,23 @@ interface PageMetadataInput {
   modifiedTime?: string;
   authors?: string[];
   noIndex?: boolean;
+  follow?: boolean;
+  omitCanonical?: boolean;
+}
+
+export function resolveSocialRasterImageUrl(
+  image: string | null | undefined,
+): string | null {
+  if (!image) return null;
+  const resolved = safeAbsoluteHttpUrl(image);
+  if (!resolved) return null;
+  try {
+    const pathname = new URL(resolved).pathname.toLowerCase();
+    if (pathname.endsWith(".svg")) return null;
+    return resolved;
+  } catch {
+    return null;
+  }
 }
 
 export function createPageMetadata({
@@ -30,11 +48,13 @@ export function createPageMetadata({
   modifiedTime,
   authors,
   noIndex = false,
+  follow,
+  omitCanonical = false,
 }: PageMetadataInput): Metadata {
   const canonical = absoluteUrl(path);
   const socialImage =
-    (image ? safeAbsoluteHttpUrl(image) : null) ||
-    absoluteUrl("/opengraph-image");
+    resolveSocialRasterImageUrl(image) || absoluteUrl(STATIC_OG_IMAGE_PATH);
+  const resolvedFollow = follow ?? !noIndex;
   const images = [
     {
       url: socialImage,
@@ -74,7 +94,7 @@ export function createPageMetadata({
         ? { absolute: title }
         : title,
     description,
-    alternates: { canonical },
+    ...(omitCanonical ? {} : { alternates: { canonical } }),
     openGraph,
     twitter: {
       card: "summary_large_image",
@@ -83,7 +103,7 @@ export function createPageMetadata({
       images: [socialImage],
     },
     robots: noIndex
-      ? { index: false, follow: false, nocache: true }
-      : { index: true, follow: true },
+      ? { index: false, follow: resolvedFollow, nocache: true }
+      : { index: true, follow: resolvedFollow },
   };
 }

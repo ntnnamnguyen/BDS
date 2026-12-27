@@ -106,13 +106,29 @@ export const PostLayout = ({
             items={[
               <span key="author">
                 <span>Tác giả: </span>
-                {metadata.author && metadata.authorUrl ? (
+                {metadata.author && metadata.authorUrl && /^https?:\/\//i.test(metadata.authorUrl.trim()) ? (
+                  <a
+                    href={metadata.authorUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-tlc-ink underline decoration-tlc-brand-gold/60 underline-offset-4 hover:text-tlc-bronze"
+                  >
+                    {metadata.author}
+                  </a>
+                ) : metadata.author &&
+                  metadata.authorUrl &&
+                  metadata.authorUrl.trim().startsWith("/") &&
+                  !metadata.authorUrl.trim().startsWith("//") ? (
                   <Link
-                    href={metadata.authorUrl}
+                    href={metadata.authorUrl.trim()}
                     className="font-semibold text-tlc-ink underline decoration-tlc-brand-gold/60 underline-offset-4 hover:text-tlc-bronze"
                   >
                     {metadata.author}
                   </Link>
+                ) : metadata.author ? (
+                  <span className="font-semibold text-tlc-ink">
+                    {metadata.author}
+                  </span>
                 ) : (
                   <span className="font-semibold text-tlc-warn">
                     Chưa xác minh
@@ -134,9 +150,20 @@ export const PostLayout = ({
               metadata.reviewer ? (
                 <span key="reviewer">
                   <span>Kiểm duyệt: </span>
-                  {metadata.reviewerUrl ? (
+                  {metadata.reviewerUrl && /^https?:\/\//i.test(metadata.reviewerUrl.trim()) ? (
+                    <a
+                      href={metadata.reviewerUrl.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-tlc-ink underline underline-offset-4"
+                    >
+                      {metadata.reviewer}
+                    </a>
+                  ) : metadata.reviewerUrl &&
+                    metadata.reviewerUrl.trim().startsWith("/") &&
+                    !metadata.reviewerUrl.trim().startsWith("//") ? (
                     <Link
-                      href={metadata.reviewerUrl}
+                      href={metadata.reviewerUrl.trim()}
                       className="font-semibold text-tlc-ink underline underline-offset-4"
                     >
                       {metadata.reviewer}

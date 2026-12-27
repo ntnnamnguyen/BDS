@@ -2,7 +2,7 @@ import {
   ContactPageClient,
   type ContactPageTab,
 } from "@/features/leads/components/ContactPageClient";
-import { getProjects } from "@/features/projects/api.server";
+import { getPublishedProjectOptions } from "@/features/projects/api.server";
 import { CATALOG_DISPLAY_LIMITS } from "@/features/projects/display-limits";
 import {
   getMockLeadResult,
@@ -12,7 +12,7 @@ import type { LeadMockUiConfig } from "@/lib/mocks/leads";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { getPublicSiteContact } from "@/server/site/contact-settings.service";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata = createPageMetadata({
   title: "Trao đổi 1-1 & Nhận bảng tính dòng tiền",
@@ -54,21 +54,18 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     defaultOutcome: getMockLeadResult(),
   };
 
-  const [siteContact, projectsResponse] = await Promise.all([
+  const [siteContact, projectOptions] = await Promise.all([
     getPublicSiteContact(),
-    getProjects({
-      page: 1,
-      limit: CATALOG_DISPLAY_LIMITS.selectorDropdownMax,
-    }).catch(() => null),
+    getPublishedProjectOptions(CATALOG_DISPLAY_LIMITS.selectorDropdownMax).catch(
+      () => [],
+    ),
   ]);
 
-  const watchlistProjects = projectsResponse
-    ? projectsResponse.data.map((project) => ({
-        id: project.id,
-        name: project.name,
-        slug: project.slug,
-      }))
-    : [];
+  const watchlistProjects = projectOptions.map((project) => ({
+    id: project.id,
+    name: project.name,
+    slug: project.slug,
+  }));
 
   return (
     <ContactPageClient

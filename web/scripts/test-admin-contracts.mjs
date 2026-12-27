@@ -18,6 +18,7 @@ test("RBAC matrix covers simplified 2-role model without dangerous EDITOR defaul
   assert.ok(!editorBlock.includes("users:manage"), "EDITOR must not manage users");
   assert.ok(!editorBlock.includes("audit:read"), "EDITOR must not read audit logs");
   assert.ok(!editorBlock.includes("leads:anonymize"), "EDITOR must not anonymize leads");
+  assert.ok(!editorBlock.includes("pois:import"), "EDITOR must not bulk-import POIs");
 });
 
 test("block-defaults excludes unrendered HERO and RICH_TEXT types from CREATABLE_BLOCK_TYPES", async () => {
@@ -712,6 +713,80 @@ test("Shared POI Catalog & Auto-Distance contracts: migration 0007, Prisma model
     poiItemRow.includes("item.poiId") && poiItemRow.includes("Từ kho POI"),
     "PoiItemRow must indicate catalog-linked items while keeping fields editable per project",
   );
+
+  assert.ok(
+    adminPoisPage.includes('hasAdminPermission(actor.role, "pois:import")') &&
+      adminPoisPage.includes("canBulkImport={canBulkImport}"),
+    "/admin/pois page must compute ADMIN-only canBulkImport via pois:import",
+  );
+
+  assert.ok(
+    poiActions.includes("verifyPoiCoordinateAction") &&
+      poiActions.includes("searchPoiPlaceCandidatesAction") &&
+      poiActions.includes("bulkImportPoiLandmarksAction") &&
+      poiActions.includes('requireAdminPermission("pois:import")'),
+    "POI Server Actions must expose coordinate verification, place search, and ADMIN-only bulk import",
+  );
+
+  assert.ok(
+    poiService.includes("verifyPoiCoordinateQuality") &&
+      poiService.includes("bulkImportPoiLandmarks") &&
+      poiService.includes("POI_LANDMARKS_BULK_IMPORTED"),
+    "pois.service.ts must implement coordinate quality check and bulk import audit logging",
+  );
+
+  const poiEditorDialog = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/pois/_components/PoiEditorDialog.tsx",
+    ),
+    "utf8",
+  );
+  const poisManagerClient = await readFile(
+    path.join(
+      root,
+      "src/app/(admin)/admin/pois/_components/PoisManagerClient.tsx",
+    ),
+    "utf8",
+  );
+  assert.ok(
+    poiEditorDialog.includes("PoiCoordinatePickerMap") &&
+      poiEditorDialog.includes("POI_OPERATIONAL_STATUSES") &&
+      poisManagerClient.includes("PoiOverviewMap") &&
+      poisManagerClient.includes("canBulkImport && importOpen"),
+    "/admin/pois UI must integrate interactive coordinate picker, status selector, overview map, and ADMIN-gated bulk import",
+  );
+
+  const migration0014 = await readFile(
+    path.join(root, "prisma/migrations/0014_poi_operational_status.sql"),
+    "utf8",
+  );
+  assert.ok(
+    migration0014.includes('ADD COLUMN "status"') &&
+      migration0014.includes("UNDER_CONSTRUCTION") &&
+      migration0014.includes("PLANNED") &&
+      migration0014.includes("[Đang triển khai]"),
+    "Migration 0014 must add status column and backfill planned/under-construction POIs",
+  );
+
+  const locationPoiPanel = await readFile(
+    path.join(root, "src/features/projects/blocks/location/LocationPoiPanel.tsx"),
+    "utf8",
+  );
+  const locationMapViewport = await readFile(
+    path.join(root, "src/features/projects/blocks/location/LocationMapViewport.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    locationPoiPanel.includes("PoiStatusDot") &&
+      locationPoiPanel.includes("Chỉ hiện hữu") &&
+      locationMapViewport.includes("MapStatusLegendItems") &&
+      !locationPoiPanel.includes("text-white") &&
+      !locationMapViewport.includes("text-white") &&
+      !locationPoiPanel.includes("bg-white") &&
+      !locationMapViewport.includes("bg-white"),
+    "Public LocationPoiPanel & LocationMapViewport must render 2-channel POI visuals using Editorial v4 semantic tokens",
+  );
 });
 
 test("FinancialLab 100% HTLS LTV, dual-theme alignment, and shared ScenarioShareBar contracts hold", async () => {
@@ -1221,5 +1296,88 @@ test("Site contact settings (ADMIN-only RBAC + audit) and work_feedback Turnstil
     workFeedbackBlock.includes("verifyTurnstileToken") &&
       workFeedbackBlock.includes('expectedAction: "work_feedback"'),
     "submitWorkFeedback must verify Turnstile work_feedback action",
+  );
+});
+
+test("Pre-release security contracts: bootstrap secret, login throttling, draft ?pv= block, media allowlist, and edge cache invalidation", async () => {
+  const [
+    proxySrc,
+    accessSrc,
+    authServiceSrc,
+    projectDetailPageSrc,
+    projectsMutationsSrc,
+    articlesServiceSrc,
+    mediaServeSrc,
+    mediaUploadSrc,
+    publicLayoutSrc,
+    viteConfigSrc,
+    cloudflareConfigSrc,
+    siteContactActionsSrc,
+  ] = await Promise.all([
+    readFile(path.join(root, "src/proxy.ts"), "utf8"),
+    readFile(path.join(root, "src/lib/admin-access.server.ts"), "utf8"),
+    readFile(path.join(root, "src/server/auth/auth.service.ts"), "utf8"),
+    readFile(path.join(root, "src/app/(public)/projects/[slug]/page.tsx"), "utf8"),
+    readFile(path.join(root, "src/server/projects/projects.mutations.ts"), "utf8"),
+    readFile(path.join(root, "src/server/articles/articles.service.ts"), "utf8"),
+    readFile(path.join(root, "src/app/api/media/[...key]/route.ts"), "utf8"),
+    readFile(path.join(root, "src/app/api/admin/media/upload/route.ts"), "utf8"),
+    readFile(path.join(root, "src/app/(public)/layout.tsx"), "utf8"),
+    readFile(path.join(root, "vite.config.ts"), "utf8"),
+    readFile(path.join(root, "cloudflare.config.ts"), "utf8"),
+    readFile(path.join(root, "src/features/site-contact/actions.ts"), "utf8"),
+  ]);
+
+  assert.ok(
+    proxySrc.includes('"/api/admin/:path*"') &&
+      proxySrc.includes("isStructurallyValidSessionCookie") &&
+      proxySrc.includes("x-frame-options"),
+    "proxy.ts must guard /api/admin/*, validate session cookie structure, and set security headers",
+  );
+  assert.ok(
+    accessSrc.includes("isValidAdminAuthorization") &&
+      !accessSrc.includes("DEV_FALLBACK_ADMIN_ACTOR"),
+    "admin-access.server.ts must verify Basic Auth directly and never fail open to dev fallback",
+  );
+  assert.ok(
+    authServiceSrc.includes("verifyBootstrapSecret") &&
+      authServiceSrc.includes("WHERE NOT EXISTS") &&
+      authServiceSrc.includes("assertLoginNotRateLimited") &&
+      authServiceSrc.includes("getDummyPasswordHash"),
+    "auth.service.ts must enforce bootstrap secret, atomic bootstrap SQL, login rate limit, and constant-time dummy hash",
+  );
+  assert.ok(
+    projectDetailPageSrc.includes("getPublicProjectSalesPolicyByVersionCode") &&
+      !projectDetailPageSrc.includes("getProjectSalesPolicyByVersionCode("),
+    "Public project page must not load DRAFT sales policies via ?pv=",
+  );
+  assert.ok(
+    projectsMutationsSrc.includes('hasAdminPermission(actor.role, "projects:publish")') &&
+      projectsMutationsSrc.includes("transition.publicationStatus === PublicationStatus.PUBLISHED"),
+    "projects.mutations.ts must gate edits to PUBLISHED projects and run completeness check on all PUBLISHED saves",
+  );
+  assert.ok(
+    articlesServiceSrc.includes('hasAdminPermission(actor.role, "content:publish")'),
+    "articles.service.ts must gate edits to PUBLISHED articles on content:publish",
+  );
+  assert.ok(
+    mediaServeSrc.includes("ALLOWED_SERVED_CONTENT_TYPES") &&
+      mediaServeSrc.includes('startsWith("ho-so-chung-cu/")') &&
+      mediaServeSrc.includes("sandbox; default-src 'none'"),
+    "/api/media/[...key] must enforce Content-Type allowlist, upload prefix, and PDF CSP sandbox",
+  );
+  const authIdx = mediaUploadSrc.indexOf('requireAdminPermission("media:write")');
+  const formIdx = mediaUploadSrc.indexOf("request.formData()");
+  assert.ok(
+    authIdx > 0 && formIdx > authIdx,
+    "/api/admin/media/upload must authenticate before reading 15MB formData()",
+  );
+  assert.ok(
+    viteConfigSrc.includes("workersCacheCdnAdapter") &&
+      cloudflareConfigSrc.includes("createWorkersCacheConfig") &&
+      !/export\s+const\s+dynamic\s*=\s*["']force-dynamic["']/.test(publicLayoutSrc) &&
+      /export\s+const\s+revalidate\s*=\s*[1-9]\d*/.test(publicLayoutSrc) &&
+      siteContactActionsSrc.includes('revalidatePath("/", "layout")'),
+    "(public)/layout.tsx must use workersCacheCdnAdapter ISR revalidate paired with layout cache invalidation when site contact settings change",
   );
 });
