@@ -25,6 +25,7 @@ async function requireFile(relativePath, patterns = []) {
 await requireFile("src/app/robots.ts", [
   ["robots policy", /robots/i],
   ["admin api robots disallow", /"\/api\/admin\/"/],
+  ["internal mcp robots disallow", /"\/api\/mcp\/internal\/"/],
   ["AI search bots rule", /OAI-SearchBot/],
   ["AI training strategic bots rule", /GPTBot/],
   ["Gemini grounding token rule", /Google-Extended/],
@@ -48,6 +49,7 @@ await requireFile("src/lib/analytics/events.ts", [
 ]);
 await requireFile(".env.example", [
   ["analytics disabled by default", /NEXT_PUBLIC_ANALYTICS_ENABLED=false/],
+  ["internal mcp token documented", /MCP_INTERNAL_TOKEN=/],
 ]);
 await requireFile("src/server/articles/articles.service.ts", [
   ["article editorial gate", /getPostIndexabilityIssues/],
@@ -115,6 +117,14 @@ await requireFile("next.config.ts", [
   ["beforeFiles markdown rewrites", /beforeFiles/],
   ["project .md rewrite", /\/projects\/:slug\.md/],
   ["article .md rewrite", /\/expert-insights\/:slug\.md/],
+]);
+await requireFile("src/app/api/mcp/internal/route.ts", [
+  ["internal mcp auth guard", /authenticateInternalMcpRequest/],
+  ["internal mcp noindex header", /X-Robots-Tag/],
+]);
+await requireFile("src/server/mcp/internal-auth.ts", [
+  ["constant-time bearer verification", /verifyBearerTokenConstantTime/],
+  ["internal mcp token env", /MCP_INTERNAL_TOKEN/],
 ]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");

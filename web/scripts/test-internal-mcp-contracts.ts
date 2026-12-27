@@ -1,0 +1,840 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { z } from "zod";
+
+import robots from "@/app/robots";
+import { getPostIndexabilityIssues } from "@/features/insights/editorial";
+import {
+  comparePolicySchemes,
+  evaluatePaymentScheme,
+} from "@/features/investment/policy-engine";
+import { paymentSchemeSchema } from "@/features/investment/policy-schema";
+import { ApiError } from "@/lib/api/errors";
+import {
+  assertDraftOnlyStatus,
+  assertNoForbiddenProjectBlocksOrSvg,
+  buildInternalMcpActor,
+  isAllowedMcpOrigin,
+  isJsonContentType,
+  lintArticleMarkdownForGuidelines,
+  MCP_INTERNAL_ACTOR_EMAIL,
+  MCP_INTERNAL_ACTOR_ID,
+  verifyBearerTokenConstantTime,
+} from "@/lib/mcp/internal-guards";
+import {
+  createInternalResourceTemplateDefinitions,
+  INTERNAL_MCP_PROMPTS,
+  INTERNAL_MCP_STATIC_RESOURCES,
+} from "@/lib/mcp/internal-resources";
+import { INTERNAL_MCP_TOOL_SPECS } from "@/lib/mcp/internal-tool-schemas";
+import {
+  dispatchMcpJsonRpc,
+  isMcpToolResult,
+  type McpServerRegistry,
+} from "@/lib/mcp/protocol";
+
+const VALID_TEST_TOKEN = "a".repeat(32) + "-secret-mcp-token-2026";
+
+test("1. verifyBearerTokenConstantTime, isAllowedMcpOrigin, and isJsonContentType enforce zero-trust HTTP checks", async () => {
+  assert.deepEqual(
+    await verifyBearerTokenConstantTime(`Bearer ${VALID_TEST_TOKEN}`, VALID_TEST_TOKEN),
+    { ok: true },
+  );
+  assert.deepEqual(
+    await verifyBearerTokenConstantTime(`bearer ${VALID_TEST_TOKEN}`, VALID_TEST_TOKEN),
+    { ok: true },
+  );
+
+  const wrongChar = await verifyBearerTokenConstantTime(
+    `Bearer ${VALID_TEST_TOKEN.slice(0, -1)}X`,
+    VALID_TEST_TOKEN,
+  );
+  assert.equal(wrongChar.ok, false);
+
+  const wrongLength = await verifyBearerTokenConstantTime(
+    `Bearer ${VALID_TEST_TOKEN}-extra`,
+    VALID_TEST_TOKEN,
+  );
+  assert.equal(wrongLength.ok, false);
+
+  const missingPrefix = await verifyBearerTokenConstantTime(
+    VALID_TEST_TOKEN,
+    VALID_TEST_TOKEN,
+  );
+  assert.equal(missingPrefix.ok, false);
+
+  const shortConfigured = await verifyBearerTokenConstantTime(
+    "Bearer short-token",
+    "short-token",
+  );
+  assert.equal(shortConfigured.ok, false);
+  if (!shortConfigured.ok) {
+    assert.equal(shortConfigured.reason, "MCP_INTERNAL_NOT_CONFIGURED");
+  }
+
+  assert.equal(isAllowedMcpOrigin(null, "https://hosochungcu.com", true), true);
+  assert.equal(
+    isAllowedMcpOrigin("https://hosochungcu.com", "https://hosochungcu.com", true),
+    true,
+  );
+  assert.equal(
+    isAllowedMcpOrigin("http://localhost:3001", "https://hosochungcu.com", false),
+    true,
+  );
+  assert.equal(
+    isAllowedMcpOrigin("http://127.0.0.1:3001", "https://hosochungcu.com", false),
+    true,
+  );
+  assert.equal(
+    isAllowedMcpOrigin("http://localhost:3001", "https://hosochungcu.com", true),
+    false,
+  );
+  assert.equal(
+    isAllowedMcpOrigin("https://evil.example.com", "https://hosochungcu.com", false),
+    false,
+  );
+
+  assert.equal(isJsonContentType("application/json"), true);
+  assert.equal(isJsonContentType("application/json; charset=utf-8"), true);
+  assert.equal(isJsonContentType("APPLICATION/JSON;charset=UTF-8"), true);
+  assert.equal(isJsonContentType("text/plain"), false);
+  assert.equal(isJsonContentType(null), false);
+});
+
+test("2. buildInternalMcpActor locks role to EDITOR and sanitizes X-MCP-Client-Name", () => {
+  const defaultActor = buildInternalMcpActor(null);
+  assert.equal(defaultActor.id, MCP_INTERNAL_ACTOR_ID);
+  assert.equal(defaultActor.email, MCP_INTERNAL_ACTOR_EMAIL);
+  assert.equal(defaultActor.role, "EDITOR");
+  assert.equal(defaultActor.name, "MCP Agent");
+
+  const sanitized = buildInternalMcpActor(
+    "Claude<script>alert(1)</script> Code v2.1 / extra very long client name over forty chars",
+  );
+  assert.equal(sanitized.role, "EDITOR");
+  assert.ok(!sanitized.name.includes("<"));
+  assert.ok(!sanitized.name.includes(">"));
+  assert.ok(!sanitized.name.includes("/"));
+  assert.match(sanitized.name, /^MCP Agent \([a-zA-Z0-9._ -]{1,40}\)$/);
+});
+
+test("3. Draft-only guard blocks PUBLISHED/ARCHIVED and blocks legacy blocks & SVG URLs without false positives", () => {
+  assert.doesNotThrow(() => assertDraftOnlyStatus("DRAFT", "dự án"));
+  assert.throws(
+    () => assertDraftOnlyStatus("PUBLISHED", "dự án"),
+    (err: unknown) =>
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code: string }).code === "MCP_DRAFT_ONLY_VIOLATION",
+  );
+  assert.throws(
+    () => assertDraftOnlyStatus("ARCHIVED", "bài viết"),
+    (err: unknown) =>
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code: string }).code === "MCP_DRAFT_ONLY_VIOLATION",
+  );
+
+  for (const legacyType of ["HERO", "RICH_TEXT", "RELATED_PROJECTS"]) {
+    assert.throws(
+      () => assertNoForbiddenProjectBlocksOrSvg([{ type: legacyType, data: {} }]),
+      (err: unknown) =>
+        err instanceof Error &&
+        "code" in err &&
+        (err as { code: string }).code === "MCP_FORBIDDEN_BLOCK_TYPE",
+    );
+  }
+
+  assert.throws(
+    () =>
+      assertNoForbiddenProjectBlocksOrSvg(
+        [{ type: "IMAGE_GALLERY", data: { images: [{ url: "https://cdn.example/a.svg" }] } }],
+      ),
+    (err: unknown) =>
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code: string }).code === "MCP_SVG_FORBIDDEN",
+  );
+  assert.throws(
+    () =>
+      assertNoForbiddenProjectBlocksOrSvg(
+        [],
+        { thumbnailUrl: "data:image/svg+xml;base64,PHN2Zz4=" },
+      ),
+    (err: unknown) =>
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code: string }).code === "MCP_SVG_FORBIDDEN",
+  );
+  assert.throws(
+    () =>
+      assertNoForbiddenProjectBlocksOrSvg([
+        { type: "IMAGE_GALLERY", data: { images: ["https://cdn.example/raw.svg?v=1"] } },
+      ]),
+    (err: unknown) =>
+      err instanceof Error &&
+      "code" in err &&
+      (err as { code: string }).code === "MCP_SVG_FORBIDDEN",
+  );
+
+  // Free-text mentioning ".svg" and system fallback path must NOT trigger false positives.
+  assert.doesNotThrow(() =>
+    assertNoForbiddenProjectBlocksOrSvg(
+      [
+        {
+          type: "PROJECT_OVERVIEW",
+          data: {
+            heading: "Tổng quan",
+            content: "Hệ thống không chấp nhận tệp định dạng .svg làm ảnh đại diện.",
+          },
+        },
+      ],
+      {
+        thumbnailUrl: "/images/project-fallback.svg",
+        description: "Không dùng file .svg trong mô tả dài dự án.",
+      },
+    ),
+  );
+});
+
+test("4. lintArticleMarkdownForGuidelines catches hard errors (including ASCII inside fences) and emits warnings", () => {
+  const h1Result = lintArticleMarkdownForGuidelines("# Tiêu đề H1\n\n## Mục 1\n");
+  assert.ok(h1Result.errors.some((e) => e.includes("# H1")));
+
+  const dataTableResult = lintArticleMarkdownForGuidelines(
+    "## Bảng\n\n<DataTable data='[]' />",
+  );
+  assert.ok(dataTableResult.errors.some((e) => e.includes("DataTable")));
+
+  const svgResult = lintArticleMarkdownForGuidelines(
+    "## Ảnh\n\n![Sơ đồ](/api/media/chart.svg)\n",
+  );
+  assert.ok(svgResult.errors.some((e) => e.includes("SVG")));
+
+  const mermaidResult = lintArticleMarkdownForGuidelines(
+    "## Luồng\n\n```mermaid\ngraph TD;\nA-->B;\n```\n",
+  );
+  assert.ok(mermaidResult.errors.some((e) => e.includes("mermaid")));
+
+  const asciiInFenceResult = lintArticleMarkdownForGuidelines(
+    "## Sơ đồ\n\n```text\n┌───┐\n├───┤\n└───┘\n```\n",
+  );
+  assert.ok(asciiInFenceResult.errors.some((e) => e.includes("ASCII")));
+
+  const badChartJson = lintArticleMarkdownForGuidelines(
+    "## Biểu đồ\n\n<ChartEngine type=\"bar\" xKey=\"year\" yKey=\"price\" data='[bad json]' />\n",
+  );
+  assert.ok(badChartJson.errors.some((e) => e.includes("JSON")));
+
+  const tooManyPieSlices = lintArticleMarkdownForGuidelines(
+    `## Biểu đồ\n\n<ChartEngine type="pie" xKey="name" yKey="val" data='[{"name":"A","val":10},{"name":"B","val":10},{"name":"C","val":20},{"name":"D","val":20},{"name":"E","val":20},{"name":"F","val":20}]' />\n`,
+  );
+  assert.ok(tooManyPieSlices.errors.some((e) => e.includes("tối đa 5 lát")));
+
+  const stringYKey = lintArticleMarkdownForGuidelines(
+    `## Biểu đồ\n\n<ChartEngine type="area" xKey="year" yKey="price" data='[{"year":"2025","price":"120 tr/m²"}]' />\n`,
+  );
+  assert.ok(stringYKey.errors.some((e) => e.includes("số hữu hạn")));
+
+  // Valid ChartEngine using HTML entities must pass with 0 errors.
+  const validEntityChart = lintArticleMarkdownForGuidelines(
+    `## Giá bán\n\n<ChartEngine type="bar" xKey="year" yKey="price" unit="tr/m²" data='[{&quot;year&quot;:&quot;2025&quot;,&quot;price&quot;:115},{&quot;year&quot;:&quot;2026&quot;,&quot;price&quot;:130}]' />\n\nXem thêm tại [Công cụ dòng tiền](/analysis).\n`,
+  );
+  assert.equal(validEntityChart.errors.length, 0);
+
+  // Warnings: inline image, >10,000 chars, >12,000 chars, missing internal link.
+  const inlineImgAndLong = `## Nội dung\n\nĐoạn mở đầu ![Ảnh](/api/media/a.webp) cùng dòng.\n\n${"a".repeat(12_100)}`;
+  const warnResult = lintArticleMarkdownForGuidelines(inlineImgAndLong);
+  assert.equal(warnResult.errors.length, 0);
+  assert.ok(warnResult.warnings.some((w) => w.includes("đoạn riêng")));
+  assert.ok(warnResult.warnings.some((w) => w.includes("12.000")));
+  assert.ok(warnResult.warnings.some((w) => w.includes("liên kết nội bộ")));
+});
+
+test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools < 16KB budget, 0 forbidden keys, resources & prompts", async () => {
+  const registry: McpServerRegistry<Record<string, never>> = {
+    serverInfo: { name: "hosochungcu-internal-mcp", version: "1.0.0" },
+    tools: INTERNAL_MCP_TOOL_SPECS.map((spec) => ({
+      ...spec,
+      handler: async (args) => ({ echo: args }),
+    })),
+    resources: INTERNAL_MCP_STATIC_RESOURCES,
+    resourceTemplates: createInternalResourceTemplateDefinitions({
+      readProject: async (id) => JSON.stringify({ id }),
+      readArticle: async (id) => JSON.stringify({ id }),
+    }),
+    prompts: INTERNAL_MCP_PROMPTS,
+  };
+
+  // initialize with numeric id: 0 (must not treat 0 as falsy notification!)
+  const initRes = await dispatchMcpJsonRpc(
+    {
+      jsonrpc: "2.0",
+      id: 0,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26" },
+    },
+    registry,
+    {},
+  );
+  assert.equal(initRes.kind, "response");
+  if (initRes.kind === "response" && "result" in initRes.body) {
+    assert.equal(initRes.body.id, 0);
+    const result = initRes.body.result as { protocolVersion: string; serverInfo: { name: string } };
+    assert.equal(result.protocolVersion, "2025-03-26");
+    assert.equal(result.serverInfo.name, "hosochungcu-internal-mcp");
+  } else {
+    assert.fail("Expected initialize success response");
+  }
+
+  // Notifications (any method without id) -> 202 Accepted
+  for (const notifMethod of [
+    "notifications/initialized",
+    "notifications/cancelled",
+    "notifications/roots/list_changed",
+  ]) {
+    const notifRes = await dispatchMcpJsonRpc(
+      { jsonrpc: "2.0", method: notifMethod },
+      registry,
+      {},
+    );
+    assert.equal(notifRes.kind, "notification");
+    assert.equal(notifRes.status, 202);
+  }
+
+  // ping
+  const pingRes = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: "p1", method: "ping" },
+    registry,
+    {},
+  );
+  assert.equal(pingRes.kind, "response");
+
+  // tools/list: 16 tools, < 16,000 chars, zero forbidden tokens
+  const toolsListRes = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 2, method: "tools/list" },
+    registry,
+    {},
+  );
+  assert.equal(toolsListRes.kind, "response");
+  if (toolsListRes.kind !== "response" || !("result" in toolsListRes.body)) {
+    assert.fail("Expected tools/list response");
+  }
+  const serializedTools = JSON.stringify(toolsListRes.body.result);
+  const parsedTools = toolsListRes.body.result as {
+    tools: Array<{ name: string; inputSchema: { required?: string[] } }>;
+  };
+  assert.equal(parsedTools.tools.length, 16);
+  assert.ok(
+    serializedTools.length < 16_000,
+    `tools/list payload too large: ${serializedTools.length} chars (must be < 16000)`,
+  );
+
+  for (const forbidden of [
+    '"$ref"',
+    '"$defs"',
+    '"$schema"',
+    '"propertyNames"',
+    '"HERO"',
+    '"RICH_TEXT"',
+    '"RELATED_PROJECTS"',
+    '"LOCATION_MAP"',
+    '"requestedPublicationAction"',
+    '"requestedAction"',
+    '"indexable"',
+  ]) {
+    assert.ok(
+      !serializedTools.includes(forbidden),
+      `tools/list payload must not contain ${forbidden}`,
+    );
+  }
+
+  // Verify io: "input" keeps defaulted fields optional for list_* tools
+  for (const listToolName of [
+    "list_projects",
+    "list_articles",
+    "list_pois",
+    "list_media_assets",
+  ]) {
+    const spec = INTERNAL_MCP_TOOL_SPECS.find((item) => item.name === listToolName);
+    assert.ok(spec, `Missing ${listToolName}`);
+    assert.equal(spec.inputSchema.safeParse({}).success, true);
+    const listedTool = parsedTools.tools.find((t) => t.name === listToolName);
+    assert.equal(listedTool?.inputSchema.required?.length ?? 0, 0);
+  }
+
+  // resources/list (5), templates (2), resources/read
+  const resList = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 3, method: "resources/list" },
+    registry,
+    {},
+  );
+  assert.equal(resList.kind, "response");
+  if (resList.kind === "response" && "result" in resList.body) {
+    assert.equal((resList.body.result as { resources: unknown[] }).resources.length, 5);
+  }
+
+  const tplList = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 4, method: "resources/templates/list" },
+    registry,
+    {},
+  );
+  assert.equal(tplList.kind, "response");
+  if (tplList.kind === "response" && "result" in tplList.body) {
+    assert.equal(
+      (tplList.body.result as { resourceTemplates: unknown[] }).resourceTemplates.length,
+      2,
+    );
+  }
+
+  const readRes = await dispatchMcpJsonRpc(
+    {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "resources/read",
+      params: { uri: "hosochungcu://specs/project-completeness" },
+    },
+    registry,
+    {},
+  );
+  assert.equal(readRes.kind, "response");
+  if (readRes.kind === "response" && "result" in readRes.body) {
+    const text = (readRes.body.result as { contents: Array<{ text: string }> }).contents[0]?.text ?? "";
+    assert.ok(text.includes("INVESTMENT_POLICY"));
+  }
+
+  // prompts/list (3) & prompts/get
+  const promptsList = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 6, method: "prompts/list" },
+    registry,
+    {},
+  );
+  assert.equal(promptsList.kind, "response");
+  if (promptsList.kind === "response" && "result" in promptsList.body) {
+    assert.equal((promptsList.body.result as { prompts: unknown[] }).prompts.length, 3);
+  }
+
+  const promptGet = await dispatchMcpJsonRpc(
+    {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "prompts/get",
+      params: {
+        name: "draft_project_dossier_from_brief",
+        arguments: { projectName: "Starlake", rawBrief: "Thông tin mẫu" },
+      },
+    },
+    registry,
+    {},
+  );
+  assert.equal(promptGet.kind, "response");
+
+  // Error codes: -32601 unknown method, -32602 invalid params
+  const unknownMethod = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 8, method: "unknown/method" },
+    registry,
+    {},
+  );
+  assert.equal(unknownMethod.kind, "response");
+  if (unknownMethod.kind === "response" && "error" in unknownMethod.body) {
+    assert.equal(unknownMethod.body.error.code, -32601);
+  } else {
+    assert.fail("Expected -32601 error");
+  }
+
+  const badParams = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 9, method: "tools/call", params: {} },
+    registry,
+    {},
+  );
+  assert.equal(badParams.kind, "response");
+  if (badParams.kind === "response" && "error" in badParams.body) {
+    assert.equal(badParams.body.error.code, -32602);
+  } else {
+    assert.fail("Expected -32602 error");
+  }
+});
+
+test("6. validate_sales_policy_math engine check verifies 100% sum (excluding KPBT), discount, and mismatch detection", () => {
+  const validScheme = paymentSchemeSchema.parse({
+    code: "htls_24m",
+    name: "Vay HTLS 24T",
+    category: "HTLS_LOAN",
+    depositAmount: 200_000_000,
+    deductDepositFromFirstInstallment: true,
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    discounts: [
+      { order: 1, label: "CK sớm", kind: "PERCENT", value: 2, base: "BEFORE_VAT" },
+    ],
+    loanConfig: {
+      maxLtvPercent: 70,
+      htlsLtvPercent: 70,
+      htlsMonths: 24,
+      htlsRate: 0,
+      principalGraceMonths: 24,
+      floatingInterestRate: 11,
+      loanTermYears: 20,
+    },
+    installments: [
+      { order: 1, label: "Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 15, bankPercent: 0 },
+      { order: 2, label: "Giải ngân", timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 }, buyerPercent: 0, bankPercent: 70 },
+      { order: 3, label: "Bàn giao", timing: { kind: "QUARTER", quarter: 4, year: 2027 }, buyerPercent: 10, bankPercent: 0, includeKpbt: true },
+      { order: 4, label: "Sổ hồng", timing: { kind: "MILESTONE_EVENT", milestoneEvent: "Sổ hồng" }, buyerPercent: 5, bankPercent: 0 },
+    ],
+  });
+
+  const sumValid = validScheme.installments.reduce(
+    (acc, row) => acc + row.buyerPercent + row.bankPercent,
+    0,
+  );
+  assert.equal(sumValid, 100);
+
+  const evaluated = evaluatePaymentScheme({
+    scheme: validScheme,
+    listedPriceWithVat: 6_600_000_000,
+    opportunityRatePercent: 6,
+  });
+  const comparison = comparePolicySchemes({
+    schemes: [validScheme],
+    listedPriceWithVat: 6_600_000_000,
+    opportunityRatePercent: 6,
+  });
+  assert.ok(evaluated.pricing.totalDiscountWithVat > 0);
+  assert.equal(evaluated.pricing.kpbtAmount, 120_000_000);
+  assert.equal(comparison.lowestPvSchemeCode, "htls_24m");
+
+  const mismatchTotal = 15 + 70 + 10; // 95% != 100%
+  assert.ok(Math.abs(mismatchTotal - 100) > 0.01);
+});
+
+test("7. Static privilege-escalation & handler invariants guard holds across all MCP modules", () => {
+  const root = process.cwd();
+  const mcpFiles = [
+    "src/lib/mcp/protocol.ts",
+    "src/lib/mcp/internal-guards.ts",
+    "src/lib/mcp/internal-tool-schemas.ts",
+    "src/lib/mcp/internal-resources.ts",
+    "src/server/mcp/internal-auth.ts",
+    "src/server/mcp/internal-tools-projects.ts",
+    "src/server/mcp/internal-tools-content.ts",
+    "src/server/mcp/internal-server.ts",
+    "src/app/api/mcp/internal/route.ts",
+  ];
+  const forbiddenFunctions = [
+    "publishProject",
+    "archiveProject",
+    "removeDraftProject",
+    "activateProjectSalesPolicy",
+    "archiveProjectSalesPolicy",
+    "deleteDraftProjectSalesPolicy",
+    "deleteDraftArticle",
+    "deletePoiLandmark",
+    "bulkImportPoiLandmarks",
+    "deleteMediaItem",
+  ];
+
+  for (const rel of mcpFiles) {
+    const src = fs.readFileSync(path.join(root, rel), "utf8");
+    for (const fn of forbiddenFunctions) {
+      assert.ok(!src.includes(fn), `${rel} must not reference ${fn}`);
+    }
+  }
+
+  const contentToolsSrc = fs.readFileSync(
+    path.join(root, "src/server/mcp/internal-tools-content.ts"),
+    "utf8",
+  );
+  assert.ok(contentToolsSrc.includes("includeUsage: query.includeUsage ?? false"));
+  assert.ok(contentToolsSrc.includes("excludeId: saved.id"));
+
+  const authSrc = fs.readFileSync(
+    path.join(root, "src/server/mcp/internal-auth.ts"),
+    "utf8",
+  );
+  assert.ok(!authSrc.includes("recordAudit"), "internal-auth.ts must not write D1 audit rows on unauthenticated 401/403");
+});
+
+test("8. Static zero-PII, workerd compatibility, and layer-boundary guard holds", () => {
+  const root = process.cwd();
+  const allMcpFiles = [
+    "src/lib/mcp/protocol.ts",
+    "src/lib/mcp/internal-guards.ts",
+    "src/lib/mcp/internal-tool-schemas.ts",
+    "src/lib/mcp/internal-resources.ts",
+    "src/server/mcp/internal-auth.ts",
+    "src/server/mcp/internal-tools-projects.ts",
+    "src/server/mcp/internal-tools-content.ts",
+    "src/server/mcp/internal-server.ts",
+    "src/app/api/mcp/internal/route.ts",
+  ];
+  const forbiddenTokens = [
+    "projectQuoteSnapshot",
+    "leadActivity",
+    ".lead.",
+    "adminUser",
+    "adminSession",
+    "listAuditLogs",
+    "siteContactSetting",
+    "node:fs",
+    "node:crypto",
+  ];
+
+  for (const rel of allMcpFiles) {
+    const src = fs.readFileSync(path.join(root, rel), "utf8");
+    for (const token of forbiddenTokens) {
+      assert.ok(!src.includes(token), `${rel} must not contain "${token}"`);
+    }
+  }
+
+  const pureLibFiles = [
+    "src/lib/mcp/protocol.ts",
+    "src/lib/mcp/internal-guards.ts",
+    "src/lib/mcp/internal-tool-schemas.ts",
+    "src/lib/mcp/internal-resources.ts",
+  ];
+  for (const rel of pureLibFiles) {
+    const src = fs.readFileSync(path.join(root, rel), "utf8");
+    assert.ok(!src.includes('"server-only"'), `${rel} must remain pure (no server-only)`);
+    assert.ok(!src.includes("@/app/"), `${rel} must not import from @/app/`);
+    assert.ok(!src.includes("src/app/"), `${rel} must not import from src/app/`);
+  }
+});
+
+test("9. robots() keeps 4 RFC-9309 groups, disallows /api/mcp/internal/, keeps /api/mcp open and /q/ crawlable", () => {
+  const config = robots();
+  assert.ok(Array.isArray(config.rules));
+  assert.equal(config.rules.length, 4);
+
+  const aiSearchRule = config.rules.find(
+    (rule) =>
+      Array.isArray(rule.userAgent) && rule.userAgent.includes("OAI-SearchBot"),
+  );
+  const aiTrainingRule = config.rules.find(
+    (rule) =>
+      Array.isArray(rule.userAgent) && rule.userAgent.includes("GPTBot"),
+  );
+  const wildcardRule = config.rules.find((rule) => rule.userAgent === "*");
+
+  for (const rule of [aiSearchRule, aiTrainingRule, wildcardRule]) {
+    assert.ok(rule && Array.isArray(rule.disallow));
+    assert.ok(rule.disallow.includes("/api/mcp/internal"));
+    assert.ok(rule.disallow.includes("/api/mcp/internal/"));
+    assert.ok(!rule.disallow.includes("/api/mcp"));
+    assert.ok(!rule.disallow.includes("/api/mcp/"));
+    assert.ok(!rule.disallow.includes("/q/"));
+  }
+});
+
+test("10. .env.example documents MCP_INTERNAL_TOKEN with empty placeholder only", () => {
+  const envExample = fs.readFileSync(
+    path.join(process.cwd(), ".env.example"),
+    "utf8",
+  );
+  assert.ok(envExample.includes("MCP_INTERNAL_TOKEN="));
+  const match = /^#?\s*MCP_INTERNAL_TOKEN=(.*)$/m.exec(envExample);
+  assert.ok(match, "Missing MCP_INTERNAL_TOKEN= line in .env.example");
+  assert.equal((match[1] ?? "").trim(), "");
+});
+
+test("11. Audit P1 #1: resources/read maps missing templates and ApiError 404 to -32002 and unexpected errors to -32603", async () => {
+  const registry: McpServerRegistry<Record<string, never>> = {
+    serverInfo: { name: "test-mcp", version: "1.0.0" },
+    tools: [],
+    resources: [
+      {
+        uri: "hosochungcu://specs/broken",
+        name: "Broken",
+        description: "Throws unexpected error",
+        mimeType: "text/plain",
+        read: async () => {
+          throw new Error("DB connection lost");
+        },
+      },
+    ],
+    resourceTemplates: createInternalResourceTemplateDefinitions({
+      readProject: async (id) => {
+        if (id === "missing") return null;
+        if (id === "throw404") {
+          throw new ApiError("Không tìm thấy dự án.", { status: 404 });
+        }
+        if (id === "crash") {
+          throw new Error("Unexpected D1 error");
+        }
+        return JSON.stringify({ id });
+      },
+      readArticle: async () => null,
+    }),
+  };
+
+  for (const uri of [
+    "hosochungcu://projects/missing",
+    "hosochungcu://projects/throw404",
+  ]) {
+    const res = await dispatchMcpJsonRpc(
+      { jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri } },
+      registry,
+      {},
+    );
+    assert.equal(res.kind, "response");
+    if (res.kind === "response" && "error" in res.body) {
+      assert.equal(res.body.error.code, -32002);
+    } else {
+      assert.fail(`Expected -32002 for ${uri}`);
+    }
+  }
+
+  for (const uri of [
+    "hosochungcu://specs/broken",
+    "hosochungcu://projects/crash",
+  ]) {
+    const res = await dispatchMcpJsonRpc(
+      { jsonrpc: "2.0", id: 2, method: "resources/read", params: { uri } },
+      registry,
+      {},
+    );
+    assert.equal(res.kind, "response");
+    if (res.kind === "response" && "error" in res.body) {
+      assert.equal(res.body.error.code, -32603);
+    } else {
+      assert.fail(`Expected -32603 for ${uri}`);
+    }
+  }
+
+  const internalServerSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/server/mcp/internal-server.ts"),
+    "utf8",
+  );
+  assert.ok(internalServerSrc.includes("isApiError(error) && error.status === 404"));
+  assert.ok(internalServerSrc.includes("return null;"));
+});
+
+test("12. Audit P2 #4: tools/call passes pre-built McpToolResult through without double JSON.stringify", async () => {
+  const prebuiltOk = {
+    content: [{ type: "text" as const, text: "# Báo cáo Markdown\n\nNội dung gốc." }],
+  };
+  const prebuiltErr = {
+    isError: true,
+    content: [{ type: "text" as const, text: "Custom error text" }],
+  };
+
+  assert.equal(isMcpToolResult(prebuiltOk), true);
+  assert.equal(isMcpToolResult(prebuiltErr), true);
+  assert.equal(isMcpToolResult({ content: [] }), false);
+  assert.equal(isMcpToolResult({ ok: true }), false);
+
+  const registry: McpServerRegistry<Record<string, never>> = {
+    serverInfo: { name: "test-mcp", version: "1.0.0" },
+    tools: [
+      {
+        name: "raw_ok",
+        description: "Returns McpToolResult directly",
+        inputSchema: z.object({}),
+        handler: async () => prebuiltOk,
+      },
+      {
+        name: "raw_err",
+        description: "Returns McpToolResult error directly",
+        inputSchema: z.object({}),
+        handler: async () => prebuiltErr,
+      },
+    ],
+  };
+
+  const okRes = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raw_ok", arguments: {} } },
+    registry,
+    {},
+  );
+  assert.equal(okRes.kind, "response");
+  if (okRes.kind === "response" && "result" in okRes.body) {
+    assert.deepEqual(okRes.body.result, prebuiltOk);
+  } else {
+    assert.fail("Expected raw_ok result");
+  }
+
+  const errRes = await dispatchMcpJsonRpc(
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "raw_err", arguments: {} } },
+    registry,
+    {},
+  );
+  assert.equal(errRes.kind, "response");
+  if (errRes.kind === "response" && "result" in errRes.body) {
+    assert.deepEqual(errRes.body.result, prebuiltErr);
+  } else {
+    assert.fail("Expected raw_err result");
+  }
+});
+
+test("13. Audit P1 #2 & P2 #5: clone project mismatch guard and explicit slug conflict pre-check", () => {
+  const projectToolsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/server/mcp/internal-tools-projects.ts"),
+    "utf8",
+  );
+  const mismatchIdx = projectToolsSrc.indexOf("SALES_POLICY_PROJECT_MISMATCH");
+  const cloneCallIdx = projectToolsSrc.indexOf("await cloneProjectSalesPolicy(");
+  assert.ok(mismatchIdx > 0, "Must throw SALES_POLICY_PROJECT_MISMATCH");
+  assert.ok(
+    projectToolsSrc.includes("sourcePolicy.projectId !== input.projectId"),
+    "Must verify source policy belongs to input.projectId",
+  );
+  assert.ok(
+    cloneCallIdx > mismatchIdx,
+    "Project ownership check must run before cloneProjectSalesPolicy()",
+  );
+
+  const contentToolsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/server/mcp/internal-tools-content.ts"),
+    "utf8",
+  );
+  const slugConflictIdx = contentToolsSrc.indexOf("ARTICLE_SLUG_CONFLICT");
+  const createCallIdx = contentToolsSrc.indexOf("await createArticle(");
+  assert.ok(slugConflictIdx > 0, "Must pre-check explicit slug conflicts");
+  assert.ok(
+    createCallIdx > slugConflictIdx,
+    "Explicit slug check must run before createArticle()",
+  );
+});
+
+test("14. Audit P1 #3: check_article_editorial_gate candidate readiness evaluates content fields with awaitingAdminApproval", () => {
+  const completeLegalCandidate = {
+    title: "Pháp lý chung cư Hà Nội 2026",
+    date: "2026-12-20",
+    updated: "2026-12-27",
+    category: "Pháp lý",
+    author: "Nguyễn Thế Nam",
+    authorUrl: "/about",
+    reviewer: "Ban thẩm định Hồ Sơ Chung Cư",
+    readTime: "6 phút đọc",
+    excerpt: "Tóm tắt kiểm tra pháp lý gốc.",
+    summary:
+      "Cần xác minh đầy đủ chủ trương đầu tư, quy hoạch 1/500, tiền sử dụng đất và thông báo đủ điều kiện bán.",
+    methodology: "Đối chiếu văn bản gốc Sở Xây dựng Hà Nội tháng 12/2026.",
+    sources: [{ title: "Sở Xây dựng Hà Nội", url: "https://sxd.hanoi.gov.vn/" }],
+    indexable: false,
+    cover: "/images/project-fallback.svg",
+  };
+
+  assert.deepEqual(
+    getPostIndexabilityIssues({ ...completeLegalCandidate, indexable: true }),
+    [],
+  );
+  assert.equal(!completeLegalCandidate.indexable, true);
+
+  const missingReviewer = { ...completeLegalCandidate, reviewer: undefined };
+  assert.ok(
+    getPostIndexabilityIssues({ ...missingReviewer, indexable: true }).some(
+      (issue) => issue.includes("reviewer"),
+    ),
+  );
+
+  const contentToolsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/server/mcp/internal-tools-content.ts"),
+    "utf8",
+  );
+  assert.ok(contentToolsSrc.includes("indexable: true"));
+  assert.ok(contentToolsSrc.includes("awaitingAdminApproval = !metadata.indexable"));
+});

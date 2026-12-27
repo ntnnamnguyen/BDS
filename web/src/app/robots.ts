@@ -7,6 +7,8 @@ const DISALLOWED_PATHS = [
   "/admin/",
   "/api/admin",
   "/api/admin/",
+  "/api/mcp/internal",
+  "/api/mcp/internal/",
 ];
 
 const AI_SEARCH_USER_AGENTS = [

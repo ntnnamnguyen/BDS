@@ -1,0 +1,466 @@
+import { ARTICLE_CATEGORIES } from "@/features/insights/schemas";
+import { POI_CATEGORIES } from "@/features/pois/schemas";
+import { POI_OPERATIONAL_STATUSES } from "@/features/pois/visuals";
+import { HANOI_AREA_GROUPS } from "@/features/projects/areas";
+import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
+import { PROJECT_LIFESTYLE_TAG_GROUPS } from "@/features/projects/tags";
+import { MCP_CREATABLE_BLOCK_TYPES } from "@/lib/mcp/internal-tool-schemas";
+import type {
+  McpPromptDefinition,
+  McpResourceDefinition,
+  McpResourceTemplateDefinition,
+} from "@/lib/mcp/protocol";
+import { MAX_LLMS_FULL_ARTICLE_CHARS } from "@/lib/seo/geo-markdown";
+
+const PROJECT_BLOCKS_SPEC = {
+  creatableTypes: MCP_CREATABLE_BLOCK_TYPES,
+  legacyDisallowedNotice:
+    "Các block legacy cũ không được tạo mới hoặc sửa qua Internal MCP. Chỉ sử dụng đúng 9 loại block trong creatableTypes.",
+  blockSchemas: {
+    PROJECT_OVERVIEW: {
+      heading: "string",
+      tagline: "string?",
+      leadParagraph: "string",
+      content: "string",
+      image: "string? (R2 /api/media/... or https:// raster image, no SVG)",
+      imageFit: "'cover' | 'contain'?",
+      imageAlt: "string?",
+      keyFacts: "[{ label, value, note? }]",
+      highlights: "string[]",
+    },
+    LOCATION: {
+      tagline: "string",
+      heading: "string",
+      description: "string",
+      mapConfig: "{ lat, lng, zoom (0-24), style: 'luxury-dark'|'minimal-light'|'satellite', address }",
+      poiGroups: "[{ groupName, items: [{ poiId?, name, value, unit: 'min'|'km'|'m', coordinates: { lat, lng }, highlight?, category?, status? }] }]",
+      highlights: "[{ title, content }]",
+    },
+    IMAGE_GALLERY: {
+      heading: "string?",
+      subHeading: "string?",
+      layout: "'grid' | 'carousel' | 'masonry' | 'fullscreen-slider'",
+      aspectRatio: "'square' | 'video' | 'portrait'",
+      images: "[{ id, url (no SVG), alt, caption?, category? }]",
+    },
+    PRICING_TABLE: {
+      heading: "string",
+      subHeading: "string",
+      vatNote: "string?",
+      optimizationGuide: "string[]?",
+      priceList: "[{ unitType, minPrice (VND), maxPrice?, areaRange?, pricePerSqmRange?, optimizationNote?, status: 'available'|'booking'|'sold-out' }]",
+    },
+    FACILITIES_GRID: {
+      heading: "string",
+      subHeading: "string",
+      layout: "'grid' | 'scroll' | 'feature'",
+      items: "[{ id, title, description, image? (no SVG), iconName?, category? }]",
+    },
+    FLOOR_PLAN: {
+      tagline: "string?",
+      heading: "string",
+      description: "string",
+      masterPlanImage: "{ src, alt, caption? }?",
+      zones: "[{ id, name, zoneType?, summary?, masterPlanImage?, towers: [{ id, name, shortCode?, floors?, unitsPerFloor?, elevators?, handoverStandard?, floorPlates?, plans: [{ id, title, unitCode?, unitType?, floorRange?, view?, images, areaNet, areaGross, bedroom, bathroom, direction, highlights, estimatedPrice?, pricePerSqm?, estimatedRentMonthly?, isFeatured?, featuredLabel?, featuredReason? }] }] }]",
+      tabs: "[] (legacy compat, leave [] for new blocks)",
+    },
+    TIMELINE_PROGRESS: {
+      heading: "string",
+      subHeading: "string",
+      currentStatus: "string",
+      steps: "[{ id, date, title, description?, status: 'completed'|'ongoing'|'upcoming', image? }]",
+    },
+    FINANCIAL_LAB: {
+      tagline: "string?",
+      heading: "string",
+      description: "string",
+      defaultPropertyPrice: "number (VND)",
+      defaultMonthlyRent: "number (VND)",
+      paymentOptions: "{ earlyDiscountPercent, gracePeriodMonths, maxLtvPercent, promoInterestRate, floatingInterestRate, loanTermYears, installmentMilestones? }",
+      riskNotes: "string[]?",
+    },
+    SALES_POLICY: {
+      heading: "string",
+      subHeading: "string",
+      image: "string? (no SVG)",
+      imageFit: "'cover' | 'contain'?",
+      policies: "[{ title, description, iconName }]",
+      policyFileUrl: "string? (PDF URL)",
+    },
+  },
+};
+
+const PROJECT_COMPLETENESS_SPEC = {
+  requiredFieldsForPublish: [
+    "name (>= 2 chars)",
+    "slug (^[a-z0-9]+(?:-[a-z0-9]+)*$)",
+    "description (>= 80 chars)",
+    "location",
+    "priceRange",
+    "priceAsOf (ISO datetime)",
+    "legalStatus",
+    "legalSourceUrl (http/https)",
+    "legalCheckedAt (ISO datetime)",
+    "legalDossier (mọi mốc status='VERIFIED' bắt buộc có documentNumber hoặc sourceUrl hợp lệ)",
+    "yieldAssumptions (>= 20 chars)",
+    "thumbnailUrl (http/https hoặc /api/media/..., không SVG)",
+    "imageRightsConfirmed === true",
+    "analysis.cons (>= 1 dòng rủi ro không rỗng)",
+    "analystName",
+    "reviewerName",
+    "commercialDisclosure (>= 20 chars)",
+    "publishedAt & updatedAt (hệ thống quản lý khi ADMIN xuất bản)",
+  ],
+  legalMilestones: LEGAL_MILESTONE_DEFINITIONS,
+  hanoiAreaGroups: HANOI_AREA_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    areas: group.areas.map((area) => ({
+      key: area.key,
+      label: area.label,
+      shortLabel: area.shortLabel,
+    })),
+  })),
+  lifestyleTagGroups: PROJECT_LIFESTYLE_TAG_GROUPS,
+};
+
+const SALES_POLICY_SPEC = {
+  statuses: ["DRAFT", "ACTIVE", "ARCHIVED"],
+  mcpAccessRule:
+    "Internal MCP chỉ tạo/nhân bản/cập nhật phiên bản DRAFT (không kích hoạt hay lưu trữ). Dự án gốc đang ARCHIVED sẽ bị từ chối.",
+  criticalMathRule:
+    "Tổng buyerPercent + bankPercent của các đợt trong installments[] phải bằng đúng 100% (KHÔNG cộng 2% KPBT vào tổng 100%; KPBT đánh dấu bằng includeKpbt: true).",
+  schemeCategories: ["EARLY_PAYMENT", "INSTALLMENT", "HTLS_LOAN", "CUSTOM"],
+  discountKinds: ["PERCENT", "FIXED_VND"],
+  discountBases: ["BEFORE_VAT", "WITH_VAT", "AFTER_PREV_DISCOUNT"],
+  kpbtBases: ["BEFORE_VAT_LIST", "BEFORE_VAT_AFTER_DISCOUNT"],
+  timingKinds: ["FIXED_DATE", "QUARTER", "DAYS_AFTER_PREV", "MILESTONE_EVENT"],
+  exampleScheme: {
+    code: "htls_24m",
+    name: "Vay HTLS 0% trong 24 tháng",
+    category: "HTLS_LOAN",
+    applicableUnitTypes: ["2PN", "2PN+", "3PN"],
+    depositAmount: 200_000_000,
+    deductDepositFromFirstInstallment: true,
+    vatRate: 0.1,
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    discounts: [
+      {
+        order: 1,
+        label: "Ưu đãi ký sớm",
+        kind: "PERCENT",
+        value: 2,
+        base: "BEFORE_VAT",
+      },
+    ],
+    loanConfig: {
+      maxLtvPercent: 70,
+      htlsLtvPercent: 70,
+      htlsMonths: 24,
+      htlsRate: 0,
+      principalGraceMonths: 24,
+      floatingInterestRate: 11,
+      loanTermYears: 20,
+      prepaymentFeePercent: 1,
+    },
+    installments: [
+      {
+        order: 1,
+        label: "Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", milestoneEvent: "Ký HĐMB", monthOffset: 0 },
+        buyerPercent: 15,
+        bankPercent: 0,
+        includeKpbt: false,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Ngân hàng giải ngân",
+        timing: { kind: "DAYS_AFTER_PREV", daysAfterPrev: 30 },
+        buyerPercent: 0,
+        bankPercent: 70,
+        includeKpbt: false,
+      },
+      {
+        order: 3,
+        label: "Bàn giao căn hộ",
+        timing: { kind: "QUARTER", quarter: 4, year: 2027 },
+        buyerPercent: 10,
+        bankPercent: 0,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 4,
+        label: "Nhận sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", milestoneEvent: "Cấp sổ hồng" },
+        buyerPercent: 5,
+        bankPercent: 0,
+        includeKpbt: false,
+      },
+    ],
+    notes: [],
+  },
+};
+
+const ARTICLE_GUIDELINES_SPEC = {
+  allowedCategories: ARTICLE_CATEGORIES,
+  highRiskReviewerRule:
+    "Mọi bài thuộc nhóm Pháp lý, Tài chính, Thuế, Lãi suất bắt buộc có reviewer trước khi ADMIN duyệt xuất bản.",
+  requiredForEditorialGate: [
+    "title (khuyến nghị 42-68 ký tự)",
+    "excerpt (<= 600 ký tự, khuyến nghị 130-160)",
+    "summary (>= 40 ký tự, TL;DR 30 giây)",
+    "methodology (>= 20 ký tự)",
+    "author + authorUrl",
+    "reviewer (bắt buộc cho nội dung rủi ro cao)",
+    "sources[] (>= 1 nguồn có url http/https)",
+  ],
+  markdownHardRules: [
+    "Cấm dùng '# H1' trong nội dung (bắt đầu từ '## H2').",
+    "Dùng bảng Markdown GFM chuẩn (:--- trái, :---: giữa, ---: phải) thay thế thẻ DataTable.",
+    "Cấm nhúng ảnh SVG hoặc data:image/svg+xml.",
+    "Cấm khối ```mermaid và cấm sơ đồ ASCII box-drawing (┌─, └─, ├──, └──, │ ).",
+    "<ChartEngine> bắt buộc data='[...]' là JSON hợp lệ, yKey là số thuần, loại pie tối đa 5 lát.",
+  ],
+  geoBudgetChars: {
+    recommendedLeadBudget: 10_000,
+    llmsFullHardCap: MAX_LLMS_FULL_ARTICLE_CHARS,
+  },
+  internalLinks: [
+    "/projects/<slug>",
+    "/projects/<slug>?tab=financial-lab",
+    "/analysis",
+    "/analysis?mode=reverse",
+    "/projects/compare",
+    "/methodology",
+  ],
+};
+
+const POI_CATEGORIES_SPEC = {
+  categories: POI_CATEGORIES,
+  operationalStatuses: POI_OPERATIONAL_STATUSES,
+  note: "Kho POI là danh mục tham chiếu dùng chung; upsert_poi_landmark ghi kèm kiểm tra tọa độ và audit log.",
+};
+
+export const INTERNAL_MCP_STATIC_RESOURCES: readonly McpResourceDefinition<unknown>[] =
+  [
+    {
+      uri: "hosochungcu://specs/project-blocks",
+      name: "Project Blocks Specification",
+      description:
+        "9 block hợp lệ của hồ sơ dự án và schema JSON mẫu cho từng block.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(PROJECT_BLOCKS_SPEC, null, 2),
+    },
+    {
+      uri: "hosochungcu://specs/project-completeness",
+      name: "Project Completeness & Taxonomy",
+      description:
+        "Tiêu chí hoàn thiện hồ sơ dự án, 6 mốc pháp lý gốc, 18 areaKey Hà Nội và 16 tag lối sống.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(PROJECT_COMPLETENESS_SPEC, null, 2),
+    },
+    {
+      uri: "hosochungcu://specs/sales-policy-schema",
+      name: "Sales Policy Schema & Math Rules",
+      description:
+        "Cấu trúc ProjectSalesPolicy, quy tắc tổng 100% đợt thanh toán (không cộng 2% KPBT) và mẫu chuẩn.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(SALES_POLICY_SPEC, null, 2),
+    },
+    {
+      uri: "hosochungcu://specs/article-editorial-guidelines",
+      name: "Article Editorial Guidelines",
+      description:
+        "Hợp đồng metadata, cổng kiểm duyệt và quy chuẩn Markdown/ChartEngine theo CONTENT_GUIDELINES.md.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(ARTICLE_GUIDELINES_SPEC, null, 2),
+    },
+    {
+      uri: "hosochungcu://specs/poi-categories",
+      name: "POI Categories & Statuses",
+      description: "Danh sách nhóm tiện ích và trạng thái vận hành POI Hà Nội.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(POI_CATEGORIES_SPEC, null, 2),
+    },
+  ];
+
+export function createInternalResourceTemplateDefinitions<TContext>(handlers: {
+  readProject: (id: string, context: TContext) => Promise<string | null>;
+  readArticle: (id: string, context: TContext) => Promise<string | null>;
+}): readonly McpResourceTemplateDefinition<TContext>[] {
+  return [
+    {
+      uriTemplate: "hosochungcu://projects/{id}",
+      name: "Project Dossier Resource",
+      description: "Đọc hồ sơ dự án, danh sách thiếu sót và CSBH theo projectId.",
+      mimeType: "application/json",
+      matchAndRead: async (uri, context) => {
+        const match = /^hosochungcu:\/\/projects\/([^/]+)$/.exec(uri);
+        if (!match?.[1]) return { matched: false };
+        const text = await handlers.readProject(
+          decodeURIComponent(match[1]),
+          context,
+        );
+        if (text === null) return { matched: false };
+        return {
+          matched: true,
+          mimeType: "application/json",
+          text,
+        };
+      },
+    },
+    {
+      uriTemplate: "hosochungcu://articles/{id}",
+      name: "Article Draft Resource",
+      description: "Đọc toàn văn bài viết, cổng kiểm duyệt và kết quả lint theo articleId.",
+      mimeType: "application/json",
+      matchAndRead: async (uri, context) => {
+        const match = /^hosochungcu:\/\/articles\/([^/]+)$/.exec(uri);
+        if (!match?.[1]) return { matched: false };
+        const text = await handlers.readArticle(
+          decodeURIComponent(match[1]),
+          context,
+        );
+        if (text === null) return { matched: false };
+        return {
+          matched: true,
+          mimeType: "application/json",
+          text,
+        };
+      },
+    },
+  ];
+}
+
+export const INTERNAL_MCP_PROMPTS: readonly McpPromptDefinition[] = [
+  {
+    name: "draft_project_dossier_from_brief",
+    description:
+      "Quy trình chuyển tài liệu thô của chủ đầu tư thành hồ sơ dự án DRAFT đạt chuẩn kiểm duyệt.",
+    arguments: [
+      {
+        name: "projectName",
+        description: "Tên dự án chung cư cần tạo hoặc cập nhật nháp.",
+        required: true,
+      },
+      {
+        name: "rawBrief",
+        description: "Thông tin thô (vị trí, pháp lý, giá, mặt bằng, tiện ích).",
+        required: true,
+      },
+    ],
+    buildMessages: (args) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Hãy lập bản nháp hồ sơ dự án "${args.projectName}" (DRAFT-only, không tự xuất bản).`,
+              "Các bước bắt buộc:",
+              "1. Đọc resource hosochungcu://specs/project-completeness và hosochungcu://specs/project-blocks.",
+              "2. Gọi list_media_assets và list_pois để tái sử dụng URL ảnh R2 và POI có sẵn (không đoán URL, không dùng SVG).",
+              "3. Gọi create_project_draft (hoặc get_project_dossier nếu đã tồn tại), sau đó update_project_draft với expectedProjectVersion & expectedPageVersion.",
+              "4. Gọi check_project_completeness và báo cáo rõ các trường/bằng chứng pháp lý còn thiếu để con người kiểm duyệt.",
+              "",
+              "Tài liệu thô:",
+              args.rawBrief ?? "",
+            ].join("\n"),
+          },
+        },
+      ],
+    }),
+  },
+  {
+    name: "parse_sales_policy_to_draft",
+    description:
+      "Quy trình bóc tách chính sách bán hàng thành ProjectSalesPolicy DRAFT và kiểm tra toán học.",
+    arguments: [
+      {
+        name: "projectId",
+        description: "Mã dự án trong D1.",
+        required: true,
+      },
+      {
+        name: "versionCode",
+        description: "Mã phiên bản CSBH (ví dụ v2026.12).",
+        required: true,
+      },
+      {
+        name: "rawPolicyText",
+        description: "Nội dung văn bản/bảng chiết khấu & tiến độ thanh toán từ CĐT.",
+        required: true,
+      },
+      {
+        name: "samplePriceVnd",
+        description: "Giá căn mẫu gồm VAT (VND) để chạy kiểm chứng toán học.",
+        required: false,
+      },
+    ],
+    buildMessages: (args) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Hãy bóc tách CSBH phiên bản "${args.versionCode}" cho projectId="${args.projectId}" thành bản DRAFT.`,
+              "Các bước bắt buộc:",
+              "1. Đọc resource hosochungcu://specs/sales-policy-schema.",
+              "2. Đảm bảo tổng buyerPercent + bankPercent của mọi phương án bằng đúng 100% (KHÔNG cộng 2% KPBT vào tổng 100%).",
+              `3. Gọi validate_sales_policy_math với listedPriceWithVat=${args.samplePriceVnd || "6500000000"} để kiểm chứng chiết khấu, KPBT, vốn tự có, trả góp và PV cost.`,
+              "4. Khi không còn cảnh báo lệch %, gọi create_sales_policy_draft và gửi lại adminEditUrl để người quản trị kiểm duyệt kích hoạt.",
+              "",
+              "Văn bản chính sách thô:",
+              args.rawPolicyText ?? "",
+            ].join("\n"),
+          },
+        },
+      ],
+    }),
+  },
+  {
+    name: "draft_expert_insight_article",
+    description:
+      "Quy trình soạn nháp bài phân tích chuyên sâu đúng chuẩn CONTENT_GUIDELINES.md.",
+    arguments: [
+      {
+        name: "topic",
+        description: "Chủ đề bài viết.",
+        required: true,
+      },
+      {
+        name: "category",
+        description: "1 trong 6 chuyên mục chuẩn (Thị trường, Đầu tư, Quy hoạch, Pháp lý, Phong thủy, Phong cách sống).",
+        required: true,
+      },
+      {
+        name: "sourceNotes",
+        description: "Nguồn tham khảo và ghi chú dữ liệu thực tế.",
+        required: false,
+      },
+    ],
+    buildMessages: (args) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Hãy soạn nháp bài phân tích về chủ đề "${args.topic}" (chuyên mục: ${args.category}).`,
+              "Các bước bắt buộc:",
+              "1. Đọc resource hosochungcu://specs/article-editorial-guidelines.",
+              "2. Viết Markdown GFM bắt đầu từ '## H2' (không dùng '# H1', không dùng thẻ DataTable, không SVG, không Mermaid/ASCII).",
+              "3. Đặt luận điểm và bảng số liệu cốt lõi trong 10.000 ký tự đầu tiên, kèm mốc thời điểm khảo sát và 1–3 liên kết nội bộ.",
+              "4. Gọi check_article_editorial_gate trước, sau đó gọi upsert_article_draft (DRAFT-only) và trả kèm adminEditUrl + danh sách thiếu sót cần reviewer.",
+              ...(args.sourceNotes ? ["", "Nguồn tham khảo / ghi chú:", args.sourceNotes] : []),
+            ].join("\n"),
+          },
+        },
+      ],
+    }),
+  },
+];
