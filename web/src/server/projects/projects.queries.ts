@@ -173,6 +173,21 @@ export async function findPublishedSitemapProjects(
   return rows.map((row) => serializeProjectSummary(row));
 }
 
+export async function findPublishedCompleteProjectDetails(
+  limit = 50,
+): Promise<ProjectDetail[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.project.findMany({
+    where: { publicationStatus: PublicationStatus.PUBLISHED },
+    select: publicProjectDetailSelect,
+    orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { updatedAt: "desc" }],
+  });
+  return rows
+    .map((row) => serializeProjectDetail(row))
+    .filter((project) => isProjectComplete(project))
+    .slice(0, Math.max(1, limit));
+}
+
 export async function findPublishedProjectsBySlugs(
   slugs: readonly string[],
 ): Promise<ProjectDetail[]> {

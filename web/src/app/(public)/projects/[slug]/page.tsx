@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { absoluteUrl, siteConfig } from "@/config/site";
 import { getProjectBySlug } from "@/features/projects/api.server";
 import {
   isProjectComplete,
@@ -16,7 +15,7 @@ import {
 } from "@/lib/env.server";
 import {
   createBreadcrumbSchema,
-  resolveSafeSchemaImageUrl,
+  createProjectListingSchema,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
@@ -94,29 +93,6 @@ export async function generateMetadata({
   }
 }
 
-function extractNumericOfferRange(project: ProjectDetail) {
-  const blocks = project.page?.blocks ?? [];
-  const prices: number[] = [];
-
-  for (const block of blocks) {
-    if (block.type !== "PRICING_TABLE") continue;
-    for (const item of block.data.priceList) {
-      if (item.minPrice > 0) prices.push(item.minPrice);
-      if (item.maxPrice && item.maxPrice > 0) prices.push(item.maxPrice);
-    }
-  }
-
-  if (prices.length === 0) return null;
-  const lowPrice = Math.min(...prices);
-  const highPrice = Math.max(...prices);
-  return {
-    "@type": "AggregateOffer",
-    priceCurrency: "VND",
-    lowPrice,
-    ...(highPrice > lowPrice ? { highPrice } : {}),
-  };
-}
-
 export default async function ProjectDetailPage({
   params,
   searchParams,
@@ -150,40 +126,15 @@ export default async function ProjectDetailPage({
 
   const resolvedSalesPolicy = requestedSalesPolicy ?? activeSalesPolicy;
   const activePolicyVersionCode = activeSalesPolicy?.versionCode ?? null;
-  const canonical = absoluteUrl(`/projects/${project.slug}`);
   const breadcrumbSchema = createBreadcrumbSchema([
     { name: "Trang chủ", path: "/" },
     { name: "Dự án", path: "/projects" },
     { name: project.name, path: `/projects/${project.slug}` },
   ]);
-  const offerRange = extractNumericOfferRange(project);
-  const listingImage = resolveSafeSchemaImageUrl(project.thumbnailUrl);
-  const aboutEntity = project.location?.trim()
-    ? {
-        "@type":
-          project.productType === "LOW_RISE" ? "Residence" : "ApartmentComplex",
-        name: project.name,
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: project.location.trim(),
-          addressLocality: siteConfig.areaServed,
-          addressCountry: "VN",
-        },
-      }
-    : undefined;
-  const listingSchema = {
-    "@context": "https://schema.org",
-    "@type": "RealEstateListing",
-    name: project.name,
-    description: project.description ?? undefined,
-    url: canonical,
-    ...(listingImage ? { image: listingImage } : {}),
-    ...(aboutEntity ? { about: aboutEntity } : {}),
-    ...(offerRange ? { offers: offerRange } : {}),
-    ...(project.publishedAt ? { datePosted: project.publishedAt } : {}),
-    ...(project.updatedAt ? { dateModified: project.updatedAt } : {}),
-    provider: { "@id": `${absoluteUrl("/")}#organization` },
-  };
+  const listingSchema = createProjectListingSchema({
+    project,
+    activeSalesPolicy,
+  });
 
   return (
     <>
@@ -191,7 +142,7 @@ export default async function ProjectDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
-      {isProjectComplete(project) && (
+      {!isApiMockFallbackEnabled() && isProjectComplete(project) && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingSchema) }}

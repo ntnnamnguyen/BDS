@@ -1,6 +1,9 @@
 import "server-only";
 
-import { getPostIndexabilityIssues } from "@/features/insights/editorial";
+import {
+  getPostIndexabilityIssues,
+  isPostIndexable,
+} from "@/features/insights/editorial";
 import {
   adminArticleSchema,
   contentSourceSchema,
@@ -301,6 +304,27 @@ export async function findPublishedArticleBySlug(
     metadata: toPostSummary(serialized),
     content: serialized.content,
   };
+}
+
+export async function findPublishedIndexableArticlesWithContent(
+  limit = 50,
+): Promise<Array<{ slug: string; metadata: PostMetadata; content: string }>> {
+  const prisma = getPrisma();
+  const rows = await prisma.article.findMany({
+    where: { status: PublicationStatus.PUBLISHED, indexable: true },
+    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+  });
+  return rows
+    .map((row) => {
+      const serialized = serializeArticle(row);
+      return {
+        slug: serialized.slug,
+        metadata: toPostSummary(serialized),
+        content: serialized.content,
+      };
+    })
+    .filter((article) => isPostIndexable(article.metadata))
+    .slice(0, Math.max(1, limit));
 }
 
 export async function findAdminArticles(): Promise<AdminArticle[]> {

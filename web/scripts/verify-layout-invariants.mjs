@@ -336,7 +336,7 @@ async function evaluateInvariants(page) {
       }
     }
 
-    // 5. single-line-h1 (strict 1-line for static titles; allow up to 2 lines for "/" hero & dynamic "/projects/[slug]" names)
+    // 5. single-line-h1 (strict 1-line for static titles; allow up to 2 lines for "/" hero & dynamic "/projects/[slug]" names; allow up to 3 lines on mobile / 2 lines on desktop for "/expert-insights/[slug]" article headlines)
     const h1s = Array.from(document.querySelectorAll("h1")).filter(isVisibleControl);
     if (h1s.length > 1) {
       violations.push({
@@ -354,10 +354,18 @@ async function evaluateInvariants(page) {
           ? fontSize * 1.3
           : Number.parseFloat(style.lineHeight) || fontSize * 1.3;
       const pathname = window.location.pathname || "/";
+      const isArticleDetail = /^\/expert-insights\/[^/]+\/?$/.test(pathname);
       const allowTwoLines =
         pathname === "/" ||
         /^\/projects\/(?!compare(?:\/|$))[^/]+\/?$/.test(pathname);
-      const maxHeight = lineHeight * (allowTwoLines ? 2.5 : 1.45);
+      const maxLineFactor = isArticleDetail
+        ? viewportWidth < 768
+          ? 3.45
+          : 2.5
+        : allowTwoLines
+          ? 2.5
+          : 1.45;
+      const maxHeight = lineHeight * maxLineFactor;
       if (rect.height > maxHeight) {
         violations.push({
           rule: "single-line-h1",

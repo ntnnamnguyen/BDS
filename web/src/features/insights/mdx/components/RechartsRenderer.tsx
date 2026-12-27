@@ -30,8 +30,39 @@ interface ChartTooltipProps {
 const AXIS_TICK_STYLE = { fill: "var(--tlc-muted)", fontSize: 11 };
 const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 0 };
 
+export function computeSafeAreaDomain(
+  data: readonly ChartDatum[],
+  yKey: string,
+): [number, number] | ["auto", "auto"] {
+  const values: number[] = [];
+  for (const datum of data) {
+    const raw = datum[yKey];
+    if (typeof raw === "number" && Number.isFinite(raw)) {
+      values.push(raw);
+    }
+  }
+  if (values.length === 0) return ["auto", "auto"];
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min;
+  const pad = span > 0 ? span * 0.15 : Math.max(Math.abs(max) * 0.1, 1);
+  const rawLower = min >= 0 ? Math.max(0, min - pad) : min - pad;
+  const rawUpper = max + pad;
+
+  const decimals = span > 0 && span < 1 ? 2 : span < 10 ? 1 : 0;
+  const factor = 10 ** decimals;
+  let lower = Number((Math.floor(rawLower * factor + 1e-9) / factor).toFixed(decimals));
+  if (min >= 0 && lower < 0) lower = 0;
+  const upper = Number((Math.ceil(rawUpper * factor - 1e-9) / factor).toFixed(decimals));
+
+  return [lower, upper];
+}
+
 const formatNumericTick = (value: string | number) =>
-  typeof value === "number" ? value.toLocaleString("vi-VN") : String(value);
+  typeof value === "number"
+    ? value.toLocaleString("vi-VN", { maximumFractionDigits: 2 })
+    : String(value);
 
 function ChartTooltip({
   active,
@@ -101,7 +132,7 @@ export function RechartsRenderer({
               stroke="var(--tlc-muted)"
               tick={AXIS_TICK_STYLE}
               tickFormatter={formatNumericTick}
-              domain={[(min: number) => min - 10, (max: number) => max + 10]}
+              domain={computeSafeAreaDomain(data, yKey)}
             />
             <Tooltip content={<ChartTooltip unit={unit} yLabel={yLabel} />} />
             <Area

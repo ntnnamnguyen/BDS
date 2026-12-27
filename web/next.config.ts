@@ -75,6 +75,20 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/projects/:slug.md",
+          destination: "/api/llms/projects/:slug",
+        },
+        {
+          source: "/expert-insights/:slug.md",
+          destination: "/api/llms/articles/:slug",
+        },
+      ],
+    };
+  },
   images: {
     remotePatterns,
   },

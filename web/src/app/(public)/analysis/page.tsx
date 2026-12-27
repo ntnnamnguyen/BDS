@@ -19,6 +19,11 @@ import {
 import { formatCompactVnd } from "@/lib/format";
 import { isUiMockModeEnabled } from "@/lib/mocks/config";
 import type { LeadMockUiConfig } from "@/lib/mocks/leads";
+import {
+  createAnalysisToolSchema,
+  createBreadcrumbSchema,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 import { buildOgImagePath } from "@/lib/seo/social-image";
 
@@ -207,12 +212,47 @@ export default async function AnalysisPage({ searchParams }: AnalysisPageProps) 
     defaultOutcome: getMockLeadResult(),
   };
 
+  const isIndexableView = !hasPersonalizedAnalysisParams(resolved);
+  const isReverseMode = resolveModeParam(resolved) === "reverse";
+  const breadcrumbSchema = isIndexableView
+    ? createBreadcrumbSchema([
+        { name: "Trang chủ", path: "/" },
+        {
+          name: isReverseMode
+            ? "Tính ngược tầm giá an toàn"
+            : "Tính dòng tiền & Stress-Test",
+          path: isReverseMode ? "/analysis?mode=reverse" : "/analysis",
+        },
+      ])
+    : null;
+  const toolSchema = isIndexableView
+    ? createAnalysisToolSchema(isReverseMode ? "reverse" : "forward")
+    : null;
+
   return (
-    <AnalysisClient
-      mockModeEnabled={isUiMockModeEnabled()}
-      showMockBadge={isPublicMockBadgeEnabled()}
-      leadMockConfig={leadMockConfig}
-      initialState={initialState}
-    />
+    <>
+      {breadcrumbSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(breadcrumbSchema),
+          }}
+        />
+      )}
+      {toolSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(toolSchema),
+          }}
+        />
+      )}
+      <AnalysisClient
+        mockModeEnabled={isUiMockModeEnabled()}
+        showMockBadge={isPublicMockBadgeEnabled()}
+        leadMockConfig={leadMockConfig}
+        initialState={initialState}
+      />
+    </>
   );
 }

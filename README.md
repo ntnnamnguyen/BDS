@@ -6,7 +6,7 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` �
 - **Cloudflare R2**: Lưu trữ tệp ảnh và tài liệu qua binding `MEDIA_BUCKET`, phân phối qua `/api/media/[...key]` hoặc custom domain `R2_PUBLIC_BASE_URL`.
 - **Cloudflare Turnstile**: Bảo vệ các biểu mẫu liên hệ và đăng ký tư vấn công khai.
 
-Quy trình làm việc với Git nằm tại [`GITHUB.md`](GITHUB.md). Các nguyên tắc bắt buộc khi phát triển nằm tại [`AGENTS.md`](AGENTS.md).
+Quy trình làm việc với Git nằm tại [`GITHUB.md`](GITHUB.md), các nguyên tắc phát triển bắt buộc tại [`AGENTS.md`](AGENTS.md), quy chuẩn giao diện tại [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) và quy chuẩn viết bài Markdown (SEO · GEO · PDF) tại [`CONTENT_GUIDELINES.md`](CONTENT_GUIDELINES.md).
 
 ## Kiến trúc tổng quan
 

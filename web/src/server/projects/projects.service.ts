@@ -3,6 +3,7 @@ import "server-only";
 export {
   findAdminProjectById,
   findAdminProjects,
+  findPublishedCompleteProjectDetails,
   findPublishedProjectBySlug,
   findPublishedProjectOptions,
   findPublishedProjects,

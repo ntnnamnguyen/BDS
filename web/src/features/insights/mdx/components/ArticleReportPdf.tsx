@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { extractArticlePdfBlocks } from "@/features/insights/article-markdown-normalizer";
 import type { PostMetadata } from "@/features/insights/schemas";
 import {
   EXPORT_BRAND,
@@ -77,12 +78,81 @@ const styles = StyleSheet.create({
     marginTop: 11,
     marginBottom: 5,
   },
+  heading3: {
+    fontFamily: PDF_FONT_HEADING,
+    fontSize: 10.5,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.ink,
+    marginTop: 9,
+    marginBottom: 4,
+  },
   paragraph: {
     fontFamily: PDF_FONT_BODY,
     fontSize: 9,
     color: EXPORT_PALETTE.ink,
     marginBottom: 7,
     lineHeight: 1.5,
+  },
+  bulletText: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 8.8,
+    color: EXPORT_PALETTE.ink,
+    lineHeight: 1.48,
+    paddingLeft: 8,
+    marginBottom: 4,
+  },
+  tableWrap: {
+    marginVertical: 8,
+    borderWidth: 0.6,
+    borderColor: EXPORT_PALETTE.border,
+    borderRadius: EXPORT_RADIUS.radiusSharp,
+  },
+  tableHeaderRow: {
+    flexDirection: "row",
+    backgroundColor: EXPORT_PALETTE.canvas,
+    borderBottomWidth: 0.8,
+    borderBottomColor: EXPORT_PALETTE.border,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+  },
+  tableRow: {
+    flexDirection: "row",
+    backgroundColor: EXPORT_PALETTE.card,
+    borderBottomWidth: 0.5,
+    borderBottomColor: EXPORT_PALETTE.border,
+    paddingVertical: 4.5,
+    paddingHorizontal: 6,
+  },
+  tableRowAlt: {
+    backgroundColor: EXPORT_PALETTE.canvas,
+  },
+  tableRowLast: {
+    borderBottomWidth: 0,
+  },
+  tableHeaderCell: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.8,
+    fontWeight: 600,
+    color: EXPORT_PALETTE.ink,
+    paddingHorizontal: 4,
+  },
+  tableHeaderCellRight: {
+    textAlign: "right",
+  },
+  tableCell: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.8,
+    color: EXPORT_PALETTE.body,
+    paddingHorizontal: 4,
+    lineHeight: 1.38,
+  },
+  tableCellRight: {
+    fontFamily: PDF_FONT_MONO,
+    textAlign: "right",
+    color: EXPORT_PALETTE.ink,
+  },
+  tableCellCenter: {
+    textAlign: "center",
   },
   quoteBox: {
     backgroundColor: EXPORT_PALETTE.canvas,
@@ -124,40 +194,6 @@ const styles = StyleSheet.create({
   },
 });
 
-interface ParsedPdfBlock {
-  kind: "h2" | "p" | "quote";
-  text: string;
-}
-
-function extractReadableBlocks(rawSource: string): ParsedPdfBlock[] {
-  const cleaned = rawSource
-    .replace(
-      /<ExpertInsight[^>]*>([\s\S]*?)<\/ExpertInsight>/gi,
-      (_m, inner: string) => `\n>>QUOTE: ${inner.trim().replace(/\s+/g, " ")}\n`,
-    )
-    .replace(
-      /<(ChartEngine|DataTable|ProjectHighlight|ContactCta|SafeImage|ImageGallery|div)[\s\S]*?\/>/gi,
-      "\n",
-    )
-    .replace(/<\/?[A-Za-z][^>]*>/g, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1");
-
-  const blocks: ParsedPdfBlock[] = [];
-  for (const rawLine of cleaned.split(/\n{2,}|\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line === "---") continue;
-    if (line.startsWith("## ") || line.startsWith("### ")) {
-      blocks.push({ kind: "h2", text: line.replace(/^#{2,3}\s+/, "").trim() });
-    } else if (line.startsWith(">>QUOTE:")) {
-      blocks.push({ kind: "quote", text: line.replace(/^>>QUOTE:\s*/, "").trim() });
-    } else {
-      blocks.push({ kind: "p", text: line.replace(/^\d+\.\s+/, "• ") });
-    }
-  }
-  return blocks;
-}
-
 interface ArticleReportPdfProps {
   metadata: PostMetadata;
   rawContent: string;
@@ -167,7 +203,7 @@ export function ArticleReportPdf({
   metadata,
   rawContent,
 }: ArticleReportPdfProps) {
-  const blocks = extractReadableBlocks(rawContent);
+  const blocks = extractArticlePdfBlocks(rawContent);
   const publishedMeta = `Xuất bản: ${metadata.date}${
     metadata.updated ? ` · Cập nhật: ${metadata.updated}` : ""
   }`;
@@ -215,10 +251,80 @@ export function ArticleReportPdf({
               </Text>
             );
           }
+          if (block.kind === "h3") {
+            return (
+              <Text key={idx} style={styles.heading3}>
+                {block.text}
+              </Text>
+            );
+          }
           if (block.kind === "quote") {
             return (
               <View key={idx} style={styles.quoteBox} wrap={false}>
                 <Text style={styles.quoteText}>{block.text}</Text>
+              </View>
+            );
+          }
+          if (block.kind === "bullet") {
+            return (
+              <Text key={idx} style={styles.bulletText}>
+                • {block.text}
+              </Text>
+            );
+          }
+          if (block.kind === "table") {
+            const firstColFlex = block.headers.length >= 3 ? 1.5 : 1;
+            return (
+              <View key={idx} style={styles.tableWrap}>
+                <View style={styles.tableHeaderRow} wrap={false}>
+                  {block.headers.map((header, cIdx) => {
+                    const align = block.aligns[cIdx] ?? "left";
+                    return (
+                      <Text
+                        key={cIdx}
+                        style={[
+                          styles.tableHeaderCell,
+                          { flex: cIdx === 0 ? firstColFlex : 1 },
+                          align === "right" ? styles.tableHeaderCellRight : {},
+                          align === "center" ? styles.tableCellCenter : {},
+                        ]}
+                      >
+                        {header}
+                      </Text>
+                    );
+                  })}
+                </View>
+                {block.rows.map((row, rIdx) => {
+                  const isLastRow = rIdx === block.rows.length - 1;
+                  return (
+                    <View
+                      key={rIdx}
+                      wrap={false}
+                      style={[
+                        styles.tableRow,
+                        rIdx % 2 === 1 ? styles.tableRowAlt : {},
+                        isLastRow ? styles.tableRowLast : {},
+                      ]}
+                    >
+                      {block.headers.map((_, cIdx) => {
+                        const align = block.aligns[cIdx] ?? "left";
+                        return (
+                          <Text
+                            key={cIdx}
+                            style={[
+                              styles.tableCell,
+                              { flex: cIdx === 0 ? firstColFlex : 1 },
+                              align === "right" ? styles.tableCellRight : {},
+                              align === "center" ? styles.tableCellCenter : {},
+                            ]}
+                          >
+                            {row[cIdx] ?? "—"}
+                          </Text>
+                        );
+                      })}
+                    </View>
+                  );
+                })}
               </View>
             );
           }

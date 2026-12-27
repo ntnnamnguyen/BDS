@@ -47,7 +47,7 @@ export const ChartEngine = ({
   colors = COLORS,
 }: ChartProps) => {
   const isClient = useIsClient();
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
   const [isNearViewport, setIsNearViewport] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -95,9 +95,9 @@ export const ChartEngine = ({
   const yAxisWidth = Math.max(56, Math.min(108, maxTickLength * 7 + 16));
 
   return (
-    <div
+    <figure
       ref={containerRef}
-      className="w-full rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6 dark:bg-tlc-surface"
+      className="relative w-full rounded-[4px] border border-tlc-border bg-tlc-elevated p-3.5 sm:p-6 dark:bg-tlc-surface"
     >
       <div className="mb-4 text-center sm:mb-6">
         <h4 className="font-heading text-lg font-medium text-tlc-ink">
@@ -129,6 +129,31 @@ export const ChartEngine = ({
           </div>
         )}
       </div>
-    </div>
+
+      <p className="sr-only">
+        Dữ liệu biểu đồ {title}
+        {unit ? ` (Đơn vị: ${unit})` : ""}
+      </p>
+      <dl className="sr-only">
+        {safeData.map((datum, idx) => {
+          const rawX = datum[xKey];
+          const rawY = datum[yKey];
+          const xText =
+            rawX === null || rawX === undefined ? `Mục ${idx + 1}` : String(rawX);
+          const yText =
+            typeof rawY === "number" && Number.isFinite(rawY)
+              ? `${rawY.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`
+              : rawY === null || rawY === undefined
+                ? "—"
+                : `${String(rawY)}${unit ? ` ${unit}` : ""}`;
+          return (
+            <div key={idx}>
+              <dt>{xText}</dt>
+              <dd>{yText}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </figure>
   );
 };

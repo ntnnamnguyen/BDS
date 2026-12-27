@@ -10,6 +10,7 @@ import {
 } from "@/features/insights/components/markdown-inline";
 import { Typography } from "@/features/insights/mdx/components/Typography";
 import { slugifyVietnamese } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function buildHeadingAnchorId(text: string, index: number): string {
   const base = slugifyVietnamese(text) || "muc";
@@ -188,30 +189,53 @@ export function renderMarkdownBlock(
             <table className="w-full text-left text-sm">
               <thead className="bg-tlc-surface text-xs text-tlc-muted dark:bg-tlc-canvas">
                 <tr>
-                  {table.header.map((cell, cIdx) => (
-                    <th
-                      key={`${key}-th-${cIdx}`}
-                      className="px-4 py-3 font-semibold text-tlc-ink"
-                    >
-                      {renderInlineTokens(cell.tokens, `${key}-th-${cIdx}`)}
-                    </th>
-                  ))}
+                  {table.header.map((cell, cIdx) => {
+                    const align = cell.align ?? table.align[cIdx];
+                    return (
+                      <th
+                        key={`${key}-th-${cIdx}`}
+                        className={cn(
+                          "px-4 py-3 font-semibold text-tlc-ink",
+                          align === "right"
+                            ? "text-right"
+                            : align === "center"
+                              ? "text-center"
+                              : "text-left",
+                        )}
+                      >
+                        {renderInlineTokens(cell.tokens, `${key}-th-${cIdx}`)}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-tlc-border">
                 {table.rows.map((row, rIdx) => (
-                  <tr key={`${key}-tr-${rIdx}`}>
-                    {row.map((cell, cIdx) => (
-                      <td
-                        key={`${key}-td-${rIdx}-${cIdx}`}
-                        className="px-4 py-3 text-tlc-body"
-                      >
-                        {renderInlineTokens(
-                          cell.tokens,
-                          `${key}-td-${rIdx}-${cIdx}`,
-                        )}
-                      </td>
-                    ))}
+                  <tr
+                    key={`${key}-tr-${rIdx}`}
+                    className="transition-colors hover:bg-tlc-surface/60"
+                  >
+                    {row.map((cell, cIdx) => {
+                      const align = cell.align ?? table.align[cIdx];
+                      return (
+                        <td
+                          key={`${key}-td-${rIdx}-${cIdx}`}
+                          className={cn(
+                            "px-4 py-3 text-tlc-body",
+                            align === "right"
+                              ? "text-right font-medium tabular-nums text-tlc-ink"
+                              : align === "center"
+                                ? "text-center"
+                                : "text-left",
+                          )}
+                        >
+                          {renderInlineTokens(
+                            cell.tokens,
+                            `${key}-td-${rIdx}-${cIdx}`,
+                          )}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>

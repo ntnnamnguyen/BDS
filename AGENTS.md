@@ -55,6 +55,7 @@ Dự án chạy hợp nhất trên một ứng dụng duy nhất tại `web/` (*
 - **Quality & Editorial Gate**:
   - Dự án chỉ public/vào `sitemap.ts` khi đạt `isProjectComplete` (`src/features/projects/completeness.ts`: mô tả >= 80 ký tự, pháp lý + nguồn + ngày kiểm tra, các mốc `legalDossier` đã xác minh phải có bằng chứng, `yieldAssumptions`, `imageRightsConfirmed`, rủi ro `analysis.cons`, `analystName`, `reviewerName`, `commercialDisclosure`).
   - Bài viết chỉ `indexable` khi đạt `isPostIndexable` (`src/features/insights/editorial.ts`; bài về pháp lý/tài chính/thuế/lãi suất bắt buộc có `reviewer`) và render bằng `ArticleContentRenderer` (không dùng `next-mdx-remote`).
+- **Quy chuẩn viết bài & trực quan hóa (`CONTENT_GUIDELINES.md`)**: Mọi bài viết Markdown tại `/expert-insights/[slug]` do người biên tập hoặc AI Agent soạn thảo (cổng `isPostIndexable`, bảng GFM thay `<DataTable />`, `<ChartEngine />`, sơ đồ quy trình, ảnh bản vẽ, ngân sách GEO 10.000 ký tự đầu và tương thích PDF A4) phải tuân thủ `CONTENT_GUIDELINES.md`.
 - **Noindex bắt buộc**: `/admin/*` và `/projects/compare` luôn đặt `robots: { index: false }`.
 - **Tab SSR**: `ProjectDetailTabs` giữ nguyên nội dung các tab trong SSR HTML (`hidden={!selected}`).
 - **Block dự án**: `HERO`, `RICH_TEXT`, `RELATED_PROJECTS` là legacy không cho tạo mới; các block hợp lệ gồm `PROJECT_OVERVIEW`, `LOCATION`, `IMAGE_GALLERY`, `PRICING_TABLE`, `FACILITIES_GRID`, `FLOOR_PLAN`, `TIMELINE_PROGRESS`, `FINANCIAL_LAB`, `SALES_POLICY`. Lưu dự án nguyên tử kèm kiểm tra `contentVersion`.

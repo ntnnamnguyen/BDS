@@ -22,7 +22,15 @@ async function requireFile(relativePath, patterns = []) {
   }
 }
 
-await requireFile("src/app/robots.ts", [["robots policy", /robots/i]]);
+await requireFile("src/app/robots.ts", [
+  ["robots policy", /robots/i],
+  ["admin api robots disallow", /"\/api\/admin\/"/],
+  ["AI search bots rule", /OAI-SearchBot/],
+  ["AI training strategic bots rule", /GPTBot/],
+  ["Gemini grounding token rule", /Google-Extended/],
+  ["blocked scraper Bytespider", /Bytespider/],
+  ["blocked scraper CCBot", /CCBot/],
+]);
 await requireFile("src/app/sitemap.ts", [
   ["completeness filter", /isProjectComplete/],
   ["editorial indexable gate", /isPostIndexable/],
@@ -60,6 +68,53 @@ await requireFile("src/app/(public)/projects/page.tsx", [
 ]);
 await requireFile("src/app/(public)/expert-insights/[slug]/page.tsx", [
   ["article breadcrumb JSON-LD", /createBreadcrumbSchema/],
+]);
+await requireFile("src/app/llms.txt/route.ts", [
+  ["llms index renderer", /renderLlmsIndexMarkdown/],
+  ["force-dynamic runtime", /dynamic\s*=\s*"force-dynamic"/],
+  ["503 no-store error handling", /status:\s*503/],
+]);
+await requireFile("src/app/llms-full.txt/route.ts", [
+  ["llms full renderer", /renderLlmsFullMarkdown/],
+  ["force-dynamic runtime", /dynamic\s*=\s*"force-dynamic"/],
+  ["503 no-store error handling", /status:\s*503/],
+]);
+await requireFile("src/app/api/llms/projects/[slug]/route.ts", [
+  ["project markdown renderer", /renderProjectMarkdown/],
+  ["force-dynamic runtime", /dynamic\s*=\s*"force-dynamic"/],
+  ["no-store for 404/503", /no-store/],
+  ["503 error handling", /status:\s*503/],
+]);
+await requireFile("src/app/api/llms/articles/[slug]/route.ts", [
+  ["article markdown renderer", /renderArticleMarkdown/],
+  ["force-dynamic runtime", /dynamic\s*=\s*"force-dynamic"/],
+  ["no-store for 404/503", /no-store/],
+  ["503 error handling", /status:\s*503/],
+]);
+await requireFile("src/lib/seo/geo-markdown.ts", [
+  ["geo noindex header", /X-Robots-Tag/],
+  ["geo canonical link", /rel="canonical"/],
+  ["priceAsOf freshness", /priceAsOf/],
+  ["article JSX normalizer", /normalizeArticleContentForGeo/],
+  ["per-article full cap", /MAX_LLMS_FULL_ARTICLE_CHARS/],
+]);
+await requireFile("src/server/geo/geo.service.ts", [
+  ["project completeness gate", /isProjectComplete/],
+  ["article editorial gate", /isPostIndexable/],
+  ["sales policy sanitizer", /toPublicProjectSalesPolicy/],
+  ["mock isolation", /isApiMockFallbackEnabled/],
+]);
+await requireFile("src/app/(public)/analysis/page.tsx", [
+  ["analysis WebApplication JSON-LD", /createAnalysisToolSchema/],
+]);
+await requireFile("src/app/(public)/projects/[slug]/page.tsx", [
+  ["project RealEstateListing JSON-LD", /createProjectListingSchema/],
+  ["mock fallback JSON-LD guard", /!isApiMockFallbackEnabled\(\)\s*&&\s*isProjectComplete/],
+]);
+await requireFile("next.config.ts", [
+  ["beforeFiles markdown rewrites", /beforeFiles/],
+  ["project .md rewrite", /\/projects\/:slug\.md/],
+  ["article .md rewrite", /\/expert-insights\/:slug\.md/],
 ]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");
