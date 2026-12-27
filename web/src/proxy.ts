@@ -111,7 +111,7 @@ export function proxy(request: NextRequest) {
     }
 
     const loginUrl = new URL("/admin/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     const response = NextResponse.redirect(loginUrl);
     applyAdminSecurityHeaders(response.headers);
     return response;

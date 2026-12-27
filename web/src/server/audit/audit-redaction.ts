@@ -1,5 +1,5 @@
 const SENSITIVE_KEY_PATTERN =
-  /^(?:password|passwordHash|secret|token|tokenHash|apiKey|adminApiKey|authorization|cookie|set-cookie|phone|phoneNumber|phoneDisplay|email|message|fullName|interestData|customerName|internalNote|advisorNote|ipAddress|userAgent|bootstrapSecret)$/i;
+  /^(?:password|passwordHash|secret|token|tokenHash|apiKey|adminApiKey|authorization|cookie|set-cookie|phone|phoneNumber|phoneDisplay|email|message|fullName|interestData|customerName|internalNote|advisorNote|ipAddress|userAgent|bootstrapSecret|clientSecret|clientSecretHash|client_secret|accessToken|accessTokenHash|access_token|refreshToken|refreshTokenHash|refresh_token|codeHash|codeVerifier|code_verifier|authorizationCode)$/i;
 
 export function redactAuditPayload(value: unknown, depth = 0): unknown {
   if (value === null || value === undefined) return value;

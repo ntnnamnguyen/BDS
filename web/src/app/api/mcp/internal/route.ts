@@ -46,6 +46,9 @@ export async function POST(request: Request): Promise<Response> {
         },
       },
       auth.status,
+      auth.wwwAuthenticate
+        ? { "WWW-Authenticate": auth.wwwAuthenticate }
+        : undefined,
     );
   }
 
@@ -91,6 +94,9 @@ export async function DELETE(request: Request): Promise<Response> {
         message: auth.message,
       },
       auth.status,
+      auth.wwwAuthenticate
+        ? { "WWW-Authenticate": auth.wwwAuthenticate }
+        : undefined,
     );
   }
   return new Response(null, {
@@ -99,7 +105,29 @@ export async function DELETE(request: Request): Promise<Response> {
   });
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
+  const rateLimited = await enforceInternalMcpRateLimit(request);
+  if (rateLimited) return rateLimited;
+
+  const auth = await authenticateInternalMcpRequest(request);
+  if (!auth.ok) {
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32000,
+          message: auth.message,
+          data: { code: auth.code },
+        },
+      },
+      auth.status,
+      auth.wwwAuthenticate
+        ? { "WWW-Authenticate": auth.wwwAuthenticate }
+        : undefined,
+    );
+  }
+
   return new Response("Method Not Allowed", {
     status: 405,
     headers: {

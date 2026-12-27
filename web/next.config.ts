@@ -86,6 +86,18 @@ const nextConfig: NextConfig = {
           source: "/expert-insights/:slug.md",
           destination: "/api/llms/articles/:slug",
         },
+        {
+          source: "/.well-known/oauth-protected-resource",
+          destination: "/api/oauth/metadata/protected-resource",
+        },
+        {
+          source: "/.well-known/oauth-protected-resource/api/mcp/internal",
+          destination: "/api/oauth/metadata/protected-resource",
+        },
+        {
+          source: "/.well-known/oauth-authorization-server",
+          destination: "/api/oauth/metadata/authorization-server",
+        },
       ],
     };
   },

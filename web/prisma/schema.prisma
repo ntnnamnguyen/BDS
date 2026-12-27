@@ -293,12 +293,77 @@ model AdminUser {
   role         AdminRole      @default(EDITOR)
   passwordHash String         @map("password_hash")
   isActive     Boolean        @default(true) @map("is_active")
-  lastLoginAt  DateTime?      @map("last_login_at")
-  sessions     AdminSession[]
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @updatedAt @map("updated_at")
+  lastLoginAt    DateTime?       @map("last_login_at")
+  sessions       AdminSession[]
+  mcpOAuthCodes  McpOAuthCode[]
+  mcpOAuthTokens McpOAuthToken[]
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
 
   @@map("admin_users")
+}
+
+model McpOAuthClient {
+  id               String          @id @default(uuid())
+  clientId         String          @unique @map("client_id")
+  clientSecretHash String?         @map("client_secret_hash")
+  clientName       String          @map("client_name")
+  authMethod       String          @default("none") @map("auth_method")
+  redirectUris     Json            @default("[]") @map("redirect_uris")
+  isDynamic        Boolean         @default(true) @map("is_dynamic")
+  createdById      String?         @map("created_by_id")
+  revokedAt        DateTime?       @map("revoked_at")
+  lastUsedAt       DateTime?       @map("last_used_at")
+  codes            McpOAuthCode[]
+  tokens           McpOAuthToken[]
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  @@index([revokedAt])
+  @@map("mcp_oauth_clients")
+}
+
+model McpOAuthCode {
+  id                  String         @id @default(uuid())
+  codeHash            String         @unique @map("code_hash")
+  clientId            String         @map("client_id")
+  client              McpOAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  userId              String         @map("user_id")
+  user                AdminUser      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri         String         @map("redirect_uri")
+  scope               String         @default("mcp:draft")
+  resource            String
+  codeChallenge       String         @map("code_challenge")
+  codeChallengeMethod String         @default("S256") @map("code_challenge_method")
+  expiresAt           DateTime       @map("expires_at")
+  usedAt              DateTime?      @map("used_at")
+  createdAt           DateTime       @default(now()) @map("created_at")
+
+  @@index([clientId, userId])
+  @@index([expiresAt])
+  @@map("mcp_oauth_codes")
+}
+
+model McpOAuthToken {
+  id               String         @id @default(uuid())
+  clientId         String         @map("client_id")
+  client           McpOAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  userId           String         @map("user_id")
+  user             AdminUser      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessTokenHash  String         @unique @map("access_token_hash")
+  refreshTokenHash String?        @unique @map("refresh_token_hash")
+  scope            String         @default("mcp:draft")
+  resource         String
+  expiresAt        DateTime       @map("expires_at")
+  refreshExpiresAt DateTime?      @map("refresh_expires_at")
+  rotatedAt        DateTime?      @map("rotated_at")
+  revokedAt        DateTime?      @map("revoked_at")
+  lastUsedAt       DateTime?      @map("last_used_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@index([clientId, userId, revokedAt])
+  @@index([expiresAt])
+  @@map("mcp_oauth_tokens")
 }
 
 model AdminSession {

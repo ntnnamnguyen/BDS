@@ -2,10 +2,12 @@ import "server-only";
 
 import { env as workerEnv } from "cloudflare:workers";
 
+import { MCP_OAUTH_CORS_HEADERS } from "@/lib/mcp/oauth";
 import { PUBLIC_MCP_CORS_HEADERS } from "@/lib/mcp/public-guards";
 import {
   evaluateMcpRateLimiter,
   MCP_RATE_LIMIT_SCOPES,
+  normalizeClientIpForRateLimit,
   type McpRateLimiterLike,
   type McpRateLimitScope,
 } from "@/lib/mcp/rate-limit";
@@ -101,4 +103,52 @@ export async function enforcePublicMcpRateLimit(
       "X-Frame-Options": "DENY",
     },
   });
+}
+
+export async function enforceMcpOAuthRateLimit(
+  request: Request,
+  options?: { bucket?: "register" | "token" | "revoke"; delta?: number },
+): Promise<Response | null> {
+  const bucket = options?.bucket ?? "token";
+  const cleanIp = normalizeClientIpForRateLimit(
+    resolveClientIpFromHeaders(request.headers),
+  );
+  const result = await evaluateMcpRateLimiter({
+    limiter: resolveRateLimiter("internal"),
+    scope: "internal",
+    rawIp: `oauth-${bucket}:${cleanIp}`,
+    delta: options?.delta,
+  });
+
+  if (result.allowed) {
+    return null;
+  }
+
+  console.warn(
+    "[mcp:oauth:rate-limit:blocked]",
+    JSON.stringify({
+      bucket,
+      retryAfterSeconds: result.retryAfterSeconds,
+    }),
+  );
+
+  return new Response(
+    JSON.stringify({
+      error: "temporarily_unavailable",
+      error_description:
+        "Quá giới hạn tần suất yêu cầu OAuth. Vui lòng thử lại sau.",
+    }),
+    {
+      status: 429,
+      headers: {
+        ...MCP_OAUTH_CORS_HEADERS,
+        "Content-Type": "application/json; charset=utf-8",
+        "Retry-After": String(result.retryAfterSeconds),
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+      },
+    },
+  );
 }

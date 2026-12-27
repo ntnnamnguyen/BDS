@@ -147,6 +147,22 @@ await requireFile("cloudflare.config.ts", [
   ["public mcp rate limiter binding", /PUBLIC_MCP_LIMITER/],
   ["workers rateLimit helper", /bindings\.rateLimit/],
 ]);
+await requireFile("next.config.ts", [
+  ["oauth protected resource rewrite", /oauth-protected-resource/],
+  ["oauth authorization server rewrite", /oauth-authorization-server/],
+]);
+await requireFile("prisma/schema.prisma", [
+  ["oauth client model", /model\s+McpOAuthClient\b/],
+  ["oauth code model", /model\s+McpOAuthCode\b/],
+  ["oauth token model", /model\s+McpOAuthToken\b/],
+]);
+await requireFile("src/app/api/oauth/token/route.ts", [
+  ["oauth token cache-control", /Cache-Control/],
+  ["oauth token no-store", /no-store/],
+]);
+await requireFile("src/app/(admin-auth)/admin/oauth/authorize/page.tsx", [
+  ["oauth consent noindex", /index:\s*false/],
+]);
 
 const envExample = await readFile(path.join(root, ".env.example"), "utf8");
 if (/pk\.[A-Za-z0-9_-]{20,}/.test(envExample)) {

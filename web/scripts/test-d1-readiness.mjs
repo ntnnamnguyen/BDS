@@ -226,7 +226,7 @@ test("init-local-d1.mjs is idempotent across consecutive runs and records d1_mig
   }
 });
 
-test("package.json defines cf d1 migration scripts pointing to hosochungcu-db and prisma/migrations", () => {
+test("package.json defines cf d1 migration scripts pointing to hosochungcu-db (local) or D1 UUID (remote) and prisma/migrations", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8"),
   );
@@ -239,26 +239,34 @@ test("package.json defines cf d1 migration scripts pointing to hosochungcu-db an
     "d1:migrations:list:remote",
   ];
 
+  const remoteUuidPattern =
+    /cf d1 migrations (?:apply|list) [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+
   for (const name of expectedScripts) {
     const command = scripts[name];
     assert.equal(typeof command, "string", `Missing script ${name}`);
-    assert.ok(
-      command.includes("hosochungcu-db"),
-      `Script ${name} must target hosochungcu-db`,
-    );
     assert.ok(
       command.includes("--dir prisma/migrations"),
       `Script ${name} must pass --dir prisma/migrations`,
     );
     if (name.endsWith(":local")) {
       assert.ok(
+        command.includes("hosochungcu-db"),
+        `Local script ${name} must target hosochungcu-db`,
+      );
+      assert.ok(
         command.includes("--local"),
         `Local script ${name} must include --local`,
       );
     } else {
       assert.ok(
-        !command.includes("--local"),
+        !/\s--local\b/.test(command),
         `Remote script ${name} must not include --local`,
+      );
+      assert.match(
+        command,
+        remoteUuidPattern,
+        `Remote script ${name} must pass a D1 database UUID for cf CLI`,
       );
     }
   }

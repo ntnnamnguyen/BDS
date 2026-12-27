@@ -9,6 +9,7 @@ import {
   FileText,
   History,
   Image as ImageIcon,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   MapPinned,
@@ -46,6 +47,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/audit", label: "Nhật ký Audit", icon: History, permission: "audit:read" },
   { href: "/admin/contact-settings", label: "Thông tin liên hệ", icon: PhoneCall, permission: "site_contact:manage" },
   { href: "/admin/users", label: "Người dùng & Quyền", icon: ShieldCheck, permission: "users:manage" },
+  { href: "/admin/oauth", label: "Kết nối MCP (OAuth)", icon: KeyRound, permission: "users:manage" },
 ];
 
 function LogoutButtonForm({ compact = false }: { compact?: boolean }) {
