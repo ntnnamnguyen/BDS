@@ -364,6 +364,7 @@ async function uploadSingleItem(item, config) {
     return {
       ok: true,
       status: response.status,
+      file: path.basename(item.file),
       deduplicated: Boolean(body.deduplicated),
       compression,
       media: {

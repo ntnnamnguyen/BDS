@@ -301,3 +301,49 @@ test("package.json defines cf d1 migration scripts pointing to hosochungcu-db (l
     }
   }
 });
+
+test("getPrisma stays request-scoped without isolate-global PrismaClient caching", () => {
+  const prismaFilePath = path.join(root, "src", "server", "db", "prisma.ts");
+  const prismaSrc = fs.readFileSync(prismaFilePath, "utf8");
+
+  assert.equal(
+    /\bnew\s+(?:WeakMap|Map)\s*[<(]/.test(prismaSrc),
+    false,
+    "prisma.ts must not cache PrismaClient in a module-level WeakMap/Map across Worker requests",
+  );
+  assert.equal(
+    /\bprismaClientCache\b/.test(prismaSrc),
+    false,
+    "prisma.ts must not define prismaClientCache",
+  );
+  assert.ok(prismaSrc.includes('import { cache } from "react"'));
+  assert.ok(prismaSrc.includes("cache("));
+  assert.ok(prismaSrc.includes("new PrismaD1("));
+  assert.ok(prismaSrc.includes("new PrismaClient({ adapter })"));
+
+  const srcDir = path.join(root, "src");
+  const generatedDir = path.join(srcDir, "generated");
+  const matches = [];
+
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (fullPath === generatedDir) continue;
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+        const content = fs.readFileSync(fullPath, "utf8");
+        if (content.includes("new PrismaClient(")) {
+          matches.push(path.relative(root, fullPath).replaceAll(path.sep, "/"));
+        }
+      }
+    }
+  }
+
+  walk(srcDir);
+  assert.deepEqual(
+    matches,
+    ["src/server/db/prisma.ts"],
+    "new PrismaClient( must only be instantiated inside src/server/db/prisma.ts",
+  );
+});

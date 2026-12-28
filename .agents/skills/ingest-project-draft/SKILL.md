@@ -79,7 +79,7 @@ End-to-end workflow for turning a local folder of developer materials (brochures
 1. Call `check_project_completeness(projectId)` and `get_project_dossier(projectId)`.
 2. Remove any temporary manifest file created in `os.tmpdir()` (or notify the user if kept inside the source folder).
 3. Present a concise handoff summary with 4 sections:
-   - **Draft & Admin Link:** `projectId`, `slug`, and `/admin/projects/<projectId>`.
+   - **Draft & Admin Link:** `projectId`, `slug`, and `/admin/projects/<projectId>/edit`.
    - **Media Upload Summary:** `succeeded`, `deduplicated`, `failed` counts; remind the reviewer to verify `ANALYZED → VERIFIED` in `/admin/media`.
    - **Sales Policy Summary:** created `versionCode` + `validate_sales_policy_math` status (or note that no CSBH PDF was found).
    - **Remaining Completeness Blockers:** exact list of missing/unverified fields from `check_project_completeness` that require human verification before publishing (`legalSourceUrl`, `legalDossier` verified evidence, `imageRightsConfirmed`, `reviewerName`, `commercialDisclosure`, etc.).
