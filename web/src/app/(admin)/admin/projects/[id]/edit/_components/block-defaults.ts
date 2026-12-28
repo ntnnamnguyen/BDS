@@ -163,7 +163,7 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
             lat: 21.058,
             lng: 105.825,
             zoom: 14,
-            style: "luxury-dark",
+            style: "minimal-light",
             address: "Quảng An, Tây Hồ, Hà Nội",
           },
           poiGroups: [

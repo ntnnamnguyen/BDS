@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { RefObject } from 'react';
 
+import { MapboxCanvas } from '@/components/map/MapboxCanvas';
 import { PoiStatusDot } from '@/features/pois/components/PoiStatusDot';
 import {
   resolvePoiCategoryColor,
@@ -25,15 +26,12 @@ import {
   type LocationMapStatus,
   type NormalizedMapConfig,
 } from '@/features/projects/blocks/location/useLocationMapbox';
-import { MapboxViewport } from '@/features/projects/components/map/MapboxViewport';
+import { MAPBOX_STYLE_URLS } from '@/lib/mapbox/styles';
 import type {
   MapboxMap,
   MapboxModule,
-} from '@/features/projects/components/map/useMapboxMap';
-import {
-  MAPBOX_STYLE_URLS,
-  type MapboxStyleKey,
-} from '@/features/projects/location';
+  MapboxStyleKey,
+} from '@/lib/mapbox/types';
 import { cn } from '@/lib/utils';
 
 function MapStatusLegendItems({
@@ -111,6 +109,7 @@ interface LocationMapViewportProps {
   onToggleSatellite: () => void;
   onRecenterProject: () => void;
   onMapCreated: (map: MapboxMap, mapboxgl: MapboxModule) => void;
+  onStyleReady?: (map: MapboxMap, mapboxgl: MapboxModule) => void;
   onMapLoad: () => void;
   onMapError: () => void;
   onCleanup: () => void;
@@ -136,13 +135,14 @@ export function LocationMapViewport({
   onToggleSatellite,
   onRecenterProject,
   onMapCreated,
+  onStyleReady,
   onMapLoad,
   onMapError,
   onCleanup,
 }: LocationMapViewportProps) {
   return (
     <div ref={mapWrapperRef} className="flex min-w-0 flex-1 flex-col">
-      <MapboxViewport
+      <MapboxCanvas
         enabled={canRenderMap}
         styleUrl={MAPBOX_STYLE_URLS[activeStyle]}
         center={[mapConfig?.lng ?? 105.806, mapConfig?.lat ?? 21.064]}
@@ -153,7 +153,14 @@ export function LocationMapViewport({
         ariaLabel={`Bản đồ vị trí ${heading || mapConfig?.address || 'dự án'}`}
         initKey={mapIdentity}
         onMapCreated={onMapCreated}
-        onMapLoad={onMapLoad}
+        onStyleReady={(map, mapboxgl) => {
+          if (onStyleReady) {
+            onStyleReady(map, mapboxgl);
+          } else {
+            onMapLoad();
+          }
+        }}
+        onMapLoad={onStyleReady ? onMapLoad : undefined}
         onMapError={onMapError}
         onCleanup={onCleanup}
         className="min-h-[340px] flex-1 rounded-none border border-tlc-border bg-tlc-scrim lg:min-h-[440px]"
@@ -282,7 +289,7 @@ export function LocationMapViewport({
             </div>
           </div>
         )}
-      </MapboxViewport>
+      </MapboxCanvas>
       {mapStatus === 'ready' && (
         <div
           aria-label="Chú giải màu sắc và trạng thái bản đồ"

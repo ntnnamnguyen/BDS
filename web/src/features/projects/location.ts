@@ -6,8 +6,13 @@ import {
   matchesHanoiAreaText,
   normalizeAreaTextKey,
 } from "@/features/projects/areas";
-import type { ProjectSummary } from "@/features/projects/schemas";
+import { resolveProjectPriceDisplay } from "@/features/projects/price-display";
+import type {
+  ProjectProductType,
+  ProjectSummary,
+} from "@/features/projects/schemas";
 import { isPlainRecord, normalizeVietnameseText } from "@/lib/format";
+export { MAPBOX_STYLE_URLS, type MapboxStyleKey } from "@/lib/mapbox/styles";
 
 export { HANOI_AREA_VIEWPORTS, HANOI_DEFAULT_VIEWPORT };
 
@@ -30,14 +35,6 @@ export interface MapBounds {
   east: number;
   west: number;
 }
-
-export const MAPBOX_STYLE_URLS = {
-  "luxury-dark": "mapbox://styles/mapbox/dark-v11",
-  "minimal-light": "mapbox://styles/mapbox/light-v11",
-  satellite: "mapbox://styles/mapbox/satellite-streets-v12",
-} as const;
-
-export type MapboxStyleKey = keyof typeof MAPBOX_STYLE_URLS;
 
 /** Backward-compatible alias centered on Hanoi-wide default viewport. */
 export const TAY_HO_DEFAULT_VIEWPORT: MapViewport = HANOI_DEFAULT_VIEWPORT;
@@ -180,7 +177,21 @@ export function formatCompactPricePill(project: {
   minPriceBillion?: number | null;
   maxPriceBillion?: number | null;
   priceRange?: string | null;
+  productType?: ProjectProductType | null;
 }): string {
+  if (project.productType !== "LOW_RISE" && project.priceRange?.trim()) {
+    const display = resolveProjectPriceDisplay({
+      priceRange: project.priceRange,
+      productType: project.productType ?? "APARTMENT",
+    });
+    if (display.isPerSqmPrimary) {
+      return display.primary
+        .replace(/\s*([–-])\s*/g, "–")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+  }
+
   const low = project.minPriceBillion;
   const high = project.maxPriceBillion;
 

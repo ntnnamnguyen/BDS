@@ -14,37 +14,50 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { MapboxCanvas } from "@/components/map/MapboxCanvas";
 import {
   searchPoiPlaceCandidatesAction,
   verifyPoiCoordinateAction,
 } from "@/features/pois/actions";
 import { roundCoordinate6 } from "@/features/pois/coordinate-quality";
+import {
+  buildPoiGeoJsonCollection,
+  syncPoiCollectionLayers,
+} from "@/features/pois/map-layers";
 import type {
   MapboxPlaceCandidate,
   PoiCoordinateVerification,
   PoiLandmark,
 } from "@/features/pois/schemas";
-import { MapboxViewport } from "@/features/projects/components/map/MapboxViewport";
+import { buildCrowFliesLineFeature } from "@/features/projects/location";
+import { syncDashedLineLayer } from "@/lib/mapbox/layer-engine";
+import { DEFAULT_MAP_STYLE_MODE } from "@/lib/mapbox/styles";
+import type {
+  MapDashedLineIds,
+  MapDashedLinePaint,
+  MapStyleMode,
+  MapboxMap,
+  MapboxMarker,
+  MapboxModule,
+  MapboxMouseEvent,
+} from "@/lib/mapbox/types";
 import {
   getPublicMapboxToken,
-  type MapboxMap,
-  type MapboxModule,
-} from "@/features/projects/components/map/useMapboxMap";
-import {
-  buildCrowFliesLineFeature,
-  MAPBOX_STYLE_URLS,
-} from "@/features/projects/location";
+  useMapSurfaceTheme,
+} from "@/lib/mapbox/use-mapbox-engine";
 
-import {
-  buildPoiGeoJsonCollection,
-  parseCoordinatePairInput,
-  syncPoiCollectionLayers,
-} from "./poi-map-layers";
+import { parseCoordinatePairInput } from "./poi-map-layers";
 
-type MapboxMarker = import("mapbox-gl").Marker;
+const SNAP_LINE_IDS: MapDashedLineIds = {
+  sourceId: "poi-picker-snap-line-source",
+  lineLayerId: "poi-picker-snap-line",
+};
 
-const SNAP_LINE_SOURCE_ID = "poi-picker-snap-line-source";
-const SNAP_LINE_LAYER_ID = "poi-picker-snap-line";
+const SNAP_LINE_PAINT: MapDashedLinePaint = {
+  lineColor: "#38BDF8",
+  lineWidth: 3,
+  dashArray: [2, 2],
+};
 
 function getStatusPinColor(verification: PoiCoordinateVerification | null): string {
   if (!verification) return "#183930";
@@ -53,40 +66,15 @@ function getStatusPinColor(verification: PoiCoordinateVerification | null): stri
   return "#15803D";
 }
 
-function syncSnapLineLayer(
-  map: MapboxMap,
+function buildSnapLineData(
   pinCoords: { lat: number; lng: number },
   verification: PoiCoordinateVerification | null,
-  fromStyleLoad = false,
 ) {
   const target =
     verification?.snappedLat != null && verification?.snappedLng != null
       ? { lat: verification.snappedLat, lng: verification.snappedLng }
       : null;
-  const data = buildCrowFliesLineFeature(pinCoords, target);
-
-  const existing = map.getSource(SNAP_LINE_SOURCE_ID);
-  if (existing && "setData" in existing) {
-    (existing as import("mapbox-gl").GeoJSONSource).setData(data);
-    return;
-  }
-
-  if (!fromStyleLoad && !map.isStyleLoaded()) {
-    return;
-  }
-
-  map.addSource(SNAP_LINE_SOURCE_ID, { type: "geojson", data });
-  map.addLayer({
-    id: SNAP_LINE_LAYER_ID,
-    type: "line",
-    source: SNAP_LINE_SOURCE_ID,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": "#38BDF8",
-      "line-width": 3,
-      "line-dasharray": [2, 2],
-    },
-  });
+  return buildCrowFliesLineFeature(pinCoords, target);
 }
 
 export interface PoiCoordinatePickerMapProps {
@@ -108,9 +96,10 @@ export function PoiCoordinatePickerMap({
 }: PoiCoordinatePickerMapProps) {
   const hasPublicToken = Boolean(getPublicMapboxToken());
 
-  const [styleKey, setStyleKey] = useState<"satellite" | "minimal-light">(
-    "satellite",
+  const [styleMode, setStyleMode] = useState<MapStyleMode>(
+    DEFAULT_MAP_STYLE_MODE,
   );
+  const { styleUrl, surface } = useMapSurfaceTheme(styleMode);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(false);
 
@@ -132,6 +121,7 @@ export function PoiCoordinatePickerMap({
   const snapMarkerRef = useRef<MapboxMarker | null>(null);
   const cleanupFnsRef = useRef<Array<() => void>>([]);
   const onCoordinatesChangeRef = useRef(onCoordinatesChange);
+  const surfaceRef = useRef(surface);
   const latestStateRef = useRef({
     lat,
     lng,
@@ -141,6 +131,10 @@ export function PoiCoordinatePickerMap({
   useEffect(() => {
     onCoordinatesChangeRef.current = onCoordinatesChange;
   }, [onCoordinatesChange]);
+
+  useEffect(() => {
+    surfaceRef.current = surface;
+  }, [surface]);
 
   const peerGeoJson = useMemo(
     () => buildPoiGeoJsonCollection(existingPois, excludeId),
@@ -226,14 +220,19 @@ export function PoiCoordinatePickerMap({
     }
 
     syncSnapMarker(map, mapboxgl, verification);
-    syncSnapLineLayer(map, { lat: validLat, lng: validLng }, verification);
+    syncDashedLineLayer(
+      map,
+      SNAP_LINE_IDS,
+      buildSnapLineData({ lat: validLat, lng: validLng }, verification),
+      SNAP_LINE_PAINT,
+    );
   }, [lat, lng, verification, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    syncPoiCollectionLayers(map, peerGeoJson);
-  }, [peerGeoJson, mapReady]);
+    syncPoiCollectionLayers(map, peerGeoJson, { surface });
+  }, [peerGeoJson, mapReady, surface]);
 
   const handleMapCreated = (map: MapboxMap, mapboxgl: MapboxModule) => {
     mapRef.current = map;
@@ -243,40 +242,41 @@ export function PoiCoordinatePickerMap({
       "top-right",
     );
 
-    const handleMapClick = (event: import("mapbox-gl").MapMouseEvent) => {
+    const handleMapClick = (event: MapboxMouseEvent) => {
       const nextLat = roundCoordinate6(event.lngLat.lat);
       const nextLng = roundCoordinate6(event.lngLat.lng);
       setVerification(null);
       onCoordinatesChangeRef.current(nextLat, nextLng);
     };
 
-    const handleStyleLoad = () => {
-      setMapReady(true);
-      const current = latestStateRef.current;
-      syncPoiCollectionLayers(map, peerGeoJsonRef.current, {
-        fromStyleLoad: true,
-      });
-      syncSnapLineLayer(
-        map,
+    map.on("click", handleMapClick);
+    cleanupFnsRef.current = [() => map.off("click", handleMapClick)];
+  };
+
+  const handleStyleReady = (map: MapboxMap, mapboxgl: MapboxModule) => {
+    setMapReady(true);
+    const current = latestStateRef.current;
+    syncPoiCollectionLayers(map, peerGeoJsonRef.current, {
+      fromStyleLoad: true,
+      surface: surfaceRef.current,
+    });
+    syncDashedLineLayer(
+      map,
+      SNAP_LINE_IDS,
+      buildSnapLineData(
         { lat: current.lat, lng: current.lng },
         current.verification,
-        true,
-      );
-      recreateDragMarker(
-        map,
-        mapboxgl,
-        { lat: current.lat, lng: current.lng },
-        getStatusPinColor(current.verification),
-      );
-      syncSnapMarker(map, mapboxgl, current.verification);
-    };
-
-    map.on("click", handleMapClick);
-    map.on("style.load", handleStyleLoad);
-    cleanupFnsRef.current = [
-      () => map.off("click", handleMapClick),
-      () => map.off("style.load", handleStyleLoad),
-    ];
+      ),
+      SNAP_LINE_PAINT,
+      true,
+    );
+    recreateDragMarker(
+      map,
+      mapboxgl,
+      { lat: current.lat, lng: current.lng },
+      getStatusPinColor(current.verification),
+    );
+    syncSnapMarker(map, mapboxgl, current.verification);
   };
 
   const handleCleanup = () => {
@@ -387,15 +387,14 @@ export function PoiCoordinatePickerMap({
           <button
             type="button"
             onClick={() =>
-              setStyleKey((prev) =>
-                prev === "satellite" ? "minimal-light" : "satellite",
-              )
+              setStyleMode((prev) => (prev === "theme" ? "satellite" : "theme"))
             }
             disabled={!hasPublicToken}
+            aria-pressed={styleMode === "satellite"}
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             <Layers size={12} aria-hidden="true" />
-            {styleKey === "satellite" ? "Vệ tinh" : "Đường phố"}
+            {styleMode === "satellite" ? "Vệ tinh" : "Bản đồ"}
           </button>
         </div>
       </div>
@@ -458,15 +457,16 @@ export function PoiCoordinatePickerMap({
       {/* Khung bản đồ Mapbox */}
       {hasPublicToken && !mapError ? (
         <div className="relative h-[280px] sm:h-[320px] w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
-          <MapboxViewport
+          <MapboxCanvas
             initKey="admin-poi-coordinate-picker"
-            styleUrl={MAPBOX_STYLE_URLS[styleKey]}
+            styleUrl={styleUrl}
             center={[lng, lat]}
             zoom={16.2}
             minZoom={9}
             maxZoom={19}
             ariaLabel="Bản đồ chọn tọa độ POI"
             onMapCreated={handleMapCreated}
+            onStyleReady={handleStyleReady}
             onMapError={() => setMapError(true)}
             onCleanup={handleCleanup}
             className="h-full w-full"
@@ -474,13 +474,13 @@ export function PoiCoordinatePickerMap({
             <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-slate-950/80 px-2 py-1 text-[11px] text-slate-100">
               Click bản đồ hoặc kéo ghim để đặt đúng cổng vào ô tô
             </div>
-          </MapboxViewport>
+          </MapboxCanvas>
         </div>
       ) : (
         <div className="flex h-[160px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
           Chưa cấu hình{" "}
           <code className="mx-1 font-mono">NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN</code>{" "}
-          hợp lệ để hiển thị ảnh vệ tinh. Bạn vẫn có thể dán tọa độ và kiểm tra
+          hợp lệ để hiển thị nền bản đồ. Bạn vẫn có thể dán tọa độ và kiểm tra
           bằng ô bên dưới.
         </div>
       )}

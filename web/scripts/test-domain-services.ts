@@ -40,7 +40,18 @@ import {
   parseFinancialLabSearchParams,
   type FinancialLabShareScenario,
 } from "@/features/investment/calculator";
-import { buildMappableProjects } from "@/features/projects/components/map/map-markers";
+import {
+  buildMappableProjects,
+  buildProjectNamesGeoJsonCollection,
+  PROJECT_NAME_MIN_ZOOM,
+} from "@/features/projects/components/map/map-markers";
+import { buildLocationPoiGeoJsonCollection } from "@/features/pois/map-layers";
+import { computeStepZoom } from "@/lib/mapbox/camera";
+import {
+  getSurfaceLabelPaint,
+  resolveMapStyleKey,
+  resolveMapSurface,
+} from "@/lib/mapbox/styles";
 import {
   EQUITY_PRESETS,
   MONTHLY_PAYMENT_PRESETS,
@@ -6655,4 +6666,173 @@ test("SEO/Schema & Bundle Optimization contracts: global graph, SVG filtering, n
   assert.equal(isKnownProjectBlock({ type: "LOCATION", data: {} }), true);
   assert.equal(isKnownProjectBlock({ type: "UNKNOWN_TYPE", data: {} }), false);
   assert.equal(isKnownProjectBlock(null), false);
+});
+
+test("Shared Mapbox engine, POI semantic zoom layers, and project price pill priority contracts", () => {
+  // Style & surface resolution
+  assert.equal(resolveMapStyleKey("theme", false), "minimal-light");
+  assert.equal(resolveMapStyleKey("theme", true), "luxury-dark");
+  assert.equal(resolveMapStyleKey("satellite", false), "satellite");
+  assert.equal(resolveMapStyleKey("satellite", true), "satellite");
+
+  assert.equal(resolveMapSurface("theme", false), "light");
+  assert.equal(resolveMapSurface("theme", true), "dark");
+  assert.equal(resolveMapSurface("minimal-light", true), "light");
+  assert.equal(resolveMapSurface("luxury-dark", false), "dark");
+  assert.equal(resolveMapSurface("satellite", false), "satellite");
+  assert.equal(resolveMapSurface("satellite", true), "satellite");
+
+  const lightPaint = getSurfaceLabelPaint("light");
+  const darkPaint = getSurfaceLabelPaint("dark");
+  const satellitePaint = getSurfaceLabelPaint("satellite");
+  assert.equal(lightPaint.textColor, "#161817");
+  assert.equal(lightPaint.cutColor, "#FFFFFF");
+  assert.equal(darkPaint.textColor, "#F3F2EE");
+  assert.equal(darkPaint.cutColor, "#101211");
+  assert.deepEqual(satellitePaint, darkPaint);
+
+  // Camera zoom clamping & non-finite safety
+  assert.equal(computeStepZoom(13, 1), 14);
+  assert.equal(computeStepZoom(18, 2), 18.5);
+  assert.equal(computeStepZoom(10.5, -2), 10);
+  assert.equal(computeStepZoom(Number.NaN, 1), 10);
+  assert.equal(computeStepZoom(12, Number.POSITIVE_INFINITY, 8, 19), 8);
+
+  // Price pill priority: APARTMENT promotes compact /m², LOW_RISE stays total tỷ
+  assert.equal(
+    formatCompactPricePill({
+      productType: "APARTMENT",
+      minPriceBillion: 16.34,
+      maxPriceBillion: 71.05,
+      priceRange: "Từ ~155 triệu/m² (16,34 – 71,05 tỷ chưa VAT & KPBT)",
+    }),
+    "Từ ~155 tr/m²",
+  );
+  assert.equal(
+    formatCompactPricePill({
+      productType: "APARTMENT",
+      minPriceBillion: 16.34,
+      maxPriceBillion: 20,
+      priceRange: "16,34–20 tỷ (85 – 115 triệu/m²)",
+    }),
+    "85–115 tr/m²",
+  );
+  assert.equal(
+    formatCompactPricePill({
+      productType: "APARTMENT",
+      minPriceBillion: 6.5,
+      maxPriceBillion: 9.2,
+      priceRange: "6,5 – 9,2 tỷ",
+    }),
+    "6,5–9,2 tỷ",
+  );
+  assert.equal(
+    formatCompactPricePill({
+      productType: "LOW_RISE",
+      minPriceBillion: 62,
+      maxPriceBillion: 98,
+      priceRange: "62–98 tỷ (~450 triệu/m²)",
+    }),
+    "62–98 tỷ",
+  );
+
+  // Public Location POI GeoJSON builder (sortKey, visible, distanceLabel, null-coord skip)
+  const poiGeoJson = buildLocationPoiGeoJsonCollection(
+    [
+      {
+        poiKey: "0-0",
+        name: "Ga Metro",
+        category: "Hạ tầng kết nối",
+        status: "UNDER_CONSTRUCTION",
+        highlight: false,
+        distanceLabel: "5 phút",
+        coordinates: { lat: 21.05, lng: 105.81 },
+      },
+      {
+        poiKey: "0-1",
+        name: "Hồ Tây",
+        category: "Công viên & Cảnh quan",
+        status: "OPERATIONAL",
+        highlight: true,
+        distanceLabel: "800 m",
+        coordinates: { lat: 21.06, lng: 105.82 },
+      },
+      {
+        poiKey: "0-2",
+        name: "UNIS",
+        category: "Giáo dục & Tiện ích",
+        status: "OPERATIONAL",
+        highlight: false,
+        distanceLabel: "4 phút",
+        coordinates: { lat: 21.07, lng: 105.81 },
+      },
+      {
+        poiKey: "0-3",
+        name: "Lotte Mall",
+        category: "Mua sắm & Giải trí",
+        status: "OPERATIONAL",
+        highlight: false,
+        distanceLabel: "6 phút",
+        coordinates: { lat: 21.075, lng: 105.812 },
+      },
+      {
+        poiKey: "0-4",
+        name: "Ẩn do lọc",
+        category: "Trung tâm & Hành chính",
+        status: "PLANNED",
+        highlight: true,
+        distanceLabel: "10 phút",
+        coordinates: { lat: 21.08, lng: 105.815 },
+      },
+      {
+        poiKey: "0-5",
+        name: "Thiếu tọa độ",
+        category: "Y tế & Sức khỏe",
+        status: "OPERATIONAL",
+        highlight: false,
+        distanceLabel: "7 phút",
+        coordinates: null,
+      },
+    ],
+    {
+      visibleKeys: new Set(["0-0", "0-1", "0-2", "0-3"]),
+      selectedPoiKey: "0-0",
+      hoveredPoiKey: "0-2",
+    },
+  );
+  assert.equal(poiGeoJson.features.length, 5);
+  const byKey = new Map(
+    poiGeoJson.features.map((f) => [f.properties.poiKey, f.properties]),
+  );
+  assert.equal(byKey.get("0-0")?.sortKey, 0);
+  assert.equal(byKey.get("0-0")?.selected, true);
+  assert.equal(byKey.get("0-0")?.distanceLabel, "5 phút");
+  assert.equal(byKey.get("0-2")?.sortKey, 1);
+  assert.equal(byKey.get("0-2")?.hovered, true);
+  assert.equal(byKey.get("0-1")?.sortKey, 2);
+  assert.equal(byKey.get("0-3")?.sortKey, 3);
+  assert.equal(byKey.get("0-4")?.visible, false);
+  assert.equal(byKey.get("0-4")?.selected, false);
+  assert.equal(byKey.get("0-4")?.sortKey, 2);
+  assert.equal(byKey.has("0-5"), false);
+
+  // Project names Hybrid Semantic Zoom priority ordering
+  assert.equal(PROJECT_NAME_MIN_ZOOM, 13.2);
+  const mappable = buildMappableProjects([
+    buildCompleteProject({ id: "sel", slug: "sel", featured: false, location: "Ciputra, Tây Hồ" }),
+    buildCompleteProject({ id: "hov", slug: "hov", featured: false, location: "Starlake, Tây Hồ" }),
+    buildCompleteProject({ id: "feat", slug: "feat", featured: true, location: "Ngoại Giao Đoàn" }),
+    buildCompleteProject({ id: "reg", slug: "reg", featured: false, location: "Quảng An, Tây Hồ" }),
+  ]);
+  const namesGeoJson = buildProjectNamesGeoJsonCollection(mappable, {
+    selectedId: "sel",
+    hoveredId: "hov",
+  });
+  const priorityById = new Map(
+    namesGeoJson.features.map((f) => [f.properties.id, f.properties.priority]),
+  );
+  assert.equal(priorityById.get("sel"), 0);
+  assert.equal(priorityById.get("hov"), 1);
+  assert.equal(priorityById.get("feat"), 2);
+  assert.equal(priorityById.get("reg"), 3);
 });

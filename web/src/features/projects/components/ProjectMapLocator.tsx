@@ -1,19 +1,17 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { MapboxCanvas } from "@/components/map/MapboxCanvas";
 import {
   applyMarkerVisualState,
   buildMappableProjects,
+  buildProjectNamesGeoJsonCollection,
   createMarkerDom,
-  getMapStyleUrl,
-  getMotionDuration,
+  syncProjectNameSymbolLayer,
   type MappableProject,
   type MapStatus,
-  type MapStyleMode,
 } from "@/features/projects/components/map/map-markers";
-import { MapboxViewport } from "@/features/projects/components/map/MapboxViewport";
 import {
   MapControlsAndLegend,
   MapStateOverlays,
@@ -23,19 +21,27 @@ import {
   MapSelectedProjectCard,
 } from "@/features/projects/components/map/MapPreviewCards";
 import {
-  DEFAULT_MAP_MAX_ZOOM,
-  DEFAULT_MAP_MIN_ZOOM,
-  getPublicMapboxToken,
-  type MapboxMap,
-  type MapboxModule,
-} from "@/features/projects/components/map/useMapboxMap";
-import {
   HANOI_DEFAULT_VIEWPORT,
   type MapBounds,
   type MapViewport,
 } from "@/features/projects/location";
 import type { ProjectSummary } from "@/features/projects/schemas";
-import { useHasMounted } from "@/lib/use-has-mounted";
+import {
+  computeStepZoom,
+  fitCoordinatesBounds,
+  getMapMotionDuration,
+} from "@/lib/mapbox/camera";
+import { DEFAULT_MAP_STYLE_MODE } from "@/lib/mapbox/styles";
+import type {
+  MapStyleMode,
+  MapboxMap,
+  MapboxMarker,
+  MapboxModule,
+} from "@/lib/mapbox/types";
+import {
+  getPublicMapboxToken,
+  useMapSurfaceTheme,
+} from "@/lib/mapbox/use-mapbox-engine";
 import { cn } from "@/lib/utils";
 
 export interface ProjectMapLocatorProps {
@@ -60,7 +66,7 @@ export interface ProjectMapLocatorProps {
 }
 
 interface MarkerEntry {
-  marker: import("mapbox-gl").Marker;
+  marker: MapboxMarker;
   wrapper: HTMLDivElement;
   button: HTMLButtonElement;
   item: MappableProject;
@@ -111,13 +117,12 @@ export function ProjectMapLocator({
   const handleSelectRef = useRef<(id: string | null) => void>(() => {});
   const fitAllProjectsRef = useRef<(animate?: boolean) => void>(() => {});
 
-  const { resolvedTheme } = useTheme();
-  const hasMounted = useHasMounted();
-  const isDarkTheme = hasMounted && resolvedTheme === "dark";
-
   const hasPublicToken = Boolean(getPublicMapboxToken());
 
-  const [styleMode, setStyleMode] = useState<MapStyleMode>("theme");
+  const [styleMode, setStyleMode] = useState<MapStyleMode>(
+    DEFAULT_MAP_STYLE_MODE,
+  );
+  const { styleUrl, surface } = useMapSurfaceTheme(styleMode);
   const [mapStatus, setMapStatus] = useState<MapStatus>(
     hasPublicToken ? "loading" : "unavailable",
   );
@@ -162,6 +167,26 @@ export function ProjectMapLocator({
     [projects],
   );
 
+  const projectNamesGeoJson = useMemo(
+    () =>
+      buildProjectNamesGeoJsonCollection(mappableProjects, {
+        hoveredId: effectiveHoveredId,
+        selectedId: effectiveSelectedId,
+      }),
+    [mappableProjects, effectiveHoveredId, effectiveSelectedId],
+  );
+
+  const projectNamesGeoJsonRef = useRef(projectNamesGeoJson);
+  const surfaceRef = useRef(surface);
+
+  useEffect(() => {
+    projectNamesGeoJsonRef.current = projectNamesGeoJson;
+  }, [projectNamesGeoJson]);
+
+  useEffect(() => {
+    surfaceRef.current = surface;
+  }, [surface]);
+
   const mappableById = useMemo(
     () => new Map(mappableProjects.map((item) => [item.project.id, item])),
     [mappableProjects],
@@ -180,7 +205,7 @@ export function ProjectMapLocator({
       const mapboxgl = mapboxModuleRef.current;
       if (!map || !mapboxgl) return;
 
-      const duration = animate ? getMotionDuration(550) : 0;
+      const duration = animate ? getMapMotionDuration(550) : 0;
       pendingZoomRef.current = null;
       programmaticMoveRef.current = true;
       setViewportDirty(false);
@@ -194,36 +219,31 @@ export function ProjectMapLocator({
         return;
       }
 
-      if (mappableProjects.length === 1) {
-        const only = mappableProjects[0];
-        if (only) {
-          map.easeTo({ center: only.displayCoords, zoom: 14.2, duration });
-        }
-        return;
-      }
-
-      const bounds = new mapboxgl.LngLatBounds();
-      for (const item of mappableProjects) {
-        bounds.extend(item.displayCoords);
-      }
-
       const isCompactViewport =
         typeof window !== "undefined" && window.innerWidth < 640;
 
-      map.fitBounds(bounds, {
-        padding:
-          mode === "hero"
-            ? isCompactViewport
-              ? { top: 88, right: 64, bottom: 84, left: 64 }
-              : { top: 64, right: 56, bottom: 72, left: 56 }
-            : isCompactViewport
-              ? { top: 88, right: 68, bottom: 92, left: 68 }
-              : { top: 72, right: 64, bottom: 84, left: 64 },
-        maxZoom: isCompactViewport ? 13.5 : 14.5,
-        duration,
-      });
+      fitCoordinatesBounds(
+        map,
+        mapboxgl,
+        mappableProjects.map((item) => item.displayCoords),
+        {
+          method: "easeTo",
+          singlePointZoom: 14.2,
+          padding:
+            mode === "hero"
+              ? isCompactViewport
+                ? { top: 88, right: 64, bottom: 84, left: 64 }
+                : { top: 64, right: 56, bottom: 72, left: 56 }
+              : isCompactViewport
+                ? { top: 88, right: 68, bottom: 92, left: 68 }
+                : { top: 72, right: 64, bottom: 84, left: 64 },
+          maxZoom: isCompactViewport ? 13.5 : 14.5,
+          duration: animate ? 550 : 0,
+          animate,
+        },
+      );
     },
-    [mappableProjects, mode, mapRef, mapboxModuleRef],
+    [mappableProjects, mode],
   );
 
   useEffect(() => {
@@ -312,7 +332,13 @@ export function ProjectMapLocator({
     if (!latestActiveBoundsRef.current && !latestFocusViewportRef.current) {
       fitAllProjectsRef.current(false);
     }
-  }, [mappableSignature, mapStatus, mapRef, mapboxModuleRef]);
+  }, [mappableSignature, mapStatus]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mapStatus !== "ready") return;
+    syncProjectNameSymbolLayer(map, projectNamesGeoJson, { surface });
+  }, [projectNamesGeoJson, surface, mapStatus]);
 
   useEffect(() => {
     for (const [id, entry] of markersRef.current.entries()) {
@@ -336,7 +362,7 @@ export function ProjectMapLocator({
       map.flyTo({
         center: [focusViewport.lng, focusViewport.lat],
         zoom: focusViewport.zoom,
-        duration: getMotionDuration(650),
+        duration: getMapMotionDuration(650),
       });
       return;
     }
@@ -347,7 +373,7 @@ export function ProjectMapLocator({
         fitAllProjectsRef.current(true);
       }
     }
-  }, [focusViewport, mapStatus, mapRef]);
+  }, [focusViewport, mapStatus]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -360,9 +386,9 @@ export function ProjectMapLocator({
       center: coords,
       zoom: Math.max(map.getZoom(), 13.4),
       offset: [0, -72],
-      duration: getMotionDuration(400),
+      duration: getMapMotionDuration(400),
     });
-  }, [selectedProjectIdKey, mapStatus, mapRef]);
+  }, [selectedProjectIdKey, mapStatus]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -387,7 +413,7 @@ export function ProjectMapLocator({
       window.cancelAnimationFrame(rafId);
       map.off("move", updatePos);
     };
-  }, [hoveredItem, mapStatus, mapRef]);
+  }, [hoveredItem, mapStatus]);
 
   const activeHoverPos =
     hoveredItem && hoverScreenPos?.projectId === hoveredItem.project.id
@@ -422,18 +448,15 @@ export function ProjectMapLocator({
     if (!map) return;
 
     const baseZoom = pendingZoomRef.current ?? map.getZoom();
-    const nextZoom = Math.min(
-      DEFAULT_MAP_MAX_ZOOM,
-      Math.max(DEFAULT_MAP_MIN_ZOOM, baseZoom + delta),
-    );
+    const nextZoom = computeStepZoom(baseZoom, delta);
     pendingZoomRef.current = nextZoom;
-    map.easeTo({ zoom: nextZoom, duration: getMotionDuration(200) });
+    map.easeTo({ zoom: nextZoom, duration: getMapMotionDuration(200) });
   };
 
   return (
-    <MapboxViewport
+    <MapboxCanvas
       enabled={enabled && hasPublicToken}
-      styleUrl={getMapStyleUrl(styleMode, isDarkTheme)}
+      styleUrl={styleUrl}
       center={[HANOI_DEFAULT_VIEWPORT.lng, HANOI_DEFAULT_VIEWPORT.lat]}
       zoom={HANOI_DEFAULT_VIEWPORT.zoom}
       scrollZoom={mode === "hero" ? "pinch-only" : true}
@@ -459,6 +482,12 @@ export function ProjectMapLocator({
             west: bounds.getWest(),
           });
           setViewportDirty(true);
+        });
+      }}
+      onStyleReady={(map) => {
+        syncProjectNameSymbolLayer(map, projectNamesGeoJsonRef.current, {
+          surface: surfaceRef.current,
+          fromStyleLoad: true,
         });
       }}
       onMapLoad={() => setMapStatus("ready")}
@@ -536,6 +565,6 @@ export function ProjectMapLocator({
             : undefined
         }
       />
-    </MapboxViewport>
+    </MapboxCanvas>
   );
 }

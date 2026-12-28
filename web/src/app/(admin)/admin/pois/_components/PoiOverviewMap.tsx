@@ -3,29 +3,34 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Globe2, Layers, MapPin, Maximize2, Pencil, Plus } from "lucide-react";
 
+import { MapboxCanvas } from "@/components/map/MapboxCanvas";
 import { PoiStatusDot } from "@/features/pois/components/PoiStatusDot";
 import { roundCoordinate6 } from "@/features/pois/coordinate-quality";
+import {
+  buildPoiGeoJsonCollection,
+  PEER_POIS_CIRCLE_LAYER_ID,
+  PEER_POIS_CORE_LAYER_ID,
+  syncPoiCollectionLayers,
+} from "@/features/pois/map-layers";
 import type { PoiLandmark } from "@/features/pois/schemas";
 import {
   POI_STATUS_META,
   resolvePoiCategoryColor,
 } from "@/features/pois/visuals";
-import { MapboxViewport } from "@/features/projects/components/map/MapboxViewport";
+import { HANOI_DEFAULT_VIEWPORT } from "@/features/projects/location";
+import { fitCoordinatesBounds } from "@/lib/mapbox/camera";
+import { bindLayerInteractions } from "@/lib/mapbox/layer-engine";
+import { DEFAULT_MAP_STYLE_MODE } from "@/lib/mapbox/styles";
+import type {
+  MapStyleMode,
+  MapboxMap,
+  MapboxModule,
+  MapboxMouseEvent,
+} from "@/lib/mapbox/types";
 import {
   getPublicMapboxToken,
-  type MapboxMap,
-  type MapboxModule,
-} from "@/features/projects/components/map/useMapboxMap";
-import {
-  HANOI_DEFAULT_VIEWPORT,
-  MAPBOX_STYLE_URLS,
-} from "@/features/projects/location";
-
-import {
-  buildPoiGeoJsonCollection,
-  PEER_POIS_CIRCLE_LAYER_ID,
-  syncPoiCollectionLayers,
-} from "./poi-map-layers";
+  useMapSurfaceTheme,
+} from "@/lib/mapbox/use-mapbox-engine";
 
 export interface PoiOverviewMapProps {
   pois: readonly PoiLandmark[];
@@ -41,9 +46,10 @@ export function PoiOverviewMap({
   onCreateAtCoords,
 }: PoiOverviewMapProps) {
   const hasPublicToken = Boolean(getPublicMapboxToken());
-  const [styleKey, setStyleKey] = useState<"satellite" | "minimal-light">(
-    "satellite",
+  const [styleMode, setStyleMode] = useState<MapStyleMode>(
+    DEFAULT_MAP_STYLE_MODE,
   );
+  const { styleUrl, surface } = useMapSurfaceTheme(styleMode);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [placeMode, setPlaceMode] = useState(false);
@@ -55,6 +61,7 @@ export function PoiOverviewMap({
   const placeModeRef = useRef(placeMode);
   const canWriteRef = useRef(canWrite);
   const onCreateAtCoordsRef = useRef(onCreateAtCoords);
+  const surfaceRef = useRef(surface);
 
   useEffect(() => {
     placeModeRef.current = placeMode;
@@ -67,6 +74,10 @@ export function PoiOverviewMap({
   useEffect(() => {
     onCreateAtCoordsRef.current = onCreateAtCoords;
   }, [onCreateAtCoords]);
+
+  useEffect(() => {
+    surfaceRef.current = surface;
+  }, [surface]);
 
   const geoJson = useMemo(() => buildPoiGeoJsonCollection(pois), [pois]);
   const geoJsonRef = useRef(geoJson);
@@ -82,28 +93,18 @@ export function PoiOverviewMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    syncPoiCollectionLayers(map, geoJson, { overviewMode: true });
-  }, [geoJson, mapReady]);
+    syncPoiCollectionLayers(map, geoJson, { overviewMode: true, surface });
+  }, [geoJson, mapReady, surface]);
 
-  const fitAllPois = (
-    map: MapboxMap | null,
-    mapboxgl: MapboxModule | null,
-    items: readonly PoiLandmark[],
-  ) => {
-    if (!map || !mapboxgl || items.length === 0) return;
-    if (items.length === 1) {
-      map.flyTo({
-        center: [items[0]!.lng, items[0]!.lat],
-        zoom: 15,
-        essential: true,
-      });
-      return;
-    }
-    const bounds = new mapboxgl.LngLatBounds();
-    for (const item of items) {
-      bounds.extend([item.lng, item.lat]);
-    }
-    map.fitBounds(bounds, { padding: 48, maxZoom: 15.5, duration: 550 });
+  const handleFitAllPois = () => {
+    const map = mapRef.current;
+    if (!map || pois.length === 0) return;
+    fitCoordinatesBounds(map, mapboxRef.current, pois, {
+      padding: 48,
+      maxZoom: 15.5,
+      singlePointZoom: 15,
+      duration: 550,
+    });
   };
 
   const handleMapCreated = (map: MapboxMap, mapboxgl: MapboxModule) => {
@@ -114,23 +115,28 @@ export function PoiOverviewMap({
       "top-right",
     );
 
-    const handleCircleClick = (
-      event: import("mapbox-gl").MapMouseEvent & {
-        features?: import("mapbox-gl").GeoJSONFeature[];
+    const unbindPoiLayers = bindLayerInteractions(
+      map,
+      [PEER_POIS_CIRCLE_LAYER_ID, PEER_POIS_CORE_LAYER_ID],
+      {
+        onClick: (event) => {
+          const id = event.features?.[0]?.properties?.id;
+          if (typeof id === "string" && id) {
+            setSelectedPoiId(id);
+          }
+        },
+        resetCursor: () => (placeModeRef.current ? "crosshair" : ""),
       },
-    ) => {
-      const id = event.features?.[0]?.properties?.id;
-      if (typeof id === "string" && id) {
-        setSelectedPoiId(id);
-      }
-    };
+    );
 
-    const handleMapClick = (event: import("mapbox-gl").MapMouseEvent) => {
-      const hits = map.getLayer(PEER_POIS_CIRCLE_LAYER_ID)
-        ? map.queryRenderedFeatures(event.point, {
-            layers: [PEER_POIS_CIRCLE_LAYER_ID],
-          })
-        : [];
+    const handleMapClick = (event: MapboxMouseEvent) => {
+      const hitLayers = [PEER_POIS_CIRCLE_LAYER_ID, PEER_POIS_CORE_LAYER_ID].filter(
+        (layerId) => Boolean(map.getLayer(layerId)),
+      );
+      const hits =
+        hitLayers.length > 0
+          ? map.queryRenderedFeatures(event.point, { layers: hitLayers })
+          : [];
       if (hits.length > 0) return;
 
       if (canWriteRef.current && placeModeRef.current) {
@@ -144,34 +150,20 @@ export function PoiOverviewMap({
       }
     };
 
-    const handleMouseEnter = () => {
-      map.getCanvas().style.cursor = "pointer";
-    };
-    const handleMouseLeave = () => {
-      map.getCanvas().style.cursor = placeModeRef.current ? "crosshair" : "";
-    };
-
-    const handleStyleLoad = () => {
-      setMapReady(true);
-      syncPoiCollectionLayers(map, geoJsonRef.current, {
-        overviewMode: true,
-        fromStyleLoad: true,
-      });
-    };
-
-    map.on("click", PEER_POIS_CIRCLE_LAYER_ID, handleCircleClick);
     map.on("click", handleMapClick);
-    map.on("mouseenter", PEER_POIS_CIRCLE_LAYER_ID, handleMouseEnter);
-    map.on("mouseleave", PEER_POIS_CIRCLE_LAYER_ID, handleMouseLeave);
-    map.on("style.load", handleStyleLoad);
-
     cleanupFnsRef.current = [
-      () => map.off("click", PEER_POIS_CIRCLE_LAYER_ID, handleCircleClick),
+      unbindPoiLayers,
       () => map.off("click", handleMapClick),
-      () => map.off("mouseenter", PEER_POIS_CIRCLE_LAYER_ID, handleMouseEnter),
-      () => map.off("mouseleave", PEER_POIS_CIRCLE_LAYER_ID, handleMouseLeave),
-      () => map.off("style.load", handleStyleLoad),
     ];
+  };
+
+  const handleStyleReady = (map: MapboxMap) => {
+    setMapReady(true);
+    syncPoiCollectionLayers(map, geoJsonRef.current, {
+      overviewMode: true,
+      fromStyleLoad: true,
+      surface: surfaceRef.current,
+    });
   };
 
   const handleCleanup = () => {
@@ -246,7 +238,7 @@ export function PoiOverviewMap({
           )}
           <button
             type="button"
-            onClick={() => fitAllPois(mapRef.current, mapboxRef.current, pois)}
+            onClick={handleFitAllPois}
             disabled={!mapReady || pois.length === 0}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
@@ -256,28 +248,28 @@ export function PoiOverviewMap({
           <button
             type="button"
             onClick={() =>
-              setStyleKey((prev) =>
-                prev === "satellite" ? "minimal-light" : "satellite",
-              )
+              setStyleMode((prev) => (prev === "theme" ? "satellite" : "theme"))
             }
+            aria-pressed={styleMode === "satellite"}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Layers size={13} aria-hidden="true" />
-            {styleKey === "satellite" ? "Vệ tinh" : "Đường phố"}
+            {styleMode === "satellite" ? "Vệ tinh" : "Bản đồ"}
           </button>
         </div>
       </div>
 
       <div className="relative h-[540px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-xs">
-        <MapboxViewport
+        <MapboxCanvas
           initKey="admin-poi-overview-map"
-          styleUrl={MAPBOX_STYLE_URLS[styleKey]}
+          styleUrl={styleUrl}
           center={[HANOI_DEFAULT_VIEWPORT.lng, HANOI_DEFAULT_VIEWPORT.lat]}
           zoom={HANOI_DEFAULT_VIEWPORT.zoom}
           minZoom={9}
           maxZoom={19}
           ariaLabel="Bản đồ tổng quan kho địa điểm POI"
           onMapCreated={handleMapCreated}
+          onStyleReady={handleStyleReady}
           onMapError={() => setMapError(true)}
           onCleanup={handleCleanup}
           className="h-full w-full"
@@ -335,7 +327,7 @@ export function PoiOverviewMap({
               )}
             </div>
           )}
-        </MapboxViewport>
+        </MapboxCanvas>
       </div>
     </div>
   );

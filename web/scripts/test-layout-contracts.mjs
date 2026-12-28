@@ -335,3 +335,137 @@ test("Public UI surfaces prevent free-text overflow and apply price-display SSOT
     );
   }
 });
+
+async function listSourceFiles(dirRelPath) {
+  const dirAbsPath = path.join(root, dirRelPath);
+  const results = [];
+
+  async function walk(currentAbs) {
+    const entries = await readdir(currentAbs, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(currentAbs, entry.name);
+      if (entry.isDirectory()) {
+        await walk(fullPath);
+      } else if (
+        entry.isFile() &&
+        (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx"))
+      ) {
+        results.push(path.relative(root, fullPath).split(path.sep).join("/"));
+      }
+    }
+  }
+
+  await walk(dirAbsPath);
+  return results.sort();
+}
+
+test("Shared Mapbox Engine enforces 3 architectural invariants, theme-following default, and semantic zoom contracts", async () => {
+  // 1) Tier 1 files must not import from @/features/ or @/app/
+  const tier1Files = [
+    "src/lib/mapbox/types.ts",
+    "src/lib/mapbox/styles.ts",
+    "src/lib/mapbox/camera.ts",
+    "src/lib/mapbox/layer-engine.ts",
+    "src/lib/mapbox/use-mapbox-engine.ts",
+    "src/components/map/MapboxCanvas.tsx",
+  ];
+  for (const relPath of tier1Files) {
+    const source = await readText(relPath);
+    assert.equal(
+      source.includes("@/features/") || source.includes("@/app/"),
+      false,
+      `${relPath} must not import from @/features/ or @/app/`,
+    );
+  }
+
+  // 2) Single WebGL writer & 3) Single style.load lifecycle across src/
+  const allSrcFiles = await listSourceFiles("src");
+  for (const relPath of allSrcFiles) {
+    const source = await readText(relPath);
+    if (relPath !== "src/lib/mapbox/layer-engine.ts") {
+      assert.equal(
+        /\.addSource\(|\.addLayer\(/.test(source),
+        false,
+        `${relPath} must delegate source/layer writes to src/lib/mapbox/layer-engine.ts`,
+      );
+    }
+    if (relPath !== "src/lib/mapbox/use-mapbox-engine.ts") {
+      assert.equal(
+        source.includes("style.load"),
+        false,
+        `${relPath} must use onStyleReady instead of subscribing to style.load directly`,
+      );
+    }
+  }
+
+  // 4) All 4 map consumers follow dynamic theme mode (no hardcoded satellite default)
+  const consumers = [
+    "src/app/(admin)/admin/pois/_components/PoiOverviewMap.tsx",
+    "src/app/(admin)/admin/pois/_components/PoiCoordinatePickerMap.tsx",
+    "src/features/projects/blocks/location/useLocationMapbox.ts",
+    "src/features/projects/components/ProjectMapLocator.tsx",
+  ];
+  for (const relPath of consumers) {
+    const source = await readText(relPath);
+    assert.ok(
+      source.includes("DEFAULT_MAP_STYLE_MODE"),
+      `${relPath} must use DEFAULT_MAP_STYLE_MODE`,
+    );
+    assert.ok(
+      source.includes("useMapSurfaceTheme"),
+      `${relPath} must use useMapSurfaceTheme`,
+    );
+    assert.equal(
+      /useState(?:<[^>]+>)?\(\s*["']satellite["']\s*\)/.test(source),
+      false,
+      `${relPath} must not hardcode "satellite" as default map style state`,
+    );
+  }
+
+  // 5) Public Location uses shared WebGL POI layers, dashed line engine, bounds fitter, and layer interactions
+  const locationHookSource = await readText(
+    "src/features/projects/blocks/location/useLocationMapbox.ts",
+  );
+  for (const token of [
+    "syncLocationPoiLayers",
+    "syncDashedLineLayer",
+    "bindLayerInteractions",
+    "fitCoordinatesBounds",
+  ]) {
+    assert.ok(
+      locationHookSource.includes(token),
+      `useLocationMapbox.ts must use ${token}`,
+    );
+  }
+
+  // 6) Projects locator hybrid semantic zoom layer contract
+  const mapMarkersSource = await readText(
+    "src/features/projects/components/map/map-markers.ts",
+  );
+  for (const token of [
+    "PROJECT_NAME_MIN_ZOOM = 13.2",
+    "text-allow-overlap",
+    "symbol-sort-key",
+  ]) {
+    assert.ok(
+      mapMarkersSource.includes(token),
+      `map-markers.ts must include ${token}`,
+    );
+  }
+});
+
+test("ProjectDetailTabs scrolls tab rail horizontally without triggering vertical window scroll on mount", async () => {
+  const source = await readText(
+    "src/features/projects/blocks/ProjectDetailTabs.tsx",
+  );
+  assert.equal(
+    /activeTabEl\??\.scrollIntoView/.test(source),
+    false,
+    "ProjectDetailTabs.tsx must not call activeTabEl.scrollIntoView (which scrolls window vertically on mount)",
+  );
+  assert.ok(
+    source.includes("scrollContainer.scrollTo({") &&
+      source.includes("left: clampedLeft"),
+    "ProjectDetailTabs.tsx must scroll the horizontal tab container with scrollContainer.scrollTo({ left: clampedLeft })",
+  );
+});

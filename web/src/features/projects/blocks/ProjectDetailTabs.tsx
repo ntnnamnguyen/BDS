@@ -87,7 +87,9 @@ export default function ProjectDetailTabs({
 }: ProjectDetailTabsProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const tabScrollContainerRef = useRef<HTMLDivElement>(null);
   const tabNavRef = useRef<HTMLElement>(null);
+  const hasSyncedInitialTabRef = useRef(false);
   const safeBlocks = useMemo(
     () => (blocks ?? []).filter(isKnownProjectBlock),
     [blocks],
@@ -177,17 +179,38 @@ export default function ProjectDetailTabs({
   }, [basePath, pathname, propSelectionKey, queryParam, router, selectedUnitId]);
 
   useEffect(() => {
+    const isInitialMount = !hasSyncedInitialTabRef.current;
+    hasSyncedInitialTabRef.current = true;
+    if (isInitialMount && !initialTabSlug) return;
+
+    const scrollContainer = tabScrollContainerRef.current;
     const navEl = tabNavRef.current;
-    if (!navEl || !activeSlug) return;
+    if (!scrollContainer || !navEl || !activeSlug) return;
+
+    const maxScrollLeft = scrollContainer.scrollWidth - scrollContainer.clientWidth;
+    if (maxScrollLeft <= 0) return;
+
     const activeTabEl = navEl.querySelector<HTMLElement>(
       `#project-tab-${CSS.escape(activeSlug)}`,
     );
-    activeTabEl?.scrollIntoView({
-      behavior: 'smooth',
-      inline: 'center',
-      block: 'nearest',
+    if (!activeTabEl) return;
+
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const tabRect = activeTabEl.getBoundingClientRect();
+    const targetLeft =
+      scrollContainer.scrollLeft +
+      (tabRect.left - containerRect.left) -
+      (containerRect.width - tabRect.width) / 2;
+    const clampedLeft = Math.max(0, Math.min(maxScrollLeft, targetLeft));
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    scrollContainer.scrollTo({
+      left: clampedLeft,
+      behavior: isInitialMount || prefersReducedMotion ? 'auto' : 'smooth',
     });
-  }, [activeSlug]);
+  }, [activeSlug, initialTabSlug]);
 
   if (groups.length === 0) return null;
 
@@ -250,7 +273,10 @@ export default function ProjectDetailTabs({
         )}
       >
         <div className="relative mx-auto max-w-7xl">
-          <div className="overflow-x-auto px-4 pr-10 sm:px-6 lg:px-8">
+          <div
+            ref={tabScrollContainerRef}
+            className="overflow-x-auto px-4 pr-10 sm:px-6 lg:px-8"
+          >
             <nav
               ref={tabNavRef}
               aria-label="Danh mục thông tin dự án"

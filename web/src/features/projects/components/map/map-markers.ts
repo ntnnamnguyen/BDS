@@ -1,11 +1,20 @@
 import {
   formatCompactPricePill,
-  MAPBOX_STYLE_URLS,
   resolveProjectCoordinates,
   type ProjectMapCoordinates,
 } from "@/features/projects/location";
 import type { ProjectSummary } from "@/features/projects/schemas";
+import {
+  upsertGeoJsonSource,
+  upsertMapLayer,
+} from "@/lib/mapbox/layer-engine";
+import { getSurfaceLabelPaint } from "@/lib/mapbox/styles";
+import type { MapSurfaceMode, MapboxMap } from "@/lib/mapbox/types";
 import { cn } from "@/lib/utils";
+
+export { getMapMotionDuration as getMotionDuration } from "@/lib/mapbox/camera";
+export { resolveMapStyleUrl as getMapStyleUrl } from "@/lib/mapbox/styles";
+export type { MapStyleMode } from "@/lib/mapbox/types";
 
 export interface MappableProject {
   project: ProjectSummary;
@@ -15,28 +24,31 @@ export interface MappableProject {
 }
 
 export type MapStatus = "loading" | "ready" | "error" | "unavailable";
-export type MapStyleMode = "theme" | "satellite";
+
+export const PROJECT_NAMES_SOURCE_ID = "projects-locator-names-source";
+export const PROJECT_NAMES_LABEL_LAYER_ID = "projects-locator-names-label";
+export const PROJECT_NAME_MIN_ZOOM = 13.2;
+
+export interface ProjectNameGeoJsonFeatureProperties {
+  id: string;
+  name: string;
+  priority: number;
+}
+
+export interface ProjectNamesGeoJsonCollection {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    geometry: {
+      type: "Point";
+      coordinates: [number, number];
+    };
+    properties: ProjectNameGeoJsonFeatureProperties;
+  }>;
+}
 
 const BASE_MARKER_CLASS =
   "tlc-map-marker relative inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border font-sans text-xs font-semibold tabular-nums transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2";
-
-export function getMapStyleUrl(
-  styleMode: MapStyleMode,
-  isDark: boolean,
-): string {
-  if (styleMode === "satellite") {
-    return MAPBOX_STYLE_URLS.satellite;
-  }
-  return isDark
-    ? MAPBOX_STYLE_URLS["luxury-dark"]
-    : MAPBOX_STYLE_URLS["minimal-light"];
-}
-
-export function getMotionDuration(defaultMs: number): number {
-  if (typeof window === "undefined") return defaultMs;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return reduced ? 0 : defaultMs;
-}
 
 export function buildMappableProjects(
   projects: readonly ProjectSummary[],
@@ -71,6 +83,84 @@ export function buildMappableProjects(
   }
 
   return result;
+}
+
+export function buildProjectNamesGeoJsonCollection(
+  items: readonly MappableProject[],
+  options?: { hoveredId?: string | null; selectedId?: string | null },
+): ProjectNamesGeoJsonCollection {
+  return {
+    type: "FeatureCollection",
+    features: items.map((item) => {
+      const priority =
+        options?.selectedId === item.project.id
+          ? 0
+          : options?.hoveredId === item.project.id
+            ? 1
+            : item.project.featured
+              ? 2
+              : 3;
+      return {
+        type: "Feature",
+        geometry: {
+          type: "Point",
+          coordinates: item.displayCoords,
+        },
+        properties: {
+          id: item.project.id,
+          name: item.project.name,
+          priority,
+        },
+      };
+    }),
+  };
+}
+
+/**
+ * Hybrid Semantic Zoom WebGL label layer placed below DOM price pill markers.
+ * Shown at zoom >= 13.2 with collision avoidance prioritized by selection, hover, then featured status.
+ */
+export function syncProjectNameSymbolLayer(
+  map: MapboxMap,
+  data: ProjectNamesGeoJsonCollection,
+  options: { surface: MapSurfaceMode; fromStyleLoad?: boolean },
+): boolean {
+  if (
+    !upsertGeoJsonSource(
+      map,
+      PROJECT_NAMES_SOURCE_ID,
+      data,
+      options.fromStyleLoad ?? false,
+    )
+  ) {
+    return false;
+  }
+
+  const labelPaint = getSurfaceLabelPaint(options.surface);
+
+  upsertMapLayer(map, {
+    id: PROJECT_NAMES_LABEL_LAYER_ID,
+    type: "symbol",
+    source: PROJECT_NAMES_SOURCE_ID,
+    minzoom: PROJECT_NAME_MIN_ZOOM,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-size": 11.5,
+      "text-anchor": "top",
+      "text-offset": [0, 0.55],
+      "text-max-width": 12,
+      "text-allow-overlap": false,
+      "text-optional": true,
+      "symbol-sort-key": ["get", "priority"],
+    },
+    paint: {
+      "text-color": labelPaint.textColor,
+      "text-halo-color": labelPaint.haloColor,
+      "text-halo-width": labelPaint.haloWidth,
+    },
+  });
+
+  return true;
 }
 
 export function createMarkerDom(
