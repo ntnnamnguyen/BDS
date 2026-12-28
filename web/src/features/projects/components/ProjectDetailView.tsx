@@ -5,7 +5,10 @@ import { RelatedLinksGrid } from "@/components/ui/layout-compositions";
 import { safeAbsoluteHttpUrl } from "@/config/site";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+} from "@/features/projects/completeness";
 import { AdvisorAssessmentSection } from "@/features/projects/components/detail/AdvisorAssessmentSection";
 import { ConsultationSidebar } from "@/features/projects/components/detail/ConsultationSidebar";
 import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
@@ -49,7 +52,10 @@ export function ProjectDetailView({
   salesPolicy = null,
   activePolicyVersionCode = null,
 }: ProjectDetailViewProps) {
-  const issues = getProjectCompletenessIssues(project);
+  const issues =
+    preview && project.publicationStatus !== "PUBLISHED"
+      ? getProjectPublishReadinessIssues(project)
+      : getProjectCompletenessIssues(project);
   const pros = project.analysis?.pros ?? [];
   const cons = project.analysis?.cons ?? [];
   const notSuitableFor = project.analysis?.notSuitableFor ?? [];

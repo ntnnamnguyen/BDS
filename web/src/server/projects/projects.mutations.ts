@@ -33,7 +33,6 @@ import {
   projectVersionConflict,
   rethrowKnownProjectError,
   serializeProjectDetail,
-  serializeProjectSummary,
 } from "./projects.serialization";
 
 type PrismaClientInstance = ReturnType<typeof getPrisma>;
@@ -378,15 +377,21 @@ async function transitionProjectPublication(
   const prisma = getPrisma();
   const current = await requireProjectDetailRow(prisma, id);
 
-  if (action === "PUBLISH") {
-    assertProjectCompletenessForPublish(serializeProjectSummary(current));
-  }
-
   const transition = resolvePublicationTransition(
     current.publicationStatus,
     current.publishedAt,
     action,
   );
+
+  if (transition.publicationStatus === PublicationStatus.PUBLISHED) {
+    const candidateSummary = buildCandidateSummaryForCompleteness(
+      current,
+      undefined,
+      {},
+      transition,
+    );
+    assertProjectCompletenessForPublish(candidateSummary);
+  }
 
   const updated = await prisma.project.update({
     where: { id },

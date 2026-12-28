@@ -484,6 +484,10 @@ test("Admin editors: project form layout is spacious and article editor supports
       projectEditor.includes("lg:col-span-7"),
     "ProjectPageEditorClient must use spacious 12-column (5/7) layout",
   );
+  assert.ok(
+    projectEditor.includes("getProjectPublishReadinessIssues"),
+    "ProjectPageEditorClient must evaluate non-PUBLISHED drafts with getProjectPublishReadinessIssues to avoid publishedAt deadlock",
+  );
 
   const articleEditor = await readFile(
     path.join(
@@ -1355,6 +1359,24 @@ test("Pre-release security contracts: bootstrap secret, login throttling, draft 
     projectsMutationsSrc.includes('hasAdminPermission(actor.role, "projects:publish")') &&
       projectsMutationsSrc.includes("transition.publicationStatus === PublicationStatus.PUBLISHED"),
     "projects.mutations.ts must gate edits to PUBLISHED projects and run completeness check on all PUBLISHED saves",
+  );
+  const transitionFnStart = projectsMutationsSrc.indexOf(
+    "async function transitionProjectPublication",
+  );
+  assert.ok(
+    transitionFnStart >= 0,
+    "projects.mutations.ts must define transitionProjectPublication",
+  );
+  const transitionFnBody = projectsMutationsSrc.slice(transitionFnStart);
+  const resolveTransitionIdx = transitionFnBody.indexOf(
+    "resolvePublicationTransition(",
+  );
+  const assertCompletenessIdx = transitionFnBody.indexOf(
+    "assertProjectCompletenessForPublish(",
+  );
+  assert.ok(
+    resolveTransitionIdx > 0 && assertCompletenessIdx > resolveTransitionIdx,
+    "transitionProjectPublication must compute resolvePublicationTransition before assertProjectCompletenessForPublish",
   );
   assert.ok(
     articlesServiceSrc.includes('hasAdminPermission(actor.role, "content:publish")'),

@@ -136,16 +136,30 @@ export function buildProjectMetadataPayload({
 
 export function buildCompletenessCandidate(
   project: ProjectDetail,
-  identity: { name: string; slug: string; thumbnailUrl: string },
+  identity: {
+    name: string;
+    slug: string;
+    thumbnailUrl: string;
+    publicationStatus?: ProjectDetail["publicationStatus"];
+    publishedAt?: ProjectDetail["publishedAt"];
+  },
   quality: ProjectQualityDraft,
 ): ProjectDetail {
   const metadata = buildProjectMetadataPayload({
-    ...identity,
+    name: identity.name,
+    slug: identity.slug,
+    thumbnailUrl: identity.thumbnailUrl,
     quality,
   });
 
   return {
     ...project,
     ...metadata,
+    ...(identity.publicationStatus !== undefined
+      ? { publicationStatus: identity.publicationStatus }
+      : {}),
+    ...(identity.publishedAt !== undefined
+      ? { publishedAt: identity.publishedAt }
+      : {}),
   };
 }

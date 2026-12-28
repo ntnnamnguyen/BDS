@@ -3,7 +3,10 @@ import "server-only";
 import { z } from "zod";
 
 import { getPostIndexabilityIssues } from "@/features/insights/editorial";
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+} from "@/features/projects/completeness";
 import { ApiError, isApiError } from "@/lib/api/errors";
 import { lintArticleMarkdownForGuidelines } from "@/lib/mcp/internal-guards";
 import {
@@ -73,7 +76,10 @@ function getInternalMcpRegistry(): McpServerRegistry<InternalMcpContext> {
           return JSON.stringify(
             {
               project,
-              completenessIssues: getProjectCompletenessIssues(project),
+              completenessIssues:
+                project.publicationStatus === "PUBLISHED"
+                  ? getProjectCompletenessIssues(project)
+                  : getProjectPublishReadinessIssues(project),
               salesPolicies,
             },
             null,

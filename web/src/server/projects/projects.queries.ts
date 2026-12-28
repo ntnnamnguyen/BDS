@@ -1,6 +1,9 @@
 import "server-only";
 
-import { isProjectComplete } from "@/features/projects/completeness";
+import {
+  isProjectComplete,
+  isProjectReadyToPublish,
+} from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import type {
   AdminProjectListQuery,
@@ -247,7 +250,11 @@ export async function findAdminProjects(
     ),
     filterItem: (item) =>
       matchesProjectQueryFilters(item, query) &&
-      (query.completeness ? isProjectComplete(item) === wantComplete : true),
+      (query.completeness
+        ? (item.publicationStatus === "PUBLISHED"
+            ? isProjectComplete(item)
+            : isProjectReadyToPublish(item)) === wantComplete
+        : true),
   });
 }
 

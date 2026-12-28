@@ -13,7 +13,10 @@ import {
   deleteDraftProject,
   saveProjectPageAction,
 } from "@/features/projects/actions";
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+} from "@/features/projects/completeness";
 import type {
   ProjectBlock,
   ProjectBlockType,
@@ -76,6 +79,9 @@ export function ProjectPageEditorClient({
   const [publicationStatus, setPublicationStatus] = useState(
     project.publicationStatus,
   );
+  const [publishedAt, setPublishedAt] = useState<string | null>(
+    project.publishedAt ?? null,
+  );
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [hasConflict, setHasConflict] = useState<boolean>(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -83,9 +89,15 @@ export function ProjectPageEditorClient({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
 
-  const qualityIssues = getProjectCompletenessIssues(
-    buildCompletenessCandidate(project, { name, slug, thumbnailUrl }, quality),
+  const completenessCandidate = buildCompletenessCandidate(
+    project,
+    { name, slug, thumbnailUrl, publicationStatus, publishedAt },
+    quality,
   );
+  const qualityIssues =
+    publicationStatus === "PUBLISHED"
+      ? getProjectCompletenessIssues(completenessCandidate)
+      : getProjectPublishReadinessIssues(completenessCandidate);
 
   const markDirty = (mutate: () => void) => {
     mutate();
@@ -169,6 +181,7 @@ export function ProjectPageEditorClient({
         setExpectedProjectVersion(result.project.contentVersion);
         setBlocks(ensureStableBlockIds(result.page.blocks));
         setPublicationStatus(result.project.publicationStatus);
+        setPublishedAt(result.project.publishedAt ?? null);
         setHasConflict(false);
         setIsDirty(false);
         toast.success(

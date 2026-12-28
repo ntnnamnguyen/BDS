@@ -10,7 +10,10 @@ import {
   paymentSchemeSchema,
   updateProjectSalesPolicyDraftInputSchema,
 } from "@/features/investment/policy-schema";
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+} from "@/features/projects/completeness";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import {
   projectBlocksSchema,
@@ -117,7 +120,10 @@ export function createProjectToolHandlers(): Record<
         findAdminProjectById(input.projectId),
         listProjectSalesPolicies(input.projectId),
       ]);
-      const completenessIssues = getProjectCompletenessIssues(project);
+      const completenessIssues =
+        project.publicationStatus === "PUBLISHED"
+          ? getProjectCompletenessIssues(project)
+          : getProjectPublishReadinessIssues(project);
       return {
         project,
         versions: {
@@ -142,7 +148,10 @@ export function createProjectToolHandlers(): Record<
             ...DEFAULT_CANDIDATE_SUMMARY,
             ...input.candidate,
           });
-      const issues = getProjectCompletenessIssues(candidate);
+      const issues =
+        candidate.publicationStatus === "PUBLISHED"
+          ? getProjectCompletenessIssues(candidate)
+          : getProjectPublishReadinessIssues(candidate);
       return {
         complete: issues.length === 0,
         issues,
@@ -187,7 +196,7 @@ export function createProjectToolHandlers(): Record<
         },
         context.actor,
       );
-      const completenessIssues = getProjectCompletenessIssues(updated);
+      const completenessIssues = getProjectPublishReadinessIssues(updated);
 
       return {
         project: updated,

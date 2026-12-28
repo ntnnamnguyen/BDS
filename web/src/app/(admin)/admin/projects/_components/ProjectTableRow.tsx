@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Edit3, Eye } from "lucide-react";
 
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+} from "@/features/projects/completeness";
 import type { ProjectSummary, PublicationStatus } from "@/features/projects/schemas";
 import { formatRelativeTimeVi } from "@/lib/format";
 
@@ -12,7 +15,10 @@ const PUBLICATION_BADGE_CLASSES: Record<PublicationStatus, string> = {
 };
 
 export function ProjectTableRow({ project }: { project: ProjectSummary }) {
-  const issues = getProjectCompletenessIssues(project);
+  const issues =
+    project.publicationStatus === "PUBLISHED"
+      ? getProjectCompletenessIssues(project)
+      : getProjectPublishReadinessIssues(project);
   const isPublished = project.publicationStatus === "PUBLISHED";
   const viewHref = isPublished
     ? `/projects/${project.slug}`

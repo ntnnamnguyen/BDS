@@ -5,6 +5,7 @@ import { cache } from "react";
 import {
   getProjectCompletenessIssues,
   isProjectComplete,
+  isProjectReadyToPublish,
 } from "@/features/projects/completeness";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import { collectProjectPreviewImages } from "@/features/projects/image";
@@ -161,7 +162,10 @@ function getMockProjects(
   if (query.completeness) {
     const wantComplete = query.completeness === "complete";
     projects = projects.filter(
-      (project) => isProjectComplete(project) === wantComplete,
+      (project) =>
+        (project.publicationStatus === "PUBLISHED"
+          ? isProjectComplete(project)
+          : isProjectReadyToPublish(project)) === wantComplete,
     );
   }
 

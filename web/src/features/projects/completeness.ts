@@ -18,9 +18,20 @@ function hasDate(value: string | null | undefined): boolean {
   return Boolean(value && !Number.isNaN(new Date(value).getTime()));
 }
 
+export interface ProjectCompletenessOptions {
+  /**
+   * Defaults to `true` (strict published/SEO completeness requiring `publishedAt` and `updatedAt`).
+   * Set to `false` when evaluating publish readiness for a `DRAFT`/`ARCHIVED` dossier before
+   * `resolvePublicationTransition` stamps `publishedAt`.
+   */
+  requireSystemTimestamps?: boolean;
+}
+
 export function getProjectCompletenessIssues(
   project: ProjectSummary,
+  options: ProjectCompletenessOptions = {},
 ): ProjectCompletenessIssue[] {
+  const { requireSystemTimestamps = true } = options;
   const issues: ProjectCompletenessIssue[] = [];
   const ensureField = (condition: boolean, field: string, label: string) => {
     if (!condition) issues.push({ field, label });
@@ -84,12 +95,29 @@ export function getProjectCompletenessIssues(
     "commercialDisclosure",
     "Công bố quan hệ thương mại",
   );
-  ensureField(hasDate(project.publishedAt), "publishedAt", "Ngày xuất bản");
-  ensureField(hasDate(project.updatedAt), "updatedAt", "Ngày cập nhật");
+  if (requireSystemTimestamps) {
+    ensureField(hasDate(project.publishedAt), "publishedAt", "Ngày xuất bản");
+    ensureField(hasDate(project.updatedAt), "updatedAt", "Ngày cập nhật");
+  }
 
   return issues;
 }
 
-export function isProjectComplete(project: ProjectSummary): boolean {
-  return getProjectCompletenessIssues(project).length === 0;
+export function getProjectPublishReadinessIssues(
+  project: ProjectSummary,
+): ProjectCompletenessIssue[] {
+  return getProjectCompletenessIssues(project, {
+    requireSystemTimestamps: false,
+  });
+}
+
+export function isProjectComplete(
+  project: ProjectSummary,
+  options?: ProjectCompletenessOptions,
+): boolean {
+  return getProjectCompletenessIssues(project, options).length === 0;
+}
+
+export function isProjectReadyToPublish(project: ProjectSummary): boolean {
+  return getProjectPublishReadinessIssues(project).length === 0;
 }

@@ -119,7 +119,12 @@ import {
   parseAreaSqmValue,
   parsePricePerSqmRangeText,
 } from "@/features/projects/compare";
-import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import {
+  getProjectCompletenessIssues,
+  getProjectPublishReadinessIssues,
+  isProjectComplete,
+  isProjectReadyToPublish,
+} from "@/features/projects/completeness";
 import {
   collectFloorPlanUnits,
   collectTowerUnitTypes,
@@ -265,6 +270,37 @@ test("project-completeness accepts R2 /api/media/... thumbnailUrl and reports mi
   );
   assert.ok(missingIssues.some((item) => item.field === "thumbnailUrl"));
   assert.ok(missingIssues.some((item) => item.field === "legalSourceUrl"));
+});
+
+test("project-completeness separates publish readiness from published SEO completeness", () => {
+  const draftReady = buildCompleteProject({
+    publicationStatus: "DRAFT",
+    publishedAt: null,
+    updatedAt: undefined,
+  });
+
+  // Publish readiness ignores system-managed timestamps so drafts can be published in Admin
+  assert.deepEqual(getProjectPublishReadinessIssues(draftReady), []);
+  assert.equal(isProjectReadyToPublish(draftReady), true);
+
+  // Strict default remains required for published/SEO/sitemap completeness
+  const strictIssues = getProjectCompletenessIssues(draftReady);
+  assert.equal(isProjectComplete(draftReady), false);
+  assert.ok(strictIssues.some((item) => item.field === "publishedAt"));
+  assert.ok(strictIssues.some((item) => item.field === "updatedAt"));
+
+  // Missing editorial/legal fields still block publish readiness
+  const draftMissingEditorial = buildCompleteProject({
+    publicationStatus: "DRAFT",
+    publishedAt: null,
+    updatedAt: undefined,
+    description: "Quá ngắn",
+    legalSourceUrl: null,
+  });
+  const readinessIssues = getProjectPublishReadinessIssues(draftMissingEditorial);
+  assert.equal(isProjectReadyToPublish(draftMissingEditorial), false);
+  assert.ok(readinessIssues.some((item) => item.field === "description"));
+  assert.ok(readinessIssues.some((item) => item.field === "legalSourceUrl"));
 });
 
 test("lead-lifecycle.policy enforces status transitions and reopen rules", () => {
