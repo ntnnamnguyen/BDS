@@ -1,7 +1,18 @@
 import { z } from "zod";
 
 import { ARTICLE_CATEGORIES } from "@/features/insights/schemas";
-import { MEDIA_FOLDERS } from "@/features/media/schemas";
+import {
+  MEDIA_AI_STATUSES,
+  MEDIA_ASSET_KINDS,
+  MEDIA_ENTITY_TYPES,
+  MEDIA_FOLDERS,
+} from "@/features/media/schemas";
+
+export const MCP_AI_WRITABLE_MEDIA_STATUSES = [
+  "PENDING",
+  "ANALYZED",
+  "SKIPPED",
+] as const;
 import { POI_CATEGORIES } from "@/features/pois/schemas";
 import { POI_OPERATIONAL_STATUSES } from "@/features/pois/visuals";
 import { HANOI_AREA_KEYS } from "@/features/projects/areas";
@@ -283,13 +294,62 @@ export const upsertPoiLandmarkInputSchema = z.object({
   verifyCoordinates: z.boolean().default(true),
 });
 
+const mcpMediaScopeSchema = z.object({
+  entityType: z.enum(MEDIA_ENTITY_TYPES),
+  entityId: z.string().trim().min(1).max(120),
+});
+
 // 16. list_media_assets
-export const listMediaAssetsInputSchema = z.object({
-  folder: z.enum(MEDIA_FOLDERS).optional(),
-  search: z.string().trim().max(160).optional(),
-  page: z.number().int().min(1).default(1),
-  limit: z.number().int().min(1).max(50).default(20),
-  includeUsage: z.boolean().default(false),
+export const listMediaAssetsInputSchema = z
+  .object({
+    entityType: z.enum(MEDIA_ENTITY_TYPES).optional(),
+    entityId: z.string().trim().min(1).max(120).optional(),
+    unscoped: z.boolean().optional(),
+    assetKind: z.enum(MEDIA_ASSET_KINDS).optional(),
+    folder: z.enum(MEDIA_FOLDERS).optional(),
+    aiStatus: z.enum(MEDIA_AI_STATUSES).optional(),
+    usage: z.enum(["all", "unused", "used"]).optional(),
+    search: z.string().trim().max(160).optional(),
+    page: z.number().int().min(1).default(1),
+    limit: z.number().int().min(1).max(30).default(20),
+    includeUsage: z.boolean().default(false),
+  })
+  .superRefine((val, ctx) => {
+    if (val.entityId && !val.entityType) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["entityType"],
+        message: "Truyền entityId bắt buộc phải kèm entityType.",
+      });
+    }
+    if (val.unscoped === true && (val.entityType || val.entityId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["unscoped"],
+        message: "unscoped=true không được kết hợp với entityType hoặc entityId.",
+      });
+    }
+  });
+
+// 17. inspect_media_asset
+export const inspectMediaAssetInputSchema = z.object({
+  mediaId: z.string().uuid(),
+});
+
+// 18. update_media_metadata
+export const updateMediaMetadataInputSchema = z.object({
+  mediaId: z.string().uuid(),
+  assetKind: z.enum(MEDIA_ASSET_KINDS).optional(),
+  title: z.string().trim().max(200).optional(),
+  altText: z.string().trim().max(300).optional(),
+  caption: z.string().trim().max(500).optional(),
+  aiSummary: z.string().trim().max(1000).optional(),
+  aiTags: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  aiStatus: z.enum(MCP_AI_WRITABLE_MEDIA_STATUSES).optional(),
+  capturedAt: z.string().trim().max(40).optional(),
+  sourceCredit: z.string().trim().max(200).optional(),
+  addScopes: z.array(mcpMediaScopeSchema).max(10).optional(),
+  removeScopes: z.array(mcpMediaScopeSchema).max(10).optional(),
 });
 
 export interface InternalMcpToolSpec {
@@ -398,8 +458,23 @@ export const INTERNAL_MCP_TOOL_SPECS: readonly InternalMcpToolSpec[] = [
   },
   {
     name: "list_media_assets",
-    description: "List ACTIVE R2 media URLs for reuse in projects and articles.",
+    description:
+      "List ACTIVE R2 media filtered by scope, assetKind, aiStatus, or usage.",
     inputSchema: listMediaAssetsInputSchema,
     annotations: READ_ONLY_ANNOTATIONS,
+  },
+  {
+    name: "inspect_media_asset",
+    description:
+      "Inspect a media asset metadata and preview image for AI vision tagging.",
+    inputSchema: inspectMediaAssetInputSchema,
+    annotations: READ_ONLY_ANNOTATIONS,
+  },
+  {
+    name: "update_media_metadata",
+    description:
+      "Update media taxonomy, SEO text, AI summary/tags, and scopes (cannot set VERIFIED).",
+    inputSchema: updateMediaMetadataInputSchema,
+    annotations: WRITE_UPDATE_ANNOTATIONS,
   },
 ] as const;

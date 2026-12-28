@@ -3,15 +3,25 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  batchAssignAdminMediaScope,
   deleteAdminMedia,
   getAdminMedia,
   getAdminMediaUsage,
   reconcileAdminMedia,
+  reconcileAllAdminMediaUsage,
+  updateAdminMediaMetadata,
   uploadAdminMedia,
+  type UploadAdminMediaOptions,
 } from "@/features/media/api.server";
 import {
+  MEDIA_ASSET_KINDS,
+  mediaScopeInputSchema,
   mediaUsageReferenceSchema,
+  type MediaAiStatus,
+  type MediaAssetKind,
+  type MediaEntityType,
   type MediaItem,
+  type MediaScopeInput,
   type MediaUsageReference,
   type MediaUsageSummary,
 } from "@/features/media/schemas";
@@ -26,6 +36,91 @@ import {
   runActionResult,
 } from "@/lib/api/errors";
 import type { ActionResult, PaginationMeta } from "@/lib/api/schemas";
+import type { ReconcileMediaUsageResult } from "@/server/media/media-links.service";
+
+const VALID_ASSET_KINDS = new Set<string>(MEDIA_ASSET_KINDS);
+
+function parseOptionalUploadOptions(
+  formData: FormData,
+): { options: UploadAdminMediaOptions } | { error: string; code: string } {
+  const folderEntry = formData.get("folder");
+  const assetKindEntry = formData.get("assetKind");
+  const scopesEntry = formData.get("scopes");
+  const titleEntry = formData.get("title");
+  const altTextEntry = formData.get("altText");
+  const captionEntry = formData.get("caption");
+  const capturedAtEntry = formData.get("capturedAt");
+  const sourceCreditEntry = formData.get("sourceCredit");
+  const previewEntry = formData.get("preview");
+
+  let assetKind: MediaAssetKind | undefined;
+  if (typeof assetKindEntry === "string" && assetKindEntry.trim().length > 0) {
+    const clean = assetKindEntry.trim().toUpperCase();
+    if (!VALID_ASSET_KINDS.has(clean)) {
+      return {
+        code: "INVALID_MEDIA_ASSET_KIND",
+        error: "Loại tài sản media (assetKind) không hợp lệ.",
+      };
+    }
+    assetKind = clean as MediaAssetKind;
+  }
+
+  let scopes: MediaScopeInput[] | undefined;
+  if (typeof scopesEntry === "string" && scopesEntry.trim().length > 0) {
+    try {
+      const decoded: unknown = JSON.parse(scopesEntry);
+      const parsed = mediaScopeInputSchema.array().safeParse(decoded);
+      if (!parsed.success) {
+        return {
+          code: "INVALID_MEDIA_SCOPES",
+          error: "Danh sách phạm vi gán media (scopes) không hợp lệ.",
+        };
+      }
+      scopes = parsed.data;
+    } catch {
+      return {
+        code: "INVALID_MEDIA_SCOPES",
+        error: "Trường scopes phải là chuỗi JSON hợp lệ.",
+      };
+    }
+  }
+
+  let previewFile: File | null = null;
+  if (previewEntry instanceof File && previewEntry.size > 0) {
+    if (isSvgFile(previewEntry)) {
+      return {
+        code: "MEDIA_UNSUPPORTED_TYPE",
+        error: "Định dạng SVG đã bị tắt cho ảnh preview.",
+      };
+    }
+    previewFile = previewEntry;
+  }
+
+  return {
+    options: {
+      folder:
+        typeof folderEntry === "string" && folderEntry.trim().length > 0
+          ? folderEntry.trim()
+          : undefined,
+      assetKind,
+      scopes,
+      title: typeof titleEntry === "string" ? titleEntry.trim() || null : undefined,
+      altText:
+        typeof altTextEntry === "string" ? altTextEntry.trim() || null : undefined,
+      caption:
+        typeof captionEntry === "string" ? captionEntry.trim() || null : undefined,
+      capturedAt:
+        typeof capturedAtEntry === "string"
+          ? capturedAtEntry.trim() || null
+          : undefined,
+      sourceCredit:
+        typeof sourceCreditEntry === "string"
+          ? sourceCreditEntry.trim() || null
+          : undefined,
+      previewFile,
+    },
+  };
+}
 
 export type ListMediaActionResult =
   | {
@@ -43,11 +138,16 @@ export async function listMediaAction(
     | string
     | {
         folder?: string;
+        entityType?: MediaEntityType;
+        entityId?: string;
+        unscoped?: boolean;
+        assetKind?: MediaAssetKind;
+        aiStatus?: MediaAiStatus;
         search?: string;
         page?: number;
         limit?: number;
         includeUsage?: boolean;
-        usage?: "all" | "unused";
+        usage?: "all" | "unused" | "used";
       },
 ): Promise<ListMediaActionResult> {
   const params = typeof input === "string" ? { folder: input } : (input ?? {});
@@ -56,6 +156,11 @@ export async function listMediaAction(
       page: params.page ?? 1,
       limit: params.limit ?? 24,
       folder: params.folder?.trim() || undefined,
+      entityType: params.entityType,
+      entityId: params.entityId?.trim() || undefined,
+      unscoped: params.unscoped,
+      assetKind: params.assetKind,
+      aiStatus: params.aiStatus,
       search: params.search?.trim() || undefined,
       includeUsage: params.includeUsage ?? false,
       usage: params.usage,
@@ -72,6 +177,7 @@ export type UploadMediaActionResult =
   | {
       success: true;
       media: MediaItem;
+      deduplicated?: boolean;
     }
   | {
       success: false;
@@ -83,11 +189,6 @@ export async function uploadMediaAction(
   formData: FormData,
 ): Promise<UploadMediaActionResult> {
   const fileEntry = formData.get("file");
-  const folderEntry = formData.get("folder");
-  const folder =
-    typeof folderEntry === "string" && folderEntry.trim().length > 0
-      ? folderEntry.trim()
-      : undefined;
 
   if (!(fileEntry instanceof File) || fileEntry.size <= 0) {
     return {
@@ -114,12 +215,25 @@ export async function uploadMediaAction(
     };
   }
 
+  const parsedOptions = parseOptionalUploadOptions(formData);
+  if ("error" in parsedOptions) {
+    return {
+      success: false,
+      code: parsedOptions.code,
+      error: parsedOptions.error,
+    };
+  }
+
   try {
-    const media = await uploadAdminMedia(fileEntry, folder);
+    const { media, deduplicated } = await uploadAdminMedia(
+      fileEntry,
+      parsedOptions.options,
+    );
     revalidatePath("/admin/media");
     return {
       success: true,
       media,
+      deduplicated,
     };
   } catch (error: unknown) {
     logUnexpectedActionError("uploadMediaAction", error);
@@ -132,6 +246,67 @@ export async function uploadMediaAction(
       ),
     };
   }
+}
+
+export type UpdateMediaMetadataActionResult =
+  | { success: true; media: MediaItem }
+  | { success: false; error: string };
+
+export async function updateMediaMetadataAction(
+  id: string,
+  payload: unknown,
+): Promise<UpdateMediaMetadataActionResult> {
+  const cleanId = id.trim();
+  if (!cleanId) {
+    return { success: false, error: "Thiếu mã tệp media." };
+  }
+  return runActionResult(async (): Promise<UpdateMediaMetadataActionResult> => {
+    const media = await updateAdminMediaMetadata(cleanId, payload);
+    revalidatePath("/admin/media");
+    return { success: true, media };
+  }, "Không thể cập nhật metadata tệp media.", "updateMediaMetadataAction");
+}
+
+export type BatchAssignMediaScopeActionResult =
+  | { success: true; updatedCount: number }
+  | { success: false; error: string };
+
+export async function batchAssignMediaScopeAction(
+  mediaIds: string[],
+  scope: MediaScopeInput,
+): Promise<BatchAssignMediaScopeActionResult> {
+  const parsedScope = mediaScopeInputSchema.safeParse(scope);
+  if (!parsedScope.success) {
+    return { success: false, error: "Phạm vi gán media không hợp lệ." };
+  }
+  return runActionResult(
+    async (): Promise<BatchAssignMediaScopeActionResult> => {
+      const result = await batchAssignAdminMediaScope(
+        mediaIds,
+        parsedScope.data,
+      );
+      revalidatePath("/admin/media");
+      return { success: true, updatedCount: result.updatedCount };
+    },
+    "Không thể gán phạm vi hàng loạt cho tệp media.",
+    "batchAssignMediaScopeAction",
+  );
+}
+
+export type ReconcileMediaUsageActionResult =
+  | { success: true; result: ReconcileMediaUsageResult }
+  | { success: false; error: string };
+
+export async function reconcileMediaUsageLinksAction(): Promise<ReconcileMediaUsageActionResult> {
+  return runActionResult(
+    async (): Promise<ReconcileMediaUsageActionResult> => {
+      const result = await reconcileAllAdminMediaUsage();
+      revalidatePath("/admin/media");
+      return { success: true, result };
+    },
+    "Không thể đối soát lại liên kết sử dụng media.",
+    "reconcileMediaUsageLinksAction",
+  );
 }
 
 export type MediaUsageActionResult =

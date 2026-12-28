@@ -39,10 +39,9 @@ export interface McpToolAnnotations {
   openWorldHint?: boolean;
 }
 
-export interface McpToolResultContentItem {
-  type: "text";
-  text: string;
-}
+export type McpToolResultContentItem =
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string };
 
 export interface McpToolResult {
   content: McpToolResultContentItem[];
@@ -184,6 +183,12 @@ export function isMcpToolResult(value: unknown): value is McpToolResult {
   if (value.isError !== undefined && typeof value.isError !== "boolean") {
     return false;
   }
+  if (
+    value.structuredContent !== undefined &&
+    !isPlainObject(value.structuredContent)
+  ) {
+    return false;
+  }
   return value.content.every((item) => {
     if (!isPlainObject(item) || typeof item.type !== "string") {
       return false;
@@ -191,7 +196,15 @@ export function isMcpToolResult(value: unknown): value is McpToolResult {
     if (item.type === "text") {
       return typeof item.text === "string";
     }
-    return true;
+    if (item.type === "image") {
+      return (
+        typeof item.data === "string" &&
+        item.data.length > 0 &&
+        typeof item.mimeType === "string" &&
+        item.mimeType.startsWith("image/")
+      );
+    }
+    return false;
   });
 }
 

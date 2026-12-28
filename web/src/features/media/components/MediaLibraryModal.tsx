@@ -20,9 +20,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ResponsiveImage } from "@/components/ui/responsive-image";
+import type { MediaScopeValue } from "@/features/media/components/MediaScopeContext";
 import {
-  MEDIA_FOLDER_LABELS,
-  MEDIA_FOLDERS,
+  MEDIA_ASSET_KIND_LABELS,
+  MEDIA_ASSET_KINDS,
+  type MediaAssetKind,
   type MediaItem,
 } from "@/features/media/schemas";
 import {
@@ -35,7 +37,10 @@ interface MediaLibraryModalProps {
   onOpenChange: (open: boolean) => void;
   selectedUrl: string;
   items: readonly MediaItem[];
-  activeFolderFilter: string;
+  scope?: MediaScopeValue | null;
+  scopeMode?: "scoped" | "all";
+  activeAssetKindFilter?: MediaAssetKind | "";
+  activeFolderFilter?: string;
   searchQuery: string;
   page: number;
   totalPages: number;
@@ -43,10 +48,25 @@ interface MediaLibraryModalProps {
   isLoading: boolean;
   isUploading: boolean;
   onSearchQueryChange: (value: string) => void;
-  onSelectFolder: (folder: string) => void;
-  onLoadPage: (opts: { folder?: string; search?: string; page?: number }) => void;
+  onScopeModeChange?: (mode: "scoped" | "all") => void;
+  onSelectAssetKind?: (assetKind: MediaAssetKind | "") => void;
+  onSelectFolder?: (folder: string) => void;
+  onLoadPage: (opts: {
+    scopeMode?: "scoped" | "all";
+    assetKind?: MediaAssetKind | "";
+    folder?: string;
+    search?: string;
+    page?: number;
+  }) => void;
   onSelectItem: (url: string) => void;
+  onSelectAsset?: (asset: MediaItem) => void;
   onRequestUpload: () => void;
+}
+
+function getScopeTabLabel(scope: MediaScopeValue): string {
+  if (scope.entityType === "ARTICLE") return "Của bài viết này";
+  if (scope.entityType === "AREA") return "Của khu vực này";
+  return "Của dự án này";
 }
 
 /** Modal browser for selecting or uploading files in the Cloudflare R2 media library. */
@@ -55,7 +75,9 @@ export function MediaLibraryModal({
   onOpenChange,
   selectedUrl,
   items,
-  activeFolderFilter,
+  scope = null,
+  scopeMode = "all",
+  activeAssetKindFilter = "",
   searchQuery,
   page,
   totalPages,
@@ -63,9 +85,11 @@ export function MediaLibraryModal({
   isLoading,
   isUploading,
   onSearchQueryChange,
-  onSelectFolder,
+  onScopeModeChange,
+  onSelectAssetKind,
   onLoadPage,
   onSelectItem,
+  onSelectAsset,
   onRequestUpload,
 }: MediaLibraryModalProps) {
   return (
@@ -73,15 +97,55 @@ export function MediaLibraryModal({
       <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col bg-white p-6">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <ImageIcon size={18} className="text-indigo-600" aria-hidden="true" />
+            <ImageIcon size={18} className="text-[#1F3A32]" aria-hidden="true" />
             Chọn tệp từ Thư viện Media (Cloudflare R2)
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            Nhấn vào một tệp bên dưới để gắn trực tiếp vào dự án, hoặc tải tệp mới (JPG, PNG, WEBP, AVIF, GIF, PDF).
+            Chọn tệp sẵn có hoặc tải tệp mới (JPG, PNG, WEBP, AVIF, GIF, PDF).
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 pb-3 border-b border-slate-100">
+          {scope && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-slate-200 bg-slate-50 p-1.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onScopeModeChange?.("scoped");
+                    onLoadPage({ scopeMode: "scoped", page: 1 });
+                  }}
+                  className={`rounded-[4px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    scopeMode === "scoped"
+                      ? "bg-[#1F3A32] text-white"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  {getScopeTabLabel(scope)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onScopeModeChange?.("all");
+                    onLoadPage({ scopeMode: "all", page: 1 });
+                  }}
+                  className={`rounded-[4px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    scopeMode === "all"
+                      ? "bg-[#1F3A32] text-white"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  Toàn thư viện
+                </button>
+              </div>
+              {scope.label && (
+                <span className="text-[11px] font-medium text-slate-500 truncate max-w-[260px] pr-1">
+                  {scope.label}
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="relative flex-1 min-w-[180px]">
               <Search
@@ -99,15 +163,15 @@ export function MediaLibraryModal({
                     onLoadPage({ search: searchQuery, page: 1 });
                   }
                 }}
-                placeholder="Tìm tên tệp hoặc publicId..."
+                placeholder="Tìm tiêu đề, mô tả AI, tên tệp..."
                 aria-label="Tìm tệp trong thư viện"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-[4px] border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:border-[#1F3A32] focus:bg-white focus:outline-none"
               />
             </div>
             <button
               type="button"
               onClick={() => onLoadPage({ search: searchQuery, page: 1 })}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-[4px] border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Tìm
             </button>
@@ -115,7 +179,7 @@ export function MediaLibraryModal({
               type="button"
               disabled={isUploading}
               onClick={onRequestUpload}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#1F3A32] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162B25] disabled:opacity-50 cursor-pointer"
             >
               {isUploading ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -130,32 +194,32 @@ export function MediaLibraryModal({
             <button
               type="button"
               onClick={() => {
-                onSelectFolder("");
-                onLoadPage({ folder: "", page: 1 });
+                onSelectAssetKind?.("");
+                onLoadPage({ assetKind: "", page: 1 });
               }}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all border ${
-                activeFolderFilter === ""
-                  ? "bg-indigo-600 text-white border-indigo-600"
+              className={`rounded-[4px] px-2.5 py-1 text-xs font-semibold transition-all border cursor-pointer ${
+                activeAssetKindFilter === ""
+                  ? "bg-[#1F3A32] text-white border-[#1F3A32]"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              Tất cả
+              Tất cả loại
             </button>
-            {MEDIA_FOLDERS.map((itemFolder) => (
+            {MEDIA_ASSET_KINDS.map((kind) => (
               <button
-                key={itemFolder}
+                key={kind}
                 type="button"
                 onClick={() => {
-                  onSelectFolder(itemFolder);
-                  onLoadPage({ folder: itemFolder, page: 1 });
+                  onSelectAssetKind?.(kind);
+                  onLoadPage({ assetKind: kind, page: 1 });
                 }}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all border ${
-                  activeFolderFilter === itemFolder
-                    ? "bg-indigo-600 text-white border-indigo-600"
+                className={`rounded-[4px] px-2.5 py-1 text-xs font-semibold transition-all border cursor-pointer ${
+                  activeAssetKindFilter === kind
+                    ? "bg-[#1F3A32] text-white border-[#1F3A32]"
                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                 }`}
               >
-                {MEDIA_FOLDER_LABELS[itemFolder]}
+                {MEDIA_ASSET_KIND_LABELS[kind]}
               </button>
             ))}
           </div>
@@ -164,12 +228,24 @@ export function MediaLibraryModal({
         <div className="flex-1 overflow-y-auto min-h-[280px] pr-1">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-2">
-              <Loader2 size={24} className="animate-spin text-indigo-500" aria-hidden="true" />
+              <Loader2 size={24} className="animate-spin text-[#1F3A32]" aria-hidden="true" />
               <span className="text-xs">Đang tải thư viện Media...</span>
             </div>
           ) : items.length === 0 ? (
-            <div className="py-16 text-center text-xs text-slate-400 italic">
-              Chưa có tệp nào phù hợp. Nhấn &quot;Tải tệp mới&quot; để tải lên.
+            <div className="py-16 text-center text-xs text-slate-400 italic space-y-2">
+              <p>Chưa có tệp nào phù hợp trong phạm vi đang chọn.</p>
+              {scope && scopeMode === "scoped" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onScopeModeChange?.("all");
+                    onLoadPage({ scopeMode: "all", page: 1 });
+                  }}
+                  className="rounded-[4px] border border-slate-300 bg-white px-3 py-1 text-xs font-semibold not-italic text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Xem toàn thư viện
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -177,6 +253,10 @@ export function MediaLibraryModal({
                 const isSelected = item.url === selectedUrl;
                 const isPdf = isPdfMediaUrl(item.url);
                 const canPreviewImage = isPreviewableImageUrl(item.url);
+                const displayTitle =
+                  item.title?.trim() ||
+                  item.fileName ||
+                  item.publicId.split("/").pop();
 
                 return (
                   <button
@@ -184,12 +264,13 @@ export function MediaLibraryModal({
                     type="button"
                     onClick={() => {
                       onSelectItem(item.url);
+                      onSelectAsset?.(item);
                       onOpenChange(false);
                     }}
-                    className={`group relative rounded-xl border overflow-hidden text-left transition-all cursor-pointer ${
+                    className={`group relative rounded-[4px] border overflow-hidden text-left transition-all cursor-pointer ${
                       isSelected
-                        ? "border-indigo-600 ring-2 ring-indigo-500/20 bg-indigo-50/20"
-                        : "border-slate-200 hover:border-indigo-300 bg-white"
+                        ? "border-[#1F3A32] ring-2 ring-[#1F3A32]/20 bg-[#EDF3F0]/30"
+                        : "border-slate-200 hover:border-[#8DB3A4] bg-white"
                     }`}
                   >
                     <div className="relative aspect-video bg-slate-100 flex items-center justify-center overflow-hidden">
@@ -198,27 +279,27 @@ export function MediaLibraryModal({
                       ) : canPreviewImage ? (
                         <ResponsiveImage
                           src={item.url}
-                          alt={item.fileName || item.publicId}
+                          alt={item.altText || displayTitle || item.publicId}
                           preset="thumb"
                           fill
                           sizes="(min-width: 768px) 180px, (min-width: 640px) 33vw, 50vw"
                           className="object-cover group-hover:scale-105 transition-transform"
                         />
                       ) : (
-                        <FileText size={28} className="text-indigo-600" aria-hidden="true" />
+                        <FileText size={28} className="text-[#1F3A32]" aria-hidden="true" />
                       )}
                     </div>
-                    <div className="p-2">
+                    <div className="p-2 space-y-0.5">
                       <div className="text-xs font-semibold text-slate-700 truncate">
-                        {item.fileName || item.publicId.split("/").pop()}
+                        {displayTitle}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono truncate">
-                        {item.folder || "ho-so-chung-cu"}
+                      <div className="text-[10px] text-slate-500 truncate">
+                        {MEDIA_ASSET_KIND_LABELS[item.assetKind]}
                       </div>
                     </div>
                     {isSelected && (
-                      <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                        <Check size={13} aria-hidden="true" />
+                      <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-[4px] bg-[#1F3A32] text-white flex items-center justify-center shadow-xs">
+                        <Check size={12} aria-hidden="true" />
                       </div>
                     )}
                   </button>
@@ -238,7 +319,7 @@ export function MediaLibraryModal({
                 type="button"
                 disabled={page <= 1 || isLoading}
                 onClick={() => onLoadPage({ page: page - 1 })}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft size={13} aria-hidden="true" />
                 Trước
@@ -247,7 +328,7 @@ export function MediaLibraryModal({
                 type="button"
                 disabled={page >= totalPages || isLoading}
                 onClick={() => onLoadPage({ page: page + 1 })}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
                 Sau
                 <ChevronRight size={13} aria-hidden="true" />

@@ -15,7 +15,7 @@ import {
   type PostSummary,
   type UpdateArticleInput,
 } from "@/features/insights/schemas";
-import { Prisma, PublicationStatus } from "@/generated/prisma/client";
+import { MediaEntityType, Prisma, PublicationStatus } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
 import { slugifyVietnamese } from "@/lib/format";
 import { hasAdminPermission, type AdminActorProfile } from "@/lib/rbac";
@@ -26,6 +26,11 @@ import {
   isPrismaUniqueConstraintError,
   toDiagnosticDatabaseError,
 } from "@/server/db/prisma-errors";
+import {
+  cleanupEntityMediaLinks,
+  runSafeUsageSync,
+  syncArticleMediaUsageLinks,
+} from "@/server/media/media-links.service";
 import {
   applyPublicationTransition,
   resolvePublicationAuditAction,
@@ -374,6 +379,10 @@ export async function createArticle(
     },
   });
 
+  await runSafeUsageSync("article.createArticle", () =>
+    syncArticleMediaUsageLinks(prisma, created.id),
+  );
+
   await recordAudit({
     actor,
     action: "ARTICLE_CREATED",
@@ -425,6 +434,10 @@ export async function updateArticle(
       where: { id },
       data: buildArticleUpdateData(input, transition),
     });
+
+    await runSafeUsageSync("article.updateArticle", () =>
+      syncArticleMediaUsageLinks(prisma, id),
+    );
 
     await recordAudit({
       actor,
@@ -479,4 +492,8 @@ export async function deleteDraftArticle(
     findExists: () =>
       prisma.article.findUnique({ where: { id }, select: { id: true } }),
   });
+
+  await runSafeUsageSync("article.deleteDraftArticle", () =>
+    cleanupEntityMediaLinks(prisma, MediaEntityType.ARTICLE, id),
+  );
 }

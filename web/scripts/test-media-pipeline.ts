@@ -295,20 +295,27 @@ test("5) Server upload route, /api/media serving route, and media.service satisf
 
   // Media service usage filtering & lazy loading contracts
   assert.ok(
+    !mediaService.includes("loadMediaUsageTargets"),
+    "media.service.ts must replace full-table loadMediaUsageTargets with MediaLink queries",
+  );
+  assert.ok(
     mediaService.includes("includeUsage") &&
       mediaService.includes("shouldLoadUsage"),
     "media.service.ts must support includeUsage option to skip usage scan",
   );
   assert.ok(
-    /shouldLoadUsage[\s\S]{0,120}loadMediaUsageTargets\(prisma\)/.test(
+    /shouldLoadUsage[\s\S]{0,120}loadUsageCountMapByMediaIds\(prisma/.test(
       mediaService,
-    ),
-    "media.service.ts must guard loadMediaUsageTargets(prisma) behind shouldLoadUsage",
+    ) && mediaService.includes("MediaLinkRole.USAGE"),
+    "media.service.ts must guard MediaLink USAGE count loading behind shouldLoadUsage",
   );
   assert.ok(
     mediaService.includes('query.usage === "unused"') &&
-      /\.length === 0/.test(mediaService),
-    "media.service.ts must filter unused items when query.usage === 'unused'",
+      mediaService.includes('query.usage === "used"') &&
+      /links:\s*\{\s*none:\s*\{\s*linkRole:\s*MediaLinkRole\.USAGE/.test(
+        mediaService,
+      ),
+    "media.service.ts must filter unused/used items at SQL level via MediaLink",
   );
 });
 

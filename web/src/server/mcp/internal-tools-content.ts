@@ -20,12 +20,15 @@ import {
 import {
   checkArticleEditorialGateInputSchema,
   getArticleInputSchema,
+  inspectMediaAssetInputSchema,
   listArticlesInputSchema,
   listMediaAssetsInputSchema,
   listPoisInputSchema,
+  updateMediaMetadataInputSchema,
   upsertArticleDraftInputSchema,
   upsertPoiLandmarkInputSchema,
 } from "@/lib/mcp/internal-tool-schemas";
+import type { McpToolResult } from "@/lib/mcp/protocol";
 import {
   createArticle,
   findAdminArticleById,
@@ -33,7 +36,11 @@ import {
   updateArticle,
 } from "@/server/articles/articles.service";
 import { getPrisma } from "@/server/db/prisma";
-import { listMediaItems } from "@/server/media/media.service";
+import {
+  inspectMediaAssetForMcp,
+  listMediaItems,
+  updateMediaMetadata,
+} from "@/server/media/media.service";
 import {
   createPoiLandmark,
   listPoiLandmarks,
@@ -384,13 +391,92 @@ export function createContentToolHandlers(): Record<
     list_media_assets: async (rawArgs) => {
       const query = listMediaAssetsInputSchema.parse(rawArgs);
       return listMediaItems({
+        entityType: query.entityType,
+        entityId: query.entityId,
+        unscoped: query.unscoped,
+        assetKind: query.assetKind,
         folder: query.folder,
+        aiStatus: query.aiStatus,
+        usage: query.usage,
         search: query.search,
         status: "ACTIVE",
         page: query.page ?? 1,
-        limit: Math.min(query.limit ?? 20, 50),
+        limit: Math.min(query.limit ?? 20, 30),
         includeUsage: query.includeUsage ?? false,
       });
+    },
+
+    inspect_media_asset: async (rawArgs): Promise<McpToolResult> => {
+      const input = inspectMediaAssetInputSchema.parse(rawArgs);
+      const inspected = await inspectMediaAssetForMcp(input.mediaId);
+      if (inspected.previewAvailable && inspected.image) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                { ...inspected.metadata, previewAvailable: true },
+                null,
+                2,
+              ),
+            },
+            {
+              type: "image",
+              data: inspected.image.data,
+              mimeType: inspected.image.mimeType,
+            },
+          ],
+        };
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                ...inspected.metadata,
+                previewAvailable: false,
+                reason: inspected.reason,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    },
+
+    update_media_metadata: async (rawArgs, context) => {
+      const input = updateMediaMetadataInputSchema.parse(rawArgs);
+      const emptyToNull = (val: string | undefined): string | null | undefined => {
+        if (val === undefined) return undefined;
+        return val.trim().length > 0 ? val.trim() : null;
+      };
+      return updateMediaMetadata(
+        input.mediaId,
+        {
+          ...(input.assetKind !== undefined ? { assetKind: input.assetKind } : {}),
+          ...(input.title !== undefined ? { title: emptyToNull(input.title) } : {}),
+          ...(input.altText !== undefined ? { altText: emptyToNull(input.altText) } : {}),
+          ...(input.caption !== undefined ? { caption: emptyToNull(input.caption) } : {}),
+          ...(input.aiSummary !== undefined
+            ? { aiSummary: emptyToNull(input.aiSummary) }
+            : {}),
+          ...(input.aiTags !== undefined ? { aiTags: input.aiTags } : {}),
+          ...(input.aiStatus !== undefined ? { aiStatus: input.aiStatus } : {}),
+          ...(input.capturedAt !== undefined
+            ? { capturedAt: emptyToNull(input.capturedAt) }
+            : {}),
+          ...(input.sourceCredit !== undefined
+            ? { sourceCredit: emptyToNull(input.sourceCredit) }
+            : {}),
+          ...(input.addScopes !== undefined ? { addScopes: input.addScopes } : {}),
+          ...(input.removeScopes !== undefined
+            ? { removeScopes: input.removeScopes }
+            : {}),
+        },
+        context.actor,
+      );
     },
   };
 }

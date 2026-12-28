@@ -4,6 +4,7 @@ import {
   adminCompactLabelClass,
   adminInputClass,
 } from "@/components/admin/form-styles";
+import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
 
 export interface PolicyVersionMetadata {
   versionCode: string;
@@ -111,19 +112,28 @@ export function PolicyVersionMetadataSection({
           />
         </div>
         <div className="sm:col-span-2">
-          <label className={adminCompactLabelClass} htmlFor="sp-source-url">
-            Link tài liệu gốc CĐT (PDF / Drive)
+          <label className={adminCompactLabelClass}>
+            Link tài liệu gốc CĐT (PDF / R2 Media)
           </label>
-          <input
-            id="sp-source-url"
-            type="text"
-            value={value.sourceDocumentUrl}
-            onChange={(event) =>
-              onChange({ sourceDocumentUrl: event.target.value })
-            }
-            placeholder="https://..."
-            className={`${adminInputClass} mt-1`}
-          />
+          <div className="mt-1">
+            <MediaPickerInput
+              value={value.sourceDocumentUrl}
+              onChange={(sourceDocumentUrl) => onChange({ sourceDocumentUrl })}
+              accept="pdf"
+              assetKind="SALES_DOC"
+              folder="documents"
+              placeholder="Chọn/tải PDF CSBH hoặc dán https://..."
+              onSelectAsset={(asset) => {
+                if (!value.sourceDocumentName.trim()) {
+                  const suggested =
+                    asset.title?.trim() || asset.fileName?.trim();
+                  if (suggested) {
+                    onChange({ sourceDocumentName: suggested });
+                  }
+                }
+              }}
+            />
+          </div>
         </div>
         <div className="sm:col-span-2">
           <label className={adminCompactLabelClass} htmlFor="sp-source-name">

@@ -119,6 +119,7 @@ export function GalleryFields({
               <MediaPickerInput
                 value={imageItem.url}
                 folder="projects"
+                assetKind="RENDER"
                 onChange={(url) =>
                   onChange({
                     ...data,
@@ -126,6 +127,30 @@ export function GalleryFields({
                       ...item,
                       url,
                     })),
+                  })
+                }
+                onSelectAsset={(asset) =>
+                  onChange({
+                    ...data,
+                    images: updateItemAt(data.images, index, (item) => {
+                      const nextAlt =
+                        !item.alt?.trim() || item.alt.trim() === "Hình ảnh dự án"
+                          ? asset.altText?.trim() || asset.title?.trim() || item.alt
+                          : item.alt;
+                      const nextCaption =
+                        !item.caption?.trim() ||
+                        item.caption.trim() === "Chú thích hình ảnh"
+                          ? asset.caption?.trim() || item.caption
+                          : item.caption;
+                      return {
+                        ...item,
+                        url: asset.url,
+                        alt: nextAlt,
+                        ...(nextCaption !== undefined
+                          ? { caption: nextCaption }
+                          : {}),
+                      };
+                    }),
                   })
                 }
               />

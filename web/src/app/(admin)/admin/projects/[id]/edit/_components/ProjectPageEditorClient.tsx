@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DropResult } from "@hello-pangea/dnd";
@@ -8,6 +8,7 @@ import { ChevronRight, Eye, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
+import { MediaScopeProvider } from "@/features/media/components/MediaScopeContext";
 import {
   deleteDraftProject,
   saveProjectPageAction,
@@ -196,9 +197,18 @@ export function ProjectPageEditorClient({
   };
 
   const activeBlock = editingIndex !== null ? (blocks[editingIndex] ?? null) : null;
+  const mediaScope = useMemo(
+    () => ({
+      entityType: "PROJECT" as const,
+      entityId: project.id,
+      label: name || project.name,
+    }),
+    [name, project.id, project.name],
+  );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20">
+    <MediaScopeProvider value={mediaScope}>
+      <div className="max-w-7xl mx-auto space-y-8 pb-20">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
           <Link
@@ -381,6 +391,7 @@ export function ProjectPageEditorClient({
           }
         }}
       />
-    </div>
+      </div>
+    </MediaScopeProvider>
   );
 }

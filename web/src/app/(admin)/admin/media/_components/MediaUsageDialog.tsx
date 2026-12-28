@@ -28,7 +28,10 @@ export function MediaUsageDialog({
   onClose: () => void;
 }) {
   const fileName =
-    usageTarget?.item.fileName || usageTarget?.item.publicId || "";
+    usageTarget?.item.title ||
+    usageTarget?.item.fileName ||
+    usageTarget?.item.publicId ||
+    "";
 
   return (
     <Dialog
@@ -41,7 +44,11 @@ export function MediaUsageDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-slate-900">
             {usageTarget?.deleteBlocked && (
-              <AlertTriangle size={18} className="text-amber-600" aria-hidden="true" />
+              <AlertTriangle
+                size={18}
+                className="text-amber-600"
+                aria-hidden="true"
+              />
             )}
             {usageTarget?.deleteBlocked
               ? "Không thể xóa tệp đang được sử dụng"
@@ -49,8 +56,8 @@ export function MediaUsageDialog({
           </DialogTitle>
           <DialogDescription>
             {usageTarget?.deleteBlocked
-              ? `Tệp "${fileName}" đang được gắn vào các dự án sau. Hãy gỡ hoặc thay thế ảnh trong dự án trước khi xóa.`
-              : `Danh sách dự án đang tham chiếu "${fileName}".`}
+              ? `Tệp "${fileName}" đang được gắn vào các nội dung sau. Hãy gỡ hoặc thay thế tệp trong nội dung trước khi xóa.`
+              : `Danh sách nội dung đang tham chiếu "${fileName}".`}
           </DialogDescription>
         </DialogHeader>
 
@@ -61,34 +68,41 @@ export function MediaUsageDialog({
           </div>
         ) : usageTarget && usageTarget.references.length === 0 ? (
           <p className="py-4 text-sm text-slate-600">
-            Tệp này hiện không được sử dụng trong dự án nào.
+            Tệp này hiện không được sử dụng trong nội dung nào.
           </p>
         ) : (
           <ul className="max-h-72 space-y-2 overflow-y-auto py-2">
-            {usageTarget?.references.map((reference) => (
-              <li
-                key={reference.projectId}
-                className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-slate-800 truncate">
-                    {reference.projectName}{" "}
-                    <span className="ml-1 text-[11px] font-mono text-slate-500">
-                      ({reference.publicationStatus})
-                    </span>
-                  </p>
-                  <p className="text-xs text-slate-500 truncate">
-                    Vị trí: {reference.locations.join(", ")}
-                  </p>
-                </div>
-                <Link
-                  href={`/admin/projects/${reference.projectId}/edit`}
-                  className="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#EDF3F0]"
+            {usageTarget?.references.map((reference) => {
+              const isArticle = reference.entityType === "ARTICLE";
+              const href = isArticle
+                ? `/admin/content/${reference.projectId}/edit`
+                : `/admin/projects/${reference.projectId}/edit`;
+              const actionLabel = isArticle ? "Mở bài viết" : "Mở dự án";
+              return (
+                <li
+                  key={`${reference.entityType ?? "PROJECT"}:${reference.projectId}`}
+                  className="flex items-center justify-between gap-3 rounded-[4px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
-                  Mở dự án
-                </Link>
-              </li>
-            ))}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800 truncate">
+                      {reference.projectName}{" "}
+                      <span className="ml-1 text-[11px] font-mono text-slate-500">
+                        ({reference.publicationStatus})
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">
+                      Vị trí: {reference.locations.join(", ")}
+                    </p>
+                  </div>
+                  <Link
+                    href={href}
+                    className="shrink-0 rounded-[4px] border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-[#1F3A32] hover:bg-[#EDF3F0]"
+                  >
+                    {actionLabel}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
 
@@ -96,7 +110,7 @@ export function MediaUsageDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+            className="rounded-[4px] bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
           >
             Đóng
           </button>

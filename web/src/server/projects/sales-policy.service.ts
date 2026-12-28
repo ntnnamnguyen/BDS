@@ -24,6 +24,10 @@ import {
   isPrismaUniqueConstraintError,
   toDiagnosticDatabaseError,
 } from "@/server/db/prisma-errors";
+import {
+  runSafeUsageSync,
+  syncProjectMediaUsageLinks,
+} from "@/server/media/media-links.service";
 
 const ENTITY_TYPE = "ProjectSalesPolicy";
 
@@ -230,6 +234,9 @@ export async function createProjectSalesPolicyDraft(
   }
 
   const serialized = serializeSalesPolicy(created);
+  await runSafeUsageSync("salesPolicy.createDraft", () =>
+    syncProjectMediaUsageLinks(prisma, project.id),
+  );
   await recordAudit({
     actor,
     action: "sales_policy.create_draft",
@@ -319,6 +326,9 @@ export async function updateProjectSalesPolicyDraft(
   }
 
   const serialized = serializeSalesPolicy(updated);
+  await runSafeUsageSync("salesPolicy.updateDraft", () =>
+    syncProjectMediaUsageLinks(prisma, existing.projectId),
+  );
   await recordAudit({
     actor,
     action: "sales_policy.update_draft",
@@ -385,6 +395,9 @@ export async function cloneProjectSalesPolicy(
   }
 
   const serialized = serializeSalesPolicy(cloned);
+  await runSafeUsageSync("salesPolicy.clone", () =>
+    syncProjectMediaUsageLinks(prisma, source.projectId),
+  );
   await recordAudit({
     actor,
     action: "sales_policy.clone",
@@ -597,6 +610,9 @@ export async function deleteDraftProjectSalesPolicy(
 
   const beforeState = summarizePolicyForAudit(serializeSalesPolicy(existing));
   await prisma.projectSalesPolicy.delete({ where: { id } });
+  await runSafeUsageSync("salesPolicy.deleteDraft", () =>
+    syncProjectMediaUsageLinks(prisma, existing.projectId),
+  );
 
   await recordAudit({
     actor,

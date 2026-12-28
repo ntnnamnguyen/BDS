@@ -58,6 +58,7 @@ test("all migrations apply cleanly on SQLite and create required tables and colu
       "project_quote_snapshots",
       "articles",
       "Media",
+      "media_links",
       "media_reconciliations",
       "leads",
       "lead_activities",
@@ -112,6 +113,24 @@ test("all migrations apply cleanly on SQLite and create required tables and colu
         .map((column) => String(column.name)),
     );
     assert.ok(poiColumns.has("status"), "Missing poi_landmarks.status column");
+
+    const mediaColumns = new Set(
+      db
+        .prepare('PRAGMA table_info("Media")')
+        .all()
+        .map((column) => String(column.name)),
+    );
+    for (const column of [
+      "asset_kind",
+      "ai_tags",
+      "search_text",
+      "ai_status",
+      "sha256",
+      "preview_public_id",
+      "updated_at",
+    ]) {
+      assert.ok(mediaColumns.has(column), `Missing Media.${column} column`);
+    }
 
     const statusRows = db
       .prepare('SELECT "status", COUNT(*) AS c FROM "poi_landmarks" GROUP BY "status"')
@@ -173,6 +192,17 @@ test("minimal inserts produce valid JSON array defaults and empty string leads.p
       .prepare('SELECT "phone" FROM "leads" WHERE "id" = ?')
       .get("lead-1");
     assert.equal(lead.phone, "");
+
+    db.prepare(
+      'INSERT INTO "Media" ("id", "publicId", "url") VALUES (?, ?, ?)',
+    ).run("media-1", "ho-so-chung-cu/2026/12/test.webp", "/api/media/ho-so-chung-cu/2026/12/test.webp");
+    const mediaRow = db
+      .prepare('SELECT "ai_tags", "asset_kind", "ai_status" FROM "Media" WHERE "id" = ?')
+      .get("media-1");
+    assert.equal(mediaRow.ai_tags, "[]");
+    assert.deepEqual(JSON.parse(mediaRow.ai_tags), []);
+    assert.equal(mediaRow.asset_kind, "EDITORIAL");
+    assert.equal(mediaRow.ai_status, "PENDING");
   } finally {
     db.close();
   }

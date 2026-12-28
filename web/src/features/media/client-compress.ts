@@ -1,11 +1,15 @@
 import { isSvgFile } from "@/features/media/utils";
 
-const FLOOR_PLAN_FOLDER = "floor-plans";
 const FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES = 2.5 * 1024 * 1024;
 const FLOOR_PLAN_MAX_EDGE = 3600;
 const FLOOR_PLAN_WEBP_QUALITY = 0.94;
 const DEFAULT_MAX_EDGE = 2400;
 const DEFAULT_WEBP_QUALITY = 0.88;
+
+const PREVIEW_MAX_EDGE = 768;
+const PREVIEW_WEBP_QUALITY = 0.78;
+const PREVIEW_FALLBACK_WEBP_QUALITY = 0.68;
+const PREVIEW_MAX_BYTES = 512 * 1024;
 
 export const CLIENT_COMPRESS_CONFIG = {
   defaultMaxEdge: DEFAULT_MAX_EDGE,
@@ -14,6 +18,35 @@ export const CLIENT_COMPRESS_CONFIG = {
   floorPlanWebpQuality: FLOOR_PLAN_WEBP_QUALITY,
   floorPlanPngKeepLimitBytes: FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES,
 } as const;
+
+export const PREVIEW_COMPRESS_CONFIG = {
+  maxEdge: PREVIEW_MAX_EDGE,
+  webpQuality: PREVIEW_WEBP_QUALITY,
+  fallbackWebpQuality: PREVIEW_FALLBACK_WEBP_QUALITY,
+  maxBytes: PREVIEW_MAX_BYTES,
+} as const;
+
+const HIGH_DETAIL_TARGETS = new Set([
+  "floor-plans",
+  "floor_plan",
+  "chart_map",
+  "chart-map",
+]);
+
+/**
+ * Returns true for technical drawings, floor plans, and market charts/maps
+ * that should preserve 3600px sharpness and PNGs <= 2.5MB.
+ */
+export function isHighDetailCompressionTarget(
+  folderOrKind?: string,
+): boolean {
+  const normalized = folderOrKind
+    ?.trim()
+    .toLowerCase()
+    .replace(/^ho-so-chung-cu\//, "")
+    .replace(/^\/+|\/+$/g, "");
+  return Boolean(normalized && HIGH_DETAIL_TARGETS.has(normalized));
+}
 
 export interface ClientCompressOptions {
   preserveOriginal?: boolean;
@@ -35,6 +68,23 @@ function makeSkippedResult(file: File): ClientCompressResult {
     skipped: true,
     savedBytes: 0,
   };
+}
+
+function isNonCompressibleOrUnsupported(file: File): boolean {
+  const mime = (file.type ?? "").trim().toLowerCase();
+  const name = (file.name ?? "").trim().toLowerCase();
+
+  if (
+    mime === "application/pdf" ||
+    name.endsWith(".pdf") ||
+    mime === "image/gif" ||
+    name.endsWith(".gif") ||
+    isSvgFile(file)
+  ) {
+    return true;
+  }
+
+  return Boolean(mime && !mime.startsWith("image/"));
 }
 
 function replaceExtensionWithWebp(name: string): string {
@@ -93,34 +143,23 @@ async function encodeBitmapToWebp(
  */
 export async function compressMediaFileForUpload(
   file: File,
-  folder?: string,
+  folderOrKind?: string,
   options?: ClientCompressOptions,
 ): Promise<ClientCompressResult> {
   if (file.size <= 0 || options?.preserveOriginal) {
     return makeSkippedResult(file);
   }
 
+  if (isNonCompressibleOrUnsupported(file)) {
+    return makeSkippedResult(file);
+  }
+
   const mime = (file.type ?? "").trim().toLowerCase();
   const name = (file.name ?? "").trim().toLowerCase();
-
-  if (
-    mime === "application/pdf" ||
-    name.endsWith(".pdf") ||
-    mime === "image/gif" ||
-    name.endsWith(".gif") ||
-    isSvgFile(file)
-  ) {
-    return makeSkippedResult(file);
-  }
-
-  if (mime && !mime.startsWith("image/")) {
-    return makeSkippedResult(file);
-  }
-
-  const isFloorPlan = folder?.trim().toLowerCase() === FLOOR_PLAN_FOLDER;
+  const isHighDetail = isHighDetailCompressionTarget(folderOrKind);
   const isPng = mime === "image/png" || name.endsWith(".png");
 
-  if (isFloorPlan && isPng && file.size <= FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES) {
+  if (isHighDetail && isPng && file.size <= FLOOR_PLAN_PNG_KEEP_LIMIT_BYTES) {
     return makeSkippedResult(file);
   }
 
@@ -128,8 +167,8 @@ export async function compressMediaFileForUpload(
     return makeSkippedResult(file);
   }
 
-  const maxEdge = isFloorPlan ? FLOOR_PLAN_MAX_EDGE : DEFAULT_MAX_EDGE;
-  const quality = isFloorPlan ? FLOOR_PLAN_WEBP_QUALITY : DEFAULT_WEBP_QUALITY;
+  const maxEdge = isHighDetail ? FLOOR_PLAN_MAX_EDGE : DEFAULT_MAX_EDGE;
+  const quality = isHighDetail ? FLOOR_PLAN_WEBP_QUALITY : DEFAULT_WEBP_QUALITY;
 
   let bitmap: ImageBitmap | null = null;
   try {
@@ -175,6 +214,67 @@ export async function compressMediaFileForUpload(
     };
   } catch {
     return makeSkippedResult(file);
+  } finally {
+    bitmap?.close();
+  }
+}
+
+/**
+ * Generates a lightweight <= 768px WebP preview (<= 512KB) in the browser
+ * for multimodal AI vision triage without consuming Worker CPU/RAM.
+ */
+export async function generateMediaPreviewForUpload(
+  file: File,
+): Promise<File | null> {
+  if (file.size <= 0 || isNonCompressibleOrUnsupported(file)) {
+    return null;
+  }
+
+  if (typeof createImageBitmap !== "function") {
+    return null;
+  }
+
+  let bitmap: ImageBitmap | null = null;
+  try {
+    bitmap = await createImageBitmap(file);
+    const { width, height } = bitmap;
+    if (width <= 0 || height <= 0) return null;
+
+    const scale = Math.min(1, PREVIEW_MAX_EDGE / Math.max(width, height));
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+
+    let blob = await encodeBitmapToWebp(
+      bitmap,
+      targetWidth,
+      targetHeight,
+      PREVIEW_WEBP_QUALITY,
+    );
+
+    if (blob && blob.type === "image/webp" && blob.size > PREVIEW_MAX_BYTES) {
+      blob = await encodeBitmapToWebp(
+        bitmap,
+        targetWidth,
+        targetHeight,
+        PREVIEW_FALLBACK_WEBP_QUALITY,
+      );
+    }
+
+    if (
+      !blob ||
+      blob.type !== "image/webp" ||
+      blob.size <= 0 ||
+      blob.size > PREVIEW_MAX_BYTES
+    ) {
+      return null;
+    }
+
+    return new File([blob], replaceExtensionWithWebp(file.name), {
+      type: "image/webp",
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return null;
   } finally {
     bitmap?.close();
   }

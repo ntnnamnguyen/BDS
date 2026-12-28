@@ -7,13 +7,18 @@ import type {
   UpdateProjectMetadataInput,
   UpdateProjectPageInput,
 } from "@/features/projects/schemas";
-import { PublicationStatus, type Prisma } from "@/generated/prisma/client";
+import { PublicationStatus, MediaEntityType, type Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/errors";
 import { slugifyVietnamese } from "@/lib/format";
 import { hasAdminPermission, type AdminActorProfile } from "@/lib/rbac";
 import { recordAudit } from "@/server/audit/audit.service";
 import { deleteDraftEntity } from "@/server/db/draft-delete";
 import { getPrisma } from "@/server/db/prisma";
+import {
+  cleanupEntityMediaLinks,
+  runSafeUsageSync,
+  syncProjectMediaUsageLinks,
+} from "@/server/media/media-links.service";
 import {
   resolvePublicationTransition,
   type ProjectPublicationAction,
@@ -210,6 +215,10 @@ export async function updateProjectMetadata(
       include: projectDetailInclude,
     });
 
+    await runSafeUsageSync("project.updateProjectMetadata", () =>
+      syncProjectMediaUsageLinks(prisma, id),
+    );
+
     await recordAudit({
       actor,
       action: "PROJECT_UPDATED",
@@ -264,6 +273,10 @@ export async function updateProjectPage(
     where: { projectId: id },
     select: { blocks: true, version: true },
   });
+
+  await runSafeUsageSync("project.updateProjectPage", () =>
+    syncProjectMediaUsageLinks(prisma, id),
+  );
 
   return {
     blocks: Array.isArray(updated.blocks) ? updated.blocks : [],
@@ -327,6 +340,10 @@ export async function updateProjectEditor(
     });
 
     const updated = await requireProjectDetailRow(prisma, id);
+
+    await runSafeUsageSync("project.updateProjectEditor", () =>
+      syncProjectMediaUsageLinks(prisma, id),
+    );
 
     await recordAudit({
       actor,
@@ -444,4 +461,8 @@ export async function removeDraftProject(
     findExists: () =>
       prisma.project.findUnique({ where: { id }, select: { id: true } }),
   });
+
+  await runSafeUsageSync("project.removeDraftProject", () =>
+    cleanupEntityMediaLinks(prisma, MediaEntityType.PROJECT, id),
+  );
 }

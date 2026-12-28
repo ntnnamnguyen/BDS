@@ -312,7 +312,7 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
   );
   assert.equal(pingRes.kind, "response");
 
-  // tools/list: 16 tools, < 16,000 chars, zero forbidden tokens
+  // tools/list: 18 tools, < 18,500 chars, zero forbidden tokens
   const toolsListRes = await dispatchMcpJsonRpc(
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
     registry,
@@ -326,10 +326,19 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
   const parsedTools = toolsListRes.body.result as {
     tools: Array<{ name: string; inputSchema: { required?: string[] } }>;
   };
-  assert.equal(parsedTools.tools.length, 16);
+  assert.equal(parsedTools.tools.length, 18);
   assert.ok(
-    serializedTools.length < 16_000,
-    `tools/list payload too large: ${serializedTools.length} chars (must be < 16000)`,
+    serializedTools.length < 18_500,
+    `tools/list payload too large: ${serializedTools.length} chars (must be < 18500)`,
+  );
+  assert.ok(parsedTools.tools.some((t) => t.name === "inspect_media_asset"));
+  assert.ok(parsedTools.tools.some((t) => t.name === "update_media_metadata"));
+  const updateMediaSpec = parsedTools.tools.find(
+    (t) => t.name === "update_media_metadata",
+  );
+  assert.ok(
+    !JSON.stringify(updateMediaSpec?.inputSchema ?? {}).includes('"VERIFIED"'),
+    "update_media_metadata wire schema must not expose VERIFIED",
   );
 
   for (const forbidden of [
@@ -365,7 +374,7 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
     assert.equal(listedTool?.inputSchema.required?.length ?? 0, 0);
   }
 
-  // resources/list (5), templates (2), resources/read
+  // resources/list (6), templates (2), resources/read
   const resList = await dispatchMcpJsonRpc(
     { jsonrpc: "2.0", id: 3, method: "resources/list" },
     registry,
@@ -373,7 +382,25 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
   );
   assert.equal(resList.kind, "response");
   if (resList.kind === "response" && "result" in resList.body) {
-    assert.equal((resList.body.result as { resources: unknown[] }).resources.length, 5);
+    assert.equal((resList.body.result as { resources: unknown[] }).resources.length, 6);
+  }
+
+  const readDamRes = await dispatchMcpJsonRpc(
+    {
+      jsonrpc: "2.0",
+      id: 31,
+      method: "resources/read",
+      params: { uri: "hosochungcu://specs/media-dam-taxonomy" },
+    },
+    registry,
+    {},
+  );
+  assert.equal(readDamRes.kind, "response");
+  if (readDamRes.kind === "response" && "result" in readDamRes.body) {
+    const damText =
+      (readDamRes.body.result as { contents: Array<{ text: string }> }).contents[0]
+        ?.text ?? "";
+    assert.ok(damText.includes("FLOOR_PLAN"));
   }
 
   const tplList = await dispatchMcpJsonRpc(
@@ -405,7 +432,7 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
     assert.ok(text.includes("INVESTMENT_POLICY"));
   }
 
-  // prompts/list (3) & prompts/get
+  // prompts/list (4) & prompts/get
   const promptsList = await dispatchMcpJsonRpc(
     { jsonrpc: "2.0", id: 6, method: "prompts/list" },
     registry,
@@ -413,7 +440,7 @@ test("5. dispatchMcpJsonRpc + zodToMcpInputSchema satisfies protocol, 16 tools <
   );
   assert.equal(promptsList.kind, "response");
   if (promptsList.kind === "response" && "result" in promptsList.body) {
-    assert.equal((promptsList.body.result as { prompts: unknown[] }).prompts.length, 3);
+    assert.equal((promptsList.body.result as { prompts: unknown[] }).prompts.length, 4);
   }
 
   const promptGet = await dispatchMcpJsonRpc(
@@ -535,6 +562,10 @@ test("7. Static privilege-escalation & handler invariants guard holds across all
     "deletePoiLandmark",
     "bulkImportPoiLandmarks",
     "deleteMediaItem",
+    "uploadMediaFile",
+    "uploadToR2",
+    "deleteFromR2",
+    "reconcileMediaItem",
   ];
 
   for (const rel of mcpFiles) {

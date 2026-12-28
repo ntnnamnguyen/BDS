@@ -183,21 +183,56 @@ model Article {
 }
 
 model Media {
-  id           String      @id @default(uuid())
-  publicId     String      @unique
-  url          String
-  fileName     String?
-  folder       String?
-  size         Int?
-  mimeType     String?     @map("mime_type")
-  resourceType String?     @map("resource_type")
-  width        Int?
-  height       Int?
-  pageCount    Int?        @map("page_count")
-  status       MediaStatus @default(ACTIVE)
-  deleteError  String?     @map("delete_error")
-  deletedAt    DateTime?   @map("deleted_at")
-  createdAt    DateTime    @default(now())
+  id              String         @id @default(uuid())
+  publicId        String         @unique
+  url             String
+  fileName        String?
+  folder          String?
+  size            Int?
+  mimeType        String?        @map("mime_type")
+  resourceType    String?        @map("resource_type")
+  width           Int?
+  height          Int?
+  pageCount       Int?           @map("page_count")
+  assetKind       MediaAssetKind @default(EDITORIAL) @map("asset_kind")
+  title           String?
+  altText         String?        @map("alt_text")
+  caption         String?
+  aiSummary       String?        @map("ai_summary")
+  aiTags          Json           @default("[]") @map("ai_tags")
+  searchText      String?        @map("search_text")
+  aiStatus        MediaAiStatus  @default(PENDING) @map("ai_status")
+  capturedAt      String?        @map("captured_at")
+  sourceCredit    String?        @map("source_credit")
+  sha256          String?
+  previewPublicId String?        @map("preview_public_id")
+  status          MediaStatus    @default(ACTIVE)
+  deleteError     String?        @map("delete_error")
+  deletedAt       DateTime?      @map("deleted_at")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at")
+  links           MediaLink[]
+
+  @@index([assetKind, createdAt])
+  @@index([aiStatus, createdAt])
+  @@index([sha256])
+  @@index([status, createdAt])
+}
+
+model MediaLink {
+  id         String          @id @default(uuid())
+  mediaId    String          @map("media_id")
+  media      Media           @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  entityType MediaEntityType @map("entity_type")
+  entityId   String          @map("entity_id")
+  linkRole   MediaLinkRole   @map("link_role")
+  slot       String          @default("")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@unique([mediaId, entityType, entityId, linkRole, slot])
+  @@index([entityType, entityId, linkRole])
+  @@index([mediaId, linkRole])
+  @@map("media_links")
 }
 
 model MediaReconciliation {
@@ -222,6 +257,35 @@ enum MediaStatus {
   ACTIVE
   DELETING
   DELETE_FAILED
+}
+
+enum MediaAssetKind {
+  RENDER
+  ACTUAL_PHOTO
+  FLOOR_PLAN
+  FACILITY
+  CHART_MAP
+  LEGAL_DOC
+  SALES_DOC
+  EDITORIAL
+}
+
+enum MediaAiStatus {
+  PENDING
+  ANALYZED
+  VERIFIED
+  SKIPPED
+}
+
+enum MediaEntityType {
+  PROJECT
+  ARTICLE
+  AREA
+}
+
+enum MediaLinkRole {
+  SCOPE
+  USAGE
 }
 
 model Lead {

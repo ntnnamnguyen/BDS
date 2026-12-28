@@ -7,14 +7,28 @@ import {
   FileText,
   Info,
   Loader2,
+  Pencil,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 
 import { ResponsiveImage } from "@/components/ui/responsive-image";
-import type { MediaItem } from "@/features/media/schemas";
+import {
+  MEDIA_AI_STATUS_LABELS,
+  MEDIA_ASSET_KIND_LABELS,
+  MEDIA_ENTITY_TYPE_LABELS,
+  type MediaAiStatus,
+  type MediaItem,
+} from "@/features/media/schemas";
 import { isPdfMediaUrl } from "@/features/media/utils";
 import { formatBytesVi, formatRelativeTimeVi } from "@/lib/format";
+
+const AI_STATUS_BADGE_CLASS: Record<MediaAiStatus, string> = {
+  PENDING: "bg-amber-100 text-amber-800 border border-amber-200",
+  ANALYZED: "bg-sky-100 text-sky-800 border border-sky-200",
+  VERIFIED: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+  SKIPPED: "bg-slate-200 text-slate-700 border border-slate-300",
+};
 
 function formatFileSize(bytes?: number | null): string {
   if (!bytes || bytes <= 0) return "—";
@@ -43,10 +57,13 @@ function formatMediaSpecs(item: MediaItem): string {
 
 interface MediaAssetCardProps {
   item: MediaItem;
+  isSelected: boolean;
   isCopied: boolean;
   isDeleting: boolean;
   isReconciling: boolean;
+  onToggleSelect: (id: string) => void;
   onCopyUrl: (item: MediaItem) => void;
+  onEditMetadata: (item: MediaItem) => void;
   onInspectUsage: (item: MediaItem) => void;
   onRequestDelete: (item: MediaItem) => void;
   onReconcile: (item: MediaItem) => void;
@@ -54,10 +71,13 @@ interface MediaAssetCardProps {
 
 export function MediaAssetCard({
   item,
+  isSelected,
   isCopied,
   isDeleting,
   isReconciling,
+  onToggleSelect,
   onCopyUrl,
+  onEditMetadata,
   onInspectUsage,
   onRequestDelete,
   onReconcile,
@@ -65,10 +85,19 @@ export function MediaAssetCard({
   const isPdf = isPdfMedia(item);
   const isDeleteFailed = item.status === "DELETE_FAILED";
   const specs = formatMediaSpecs(item);
-  const displayName = item.fileName || item.publicId;
+  const displayName = item.title?.trim() || item.fileName || item.publicId;
+  const scopes = item.scopes ?? [];
+  const visibleScopes = scopes.slice(0, 2);
+  const remainingScopes = Math.max(0, scopes.length - visibleScopes.length);
 
   return (
-    <div className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-[#8DB3A4] transition-all flex flex-col">
+    <div
+      className={`group bg-white rounded-[4px] border overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col ${
+        isSelected
+          ? "border-[#1F3A32] ring-2 ring-[#1F3A32]/20"
+          : "border-slate-200 hover:border-[#8DB3A4]"
+      }`}
+    >
       <div className="relative aspect-video bg-slate-100 overflow-hidden flex items-center justify-center">
         {isPdf ? (
           <div className="flex flex-col items-center gap-2 text-slate-500">
@@ -80,7 +109,7 @@ export function MediaAssetCard({
         ) : (
           <ResponsiveImage
             src={item.url}
-            alt={displayName}
+            alt={item.altText || displayName}
             preset="thumb"
             fill
             sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
@@ -88,66 +117,125 @@ export function MediaAssetCard({
           />
         )}
 
-        {item.folder && (
-          <span className="absolute top-2.5 left-2.5 rounded-md bg-slate-900/75 backdrop-blur-xs px-2 py-0.5 text-[10px] font-mono text-white">
-            {item.folder}
+        <div className="absolute top-2 left-2 flex items-center gap-1.5">
+          <label className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-white/95 border border-slate-300 shadow-xs cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelect(item.id)}
+              aria-label={`Chọn ${displayName}`}
+              className="h-3.5 w-3.5 accent-[#1F3A32] cursor-pointer"
+            />
+          </label>
+          <span className="rounded-[4px] bg-slate-900/80 backdrop-blur-xs px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            {MEDIA_ASSET_KIND_LABELS[item.assetKind]}
           </span>
-        )}
+        </div>
+
+        <div className="absolute top-2 right-2">
+          {isDeleteFailed ? (
+            <span className="rounded-[4px] bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              Lỗi xóa storage
+            </span>
+          ) : (
+            <span
+              className={`rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${AI_STATUS_BADGE_CLASS[item.aiStatus]}`}
+            >
+              {MEDIA_AI_STATUS_LABELS[item.aiStatus]}
+            </span>
+          )}
+        </div>
 
         {(item.usageCount ?? 0) > 0 && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-md bg-emerald-900/85 px-2 py-0.5 text-[10px] font-semibold text-white">
-            Đang dùng: {item.usageCount} dự án
-          </span>
-        )}
-
-        {isDeleteFailed && (
-          <span className="absolute top-2.5 right-2.5 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
-            Lỗi xóa storage
+          <span className="absolute bottom-2 left-2 rounded-[4px] bg-emerald-900/90 px-2 py-0.5 text-[10px] font-semibold text-white">
+            Đang dùng: {item.usageCount} nội dung
           </span>
         )}
       </div>
 
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-        <div>
-          <div className="text-sm font-bold text-slate-800 truncate" title={displayName}>
-            {item.fileName || item.publicId.split("/").pop()}
-          </div>
+      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+        <div className="space-y-1.5">
           <div
-            className="text-[11px] text-slate-400 font-mono truncate mt-0.5"
-            title={item.publicId}
+            className="text-sm font-bold text-slate-800 truncate"
+            title={displayName}
           >
-            {item.publicId}
+            {displayName}
           </div>
-          {specs && (
-            <div className="mt-1 text-[11px] font-medium text-[#1F3A32]">{specs}</div>
+          {item.fileName && item.title && (
+            <div
+              className="text-[11px] text-slate-400 font-mono truncate"
+              title={item.fileName}
+            >
+              {item.fileName}
+            </div>
           )}
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span className="font-mono font-medium">{formatFileSize(item.size)}</span>
+          {specs && (
+            <div className="text-[11px] font-medium text-[#1F3A32]">{specs}</div>
+          )}
+
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {visibleScopes.length === 0 ? (
+              <span className="rounded-[4px] border border-dashed border-slate-300 px-1.5 py-0.5 text-[10px] text-slate-500">
+                Inbox chưa gán
+              </span>
+            ) : (
+              visibleScopes.map((scope) => (
+                <span
+                  key={`${scope.entityType}:${scope.entityId}`}
+                  className="rounded-[4px] border border-[#C5D8CF] bg-[#EDF3F0] px-1.5 py-0.5 text-[10px] font-medium text-[#1F3A32] max-w-full truncate"
+                  title={`${MEDIA_ENTITY_TYPE_LABELS[scope.entityType]}: ${scope.label ?? scope.entityId}`}
+                >
+                  {MEDIA_ENTITY_TYPE_LABELS[scope.entityType]}:{" "}
+                  {scope.label ?? scope.entityId}
+                </span>
+              ))
+            )}
+            {remainingScopes > 0 && (
+              <span className="rounded-[4px] border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                +{remainingScopes}
+              </span>
+            )}
+          </div>
+
+          <div className="pt-0.5 flex items-center justify-between text-xs text-slate-500">
+            <span className="font-mono font-medium tabular-nums">
+              {formatFileSize(item.size)}
+            </span>
             <span>{formatRelativeTimeVi(item.createdAt)}</span>
           </div>
           {isDeleteFailed && item.deleteError && (
-            <p className="mt-2 rounded bg-red-50 px-2 py-1 text-[11px] text-red-700">
+            <p className="mt-1 rounded-[4px] bg-red-50 px-2 py-1 text-[11px] text-red-700">
               {item.deleteError}
             </p>
           )}
         </div>
 
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
+        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1">
           <button
             type="button"
             onClick={() => onCopyUrl(item)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex-1 inline-flex items-center justify-center gap-1 rounded-[4px] px-2 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
               isCopied
                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                 : "bg-[#EDF3F0] text-[#1F3A32] hover:bg-[#DCEAE3]"
             }`}
           >
             {isCopied ? (
-              <Check size={14} aria-hidden="true" />
+              <Check size={13} aria-hidden="true" />
             ) : (
-              <Copy size={14} aria-hidden="true" />
+              <Copy size={13} aria-hidden="true" />
             )}
             <span>{isCopied ? "Đã chép" : "Chép URL"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onEditMetadata(item)}
+            aria-label={`Sửa metadata ${displayName}`}
+            title="Chỉnh sửa metadata & phạm vi"
+            className="p-1.5 text-slate-500 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-[4px] transition-colors cursor-pointer"
+          >
+            <Pencil size={15} aria-hidden="true" />
           </button>
 
           <button
@@ -155,9 +243,9 @@ export function MediaAssetCard({
             onClick={() => onInspectUsage(item)}
             aria-label={`Kiểm tra nơi sử dụng ${displayName}`}
             title="Kiểm tra nơi đang sử dụng"
-            className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-[4px] transition-colors cursor-pointer"
           >
-            <Info size={16} aria-hidden="true" />
+            <Info size={15} aria-hidden="true" />
           </button>
 
           <a
@@ -165,10 +253,10 @@ export function MediaAssetCard({
             target="_blank"
             rel="noreferrer"
             aria-label={`Mở tệp gốc ${displayName}`}
-            className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:text-[#1F3A32] hover:bg-[#EDF3F0] rounded-[4px] transition-colors"
             title="Mở tệp gốc"
           >
-            <ExternalLink size={16} aria-hidden="true" />
+            <ExternalLink size={15} aria-hidden="true" />
           </a>
 
           {isDeleteFailed ? (
@@ -178,12 +266,12 @@ export function MediaAssetCard({
               onClick={() => onReconcile(item)}
               aria-label={`Thử xóa lại ${displayName}`}
               title="Thử đồng bộ xóa lại"
-              className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+              className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-[4px] transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isReconciling ? (
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw size={16} aria-hidden="true" />
+                <RefreshCw size={15} aria-hidden="true" />
               )}
             </button>
           ) : (
@@ -192,15 +280,15 @@ export function MediaAssetCard({
               disabled={isDeleting}
               onClick={() => onRequestDelete(item)}
               aria-label={`Xóa ${displayName}`}
-              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-[4px] transition-colors disabled:opacity-50 cursor-pointer"
               title={
                 item.status === "DELETING" ? "Đang xử lý xóa..." : "Xóa tệp"
               }
             >
               {isDeleting ? (
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
               ) : (
-                <Trash2 size={16} aria-hidden="true" />
+                <Trash2 size={15} aria-hidden="true" />
               )}
             </button>
           )}

@@ -1,46 +1,92 @@
-import Link from "next/link";
-import { Image as ImageIcon, Search } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 
 import { MediaLibraryClient } from "@/app/(admin)/admin/media/_components/MediaLibraryClient";
+import type {
+  MediaAreaOption,
+  MediaArticleOption,
+  MediaProjectOption,
+} from "@/app/(admin)/admin/media/_components/MediaMetadataDialog";
 import { AdminErrorAlert } from "@/components/admin/AdminErrorAlert";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { PaginationBar } from "@/components/admin/PaginationBar";
 import { getAdminMedia } from "@/features/media/api.server";
 import {
-  MEDIA_FOLDER_LABELS,
-  MEDIA_FOLDERS,
+  MEDIA_AI_STATUSES,
+  MEDIA_ASSET_KINDS,
+  MEDIA_ENTITY_TYPES,
+  type MediaAiStatus,
+  type MediaAssetKind,
+  type MediaEntityType,
   type MediaItem,
 } from "@/features/media/schemas";
+import { HANOI_AREAS } from "@/features/projects/areas";
 import { getApiErrorMessage } from "@/lib/api/errors";
-import { buildQueryHref } from "@/lib/format";
+import type { PaginationMeta } from "@/lib/api/schemas";
+import { withMockFallback } from "@/lib/mock-fallback.server";
+import { MOCK_PROJECTS } from "@/lib/mocks/projects";
+import { getPrisma } from "@/server/db/prisma";
 
 export const dynamic = "force-dynamic";
 
 interface AdminMediaPageProps {
   searchParams?: Promise<{
     folder?: string;
+    assetKind?: string;
+    aiStatus?: string;
+    entityType?: string;
+    entityId?: string;
+    unscoped?: string;
     search?: string;
     usage?: string;
     page?: string;
   }>;
 }
 
+const VALID_ASSET_KINDS = new Set<string>(MEDIA_ASSET_KINDS);
+const VALID_AI_STATUSES = new Set<string>(MEDIA_AI_STATUSES);
+const VALID_ENTITY_TYPES = new Set<string>(MEDIA_ENTITY_TYPES);
+
 export default async function AdminMediaPage({
   searchParams,
 }: AdminMediaPageProps) {
   const resolvedParams = (await searchParams) ?? {};
   const activeFolder = resolvedParams.folder?.trim() || undefined;
+  const rawAssetKind = resolvedParams.assetKind?.trim().toUpperCase();
+  const activeAssetKind =
+    rawAssetKind && VALID_ASSET_KINDS.has(rawAssetKind)
+      ? (rawAssetKind as MediaAssetKind)
+      : undefined;
+  const rawAiStatus = resolvedParams.aiStatus?.trim().toUpperCase();
+  const activeAiStatus =
+    rawAiStatus && VALID_AI_STATUSES.has(rawAiStatus)
+      ? (rawAiStatus as MediaAiStatus)
+      : undefined;
+  const rawEntityType = resolvedParams.entityType?.trim().toUpperCase();
+  const activeEntityType =
+    rawEntityType && VALID_ENTITY_TYPES.has(rawEntityType)
+      ? (rawEntityType as MediaEntityType)
+      : undefined;
+  const activeEntityId = resolvedParams.entityId?.trim() || undefined;
+  const activeUnscoped = resolvedParams.unscoped === "true";
   const searchQuery = resolvedParams.search?.trim() || undefined;
-  const activeUsage: "all" | "unused" =
-    resolvedParams.usage === "unused" ? "unused" : "all";
-  const usageParam = activeUsage === "unused" ? "unused" : undefined;
+  const activeUsage: "all" | "unused" | "used" =
+    resolvedParams.usage === "unused"
+      ? "unused"
+      : resolvedParams.usage === "used"
+        ? "used"
+        : "all";
   const parsedPage = Number(resolvedParams.page);
   const currentPage =
     Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   let items: MediaItem[] = [];
-  let totalItems = 0;
-  let totalPages = 1;
+  let meta: PaginationMeta = {
+    page: currentPage,
+    limit: 24,
+    total: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  };
   let usingMock = false;
   let backendError: string | null = null;
 
@@ -49,137 +95,81 @@ export default async function AdminMediaPage({
       page: currentPage,
       limit: 24,
       folder: activeFolder,
+      assetKind: activeAssetKind,
+      aiStatus: activeAiStatus,
+      ...(activeUnscoped
+        ? { unscoped: true }
+        : activeEntityType
+          ? {
+              entityType: activeEntityType,
+              ...(activeEntityId ? { entityId: activeEntityId } : {}),
+            }
+          : {}),
       search: searchQuery,
       usage: activeUsage,
     });
     items = result.response.data;
-    totalItems = result.response.meta.total;
-    totalPages = result.response.meta.totalPages;
+    meta = result.response.meta;
     usingMock = result.usingMock;
   } catch (error) {
     backendError = getApiErrorMessage(error);
   }
 
+  let projectOptions: MediaProjectOption[] = [];
+  let articleOptions: MediaArticleOption[] = [];
+  const areaOptions: MediaAreaOption[] = HANOI_AREAS.map((area) => ({
+    key: area.key,
+    label: area.label,
+  }));
+
+  try {
+    const loadedOptions = await withMockFallback(
+      async () => {
+        const prisma = getPrisma();
+        const [projects, articles] = await Promise.all([
+          prisma.project.findMany({
+            select: { id: true, name: true },
+            orderBy: { name: "asc" },
+          }),
+          prisma.article.findMany({
+            select: { id: true, title: true },
+            orderBy: { updatedAt: "desc" },
+          }),
+        ]);
+        return { projects, articles };
+      },
+      () => ({
+        projects: MOCK_PROJECTS.map((project) => ({
+          id: project.id,
+          name: project.name,
+        })),
+        articles: [],
+      }),
+    );
+    projectOptions = loadedOptions.projects;
+    articleOptions = loadedOptions.articles;
+  } catch {
+    projectOptions = [];
+    articleOptions = [];
+  }
+
+  const initialScopeMode = activeUnscoped
+    ? "UNSCOPED"
+    : activeEntityType ?? "ALL";
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Thư viện Media (Cloudflare R2)"
-        description="Quản lý tập trung hình ảnh phối cảnh, mặt bằng và tài liệu PDF trên Cloudflare R2"
+        title="Thư viện Media (Cloudflare R2 · DAM)"
+        description="Quản lý tập trung tài sản theo loại, phạm vi Dự án / Bài viết / Khu vực và trạng thái phân tích AI"
         usingMock={usingMock}
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF3F0] px-3 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF]">
+          <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#EDF3F0] px-2.5 py-1 text-xs font-bold text-[#1F3A32] border border-[#C5D8CF] tabular-nums">
             <ImageIcon size={14} aria-hidden="true" />
-            {totalItems} tệp
+            {meta.total} tệp
           </span>
         }
-        actions={
-          <form action="/admin/media" method="GET" className="flex flex-wrap items-center gap-2">
-            {activeFolder && (
-              <input type="hidden" name="folder" value={activeFolder} />
-            )}
-            {usageParam && (
-              <input type="hidden" name="usage" value={usageParam} />
-            )}
-            <div className="relative">
-              <Search
-                size={16}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="search"
-                name="search"
-                aria-label="Tìm tên file hoặc publicId"
-                defaultValue={searchQuery ?? ""}
-                placeholder="Tìm tên file, publicId..."
-                className="w-64 max-w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/20"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
-            >
-              Tìm
-            </button>
-            {(activeFolder || searchQuery || usageParam) && (
-              <Link
-                href="/admin/media"
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                Xóa lọc
-              </Link>
-            )}
-          </form>
-        }
       />
-
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={buildQueryHref("/admin/media", {
-              search: searchQuery,
-              usage: usageParam,
-            })}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-              !activeFolder
-                ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            Tất cả thư mục
-          </Link>
-          {MEDIA_FOLDERS.map((folder) => {
-            const isActive = activeFolder === folder;
-            return (
-              <Link
-                key={folder}
-                href={buildQueryHref("/admin/media", {
-                  folder,
-                  search: searchQuery,
-                  usage: usageParam,
-                })}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-                  isActive
-                    ? "bg-[#1F3A32] text-white border-[#1F3A32] shadow-xs"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {MEDIA_FOLDER_LABELS[folder]}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={buildQueryHref("/admin/media", {
-              folder: activeFolder,
-              search: searchQuery,
-            })}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-              activeUsage === "all"
-                ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            Tất cả
-          </Link>
-          <Link
-            href={buildQueryHref("/admin/media", {
-              folder: activeFolder,
-              search: searchQuery,
-              usage: "unused",
-            })}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all border ${
-              activeUsage === "unused"
-                ? "bg-amber-700 text-white border-amber-700 shadow-xs"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            Chưa sử dụng
-          </Link>
-        </div>
-      </div>
 
       {backendError && (
         <AdminErrorAlert
@@ -189,23 +179,20 @@ export default async function AdminMediaPage({
       )}
 
       <MediaLibraryClient
-        key={`${currentPage}-${activeFolder ?? "all"}-${activeUsage}-${searchQuery ?? ""}-${items.length}`}
+        key={`${meta.page}-${activeFolder ?? ""}-${activeAssetKind ?? ""}-${activeAiStatus ?? ""}-${initialScopeMode}-${activeEntityId ?? ""}-${activeUsage}-${searchQuery ?? ""}`}
         initialItems={items}
-      />
-
-      <PaginationBar
-        page={currentPage}
-        totalPages={totalPages}
-        total={totalItems}
-        itemLabel="tệp"
-        hrefForPage={(page) =>
-          buildQueryHref("/admin/media", {
-            folder: activeFolder,
-            search: searchQuery,
-            usage: usageParam,
-            page,
-          })
-        }
+        initialMeta={meta}
+        projectOptions={projectOptions}
+        articleOptions={articleOptions}
+        areaOptions={areaOptions}
+        initialFilters={{
+          scopeMode: initialScopeMode,
+          entityId: activeEntityId ?? "",
+          assetKind: activeAssetKind ?? "",
+          aiStatus: activeAiStatus ?? "",
+          usage: activeUsage,
+          search: searchQuery ?? "",
+        }}
       />
     </div>
   );

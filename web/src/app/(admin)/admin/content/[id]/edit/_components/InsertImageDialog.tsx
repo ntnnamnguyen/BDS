@@ -51,7 +51,17 @@ function InsertImageForm({
           value={src}
           onChange={setSrc}
           folder="general"
+          assetKind="EDITORIAL"
           placeholder="/api/media/... hoặc https://..."
+          onSelectAsset={(asset) => {
+            if (!alt.trim()) {
+              const nextAlt = asset.altText?.trim() || asset.title?.trim();
+              if (nextAlt) setAlt(nextAlt);
+            }
+            if (!caption.trim() && asset.caption?.trim()) {
+              setCaption(asset.caption.trim());
+            }
+          }}
         />
       </div>
 

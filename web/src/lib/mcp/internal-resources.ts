@@ -1,7 +1,13 @@
 import { ARTICLE_CATEGORIES } from "@/features/insights/schemas";
+import {
+  MEDIA_AI_STATUSES,
+  MEDIA_ASSET_KIND_LABELS,
+  MEDIA_ASSET_KINDS,
+  MEDIA_ENTITY_TYPES,
+} from "@/features/media/schemas";
 import { POI_CATEGORIES } from "@/features/pois/schemas";
 import { POI_OPERATIONAL_STATUSES } from "@/features/pois/visuals";
-import { HANOI_AREA_GROUPS } from "@/features/projects/areas";
+import { HANOI_AREA_GROUPS, HANOI_AREA_KEYS } from "@/features/projects/areas";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { PROJECT_LIFESTYLE_TAG_GROUPS } from "@/features/projects/tags";
 import { MCP_CREATABLE_BLOCK_TYPES } from "@/lib/mcp/internal-tool-schemas";
@@ -244,6 +250,30 @@ const POI_CATEGORIES_SPEC = {
   note: "Kho POI là danh mục tham chiếu dùng chung; upsert_poi_landmark ghi kèm kiểm tra tọa độ và audit log.",
 };
 
+const MEDIA_DAM_TAXONOMY_SPEC = {
+  assetKinds: MEDIA_ASSET_KINDS.map((key) => ({
+    key,
+    label: MEDIA_ASSET_KIND_LABELS[key],
+  })),
+  entityTypes: MEDIA_ENTITY_TYPES,
+  hanoiAreaKeys: HANOI_AREA_KEYS,
+  aiStatuses: MEDIA_AI_STATUSES,
+  aiWritableStatuses: ["PENDING", "ANALYZED", "SKIPPED"],
+  publicBucketDisclosure:
+    "Mọi tệp dưới prefix ho-so-chung-cu/* được phục vụ công khai (public, max-age=31536000, immutable). Chỉ gắn LEGAL_DOC/SALES_DOC cho tài liệu dự kiến công bố cho người mua — tuyệt đối không tải tài liệu nội bộ mật.",
+  triageWorkflow: [
+    "1. Gọi list_media_assets (aiStatus='PENDING', limit=10) theo phạm vi hoặc unscoped=true.",
+    "2. Gọi inspect_media_asset(mediaId) để đọc metadata và ảnh preview WebP (tối đa 768 KB).",
+    "3. Gọi update_media_metadata để gán assetKind, title, altText, caption, aiSummary, aiTags, aiStatus='ANALYZED' (không được set VERIFIED) và addScopes/removeScopes nếu cần.",
+  ],
+  rateLimitRules: {
+    limiter: "INTERNAL_MCP_LIMITER (60 req / 60s)",
+    batchSize: "Chỉ xử lý 5–10 ảnh mỗi lô; không gọi song song quá 10 inspect_media_asset.",
+    onRateLimited:
+      "Nếu gặp HTTP 429 hoặc MCP_RATE_LIMITED (-32029), dừng ngay lô hiện tại, báo cáo các ảnh đã xử lý xong và chờ đủ Retry-After (60s) trước khi tiếp tục.",
+  },
+};
+
 export const INTERNAL_MCP_STATIC_RESOURCES: readonly McpResourceDefinition<unknown>[] =
   [
     {
@@ -284,6 +314,14 @@ export const INTERNAL_MCP_STATIC_RESOURCES: readonly McpResourceDefinition<unkno
       description: "Danh sách nhóm tiện ích và trạng thái vận hành POI Hà Nội.",
       mimeType: "application/json",
       read: () => JSON.stringify(POI_CATEGORIES_SPEC, null, 2),
+    },
+    {
+      uri: "hosochungcu://specs/media-dam-taxonomy",
+      name: "Media DAM Taxonomy & Triage Guide",
+      description:
+        "8 loại tài sản media, 3 phạm vi MediaLink (PROJECT/ARTICLE/AREA), quy trình AI vision triage và quy tắc rate limit.",
+      mimeType: "application/json",
+      read: () => JSON.stringify(MEDIA_DAM_TAXONOMY_SPEC, null, 2),
     },
   ];
 
@@ -362,7 +400,7 @@ export const INTERNAL_MCP_PROMPTS: readonly McpPromptDefinition[] = [
               `Hãy lập bản nháp hồ sơ dự án "${args.projectName}" (DRAFT-only, không tự xuất bản).`,
               "Các bước bắt buộc:",
               "1. Đọc resource hosochungcu://specs/project-completeness và hosochungcu://specs/project-blocks.",
-              "2. Gọi list_media_assets và list_pois để tái sử dụng URL ảnh R2 và POI có sẵn (không đoán URL, không dùng SVG).",
+              "2. Gọi list_media_assets (lọc theo entityType='PROJECT', entityId nếu có và assetKind như RENDER/FLOOR_PLAN/FACILITY/LEGAL_DOC) cùng list_pois để tái sử dụng URL ảnh R2 và POI có sẵn (không đoán URL, không dùng SVG).",
               "3. Gọi create_project_draft (hoặc get_project_dossier nếu đã tồn tại), sau đó update_project_draft với expectedProjectVersion & expectedPageVersion.",
               "4. Gọi check_project_completeness và báo cáo rõ các trường/bằng chứng pháp lý còn thiếu để con người kiểm duyệt.",
               "",
@@ -454,9 +492,51 @@ export const INTERNAL_MCP_PROMPTS: readonly McpPromptDefinition[] = [
               "Các bước bắt buộc:",
               "1. Đọc resource hosochungcu://specs/article-editorial-guidelines.",
               "2. Viết Markdown GFM bắt đầu từ '## H2' (không dùng '# H1', không dùng thẻ DataTable, không SVG, không Mermaid/ASCII).",
-              "3. Đặt luận điểm và bảng số liệu cốt lõi trong 10.000 ký tự đầu tiên, kèm mốc thời điểm khảo sát và 1–3 liên kết nội bộ.",
+              "3. Gọi list_media_assets theo phạm vi ARTICLE/AREA/PROJECT và assetKind (EDITORIAL, CHART_MAP, ACTUAL_PHOTO) để chọn ảnh minh họa phù hợp; đặt luận điểm và bảng số liệu cốt lõi trong 10.000 ký tự đầu tiên, kèm mốc thời điểm khảo sát và 1–3 liên kết nội bộ.",
               "4. Gọi check_article_editorial_gate trước, sau đó gọi upsert_article_draft (DRAFT-only) và trả kèm adminEditUrl + danh sách thiếu sót cần reviewer.",
               ...(args.sourceNotes ? ["", "Nguồn tham khảo / ghi chú:", args.sourceNotes] : []),
+            ].join("\n"),
+          },
+        },
+      ],
+    }),
+  },
+  {
+    name: "triage_and_tag_media_batch",
+    description:
+      "Quy trình phân loại và gắn nhãn metadata theo lô 5–10 ảnh qua inspect_media_asset (tuân thủ giới hạn 60 req/60s).",
+    arguments: [
+      {
+        name: "entityType",
+        description: "Phạm vi cần lọc (PROJECT, ARTICLE, AREA) nếu có.",
+        required: false,
+      },
+      {
+        name: "entityId",
+        description: "Mã dự án, bài viết hoặc HanoiAreaKey tương ứng.",
+        required: false,
+      },
+      {
+        name: "contextNote",
+        description: "Ghi chú bối cảnh giúp nhận diện ảnh chính xác hơn.",
+        required: false,
+      },
+    ],
+    buildMessages: (args) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              "Hãy thực hiện phân loại và gắn nhãn metadata cho một lô ảnh đang chờ xử lý (aiStatus='PENDING').",
+              "Các bước & giới hạn rate-limit bắt buộc (INTERNAL_MCP_LIMITER: 60 req / 60s):",
+              "1. Đọc resource hosochungcu://specs/media-dam-taxonomy.",
+              `2. Gọi list_media_assets với aiStatus='PENDING', limit=10${args.entityType ? `, entityType='${args.entityType}'` : ""}${args.entityId ? `, entityId='${args.entityId}'` : ", unscoped=true (nếu muốn xử lý ảnh Inbox)"}.`,
+              "3. Mỗi lượt CHỈ lấy và xử lý 5–10 ảnh. Không gọi song song quá 10 inspect_media_asset cùng lúc; hoàn tất inspect_media_asset → update_media_metadata hết lô hiện tại rồi mới sang lô tiếp theo.",
+              "4. Với mỗi ảnh: phân loại đúng assetKind, viết title, altText, caption chuẩn tiếng Việt SEO, aiSummary, aiTags, và đặt aiStatus='ANALYZED' (KHÔNG được set VERIFIED; tệp PDF/không cần phân tích đặt aiStatus='SKIPPED').",
+              "5. Nếu gặp HTTP 429 hoặc MCP_RATE_LIMITED (-32029): DỪNG NGAY lô hiện tại, liệt kê các mediaId đã gắn nhãn thành công và chờ đủ Retry-After (60 giây) trước khi gọi lại.",
+              ...(args.contextNote ? ["", "Ghi chú bối cảnh:", args.contextNote] : []),
             ].join("\n"),
           },
         },

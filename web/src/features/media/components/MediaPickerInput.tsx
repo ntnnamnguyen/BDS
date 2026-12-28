@@ -12,9 +12,21 @@ import { toast } from "sonner";
 
 import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { listMediaAction } from "@/features/media/actions";
-import { compressMediaFileForUpload } from "@/features/media/client-compress";
+import {
+  compressMediaFileForUpload,
+  generateMediaPreviewForUpload,
+} from "@/features/media/client-compress";
 import { MediaLibraryModal } from "@/features/media/components/MediaLibraryModal";
-import type { MediaItem } from "@/features/media/schemas";
+import {
+  useMediaScope,
+  type MediaScopeValue,
+} from "@/features/media/components/MediaScopeContext";
+import {
+  resolveAssetKindFromFolder,
+  resolveLegacyFolderFromAssetKind,
+  type MediaAssetKind,
+  type MediaItem,
+} from "@/features/media/schemas";
 import {
   isPdfMediaUrl,
   isPreviewableImageUrl,
@@ -32,6 +44,9 @@ import {
 interface MediaPickerInputProps {
   value: string;
   onChange: (url: string) => void;
+  onSelectAsset?: (asset: MediaItem) => void;
+  scope?: MediaScopeValue | null;
+  assetKind?: MediaAssetKind;
   folder?: string;
   placeholder?: string;
   accept?: "image" | "pdf" | "all";
@@ -51,22 +66,39 @@ const ACCEPT_ATTR_BY_KIND: Record<
 interface MediaUploadApiResponse {
   success?: boolean;
   media?: MediaItem;
+  deduplicated?: boolean;
   error?: string;
 }
 
 export function MediaPickerInput({
   value,
   onChange,
+  onSelectAsset,
+  scope,
+  assetKind,
   folder = "projects",
   placeholder = "/api/media/... hoặc URL ảnh",
   accept = "image",
   recommendedAspect,
   hint,
 }: MediaPickerInputProps) {
+  const contextScope = useMediaScope();
+  const effectiveScope = scope !== undefined ? scope : contextScope;
+  const effectiveAssetKind: MediaAssetKind =
+    assetKind ??
+    (accept === "pdf" ? "SALES_DOC" : resolveAssetKindFromFolder(folder));
+  const effectiveFolder =
+    folder || resolveLegacyFolderFromAssetKind(effectiveAssetKind);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [libraryItems, setLibraryItems] = useState<MediaItem[]>([]);
-  const [activeFolderFilter, setActiveFolderFilter] = useState<string>("");
+  const [scopeMode, setScopeMode] = useState<"scoped" | "all">(
+    effectiveScope ? "scoped" : "all",
+  );
+  const [activeAssetKindFilter, setActiveAssetKindFilter] = useState<
+    MediaAssetKind | ""
+  >("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -100,17 +132,27 @@ export function MediaPickerInput({
   };
 
   const loadLibrary = (opts?: {
-    folder?: string;
+    scopeMode?: "scoped" | "all";
+    assetKind?: MediaAssetKind | "";
     search?: string;
     page?: number;
   }) => {
-    const targetFolder = opts?.folder ?? activeFolderFilter;
+    const nextScopeMode =
+      opts?.scopeMode ?? (effectiveScope ? scopeMode : "all");
+    const targetAssetKind =
+      opts?.assetKind !== undefined ? opts.assetKind : activeAssetKindFilter;
     const targetSearch = opts?.search ?? searchQuery;
     const targetPage = opts?.page ?? page;
 
     startLibraryTransition(async () => {
       const result = await listMediaAction({
-        folder: targetFolder || undefined,
+        ...(nextScopeMode === "scoped" && effectiveScope
+          ? {
+              entityType: effectiveScope.entityType,
+              entityId: effectiveScope.entityId,
+            }
+          : {}),
+        assetKind: targetAssetKind || undefined,
         search: targetSearch || undefined,
         page: targetPage,
         limit: 24,
@@ -127,8 +169,15 @@ export function MediaPickerInput({
   };
 
   const handleOpenLibrary = () => {
+    const initialMode: "scoped" | "all" = effectiveScope ? "scoped" : "all";
+    setScopeMode(initialMode);
     setIsLibraryOpen(true);
-    loadLibrary({ folder: activeFolderFilter, search: searchQuery, page: 1 });
+    loadLibrary({
+      scopeMode: initialMode,
+      assetKind: activeAssetKindFilter,
+      search: searchQuery,
+      page: 1,
+    });
   };
 
   const handleDirectUpload = async (file: File | undefined) => {
@@ -150,10 +199,28 @@ export function MediaPickerInput({
 
     setIsUploading(true);
     try {
-      const compressed = await compressMediaFileForUpload(file, folder);
+      const [compressed, preview] = await Promise.all([
+        compressMediaFileForUpload(file, effectiveAssetKind),
+        generateMediaPreviewForUpload(file),
+      ]);
       const formData = new FormData();
       formData.append("file", compressed.file);
-      formData.append("folder", folder);
+      formData.append("folder", effectiveFolder);
+      formData.append("assetKind", effectiveAssetKind);
+      if (effectiveScope) {
+        formData.append(
+          "scopes",
+          JSON.stringify([
+            {
+              entityType: effectiveScope.entityType,
+              entityId: effectiveScope.entityId,
+            },
+          ]),
+        );
+      }
+      if (preview) {
+        formData.append("preview", preview);
+      }
 
       const response = await fetch("/api/admin/media/upload", {
         method: "POST",
@@ -178,19 +245,31 @@ export function MediaPickerInput({
           });
         }
         onChange(uploaded.url);
+        onSelectAsset?.(uploaded);
         setLibraryItems((prev) =>
           prev.some((existing) => existing.id === uploaded.id)
-            ? prev
+            ? prev.map((existing) =>
+                existing.id === uploaded.id ? uploaded : existing,
+              )
             : [uploaded, ...prev],
         );
-        setTotalItems((prev) => prev + 1);
-        const savedNote =
-          compressed.savedBytes > 0
-            ? ` (tiết kiệm ${formatBytesVi(compressed.savedBytes)})`
-            : "";
-        toast.success(
-          `Đã tải lên "${uploaded.fileName || file.name}" và gán vào trường dữ liệu${savedNote}.`,
-        );
+        if (!result.deduplicated) {
+          setTotalItems((prev) => prev + 1);
+        }
+
+        if (result.deduplicated) {
+          toast.success(
+            "Ảnh đã có sẵn trong thư viện — đã gắn phạm vi và chọn vào trường dữ liệu.",
+          );
+        } else {
+          const savedNote =
+            compressed.savedBytes > 0
+              ? ` (tiết kiệm ${formatBytesVi(compressed.savedBytes)})`
+              : "";
+          toast.success(
+            `Đã tải lên "${uploaded.fileName || file.name}" và gán vào trường dữ liệu${savedNote}.`,
+          );
+        }
         return;
       }
 
@@ -207,7 +286,7 @@ export function MediaPickerInput({
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
         {value && (
-          <div className="relative w-9 h-9 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+          <div className="relative w-9 h-9 rounded-[4px] border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
             {isPdfMediaUrl(value) ? (
               <FileText size={16} className="text-red-500" aria-hidden="true" />
             ) : isPreviewableImageUrl(value) ? (
@@ -235,7 +314,7 @@ export function MediaPickerInput({
                 }}
               />
             ) : (
-              <FileText size={16} className="text-indigo-600" aria-hidden="true" />
+              <FileText size={16} className="text-[#1F3A32]" aria-hidden="true" />
             )}
           </div>
         )}
@@ -245,7 +324,7 @@ export function MediaPickerInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          className="flex-1 min-w-0 rounded-[4px] border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1F3A32] focus:outline-none focus:ring-2 focus:ring-[#1F3A32]/15"
         />
 
         <input
@@ -260,7 +339,7 @@ export function MediaPickerInput({
           type="button"
           disabled={isUploading}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 shrink-0 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#C5D8CF] bg-[#EDF3F0] px-2.5 py-2 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3] disabled:opacity-50 shrink-0 transition-colors cursor-pointer"
           title="Tải tệp mới từ máy tính lên Cloudflare R2"
         >
           {isUploading ? (
@@ -274,7 +353,7 @@ export function MediaPickerInput({
         <button
           type="button"
           onClick={handleOpenLibrary}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0 transition-colors cursor-pointer"
           title="Chọn tệp có sẵn trong Thư viện Media"
         >
           <FolderOpen size={14} className="text-slate-500" aria-hidden="true" />
@@ -294,7 +373,7 @@ export function MediaPickerInput({
             )}
           </div>
           {aspectMatch?.status === "mismatch" && aspectMatch.message && (
-            <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
+            <p className="flex items-start gap-1.5 rounded-[4px] border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
               <AlertTriangle
                 size={13}
                 className="mt-0.5 shrink-0 text-amber-600"
@@ -311,7 +390,9 @@ export function MediaPickerInput({
         onOpenChange={setIsLibraryOpen}
         selectedUrl={value}
         items={libraryItems}
-        activeFolderFilter={activeFolderFilter}
+        scope={effectiveScope}
+        scopeMode={scopeMode}
+        activeAssetKindFilter={activeAssetKindFilter}
         searchQuery={searchQuery}
         page={page}
         totalPages={totalPages}
@@ -319,9 +400,11 @@ export function MediaPickerInput({
         isLoading={isLoadingLibrary}
         isUploading={isUploading}
         onSearchQueryChange={setSearchQuery}
-        onSelectFolder={setActiveFolderFilter}
+        onScopeModeChange={setScopeMode}
+        onSelectAssetKind={setActiveAssetKindFilter}
         onLoadPage={loadLibrary}
         onSelectItem={onChange}
+        onSelectAsset={onSelectAsset}
         onRequestUpload={() => fileInputRef.current?.click()}
       />
     </div>

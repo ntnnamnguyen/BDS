@@ -28,6 +28,7 @@ import type {
   ArticlePublicationAction,
 } from "@/features/insights/schemas";
 
+import { MediaScopeProvider } from "@/features/media/components/MediaScopeContext";
 import { ArticleEditorialSection } from "./ArticleEditorialSection";
 import {
   ArticleMetadataSection,
@@ -203,8 +204,18 @@ export function ArticleEditorClient({
     });
   };
 
+  const mediaScope = useMemo(
+    () => ({
+      entityType: "ARTICLE" as const,
+      entityId: article.id,
+      label: draft.title || article.title,
+    }),
+    [article.id, article.title, draft.title],
+  );
+
   return (
-    <div className="space-y-6">
+    <MediaScopeProvider value={mediaScope}>
+      <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
           <Link
@@ -411,6 +422,7 @@ export function ArticleEditorClient({
           toast.success("Đã chèn hình ảnh vào nội dung bài viết.");
         }}
       />
-    </div>
+      </div>
+    </MediaScopeProvider>
   );
 }
