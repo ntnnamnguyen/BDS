@@ -34,6 +34,11 @@ import {
   isMcpToolResult,
   type McpServerRegistry,
 } from "@/lib/mcp/protocol";
+import {
+  MAX_MCP_MULTIPART_CONTENT_LENGTH_BYTES,
+  parseDamUploadOptions,
+  parseMediaUploadForm,
+} from "@/server/media/media-upload-form";
 
 const VALID_TEST_TOKEN = "a".repeat(32) + "-secret-mcp-token-2026";
 
@@ -601,6 +606,8 @@ test("8. Static zero-PII, workerd compatibility, and layer-boundary guard holds"
     "src/server/mcp/internal-tools-content.ts",
     "src/server/mcp/internal-server.ts",
     "src/app/api/mcp/internal/route.ts",
+    "src/app/api/mcp/internal/media/upload/route.ts",
+    "src/server/media/media-upload-form.ts",
   ];
   const forbiddenTokens = [
     "projectQuoteSnapshot",
@@ -612,6 +619,7 @@ test("8. Static zero-PII, workerd compatibility, and layer-boundary guard holds"
     "siteContactSetting",
     "node:fs",
     "node:crypto",
+    "sharp",
   ];
 
   for (const rel of allMcpFiles) {
@@ -868,4 +876,231 @@ test("14. Audit P1 #3: check_article_editorial_gate candidate readiness evaluate
   );
   assert.ok(contentToolsSrc.includes("indexable: true"));
   assert.ok(contentToolsSrc.includes("awaitingAdminApproval = !metadata.indexable"));
+});
+
+test("15. media-upload-form parses valid DAM FormData and rejects SVG, oversize, and invalid scopes/assetKind", () => {
+  const validForm = new FormData();
+  validForm.append(
+    "file",
+    new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "render.png", {
+      type: "image/png",
+    }),
+  );
+  validForm.append(
+    "preview",
+    new File([new Uint8Array([0x52, 0x49, 0x46, 0x46])], "render-preview.webp", {
+      type: "image/webp",
+    }),
+  );
+  validForm.append("assetKind", "render");
+  validForm.append("folder", "projects");
+  validForm.append("title", " Phối cảnh tổng thể ");
+  validForm.append("altText", " Phối cảnh dự án ");
+  validForm.append("caption", "   ");
+  validForm.append("sourceCredit", "Chủ đầu tư");
+  validForm.append(
+    "scopes",
+    JSON.stringify([{ entityType: "PROJECT", entityId: "proj-1" }]),
+  );
+
+  const ok = parseMediaUploadForm(validForm);
+  assert.equal(ok.ok, true);
+  if (ok.ok) {
+    assert.equal(ok.file.name, "render.png");
+    assert.equal(ok.options.assetKind, "RENDER");
+    assert.equal(ok.options.folder, "projects");
+    assert.equal(ok.options.title, "Phối cảnh tổng thể");
+    assert.equal(ok.options.altText, "Phối cảnh dự án");
+    assert.equal(ok.options.caption, null);
+    assert.equal(ok.options.sourceCredit, "Chủ đầu tư");
+    assert.deepEqual(ok.options.scopes, [
+      { entityType: "PROJECT", entityId: "proj-1" },
+    ]);
+    assert.equal(ok.options.previewFile?.name, "render-preview.webp");
+  }
+
+  // Empty / missing file
+  const emptyForm = new FormData();
+  const emptyRes = parseMediaUploadForm(emptyForm);
+  assert.equal(emptyRes.ok, false);
+  if (!emptyRes.ok) {
+    assert.equal(emptyRes.status, 400);
+    assert.equal(emptyRes.code, "MEDIA_FILE_EMPTY");
+  }
+
+  // Oversize primary file (> 15 MB)
+  const bigForm = new FormData();
+  bigForm.append(
+    "file",
+    new File([new Uint8Array(15 * 1024 * 1024 + 1)], "huge.png", {
+      type: "image/png",
+    }),
+  );
+  const bigRes = parseMediaUploadForm(bigForm);
+  assert.equal(bigRes.ok, false);
+  if (!bigRes.ok) {
+    assert.equal(bigRes.status, 413);
+    assert.equal(bigRes.code, "MEDIA_FILE_TOO_LARGE");
+  }
+
+  // SVG primary file rejected
+  const svgFileForm = new FormData();
+  svgFileForm.append(
+    "file",
+    new File(["<svg></svg>"], "evil.svg", { type: "image/svg+xml" }),
+  );
+  const svgFileRes = parseMediaUploadForm(svgFileForm);
+  assert.equal(svgFileRes.ok, false);
+  if (!svgFileRes.ok) {
+    assert.equal(svgFileRes.status, 400);
+    assert.equal(svgFileRes.code, "MEDIA_UNSUPPORTED_TYPE");
+  }
+
+  // Oversize preview (> 512 KB)
+  const bigPreviewForm = new FormData();
+  bigPreviewForm.append(
+    "preview",
+    new File([new Uint8Array(512 * 1024 + 1)], "preview.webp", {
+      type: "image/webp",
+    }),
+  );
+  const bigPreviewRes = parseDamUploadOptions(bigPreviewForm);
+  assert.equal(bigPreviewRes.ok, false);
+  if (!bigPreviewRes.ok) {
+    assert.equal(bigPreviewRes.status, 413);
+    assert.equal(bigPreviewRes.code, "MEDIA_PREVIEW_TOO_LARGE");
+  }
+
+  // SVG preview rejected
+  const svgPreviewForm = new FormData();
+  svgPreviewForm.append(
+    "preview",
+    new File(["<svg></svg>"], "p.svg", { type: "image/svg+xml" }),
+  );
+  const svgPreviewRes = parseDamUploadOptions(svgPreviewForm);
+  assert.equal(svgPreviewRes.ok, false);
+  if (!svgPreviewRes.ok) {
+    assert.equal(svgPreviewRes.status, 400);
+    assert.equal(svgPreviewRes.code, "MEDIA_UNSUPPORTED_TYPE");
+  }
+
+  // Invalid assetKind
+  const badKindForm = new FormData();
+  badKindForm.append("assetKind", "UNKNOWN_KIND");
+  const badKindRes = parseDamUploadOptions(badKindForm);
+  assert.equal(badKindRes.ok, false);
+  if (!badKindRes.ok) {
+    assert.equal(badKindRes.status, 400);
+    assert.equal(badKindRes.code, "INVALID_MEDIA_ASSET_KIND");
+  }
+
+  // Malformed JSON scopes
+  const badJsonScopesForm = new FormData();
+  badJsonScopesForm.append("scopes", "{not-json");
+  const badJsonRes = parseDamUploadOptions(badJsonScopesForm);
+  assert.equal(badJsonRes.ok, false);
+  if (!badJsonRes.ok) {
+    assert.equal(badJsonRes.status, 400);
+    assert.equal(badJsonRes.code, "INVALID_MEDIA_SCOPES");
+  }
+
+  // Invalid scopes schema
+  const badSchemaScopesForm = new FormData();
+  badSchemaScopesForm.append(
+    "scopes",
+    JSON.stringify([{ entityType: "INVALID", entityId: "x" }]),
+  );
+  const badSchemaRes = parseDamUploadOptions(badSchemaScopesForm);
+  assert.equal(badSchemaRes.ok, false);
+  if (!badSchemaRes.ok) {
+    assert.equal(badSchemaRes.status, 400);
+    assert.equal(badSchemaRes.code, "INVALID_MEDIA_SCOPES");
+  }
+
+  assert.equal(
+    MAX_MCP_MULTIPART_CONTENT_LENGTH_BYTES,
+    15 * 1024 * 1024 + 512 * 1024 + 1024 * 1024,
+  );
+});
+
+test("16. Internal MCP media upload route, allowAutoVerify cap, resource discovery, and sharp dev-only isolation", () => {
+  const root = process.cwd();
+  const routeSrc = fs.readFileSync(
+    path.join(root, "src/app/api/mcp/internal/media/upload/route.ts"),
+    "utf8",
+  );
+  const mediaServiceSrc = fs.readFileSync(
+    path.join(root, "src/server/media/media.service.ts"),
+    "utf8",
+  );
+  const packageJson = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8"),
+  ) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+
+  // Order of guards inside POST before request.formData()
+  const postStart = routeSrc.indexOf("export async function POST");
+  assert.ok(postStart >= 0, "Route must export async function POST");
+  const postBody = routeSrc.slice(postStart);
+  const rateLimitIdx = postBody.indexOf("enforceInternalMcpRateLimit(request)");
+  const authIdx = postBody.indexOf("authenticateInternalMcpRequest(request)");
+  const rbacIdx = postBody.indexOf('hasAdminPermission(auth.actor.role, "media:write")');
+  const contentTypeIdx = postBody.indexOf('includes("multipart/form-data")');
+  const contentLengthIdx = postBody.indexOf("MAX_MCP_MULTIPART_CONTENT_LENGTH_BYTES");
+  const formDataIdx = postBody.indexOf("request.formData()");
+
+  assert.ok(rateLimitIdx > 0, "Must enforce Internal MCP rate limit");
+  assert.ok(authIdx > rateLimitIdx, "Auth must run after rate limit");
+  assert.ok(rbacIdx > authIdx, "RBAC media:write check must run after auth");
+  assert.ok(contentTypeIdx > rbacIdx, "Content-Type check must run after RBAC");
+  assert.ok(
+    contentLengthIdx > contentTypeIdx,
+    "Content-Length check must run after Content-Type check",
+  );
+  assert.ok(
+    formDataIdx > contentLengthIdx,
+    "All guards including Content-Length must run before request.formData()",
+  );
+
+  // HTTP statuses, allowAutoVerify cap, and security headers
+  assert.ok(routeSrc.includes("415") && routeSrc.includes("MCP_UNSUPPORTED_MEDIA_TYPE"));
+  assert.ok(routeSrc.includes("413") && routeSrc.includes("MEDIA_FILE_TOO_LARGE"));
+  assert.ok(routeSrc.includes("allowAutoVerify: false"));
+  assert.ok(routeSrc.includes("uploadMediaFile("));
+  assert.ok(routeSrc.includes('"Cache-Control": "private, no-store"'));
+  assert.ok(routeSrc.includes('"X-Robots-Tag": "noindex, nofollow"'));
+  assert.ok(routeSrc.includes('"X-Content-Type-Options": "nosniff"'));
+  assert.ok(routeSrc.includes('"X-Frame-Options": "DENY"'));
+  assert.ok(routeSrc.includes("export async function GET("));
+
+  // media.service.ts allowAutoVerify contract
+  assert.ok(mediaServiceSrc.includes("allowAutoVerify?: boolean"));
+  assert.ok(
+    mediaServiceSrc.includes("options.allowAutoVerify === false") &&
+      mediaServiceSrc.includes("MediaAiStatus.ANALYZED"),
+    "media.service.ts must cap aiStatus at ANALYZED when allowAutoVerify === false",
+  );
+
+  // Resource discovery documents uploadEndpoint
+  const mediaTaxonomy = INTERNAL_MCP_STATIC_RESOURCES.find(
+    (res) => res.uri === "hosochungcu://specs/media-dam-taxonomy",
+  );
+  assert.ok(mediaTaxonomy, "Missing hosochungcu://specs/media-dam-taxonomy resource");
+  const taxonomyText = String(mediaTaxonomy.read({}));
+  assert.ok(taxonomyText.includes("/api/mcp/internal/media/upload"));
+  assert.ok(taxonomyText.includes("allowAutoVerify"));
+  assert.ok(taxonomyText.includes("ANALYZED"));
+
+  // sharp strictly isolated to devDependencies
+  assert.ok(
+    Boolean(packageJson.devDependencies?.sharp),
+    "sharp must be listed in devDependencies",
+  );
+  assert.equal(
+    packageJson.dependencies?.sharp,
+    undefined,
+    "sharp must NEVER be listed in production dependencies",
+  );
 });

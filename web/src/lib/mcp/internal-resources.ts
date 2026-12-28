@@ -272,6 +272,36 @@ const MEDIA_DAM_TAXONOMY_SPEC = {
     onRateLimited:
       "Nếu gặp HTTP 429 hoặc MCP_RATE_LIMITED (-32029), dừng ngay lô hiện tại, báo cáo các ảnh đã xử lý xong và chờ đủ Retry-After (60s) trước khi tiếp tục.",
   },
+  uploadEndpoint: {
+    method: "POST",
+    path: "/api/mcp/internal/media/upload",
+    auth: "Authorization: Bearer <MCP_INTERNAL_TOKEN | hscc_at_*>; khuyến nghị gửi kèm header X-MCP-Client-Name để định danh audit_logs.",
+    contentType: "multipart/form-data",
+    maxContentLengthBytes: 17_301_504,
+    fields: {
+      file: "Bắt buộc. Tối đa 15 MB. Chỉ chấp nhận JPEG, PNG, WEBP, AVIF, GIF, PDF (tuyệt đối cấm SVG).",
+      preview:
+        "Tùy chọn. Ảnh preview WebP/JPEG/PNG/AVIF tối đa 512 KB (cấm SVG) dùng cho inspect_media_asset.",
+      assetKind:
+        "Tùy chọn. 1 trong 8 loại: RENDER, ACTUAL_PHOTO, FLOOR_PLAN, FACILITY, CHART_MAP, LEGAL_DOC, SALES_DOC, EDITORIAL.",
+      scopes:
+        "Tùy chọn. Chuỗi JSON mảng [{ entityType: 'PROJECT'|'ARTICLE'|'AREA', entityId: string }].",
+      folder: "Tùy chọn. Tên thư mục logic tương thích ngược.",
+      title: "Tùy chọn. Tiêu đề tài sản.",
+      altText: "Tùy chọn. Văn bản thay thế chuẩn SEO tiếng Việt.",
+      caption: "Tùy chọn. Chú thích hiển thị.",
+      capturedAt: "Tùy chọn. Thời điểm chụp/phát hành.",
+      sourceCredit: "Tùy chọn. Nguồn ảnh/tài liệu.",
+    },
+    aiStatusRule:
+      "Upload qua MCP chạy với allowAutoVerify: false: ảnh mới có đủ title + altText chỉ được gán tối đa aiStatus='ANALYZED' (không bao giờ tự 'VERIFIED'). PDF gán 'SKIPPED', ảnh thiếu title/altText gán 'PENDING'.",
+    deduplication:
+      "Tự động băm SHA-256 ở server: nếu trùng file ACTIVE có cùng MIME type sẽ trả HTTP 200 với deduplicated=true và tự gộp scopes mới (không tạo bản sao R2).",
+    localCliHelper:
+      "web/scripts/mcp-upload-media.mjs (tự nén WebP 2400px/3600px + tạo preview 768px ở local, hỗ trợ --file đơn lẻ và --manifest hàng loạt, tự retry HTTP 429 theo Retry-After).",
+    rateLimit:
+      "Dùng chung INTERNAL_MCP_LIMITER (60 req / 60s) với /api/mcp/internal.",
+  },
 };
 
 export const INTERNAL_MCP_STATIC_RESOURCES: readonly McpResourceDefinition<unknown>[] =

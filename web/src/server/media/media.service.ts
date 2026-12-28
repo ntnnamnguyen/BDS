@@ -71,6 +71,7 @@ export interface UploadMediaOptions {
   sourceCredit?: string | null;
   scopes?: readonly MediaScopeInput[];
   previewFile?: RawMediaUploadInput;
+  allowAutoVerify?: boolean;
 }
 
 export interface InspectMediaForMcpResult {
@@ -536,7 +537,9 @@ export async function uploadMediaFile(
     validated.resourceType === "raw"
       ? MediaAiStatus.SKIPPED
       : title && altText
-        ? MediaAiStatus.VERIFIED
+        ? options.allowAutoVerify === false
+          ? MediaAiStatus.ANALYZED
+          : MediaAiStatus.VERIFIED
         : MediaAiStatus.PENDING;
 
   const uploaded = await uploadToR2({
