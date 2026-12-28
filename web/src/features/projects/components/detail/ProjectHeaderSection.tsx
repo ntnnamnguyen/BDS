@@ -304,13 +304,13 @@ export function ProjectHeaderSection({
                 {kpiCards.map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="flex items-start justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
+                    className="flex min-w-0 items-start justify-between gap-3 px-3.5 py-2.5 sm:block sm:px-3.5 sm:py-3"
                   >
                     <dt className="shrink-0 pt-0.5 text-xs font-medium text-tlc-muted sm:pt-0">
                       {kpi.shortLabel}
                     </dt>
                     <dd className="min-w-0 text-right sm:mt-1 sm:text-left">
-                      <span className="metric-value block font-sans text-base font-semibold text-tlc-ink sm:text-lg">
+                      <span className="block break-words font-sans text-base font-semibold leading-snug tabular-nums text-tlc-ink sm:text-lg">
                         {kpi.value}
                       </span>
                       {kpi.subValue && (

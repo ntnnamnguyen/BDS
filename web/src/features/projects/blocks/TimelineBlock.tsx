@@ -155,7 +155,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <span className="metric-value font-sans text-xs font-semibold text-tlc-bronze">
+                      <span className="font-sans text-xs font-semibold tabular-nums text-tlc-bronze">
                         {step.date}
                       </span>
                       {isOngoing && (
@@ -227,7 +227,7 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
               <>
                 <DialogHeader className="gap-1.5 pr-10 text-left">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="metric-value font-sans text-xs font-semibold text-tlc-bronze">
+                    <span className="font-sans text-xs font-semibold tabular-nums text-tlc-bronze">
                       {activeStep.date}
                     </span>
                     <span className="metric-value font-sans text-xs font-medium text-tlc-muted">

@@ -2,7 +2,7 @@
 /**
  * Playwright headless layout invariants gate (`pnpm layout:check`).
  *
- * Measures 6 physical layout invariants across public routes, viewports,
+ * Measures 7 physical layout invariants across public routes, viewports,
  * and themes without using LLM browser subagents. Never imported by `web/src/`.
  */
 
@@ -388,6 +388,47 @@ async function evaluateInvariants(page) {
           rule: "no-rounded-full-text-control",
           selector: describeEl(el),
           dimensions: `${Math.round(rect.width)}x${Math.round(rect.height)}`,
+        });
+      }
+    }
+
+    // 7. no-metric-value-overflow
+    const metricEls = Array.from(document.querySelectorAll(".metric-value")).filter(isVisibleControl);
+    for (const el of metricEls) {
+      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "TD" || el.tagName === "TH") {
+        continue;
+      }
+
+      let inScrollContainer = false;
+      let ancestor = el.parentElement;
+      while (ancestor && ancestor !== document.documentElement) {
+        const ox = window.getComputedStyle(ancestor).overflowX;
+        if (ox === "auto" || ox === "scroll") {
+          inScrollContainer = true;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      if (inScrollContainer) continue;
+
+      const rect = el.getBoundingClientRect();
+      const parentRect = el.parentElement?.getBoundingClientRect();
+      const style = window.getComputedStyle(el);
+      const isProperlyTruncated =
+        style.textOverflow === "ellipsis" &&
+        (style.overflowX === "hidden" || style.overflowX === "clip");
+
+      const overflowsViewport = rect.right > viewportWidth + 2;
+      const overflowsParent =
+        parentRect && parentRect.width > 0 && rect.right > parentRect.right + 2;
+      const overflowsSelf =
+        !isProperlyTruncated && el.scrollWidth > el.clientWidth + 2;
+
+      if (overflowsViewport || overflowsParent || overflowsSelf) {
+        violations.push({
+          rule: "no-metric-value-overflow",
+          selector: describeEl(el),
+          dimensions: `right=${rect.right.toFixed(1)} parentRight=${parentRect ? parentRect.right.toFixed(1) : "n/a"} vp=${viewportWidth} scrollW=${Math.round(el.scrollWidth)} clientW=${Math.round(el.clientWidth)} truncated=${isProperlyTruncated}`,
         });
       }
     }

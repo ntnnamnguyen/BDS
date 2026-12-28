@@ -287,18 +287,27 @@ export function ProjectCard({
         </div>
 
         {/* Track 3: Tên dự án — Newsreader Medium */}
-        <h3 className="min-w-0 line-clamp-2 px-4 font-heading text-lg font-medium leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine sm:px-5 sm:text-[21px]">
+        <h3
+          title={title}
+          className="min-w-0 line-clamp-2 px-4 font-heading text-lg font-medium leading-snug text-tlc-ink transition-colors group-hover:text-tlc-pine sm:px-5 sm:text-[21px]"
+        >
           {title}
         </h3>
 
         {/* Track 4: Khoảng giá thực tế (Hanken Grotesk 600 tabular-nums) + tối đa 2 nhãn tĩnh nhẹ */}
         <div className="min-w-0 space-y-1.5 px-4 sm:px-5">
           <div className="min-w-0 space-y-0.5">
-            <p className="metric-value truncate font-sans text-base font-semibold text-tlc-ink sm:text-[17px]">
+            <p
+              title={priceDisplay.primary}
+              className="metric-value max-w-full truncate font-sans text-base font-semibold text-tlc-ink sm:text-[17px]"
+            >
               {priceDisplay.primary}
             </p>
             {secondaryPriceLabel && (
-              <p className="truncate font-sans text-xs tabular-nums text-tlc-muted">
+              <p
+                title={secondaryPriceLabel}
+                className="truncate font-sans text-xs tabular-nums text-tlc-muted"
+              >
                 {secondaryPriceLabel}
               </p>
             )}
@@ -340,7 +349,10 @@ export function ProjectCard({
             ) : (
               <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
                 {legalSummaryLabel ? (
-                  <p className="min-w-0 truncate font-medium text-tlc-body">
+                  <p
+                    title={legalSummaryLabel}
+                    className="min-w-0 truncate font-medium text-tlc-body"
+                  >
                     {legalSummaryLabel}
                   </p>
                 ) : (
@@ -358,7 +370,10 @@ export function ProjectCard({
           </div>
 
           {notSuitableFor && (
-            <p className="line-clamp-1 border-l-2 border-tlc-risk pl-2.5 text-xs leading-snug text-tlc-body">
+            <p
+              title={notSuitableFor}
+              className="line-clamp-1 border-l-2 border-tlc-risk pl-2.5 text-xs leading-snug text-tlc-body"
+            >
               <span className="font-medium text-tlc-risk">Lưu ý: </span>
               <span>{notSuitableFor}</span>
             </p>

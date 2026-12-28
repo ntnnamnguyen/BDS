@@ -100,7 +100,7 @@ export function PricingBlock({ data }: { data: PricingBlockData }) {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         {areaRange ? (
-                          <span className="metric-value text-xs text-tlc-muted">
+                          <span className="text-xs tabular-nums text-tlc-muted">
                             {areaRange}
                           </span>
                         ) : null}

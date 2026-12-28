@@ -30,7 +30,7 @@ export const ProjectHighlight = ({ items }: ProjectHighlightProps) => {
           <div
             key={`${item.label || "highlight"}-${index}`}
             className={cn(
-              "flex flex-col items-center p-5 text-center border-tlc-border",
+              "flex min-w-0 flex-col items-center p-5 text-center border-tlc-border",
               hasMobileBottomBorder ? "border-b" : "border-b-0",
               hasMobileRightBorder ? "border-r" : "border-r-0",
               hasDesktopBottomBorder ? "md:border-b" : "md:border-b-0",
@@ -40,7 +40,7 @@ export const ProjectHighlight = ({ items }: ProjectHighlightProps) => {
             <span className="mb-1.5 font-sans text-xs text-tlc-muted">
               {item.label}
             </span>
-            <span className="metric-value font-sans text-sm font-semibold text-tlc-ink">
+            <span className="max-w-full break-words font-sans text-sm font-semibold leading-snug tabular-nums text-tlc-ink">
               {item.value}
             </span>
           </div>

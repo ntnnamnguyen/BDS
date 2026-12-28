@@ -188,7 +188,7 @@ export function HomeAudienceAndLiveIndex({
                   <li key={project.id}>
                     <Link
                       href={`/projects/${project.slug}`}
-                      className="group flex flex-col gap-2.5 px-4 py-4 transition-colors hover:bg-tlc-surface/70 sm:px-5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(150px,auto)_minmax(130px,auto)_auto] md:items-center md:gap-5 dark:hover:bg-tlc-elevated/60"
+                      className="group flex flex-col gap-2.5 px-4 py-4 transition-colors hover:bg-tlc-surface/70 sm:px-5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] md:items-center md:gap-5 dark:hover:bg-tlc-elevated/60"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -216,18 +216,27 @@ export function HomeAudienceAndLiveIndex({
 
                       <div className="flex items-center justify-between gap-3 md:contents">
                         <div className="min-w-0 md:text-right">
-                          <span className="metric-value block truncate font-sans text-sm font-semibold text-tlc-ink">
+                          <span
+                            title={priceDisplay.primary}
+                            className="metric-value block max-w-full truncate font-sans text-sm font-semibold text-tlc-ink"
+                          >
                             {priceDisplay.primary}
                           </span>
                           {priceSecondary && (
-                            <span className="block truncate font-sans text-[11px] tabular-nums text-tlc-muted">
+                            <span
+                              title={priceSecondary}
+                              className="block truncate font-sans text-[11px] tabular-nums text-tlc-muted"
+                            >
                               {priceSecondary}
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 md:contents">
-                          <span className="metric-value font-sans text-xs font-medium text-tlc-body md:text-right">
+                        <div className="flex min-w-0 items-center gap-3 md:contents">
+                          <span
+                            title={legalLabel}
+                            className="min-w-0 truncate font-sans text-xs font-medium tabular-nums text-tlc-body md:text-right"
+                          >
                             {legalLabel}
                           </span>
                           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-tlc-pine md:justify-end">

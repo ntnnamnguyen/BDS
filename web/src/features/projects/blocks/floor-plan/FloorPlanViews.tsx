@@ -473,8 +473,10 @@ export function FloorPlanUnitControlBar({
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 flex items-center gap-2.5 font-sans text-xs text-tlc-muted">
-                    <span className="metric-value">{plan.areaNet}</span>
+                  <div className="mt-1 flex min-w-0 items-center gap-2.5 font-sans text-xs text-tlc-muted">
+                    <span className="metric-value max-w-full truncate">
+                      {plan.areaNet}
+                    </span>
                     {plan.bedroom > 0 ? (
                       <span className="whitespace-nowrap">{plan.bedroom} PN</span>
                     ) : null}
@@ -566,7 +568,7 @@ export function FloorPlanUnitSidebar({
             <p className="font-sans text-xs text-tlc-muted">
               DT thông thủy / đất
             </p>
-            <p className="metric-value mt-1.5 font-sans text-2xl font-semibold text-tlc-ink">
+            <p className="mt-1.5 break-words font-sans text-2xl font-semibold leading-tight tabular-nums text-tlc-ink">
               {currentPlan.areaNet}
             </p>
           </div>
@@ -574,7 +576,7 @@ export function FloorPlanUnitSidebar({
             <p className="font-sans text-xs text-tlc-muted">
               DT tim tường / sàn
             </p>
-            <p className="metric-value mt-1.5 font-sans text-2xl font-semibold text-tlc-ink">
+            <p className="mt-1.5 break-words font-sans text-2xl font-semibold leading-tight tabular-nums text-tlc-ink">
               {currentPlan.areaGross}
             </p>
           </div>
@@ -590,7 +592,7 @@ export function FloorPlanUnitSidebar({
                 </p>
                 <p
                   title={formatVND(currentPlan.estimatedPrice)}
-                  className="metric-value mt-1 font-sans text-base font-semibold text-tlc-pine sm:text-lg"
+                  className="metric-value mt-1 block max-w-full truncate font-sans text-base font-semibold text-tlc-pine sm:text-lg"
                 >
                   {formatCompactVnd(currentPlan.estimatedPrice)}
                 </p>
@@ -603,7 +605,7 @@ export function FloorPlanUnitSidebar({
                 </p>
                 <p
                   title={`${formatVND(currentPlan.pricePerSqm)}/m²`}
-                  className="metric-value mt-1 font-sans text-base font-semibold text-tlc-ink sm:text-lg"
+                  className="metric-value mt-1 block max-w-full truncate font-sans text-base font-semibold text-tlc-ink sm:text-lg"
                 >
                   {formatCompactVnd(currentPlan.pricePerSqm)}/m²
                 </p>

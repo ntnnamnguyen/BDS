@@ -242,32 +242,32 @@ export function PublicQuoteView({
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
+          <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
             <p className="text-xs text-tlc-muted">Giá thực trả HĐMB</p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
+            <p className="metric-value mt-1.5 max-w-full truncate font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(pricing.effectivePriceWithVat)}
             </p>
           </div>
-          <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
+          <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
             <p className="text-xs text-tlc-muted">Tổng vốn tự có</p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
+            <p className="metric-value mt-1.5 max-w-full truncate font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(activeComputed.totalBuyerEquity)}
             </p>
           </div>
-          <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
+          <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
             <p className="text-xs text-tlc-muted">
               {pricing.kpbtPercent}% KPBT
               {pricing.isKpbtEstimated ? " (tạm tính)" : ""}
             </p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
+            <p className="metric-value mt-1.5 max-w-full truncate font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(pricing.kpbtAmount)}
             </p>
           </div>
-          <div className="rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
+          <div className="min-w-0 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4">
             <p className="text-xs text-tlc-muted">
               Chi phí thực quy đổi (r={quote.opportunityRatePercent}%)
             </p>
-            <p className="metric-value mt-1.5 font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
+            <p className="metric-value mt-1.5 max-w-full truncate font-mono text-lg font-semibold text-tlc-ink sm:text-xl">
               {formatCompactVnd(activeComputed.pvCost)}
             </p>
           </div>

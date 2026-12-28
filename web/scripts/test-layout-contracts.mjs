@@ -235,3 +235,103 @@ test("FloorPlanTowerHeader prevents spec overflow and FloorPlanViews uses SpecGr
     "FloorPlanViews.tsx must use SpecGrid",
   );
 });
+
+test("Public UI surfaces prevent free-text overflow and apply price-display SSOT on cards/popups", async () => {
+  const mapCardsSource = await readText(
+    "src/features/projects/components/map/MapPreviewCards.tsx",
+  );
+  for (const token of [
+    "resolveProjectPriceDisplay",
+    "formatSecondaryPriceLabel",
+    "overflow-hidden",
+    "line-clamp-2",
+  ]) {
+    assert.ok(
+      mapCardsSource.includes(token),
+      `MapPreviewCards.tsx must include ${token}`,
+    );
+  }
+  assert.equal(
+    /className="[^"]*metric-value[^"]*"[^>]*>\s*\{item\.project\.priceRange/.test(
+      mapCardsSource,
+    ),
+    false,
+    "MapPreviewCards.tsx must not render raw item.project.priceRange inside a .metric-value element",
+  );
+
+  const liveIndexSource = await readText(
+    "src/features/home/components/HomeAudienceAndLiveIndex.tsx",
+  );
+  const legalSpanMatch = liveIndexSource.match(
+    /<span[^>]*className="([^"]*)"[^>]*>\s*\{legalLabel\}\s*<\/span>/,
+  );
+  assert.ok(legalSpanMatch, "HomeAudienceAndLiveIndex.tsx missing <span>{legalLabel}</span>");
+  assert.equal(
+    legalSpanMatch[1].includes("metric-value"),
+    false,
+    "HomeAudienceAndLiveIndex.tsx must not attach metric-value to {legalLabel}",
+  );
+  assert.ok(
+    legalSpanMatch[1].includes("truncate"),
+    "HomeAudienceAndLiveIndex.tsx must truncate {legalLabel}",
+  );
+
+  const projectHeaderSource = await readText(
+    "src/features/projects/components/detail/ProjectHeaderSection.tsx",
+  );
+  const kpiValueMatch = projectHeaderSource.match(
+    /<span[^>]*className="([^"]*)"[^>]*>\s*\{kpi\.value\}\s*<\/span>/,
+  );
+  assert.ok(kpiValueMatch, "ProjectHeaderSection.tsx missing <span>{kpi.value}</span>");
+  assert.equal(
+    kpiValueMatch[1].includes("metric-value"),
+    false,
+    "ProjectHeaderSection.tsx must not attach metric-value to {kpi.value}",
+  );
+  assert.ok(
+    kpiValueMatch[1].includes("tabular-nums") && kpiValueMatch[1].includes("break-words"),
+    "ProjectHeaderSection.tsx {kpi.value} must use tabular-nums and break-words",
+  );
+
+  const projectHighlightSource = await readText(
+    "src/features/insights/mdx/components/ProjectHighlight.tsx",
+  );
+  assert.ok(
+    projectHighlightSource.includes("min-w-0"),
+    "ProjectHighlight.tsx must apply min-w-0",
+  );
+  const highlightValMatch = projectHighlightSource.match(
+    /<span[^>]*className="([^"]*)"[^>]*>\s*\{item\.value\}\s*<\/span>/,
+  );
+  assert.ok(highlightValMatch, "ProjectHighlight.tsx missing <span>{item.value}</span>");
+  assert.equal(
+    highlightValMatch[1].includes("metric-value"),
+    false,
+    "ProjectHighlight.tsx must not attach metric-value to {item.value}",
+  );
+  assert.ok(
+    highlightValMatch[1].includes("tabular-nums") &&
+      highlightValMatch[1].includes("break-words"),
+    "ProjectHighlight.tsx {item.value} must use tabular-nums and break-words",
+  );
+
+  const floorPlanViewsSource = await readText(
+    "src/features/projects/blocks/floor-plan/FloorPlanViews.tsx",
+  );
+  for (const field of ["currentPlan.areaNet", "currentPlan.areaGross"]) {
+    const pattern = new RegExp(
+      `<p[^>]*className="([^"]*)"[^>]*>\\s*\\{${field.replace(".", "\\.")}\\}\\s*<\\/p>`,
+    );
+    const match = floorPlanViewsSource.match(pattern);
+    assert.ok(match, `FloorPlanViews.tsx missing <p>{${field}}</p>`);
+    assert.equal(
+      match[1].includes("metric-value"),
+      false,
+      `FloorPlanViews.tsx must not attach metric-value to {${field}}`,
+    );
+    assert.ok(
+      match[1].includes("tabular-nums") && match[1].includes("break-words"),
+      `FloorPlanViews.tsx {${field}} must use tabular-nums and break-words`,
+    );
+  }
+});

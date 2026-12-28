@@ -102,7 +102,7 @@ export function FeaturedUnitsSection({
                     <span />
                   )}
                   {unitCode && (
-                    <span className="metric-value rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted dark:bg-tlc-canvas">
+                    <span className="metric-value max-w-full truncate rounded-[4px] border border-tlc-border bg-tlc-surface px-2 py-0.5 text-[11px] font-medium text-tlc-muted dark:bg-tlc-canvas">
                       {unitCode}
                     </span>
                   )}

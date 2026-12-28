@@ -14,6 +14,10 @@ import type { MappableProject } from "@/features/projects/components/map/map-mar
 import { getProjectImageSource } from "@/features/projects/image";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
 import { getSalesStatusLabel } from "@/features/projects/labels";
+import {
+  formatSecondaryPriceLabel,
+  resolveProjectPriceDisplay,
+} from "@/features/projects/price-display";
 import { cn } from "@/lib/utils";
 
 interface HoverTooltipCardProps {
@@ -34,6 +38,11 @@ export function MapHoverTooltipCard({
     formatLegalDossierProgressLabel(item.project.legalDossier) ||
     item.project.legalStatus ||
     "Đang cập nhật";
+  const priceDisplay = resolveProjectPriceDisplay({
+    priceRange: item.project.priceRange,
+    productType: item.project.productType,
+    fallback: item.pricePill,
+  });
 
   return (
     <div
@@ -81,19 +90,21 @@ export function MapHoverTooltipCard({
 
       <div className="space-y-1.5 border-t border-tlc-border bg-tlc-surface/80 px-3 py-2 text-[11px]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-tlc-muted">Giá thực tế</span>
-          <span className="metric-value font-semibold text-tlc-ink">
-            {item.project.priceRange || item.pricePill}
+          <span className="shrink-0 text-tlc-muted">Giá thực tế</span>
+          <span className="metric-value min-w-0 truncate text-right font-semibold text-tlc-ink">
+            {priceDisplay.primary}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-tlc-muted">Pháp lý</span>
-          <span className="font-medium text-tlc-safe">{legalLabel}</span>
+          <span className="shrink-0 text-tlc-muted">Pháp lý</span>
+          <span className="min-w-0 truncate text-right font-medium text-tlc-safe">
+            {legalLabel}
+          </span>
         </div>
         {item.project.expectedYield && (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-tlc-muted">Lợi suất</span>
-            <span className="line-clamp-1 font-medium text-tlc-ink">
+            <span className="shrink-0 text-tlc-muted">Lợi suất</span>
+            <span className="min-w-0 truncate text-right font-medium text-tlc-ink">
               {item.project.expectedYield}
             </span>
           </div>
@@ -117,9 +128,16 @@ export function MapSelectedProjectCard({
 }: SelectedProjectCardProps) {
   const tray = useOptionalCompareTray();
   const isCompared = tray ? tray.isSelected(item.project.slug) : false;
+  const priceDisplay = resolveProjectPriceDisplay({
+    priceRange: item.project.priceRange,
+    productType: item.project.productType,
+    fallback: item.pricePill,
+  });
+  const secondaryPriceLabel = formatSecondaryPriceLabel(priceDisplay);
+  const addressText = item.coords.address || item.project.location || "Hà Nội";
 
   return (
-    <div className="absolute right-2 bottom-2 left-2 z-30 rounded-[4px] border border-tlc-border bg-tlc-elevated/98 p-2.5 shadow-md backdrop-blur-md sm:right-auto sm:bottom-3 sm:left-3 sm:w-[356px] sm:p-3.5">
+    <div className="absolute right-2 bottom-2 left-2 z-30 overflow-hidden rounded-[4px] border border-tlc-border bg-tlc-elevated/98 p-2.5 shadow-md backdrop-blur-md sm:right-auto sm:bottom-3 sm:left-3 sm:w-[356px] sm:p-3.5">
       <button
         type="button"
         onClick={onClose}
@@ -151,15 +169,34 @@ export function MapSelectedProjectCard({
               </span>
             )}
           </div>
-          <h3 className="line-clamp-1 font-heading text-sm font-medium text-tlc-ink">
+          <h3
+            title={item.project.name}
+            className="line-clamp-1 font-heading text-sm font-medium text-tlc-ink"
+          >
             {item.project.name}
           </h3>
-          <p className="line-clamp-1 text-[11px] text-tlc-muted">
-            {item.coords.address || item.project.location || "Hà Nội"}
+          <p
+            title={addressText}
+            className="line-clamp-1 text-[11px] text-tlc-muted"
+          >
+            {addressText}
           </p>
-          <p className="metric-value text-xs font-semibold text-tlc-ink">
-            {item.project.priceRange || item.pricePill}
-          </p>
+          <div className="min-w-0 space-y-0.5">
+            <p
+              title={priceDisplay.primary}
+              className="metric-value block max-w-full truncate text-xs font-semibold text-tlc-ink"
+            >
+              {priceDisplay.primary}
+            </p>
+            {secondaryPriceLabel && (
+              <p
+                title={secondaryPriceLabel}
+                className="truncate text-[11px] tabular-nums text-tlc-muted"
+              >
+                {secondaryPriceLabel}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -167,7 +204,10 @@ export function MapSelectedProjectCard({
         {item.project.legalDossier ? (
           <LegalProgressBar legalDossier={item.project.legalDossier} compact />
         ) : (
-          <p className="text-[11px] text-tlc-muted">
+          <p
+            title={item.project.legalStatus || undefined}
+            className="line-clamp-2 break-words text-[11px] leading-snug text-tlc-muted"
+          >
             Pháp lý:{" "}
             <span className="font-medium text-tlc-ink">
               {item.project.legalStatus || "Đang cập nhật"}
@@ -176,7 +216,10 @@ export function MapSelectedProjectCard({
         )}
 
         {item.project.expectedYield && (
-          <p className="line-clamp-1 text-[11px] text-tlc-body">
+          <p
+            title={item.project.expectedYield}
+            className="truncate text-[11px] text-tlc-body"
+          >
             <span className="text-tlc-muted">Lợi suất dự kiến: </span>
             <span className="font-medium text-tlc-ink">
               {item.project.expectedYield}
