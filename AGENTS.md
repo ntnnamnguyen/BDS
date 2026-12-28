@@ -72,6 +72,7 @@ Kích hoạt đúng skill khi tác vụ phù hợp (chỉ đọc `SKILL.md` khi 
 | SEO / JSON-LD / trang quy mô lớn | `seo-audit`, `schema`, `programmatic-seo` |
 | Kiểm tra bảo mật / thiết kế agent | `vulnerability-scanner`, `autonomous-agents` |
 | Thực thi SPEC (`specs/<slug>/spec.md`) / điều phối `/swarm` | `run-spec` |
+| Nhập hồ sơ dự án mới từ thư mục local lên bản nháp MCP (`mcp-upload-media.mjs --manifest`) | `ingest-project-draft` |
 
 ## 7. Kiểm tra bắt buộc sau khi sửa code
 

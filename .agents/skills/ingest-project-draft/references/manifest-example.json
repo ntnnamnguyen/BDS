@@ -1,0 +1,68 @@
+{
+  "defaults": {
+    "projectId": "<PROJECT_ID_FROM_CREATE_PROJECT_DRAFT>",
+    "sourceCredit": "Tài liệu bán hàng Chủ đầu tư",
+    "capturedAt": "2026-12",
+    "preserveOriginal": false,
+    "noPreview": false
+  },
+  "items": [
+    {
+      "file": "./01-phoi-canh/phoi-canh-tong-the.jpg",
+      "assetKind": "RENDER",
+      "title": "Phối cảnh tổng thể dự án",
+      "altText": "Phối cảnh tổng thể dự án chung cư nhìn từ trên cao",
+      "caption": "Phối cảnh tổng thể dự án"
+    },
+    {
+      "file": "./02-vi-tri/ban-do-ket-noi-khu-vuc.png",
+      "assetKind": "CHART_MAP",
+      "title": "Sơ đồ kết nối giao thông khu vực",
+      "altText": "Bản đồ kết nối vị trí dự án tới các trục đường và tiện ích lân cận",
+      "caption": "Sơ đồ liên kết vùng"
+    },
+    {
+      "file": "./03-tien-ich/be-boi-bon-mua.jpg",
+      "assetKind": "FACILITY",
+      "title": "Bể bơi bốn mùa nội khu",
+      "altText": "Phối cảnh khu vực bể bơi bốn mùa nội khu dành cho cư dân",
+      "caption": "Tiện ích bể bơi nội khu"
+    },
+    {
+      "file": "./04-mat-bang/mat-bang-tang-dien-hinh-toa-a.png",
+      "assetKind": "FLOOR_PLAN",
+      "title": "Mặt bằng tầng điển hình Tòa A",
+      "altText": "Bản vẽ mặt bằng tầng điển hình Tòa A thể hiện bố trí căn hộ và thang máy",
+      "caption": "Mặt bằng tầng điển hình Tòa A (tầng 5–25)"
+    },
+    {
+      "file": "./04-mat-bang/layout-can-2pn-75m2.png",
+      "assetKind": "FLOOR_PLAN",
+      "title": "Thiết kế căn hộ 2PN diện tích 75m2",
+      "altText": "Bản vẽ mặt bằng căn hộ 2 phòng ngủ thông thủy 75m2",
+      "caption": "Layout căn 2PN - 75m2 thông thủy"
+    },
+    {
+      "file": "./05-thuc-te/cong-truong-thang-12-2026.jpg",
+      "assetKind": "ACTUAL_PHOTO",
+      "title": "Tiến độ thi công thực tế tháng 12/2026",
+      "altText": "Ảnh chụp thực tế công trường dự án vào tháng 12/2026",
+      "caption": "Tiến độ thi công tháng 12/2026",
+      "sourceCredit": "Khảo sát thực địa Hồ Sơ Chung Cư"
+    },
+    {
+      "file": "./06-tai-lieu/chinh-sach-ban-hang-t12-2026.pdf",
+      "assetKind": "SALES_DOC",
+      "title": "Chính sách bán hàng áp dụng tháng 12/2026",
+      "altText": "Tài liệu PDF chính sách bán hàng và tiến độ thanh toán dự án",
+      "caption": "CSBH chính thức tháng 12/2026"
+    },
+    {
+      "file": "./06-tai-lieu/giay-phep-xay-dung-cong-bo.pdf",
+      "assetKind": "LEGAL_DOC",
+      "title": "Tài liệu pháp lý công bố dự án",
+      "altText": "Văn bản pháp lý công bố công khai cho người mua nhà",
+      "caption": "Hồ sơ pháp lý công bố"
+    }
+  ]
+}
