@@ -1,7 +1,9 @@
 import "server-only";
 
 import {
+  rankRelatedArticlesForArea,
   rankRelatedArticlesForProject,
+  type RankRelatedArticlesForAreaInput,
   type RankRelatedArticlesInput,
 } from "@/features/insights/related";
 import {
@@ -19,6 +21,7 @@ import {
   findAdminArticles,
   findPublishedArticleBySlug,
   findPublishedArticles,
+  findRelatedPublishedArticlesForArea,
   findRelatedPublishedArticlesForProject,
   hasPersistedArticles,
 } from "@/server/articles/articles.service";
@@ -65,6 +68,26 @@ export async function getRelatedPostsForProject(
       return rankMockPosts();
     }
     return findRelatedPublishedArticlesForProject(input);
+  }, rankMockPosts);
+}
+
+export async function getRelatedPostsForArea(
+  input: RankRelatedArticlesForAreaInput,
+): Promise<PostSummary[]> {
+  const rankMockPosts = () =>
+    rankRelatedArticlesForArea(
+      mockInsightPosts.map((post) => ({
+        summary: post,
+        content: getMockInsightArticle(post.slug)?.content ?? "",
+      })),
+      input,
+    );
+
+  return withMockFallback(async () => {
+    if (isApiMockFallbackEnabled() && !(await hasPersistedArticles())) {
+      return rankMockPosts();
+    }
+    return findRelatedPublishedArticlesForArea(input);
   }, rankMockPosts);
 }
 

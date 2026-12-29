@@ -6,6 +6,7 @@ import test from "node:test";
 import robots from "@/app/robots";
 import { absoluteUrl, safeAbsoluteHttpUrl } from "@/config/site";
 import type { PostMetadata, PostSummary } from "@/features/insights/schemas";
+import { collectIndexableAreas } from "@/features/projects/area-pages";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import type {
   ProjectBlock,
@@ -1154,4 +1155,36 @@ test("12. createProjectFaqSchema and renderProjectMarkdown handle FAQPage semant
   assert.ok(md.includes("\\## Đối chiếu phụ lục phí"));
   assert.equal(md.includes("\n# Lưu ý kiểm tra HĐMB"), false);
   assert.equal(md.includes("Bản trùng phải bị loại"), false);
+});
+
+test("13. collectIndexableAreas enforces >= 3 complete projects and sitemap.ts fetches sitemap projects once", () => {
+  const base = createSampleProjectSummary();
+  const areas = collectIndexableAreas([
+    { ...base, id: "a1", slug: "a1", areaKey: "starlake", updatedAt: "2026-12-01T00:00:00.000Z" },
+    { ...base, id: "a2", slug: "a2", areaKey: "starlake", updatedAt: "2026-12-12T00:00:00.000Z" },
+    { ...base, id: "a3", slug: "a3", areaKey: "starlake", updatedAt: "2026-12-08T00:00:00.000Z" },
+    { ...base, id: "b1", slug: "b1", areaKey: "ciputra" },
+    { ...base, id: "b2", slug: "b2", areaKey: "ciputra" },
+  ]);
+
+  assert.deepEqual(
+    areas.map((entry) => entry.path),
+    ["/areas/starlake"],
+  );
+  assert.equal(areas[0]?.lastModified, "2026-12-12T00:00:00.000Z");
+
+  const sitemapSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/sitemap.ts"),
+    "utf8",
+  );
+  const fetchMatches = sitemapSrc.match(/getPublishedSitemapProjects\(\)/g) ?? [];
+  assert.equal(
+    fetchMatches.length,
+    1,
+    `sitemap.ts must call getPublishedSitemapProjects() exactly once (found ${fetchMatches.length})`,
+  );
+  assert.ok(
+    sitemapSrc.includes("collectIndexableAreas"),
+    "sitemap.ts must gate area URLs via collectIndexableAreas",
+  );
 });

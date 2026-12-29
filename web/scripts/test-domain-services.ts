@@ -25,8 +25,25 @@ import {
   slugifyVietnamese,
 } from "@/lib/format";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
-import { rankRelatedArticlesForProject } from "@/features/insights/related";
+import {
+  rankRelatedArticlesForArea,
+  rankRelatedArticlesForProject,
+} from "@/features/insights/related";
 import type { PostSummary } from "@/features/insights/schemas";
+import {
+  AREA_EDITORIAL_PROFILES,
+  AREA_INDEXABLE_MIN_PROJECTS,
+  buildAreaPageHeading,
+  buildAreaSeoDescription,
+  buildAreaSeoTitle,
+  collectIndexableAreas,
+  findHanoiAreaByRouteSlug,
+  getAreaPath,
+  getAreaSlugFromKey,
+  getSiblingAreasInGroup,
+  isAreaIndexable,
+  summarizeAreaMarketData,
+} from "@/features/projects/area-pages";
 import { rankRelatedProjects } from "@/features/projects/related";
 import {
   cleanDraftFaqRowsForSubmit,
@@ -8060,4 +8077,284 @@ test("project FAQ helpers normalize, deduplicate, preserve partial drafts, and v
     },
   });
   assert.equal(tooMany.success, false);
+});
+
+test("area-pages domain helpers enforce canonical slugs, 308 redirects, thin-content gate, SEO budgets, and excludeKeywords", () => {
+  // 1. Canonical slug bijection & redirects for all 18 areas
+  for (const area of HANOI_AREAS) {
+    const slug = getAreaSlugFromKey(area.key);
+    assert.equal(slug, slug.toLowerCase());
+    assert.equal(slug.includes("_"), false);
+    assert.equal(getAreaPath(area.key), `/areas/${slug}`);
+
+    const direct = findHanoiAreaByRouteSlug(slug);
+    assert.ok(direct);
+    assert.equal(direct.area.key, area.key);
+    assert.equal(direct.canonicalSlug, slug);
+    assert.equal(direct.needsRedirect, false);
+
+    // Uppercase canonical slug redirects 308
+    const upper = findHanoiAreaByRouteSlug(slug.toUpperCase());
+    assert.ok(upper);
+    assert.equal(upper.needsRedirect, true);
+    assert.equal(upper.canonicalSlug, slug);
+
+    // Underscore key redirects 308
+    if (area.key.includes("_")) {
+      const underscore = findHanoiAreaByRouteSlug(area.key);
+      assert.ok(underscore);
+      assert.equal(underscore.needsRedirect, true);
+      assert.equal(underscore.canonicalSlug, slug);
+    }
+
+    // Hard SEO & copy budgets
+    assert.ok(
+      buildAreaPageHeading(area).length <= 28,
+      `Heading too long for ${area.key}: ${buildAreaPageHeading(area)}`,
+    );
+    assert.ok(
+      buildAreaSeoTitle(area).length <= 42,
+      `SEO title too long for ${area.key}: ${buildAreaSeoTitle(area)}`,
+    );
+
+    const profile = AREA_EDITORIAL_PROFILES[area.key];
+    assert.ok(profile.summary.length >= 40 && profile.summary.length <= 160);
+    assert.ok(
+      profile.dueDiligenceFocus.length >= 40 &&
+        profile.dueDiligenceFocus.length <= 160,
+    );
+    for (const banned of [
+      "đẳng cấp",
+      "cơ hội vàng",
+      "biểu tượng sống",
+      "kết nối đa chiều",
+      "tâm điểm tinh hoa",
+      "kiệt tác",
+      "ưu đãi khủng",
+    ]) {
+      const combined = `${profile.summary} ${profile.dueDiligenceFocus}`.toLowerCase();
+      assert.equal(
+        combined.includes(banned),
+        false,
+        `Area profile ${area.key} contains hype phrase: ${banned}`,
+      );
+    }
+  }
+
+  // Unknown slugs and secondary aliases must 404
+  assert.equal(findHanoiAreaByRouteSlug("quang-an"), null);
+  assert.equal(findHanoiAreaByRouteSlug("unknown-district"), null);
+  assert.equal(findHanoiAreaByRouteSlug("   "), null);
+
+  // Siblings exclude self
+  const starlakeSiblings = getSiblingAreasInGroup("starlake");
+  assert.ok(starlakeSiblings.length >= 2);
+  assert.equal(
+    starlakeSiblings.some((area) => area.key === "starlake"),
+    false,
+  );
+
+  // 2. Thin-content gate threshold
+  assert.equal(AREA_INDEXABLE_MIN_PROJECTS, 3);
+  assert.equal(isAreaIndexable(2), false);
+  assert.equal(isAreaIndexable(3), true);
+
+  // 3. collectIndexableAreas & summarizeAreaMarketData (including legalDossier: null handling)
+  const makeComplete = (overrides: Partial<ProjectSummary> = {}): ProjectSummary => ({
+    id: "p-1",
+    name: "Dự án A",
+    slug: "du-an-a",
+    description:
+      "Mô tả hồ sơ thẩm định dự án đủ dài trên 80 ký tự để vượt qua cổng kiểm tra chất lượng xuất bản.",
+    thumbnailUrl: "https://media.hosochungcu.com/a.webp",
+    publicationStatus: "PUBLISHED",
+    contentVersion: 1,
+    productType: "APARTMENT",
+    salesStatus: "OPEN_FOR_SALE",
+    location: "Tây Hồ Tây, Hà Nội",
+    areaKey: "starlake",
+    priceRange: "180 tr/m²",
+    minPriceBillion: 10,
+    maxPriceBillion: 18,
+    photoTakenAt: "2026-12-01",
+    legalStatus: "Đã có GPXD",
+    legalSourceUrl: "https://sxd.hanoi.gov.vn/van-ban/1",
+    legalCheckedAt: "2026-12-01T00:00:00.000Z",
+    legalDossier: null,
+    priceAsOf: "2026-12-05T00:00:00.000Z",
+    expectedYield: "3%/năm",
+    yieldAssumptions: "Giả định khảo sát giá thuê khu vực tháng 12/2026.",
+    analystName: "Nguyễn Thế Nam",
+    reviewerName: "Ban thẩm định",
+    commercialDisclosure: "Đánh giá độc lập không nhận phí xếp hạng.",
+    imageRightsConfirmed: true,
+    features: [],
+    tags: ["Mật độ thấp"],
+    analysis: {
+      pros: ["Vị trí thuận lợi"],
+      cons: ["Giá vốn cao"],
+      investmentTarget: "Ở thực",
+      notSuitableFor: [],
+    },
+    featured: false,
+    sortOrder: 0,
+    seoTitle: null,
+    seoDescription: null,
+    publishedAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-05T00:00:00.000Z",
+    ...overrides,
+  });
+
+  const allNullDossier = summarizeAreaMarketData([
+    makeComplete({ id: "s1", slug: "s1", legalDossier: null }),
+    makeComplete({ id: "s2", slug: "s2", legalDossier: null }),
+  ]);
+  assert.equal(allNullDossier.avgVerifiedMilestones, null);
+  assert.equal(allNullDossier.verifiedLegalMajorityCount, 0);
+  assert.equal(allNullDossier.indexable, false);
+
+  const mixedDataset: ProjectSummary[] = [
+    makeComplete({
+      id: "s1",
+      slug: "s1",
+      areaKey: "starlake",
+      minPriceBillion: 8,
+      maxPriceBillion: 14,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      legalDossier: {
+        milestones: [
+          { key: "INVESTMENT_POLICY", label: "CTĐT", status: "VERIFIED", documentNumber: "01/QĐ" },
+          { key: "MASTER_PLAN_1_500", label: "1/500", status: "VERIFIED", documentNumber: "02/QĐ" },
+          { key: "LAND_ALLOCATION_TAX", label: "Đất", status: "VERIFIED", documentNumber: "03/QĐ" },
+          { key: "CONSTRUCTION_PERMIT", label: "GPXD", status: "VERIFIED", documentNumber: "04/GPXD" },
+          { key: "FUTURE_HOME_ELIGIBILITY", label: "ĐĐKB", status: "VERIFIED", documentNumber: "05/SXD" },
+        ],
+      },
+    }),
+    makeComplete({
+      id: "s2",
+      slug: "s2",
+      areaKey: "starlake",
+      productType: "LOW_RISE",
+      minPriceBillion: 25,
+      maxPriceBillion: 40,
+      updatedAt: "2026-12-10T00:00:00.000Z",
+      legalDossier: null,
+    }),
+    makeComplete({
+      id: "s3",
+      slug: "s3",
+      areaKey: "starlake",
+      minPriceBillion: 12,
+      maxPriceBillion: 20,
+      updatedAt: "2026-12-03T00:00:00.000Z",
+      legalDossier: {
+        milestones: [
+          { key: "INVESTMENT_POLICY", label: "CTĐT", status: "VERIFIED", documentNumber: "11/QĐ" },
+          { key: "MASTER_PLAN_1_500", label: "1/500", status: "VERIFIED", documentNumber: "12/QĐ" },
+          { key: "LAND_ALLOCATION_TAX", label: "Đất", status: "VERIFIED", documentNumber: "13/QĐ" },
+        ],
+      },
+    }),
+    makeComplete({ id: "s-draft", slug: "s-draft", areaKey: "starlake", publicationStatus: "DRAFT" }),
+    makeComplete({ id: "c1", slug: "c1", areaKey: "ciputra" }),
+    makeComplete({ id: "c2", slug: "c2", areaKey: "ciputra" }),
+  ];
+
+  const indexableAreas = collectIndexableAreas(mixedDataset);
+  assert.deepEqual(
+    indexableAreas.map((entry) => ({
+      slug: entry.canonicalSlug,
+      count: entry.projectCount,
+      lastModified: entry.lastModified,
+    })),
+    [{ slug: "starlake", count: 3, lastModified: "2026-12-10T00:00:00.000Z" }],
+  );
+
+  const starlakeMarket = summarizeAreaMarketData(
+    mixedDataset.filter((p) => p.areaKey === "starlake"),
+  );
+  assert.equal(starlakeMarket.totalProjects, 4);
+  assert.equal(starlakeMarket.completeProjectCount, 3);
+  assert.equal(starlakeMarket.indexable, true);
+  assert.equal(starlakeMarket.apartmentCount, 2);
+  assert.equal(starlakeMarket.lowRiseCount, 1);
+  assert.equal(starlakeMarket.minPriceBillion, 8);
+  assert.equal(starlakeMarket.maxPriceBillion, 40);
+  assert.equal(starlakeMarket.verifiedLegalMajorityCount, 1);
+  assert.equal(starlakeMarket.avgVerifiedMilestones, 4);
+  assert.deepEqual(starlakeMarket.compareSlugs, ["s1", "s2", "s3"]);
+
+  const starlakeArea = findHanoiAreaByRouteSlug("starlake")!.area;
+  const seoDesc = buildAreaSeoDescription(starlakeArea, starlakeMarket);
+  assert.ok(seoDesc.includes("3 hồ sơ") && seoDesc.includes("8–40 tỷ"));
+
+  // 4. rankRelatedArticlesForArea respects excludeKeywords (tay_ho vs "Starlake Tây Hồ Tây")
+  const makePost = (slug: string, title: string, excerpt: string, indexable = true): PostSummary => ({
+    slug,
+    title,
+    date: "2026-12-01",
+    updated: "2026-12-05",
+    category: "Thị trường",
+    author: "Nguyễn Thế Nam",
+    authorUrl: "/about",
+    reviewer: "Ban thẩm định",
+    reviewerUrl: "/methodology",
+    readTime: "6 phút đọc",
+    excerpt,
+    summary: "Tóm tắt bài viết phân tích đủ dài hơn bốn mươi ký tự để đạt cổng editorial.",
+    methodology: "Đối chiếu dữ liệu hồ sơ công khai tại Hà Nội.",
+    sources: [{ title: "Nguồn gốc", url: "https://sxd.hanoi.gov.vn/" }],
+    indexable,
+    cover: "https://media.hosochungcu.com/cover.webp",
+  });
+
+  const areaRanked = rankRelatedArticlesForArea(
+    [
+      {
+        summary: makePost(
+          "starlake-tay-ho-tay",
+          "Phân tích Starlake Tây Hồ Tây",
+          "Cập nhật tiến độ K8CT1 tại khu đô thị Starlake Tây Hồ Tây.",
+        ),
+        content: "Xem [K8CT1](/projects/starlake-the-prime-k8ct1) tại Tây Hồ Tây.",
+      },
+      {
+        summary: makePost(
+          "quang-an-tay-ho",
+          "Báo cáo nguồn cung ven hồ Tây Hồ",
+          "Khảo sát căn hộ khu vực Quảng An và Xuân Diệu.",
+        ),
+        content: "Phân tích riêng khu vực Tây Hồ ven hồ.",
+      },
+      {
+        summary: makePost(
+          "draft-tay-ho",
+          "Bài nháp Tây Hồ",
+          "Không đủ cổng indexable.",
+          false,
+        ),
+        content: "Tây Hồ [Heritage](/projects/heritage-west-lake)",
+      },
+      {
+        summary: makePost(
+          "link-heritage",
+          "So sánh căn hộ cao cấp",
+          "Tổng hợp nhiều phân khu nội đô.",
+        ),
+        content: "Đối chiếu trực tiếp [Heritage](/projects/heritage-west-lake).",
+      },
+    ],
+    {
+      areaKey: "tay_ho",
+      projectSlugs: ["heritage-west-lake"],
+      limit: 4,
+    },
+  );
+
+  assert.deepEqual(
+    areaRanked.map((post) => post.slug),
+    ["link-heritage", "quang-an-tay-ho"],
+  );
+  assert.equal("content" in (areaRanked[0] as unknown as Record<string, unknown>), false);
 });

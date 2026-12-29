@@ -248,6 +248,7 @@ export function ProjectDetailView({
       <ProjectRelatedResourcesSection
         currentProjectSlug={project.slug}
         currentProjectName={project.name}
+        currentAreaKey={project.areaKey}
         relatedArticles={relatedArticles}
         relatedProjects={relatedProjects}
       />

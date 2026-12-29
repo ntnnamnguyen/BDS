@@ -1,6 +1,9 @@
 import { isPostIndexable } from "@/features/insights/editorial";
 import type { PostSummary } from "@/features/insights/schemas";
-import { findHanoiAreaByKeyOrLabel } from "@/features/projects/areas";
+import {
+  findHanoiAreaByKeyOrLabel,
+  matchesHanoiAreaText,
+} from "@/features/projects/areas";
 import { normalizeVietnameseText } from "@/lib/format";
 
 export interface RelatedArticleCandidate {
@@ -89,6 +92,91 @@ export function rankRelatedArticlesForProject(
       areaKeywords.some((keyword) => metaText.includes(keyword))
     ) {
       score += 15;
+    }
+
+    if (score > 0) {
+      scored.push({ summary: candidate.summary, score, index });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const updatedCmp = (b.summary.updated || "").localeCompare(
+      a.summary.updated || "",
+    );
+    if (updatedCmp !== 0) return updatedCmp;
+    return a.index - b.index;
+  });
+
+  return scored.slice(0, limit).map((item) => item.summary);
+}
+
+export interface RankRelatedArticlesForAreaInput {
+  areaKey: string;
+  projectSlugs?: readonly string[];
+  limit?: number;
+}
+
+/**
+ * Pure helper ranking indexable articles related to a canonical Hanoi area.
+ * Reuses `matchesHanoiAreaText` so `excludeKeywords` prevents false positives
+ * (e.g. "Starlake Tây Hồ Tây" never leaks into `/areas/tay-ho`).
+ */
+export function rankRelatedArticlesForArea(
+  candidates: readonly RelatedArticleCandidate[],
+  input: RankRelatedArticlesForAreaInput,
+): PostSummary[] {
+  const limit = Math.max(1, input.limit ?? 4);
+  const area = findHanoiAreaByKeyOrLabel(input.areaKey);
+  const projectLinkPatterns = (input.projectSlugs ?? [])
+    .map((slug) => slug.trim().toLowerCase())
+    .filter((slug) => slug.length > 0)
+    .map(
+      (slug) =>
+        new RegExp(`/projects/${escapeRegExp(slug)}(?:[/?#"'\\s)\\]]|$)`, "i"),
+    );
+
+  const scored: Array<{ summary: PostSummary; score: number; index: number }> =
+    [];
+
+  for (let index = 0; index < candidates.length; index += 1) {
+    const candidate = candidates[index];
+    if (!candidate || !isPostIndexable(candidate.summary)) continue;
+
+    let score = 0;
+    const content = candidate.content ?? "";
+
+    if (
+      projectLinkPatterns.length > 0 &&
+      content.length > 0 &&
+      projectLinkPatterns.some((pattern) => pattern.test(content))
+    ) {
+      score += 100;
+    }
+
+    if (area) {
+      if (
+        matchesHanoiAreaText(area, {
+          textFields: [
+            candidate.summary.title,
+            candidate.summary.excerpt,
+            candidate.summary.slug.replace(/-+/g, " "),
+          ],
+          includeLabel: true,
+        })
+      ) {
+        score += 30;
+      }
+
+      if (
+        content.trim().length > 0 &&
+        matchesHanoiAreaText(area, {
+          textFields: [content],
+          includeLabel: true,
+        })
+      ) {
+        score += 10;
+      }
     }
 
     if (score > 0) {

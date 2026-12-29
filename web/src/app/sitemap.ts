@@ -4,7 +4,9 @@ import { absoluteUrl } from "@/config/site";
 import { getAllPosts } from "@/features/insights/content.server";
 import { isPostIndexable } from "@/features/insights/editorial";
 import { getPublishedSitemapProjects } from "@/features/projects/api.server";
+import { collectIndexableAreas } from "@/features/projects/area-pages";
 import { isProjectComplete } from "@/features/projects/completeness";
+import type { ProjectSummary } from "@/features/projects/schemas";
 import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { resolveSocialRasterImageUrl } from "@/lib/seo/metadata";
 
@@ -49,44 +51,58 @@ const staticRoutes: MetadataRoute.Sitemap = [
 
 export const revalidate = 3600;
 
-async function getProjectEntries(): Promise<MetadataRoute.Sitemap> {
+async function getPublishedCompleteProjects(): Promise<ProjectSummary[]> {
   if (isApiMockFallbackEnabled()) return [];
 
   try {
     const projects = await getPublishedSitemapProjects();
-
-    return projects
-      .filter(
-        (project) =>
-          project.publicationStatus === "PUBLISHED" &&
-          isProjectComplete(project),
-      )
-      .map((project) => {
-        const imageSet = new Set<string>();
-        const images: string[] = [];
-        for (const raw of [
-          project.thumbnailUrl,
-          ...(project.previewImages ?? []),
-        ]) {
-          if (images.length >= 4) break;
-          const resolved = raw ? resolveSocialRasterImageUrl(raw) : null;
-          if (!resolved || imageSet.has(resolved)) continue;
-          imageSet.add(resolved);
-          images.push(resolved);
-        }
-        return {
-          url: absoluteUrl(`/projects/${project.slug}`),
-          ...(project.updatedAt ? { lastModified: project.updatedAt } : {}),
-          changeFrequency: "weekly" as const,
-          priority: 0.8,
-          ...(images.length > 0 ? { images } : {}),
-        };
-      });
+    return projects.filter(
+      (project) =>
+        project.publicationStatus === "PUBLISHED" &&
+        isProjectComplete(project),
+    );
   } catch {
     // Static and editorial URLs remain discoverable if the projects API is
     // temporarily unavailable. No mock project is ever added to the sitemap.
     return [];
   }
+}
+
+function buildProjectEntries(
+  completeProjects: readonly ProjectSummary[],
+): MetadataRoute.Sitemap {
+  return completeProjects.map((project) => {
+    const imageSet = new Set<string>();
+    const images: string[] = [];
+    for (const raw of [
+      project.thumbnailUrl,
+      ...(project.previewImages ?? []),
+    ]) {
+      if (images.length >= 4) break;
+      const resolved = raw ? resolveSocialRasterImageUrl(raw) : null;
+      if (!resolved || imageSet.has(resolved)) continue;
+      imageSet.add(resolved);
+      images.push(resolved);
+    }
+    return {
+      url: absoluteUrl(`/projects/${project.slug}`),
+      ...(project.updatedAt ? { lastModified: project.updatedAt } : {}),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+      ...(images.length > 0 ? { images } : {}),
+    };
+  });
+}
+
+function buildAreaEntries(
+  completeProjects: readonly ProjectSummary[],
+): MetadataRoute.Sitemap {
+  return collectIndexableAreas(completeProjects).map((item) => ({
+    url: absoluteUrl(item.path),
+    ...(item.lastModified ? { lastModified: item.lastModified } : {}),
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  }));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -122,9 +138,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ]
     : [];
 
+  const completeProjects = await getPublishedCompleteProjects();
+  const areaEntries = buildAreaEntries(completeProjects);
+  const projectEntries = buildProjectEntries(completeProjects);
+
   return [
     ...staticRoutes,
-    ...(await getProjectEntries()),
+    ...areaEntries,
+    ...projectEntries,
     ...insightHubEntries,
     ...insightEntries,
   ];

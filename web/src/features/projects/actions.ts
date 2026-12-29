@@ -8,6 +8,11 @@ import {
   deleteAdminDraftProject,
   updateAdminProjectEditor,
 } from "@/features/projects/api.server";
+import { getAreaPath } from "@/features/projects/area-pages";
+import {
+  findHanoiAreaByKeyOrLabel,
+  type HanoiAreaKey,
+} from "@/features/projects/areas";
 import {
   parseUpdateProjectEditorInput,
   type ProjectDetail,
@@ -93,7 +98,7 @@ export async function saveProjectPageAction(
 
   try {
     const project = await updateAdminProjectEditor(cleanId, validatedInput);
-    invalidateProjectPaths(cleanId, project.slug);
+    invalidateProjectPaths(cleanId, project.slug, project.areaKey);
     return {
       success: true,
       project,
@@ -125,12 +130,20 @@ export async function saveProjectPageAction(
   }
 }
 
-function invalidateProjectPaths(id: string, slug?: string) {
+function invalidateProjectPaths(
+  id: string,
+  slug?: string,
+  areaKey?: HanoiAreaKey | null,
+) {
   updateTag("admin-projects");
   updateTag("projects");
   revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath("/projects/compare");
+  revalidatePath("/areas/[areaSlug]", "page");
+  if (areaKey && findHanoiAreaByKeyOrLabel(areaKey)) {
+    revalidatePath(getAreaPath(areaKey));
+  }
   revalidatePath("/contact");
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${id}/edit`);

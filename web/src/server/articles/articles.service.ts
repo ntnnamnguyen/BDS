@@ -5,7 +5,9 @@ import {
   isPostIndexable,
 } from "@/features/insights/editorial";
 import {
+  rankRelatedArticlesForArea,
   rankRelatedArticlesForProject,
+  type RankRelatedArticlesForAreaInput,
   type RankRelatedArticlesInput,
 } from "@/features/insights/related";
 import {
@@ -321,6 +323,29 @@ export async function findRelatedPublishedArticlesForProject(
   });
 
   return rankRelatedArticlesForProject(
+    rows.map((row) => ({
+      summary: toPostSummaryFromRow(row),
+      content: row.content,
+    })),
+    input,
+  );
+}
+
+export async function findRelatedPublishedArticlesForArea(
+  input: RankRelatedArticlesForAreaInput,
+): Promise<PostSummary[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.article.findMany({
+    where: { status: PublicationStatus.PUBLISHED, indexable: true },
+    select: {
+      ...articleSummarySelect,
+      content: true,
+    },
+    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+    take: 80,
+  });
+
+  return rankRelatedArticlesForArea(
     rows.map((row) => ({
       summary: toPostSummaryFromRow(row),
       content: row.content,

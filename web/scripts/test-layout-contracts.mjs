@@ -844,3 +844,74 @@ test("project SEO P1 FAQ contracts: pure Server Component, Editorial v4 tokens, 
     "ProjectDetailView.tsx must render ProjectFaqSection between ProjectDetailTabs and ProjectRelatedResourcesSection",
   );
 });
+
+test("project SEO P2 area hub contracts: Editorial v4, thin-content gate, React.cache, and contextual area link", async () => {
+  const [areaViewSrc, areaPageSrc, relatedSrc] = await Promise.all([
+    readText("src/features/projects/components/AreaLandingView.tsx"),
+    readText("src/app/(public)/areas/[areaSlug]/page.tsx"),
+    readText(
+      "src/features/projects/components/detail/ProjectRelatedResourcesSection.tsx",
+    ),
+  ]);
+
+  assert.equal(
+    areaViewSrc.includes('"use client"'),
+    false,
+    "AreaLandingView.tsx must remain a pure Server Component",
+  );
+  for (const required of [
+    "<SectionHeading",
+    "<ProjectCard",
+    "<ActionBar",
+    'mobileLayout="stack"',
+    "<RelatedLinksGrid",
+    "getAreaPath",
+    "buildCompareProjectsHref",
+  ]) {
+    assert.ok(
+      areaViewSrc.includes(required),
+      `AreaLandingView.tsx must include ${required}`,
+    );
+  }
+  for (const forbidden of ["rounded-full", "bg-white", "text-white", "@/server/"]) {
+    assert.equal(
+      areaViewSrc.includes(forbidden),
+      false,
+      `AreaLandingView.tsx must not contain ${forbidden}`,
+    );
+  }
+
+  for (const required of [
+    "cache(",
+    "permanentRedirect",
+    "isAreaIndexable",
+    "createCollectionPageSchema",
+    "createBreadcrumbSchema",
+    "noIndex: !isIndexable",
+  ]) {
+    assert.ok(
+      areaPageSrc.includes(required),
+      `areas/[areaSlug]/page.tsx must include ${required}`,
+    );
+  }
+
+  for (const required of ["currentAreaKey", "getAreaPath"]) {
+    assert.ok(
+      relatedSrc.includes(required),
+      `ProjectRelatedResourcesSection.tsx must include ${required}`,
+    );
+  }
+  for (const forbidden of [
+    "rounded-full",
+    "text-white",
+    "bg-white",
+    "@/server/",
+    "metric-value",
+  ]) {
+    assert.equal(
+      relatedSrc.includes(forbidden),
+      false,
+      `ProjectRelatedResourcesSection.tsx must not contain ${forbidden}`,
+    );
+  }
+});

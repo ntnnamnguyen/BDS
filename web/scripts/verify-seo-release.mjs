@@ -35,6 +35,13 @@ await requireFile("src/app/robots.ts", [
 await requireFile("src/app/sitemap.ts", [
   ["completeness filter", /isProjectComplete/],
   ["editorial indexable gate", /isPostIndexable/],
+  ["area thin-content gate", /collectIndexableAreas/],
+]);
+await requireFile("src/app/(public)/areas/[areaSlug]/page.tsx", [
+  ["area indexable gate", /isAreaIndexable/],
+  ["area collection JSON-LD", /createCollectionPageSchema/],
+  ["area breadcrumb JSON-LD", /createBreadcrumbSchema/],
+  ["area noindex guard", /noIndex:\s*!isIndexable/],
 ]);
 await requireFile("src/app/(admin)/layout.tsx", [["admin noindex", /index:\s*false/]]);
 await requireFile("src/app/(public)/projects/compare/page.tsx", [
