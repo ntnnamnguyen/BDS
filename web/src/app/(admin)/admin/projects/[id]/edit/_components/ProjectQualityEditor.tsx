@@ -244,7 +244,7 @@ export function ProjectQualityEditor({
 
         <div>
           <label htmlFor="project-features" className={labelClass}>
-            Giá trị độc bản (features) — mỗi dòng một ý
+            Tóm tắt điểm nổi bật cho AI / SEO (features) — tùy chọn, mỗi dòng một ý
           </label>
           <textarea
             id="project-features"
@@ -256,6 +256,11 @@ export function ProjectQualityEditor({
             }
             className={inputClass}
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Phục vụ /llms.txt và Public MCP; không hiển thị trùng trên trang dự
+            án (ưu điểm khách xem nằm ở Đánh giá 2 chiều, thông số kỹ thuật ở
+            Tab Tổng quan).
+          </p>
         </div>
       </ProjectQualitySection>
     </div>

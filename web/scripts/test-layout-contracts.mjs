@@ -597,3 +597,32 @@ test("SafeImageZoomModal and public media viewers render uncropped full-screen z
     "ProjectOverviewBlock.tsx must use useId() instead of hardcoded heading id",
   );
 });
+
+test("ProjectDetailView omits redundant ProjectHighlightsSection and keeps core appraisal sections", async () => {
+  const detailViewSrc = await readText(
+    "src/features/projects/components/ProjectDetailView.tsx",
+  );
+  assert.equal(
+    detailViewSrc.includes("ProjectHighlightsSection"),
+    false,
+    "ProjectDetailView.tsx must not render redundant ProjectHighlightsSection",
+  );
+  assert.equal(
+    detailViewSrc.includes("#project-highlights"),
+    false,
+    "ProjectDetailView.tsx quick-nav must not link to removed #project-highlights",
+  );
+  for (const required of [
+    "#legal-dossier-heading",
+    "#advisor-assessment",
+    "#featured-units",
+    "#project-detail-tabs",
+    "LegalDossierSection",
+    "AdvisorAssessmentSection",
+  ]) {
+    assert.ok(
+      detailViewSrc.includes(required),
+      `ProjectDetailView.tsx must retain ${required}`,
+    );
+  }
+});

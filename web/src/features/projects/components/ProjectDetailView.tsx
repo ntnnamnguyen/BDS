@@ -14,7 +14,6 @@ import { ConsultationSidebar } from "@/features/projects/components/detail/Consu
 import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
-import { ProjectHighlightsSection } from "@/features/projects/components/detail/ProjectHighlightsSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
 import { collectFeaturedFloorPlanUnits } from "@/features/projects/floor-plan";
@@ -91,13 +90,9 @@ export function ProjectDetailView({
       block.type !== "RICH_TEXT" &&
       block.type !== "RELATED_PROJECTS",
   );
-  const features = project.features ?? [];
   const hasAdvisorAssessment =
     pros.length > 0 || cons.length > 0 || notSuitableFor.length > 0;
   const quickNavItems = [
-    ...(features.length > 0
-      ? [{ href: "#project-highlights", label: "Điểm nổi bật", highlight: false }]
-      : []),
     {
       href: "#legal-dossier-heading",
       label: "Hồ sơ pháp lý",
@@ -180,8 +175,6 @@ export function ProjectDetailView({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-8">
-            <ProjectHighlightsSection features={features} />
-
             <LegalDossierSection
               legalStatus={project.legalStatus}
               legalCheckedAt={project.legalCheckedAt}
