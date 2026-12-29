@@ -1,3 +1,4 @@
+import { findDuplicateSingletonBlock } from "@/features/projects/block-constraints";
 import { ApiError } from "@/lib/api/errors";
 import type { AdminActorProfile } from "@/lib/rbac";
 import { MAX_LLMS_FULL_ARTICLE_CHARS } from "@/lib/seo/geo-markdown";
@@ -244,6 +245,18 @@ export function assertNoForbiddenProjectBlocksOrSvg(
         },
       );
     }
+  }
+
+  const duplicateSingleton = findDuplicateSingletonBlock(blocks);
+  if (duplicateSingleton) {
+    throw new ApiError(
+      `Block '${duplicateSingleton.blockType}' là loại chỉ xuất hiện tối đa 1 lần trên mỗi dự án (trùng với blocks[${duplicateSingleton.firstIndex}] tại blocks[${duplicateSingleton.duplicateIndex}]). Hãy cập nhật block hiện có thay vì tạo thêm.`,
+      {
+        status: 400,
+        code: "MCP_DUPLICATE_SINGLETON_BLOCK",
+        details: duplicateSingleton,
+      },
+    );
   }
 
   const svgHits = [

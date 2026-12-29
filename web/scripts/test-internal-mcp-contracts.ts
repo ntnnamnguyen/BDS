@@ -11,6 +11,12 @@ import {
   evaluatePaymentScheme,
 } from "@/features/investment/policy-engine";
 import { paymentSchemeSchema } from "@/features/investment/policy-schema";
+import { POI_CATEGORIES } from "@/features/pois/schemas";
+import { MCP_SINGLETON_BLOCK_TYPES } from "@/features/projects/block-constraints";
+import {
+  FACILITY_CATEGORY_PRESETS,
+  FACILITY_ICON_OPTIONS,
+} from "@/features/projects/facilities";
 import { ApiError } from "@/lib/api/errors";
 import {
   assertDraftOnlyStatus,
@@ -202,6 +208,57 @@ test("3. Draft-only guard blocks PUBLISHED/ARCHIVED and blocks legacy blocks & S
       },
     ),
   );
+});
+
+test("3b. Singleton block guard rejects duplicate singletons while allowing repeated IMAGE_GALLERY and project-blocks spec stays synced", async () => {
+  for (const duplicateBlocks of [
+    [
+      { type: "PROJECT_OVERVIEW", data: {} },
+      { type: "PROJECT_OVERVIEW", data: {} },
+    ],
+    [
+      { type: "PRICING_TABLE", data: {} },
+      { type: "FACILITIES_GRID", data: {} },
+      { type: "PRICING_TABLE", data: {} },
+    ],
+    [
+      { type: "LOCATION", data: {} },
+      { type: "LOCATION_MAP", data: {} },
+    ],
+  ]) {
+    assert.throws(
+      () => assertNoForbiddenProjectBlocksOrSvg(duplicateBlocks),
+      (err: unknown) =>
+        err instanceof Error &&
+        "code" in err &&
+        (err as { code: string }).code === "MCP_DUPLICATE_SINGLETON_BLOCK",
+    );
+  }
+
+  assert.doesNotThrow(() =>
+    assertNoForbiddenProjectBlocksOrSvg([
+      { type: "IMAGE_GALLERY", data: { images: [] } },
+      { type: "IMAGE_GALLERY", data: { images: [] } },
+      { type: "PROJECT_OVERVIEW", data: {} },
+    ]),
+  );
+
+  const projectBlocksResource = INTERNAL_MCP_STATIC_RESOURCES.find(
+    (resource) => resource.uri === "hosochungcu://specs/project-blocks",
+  );
+  assert.ok(projectBlocksResource, "Missing hosochungcu://specs/project-blocks resource");
+  const spec = JSON.parse(await projectBlocksResource.read({} as never)) as {
+    singletonTypes: string[];
+    repeatableTypes: string[];
+    facilityCategoryPresets: string[];
+    facilityIconOptions: Array<{ value: string; label: string }>;
+    poiCategoryPresets: string[];
+  };
+  assert.deepEqual(spec.singletonTypes, [...MCP_SINGLETON_BLOCK_TYPES]);
+  assert.deepEqual(spec.repeatableTypes, ["IMAGE_GALLERY"]);
+  assert.deepEqual(spec.facilityCategoryPresets, [...FACILITY_CATEGORY_PRESETS]);
+  assert.deepEqual(spec.facilityIconOptions, [...FACILITY_ICON_OPTIONS]);
+  assert.deepEqual(spec.poiCategoryPresets, [...POI_CATEGORIES]);
 });
 
 test("4. lintArticleMarkdownForGuidelines catches hard errors (including ASCII inside fences) and emits warnings", () => {

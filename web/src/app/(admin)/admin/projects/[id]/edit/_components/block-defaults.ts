@@ -1,4 +1,8 @@
 import {
+  normalizeSingletonBlockGroupKey,
+  SINGLETON_PROJECT_BLOCK_TYPES,
+} from "@/features/projects/block-constraints";
+import {
   summarizeFloorPlanStructure,
 } from "@/features/projects/floor-plan";
 import {
@@ -13,20 +17,11 @@ export interface BlockTypeMeta {
   description: string;
 }
 
-export const SINGLETON_BLOCK_TYPES: ReadonlySet<ProjectBlockType> = new Set([
-  "PROJECT_OVERVIEW",
-  "LOCATION",
-  "LOCATION_MAP",
-  "PRICING_TABLE",
-  "FACILITIES_GRID",
-  "FLOOR_PLAN",
-  "TIMELINE_PROGRESS",
-  "FINANCIAL_LAB",
-  "SALES_POLICY",
-]);
+export const SINGLETON_BLOCK_TYPES: ReadonlySet<ProjectBlockType> =
+  SINGLETON_PROJECT_BLOCK_TYPES;
 
 function normalizeSingletonGroupKey(type: ProjectBlockType): ProjectBlockType {
-  return type === "LOCATION_MAP" ? "LOCATION" : type;
+  return normalizeSingletonBlockGroupKey(type) as ProjectBlockType;
 }
 
 export function isSingletonBlockPresent(

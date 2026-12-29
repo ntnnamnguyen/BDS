@@ -27,7 +27,7 @@ End-to-end workflow for turning a local folder of developer materials (brochures
 1. **Require an explicit local folder path:** If the user did not provide the exact folder path, stop and ask before doing anything.
 2. **Verify environment readiness (without printing values):** Confirm `MCP_INTERNAL_TOKEN` (and `MCP_BASE_URL` if targeting remote Worker instead of `http://localhost:3001`) is set in the shell session.
 3. **Check existing records via MCP:** Call `list_projects(search: "<project name>")`:
-   - If a matching `PUBLISHED` project exists → **stop immediately** and report to the user (Internal MCP cannot edit published projects).
+   - If a matching `PUBLISHED` project exists → **stop immediately** and report to the user (Internal MCP cannot edit published projects). If the user wants the AI Agent to continue editing, instruct them that an `ADMIN` can open `/admin/projects/<projectId>/edit` and click **Chuyển về bản nháp** (confirming that the public page will temporarily return 404 until republished).
    - If a matching `DRAFT` project exists → ask the user whether to resume updating that `projectId` (fetching current versions via `get_project_dossier`) or create a new draft.
    - If none exists → call `create_project_draft(name)` and record `projectId`, `expectedProjectVersion`, and `expectedPageVersion`.
 
@@ -62,7 +62,7 @@ End-to-end workflow for turning a local folder of developer materials (brochures
    - `hosochungcu://specs/project-blocks`
    - `hosochungcu://specs/project-completeness`
 2. Look up nearby Hanoi landmarks via `list_pois` to attach verified `poiId` entries in `LOCATION` (only call `upsert_poi_landmark` when exact coordinates are verified).
-3. Build only blocks backed by real source evidence (never use legacy `HERO`, `RICH_TEXT`, or `RELATED_PROJECTS`; only use the 9 valid types: `PROJECT_OVERVIEW`, `LOCATION`, `IMAGE_GALLERY`, `PRICING_TABLE`, `FACILITIES_GRID`, `FLOOR_PLAN`, `TIMELINE_PROGRESS`, `FINANCIAL_LAB`, `SALES_POLICY`).
+3. Build only blocks backed by real source evidence (never use legacy `HERO`, `RICH_TEXT`, or `RELATED_PROJECTS`; only use the 9 valid types: `PROJECT_OVERVIEW`, `LOCATION`, `IMAGE_GALLERY`, `PRICING_TABLE`, `FACILITIES_GRID`, `FLOOR_PLAN`, `TIMELINE_PROGRESS`, `FINANCIAL_LAB`, `SALES_POLICY`). Respect the 8 singleton block types — only `IMAGE_GALLERY` may repeat (duplicates are rejected with `MCP_DUPLICATE_SINGLETON_BLOCK`). For `FACILITIES_GRID`, prefer canonical `facilityCategoryPresets` and `facilityIconOptions`; for `LOCATION`, prefer canonical `poiCategoryPresets` (`POI_CATEGORIES`) and street-first map style (`minimal-light` / `luxury-dark`, avoid defaulting to `satellite`).
 4. Attach uploaded `/api/media/...` URLs to `thumbnailUrl` and corresponding blocks (`IMAGE_GALLERY`, `FLOOR_PLAN`, `FACILITIES_GRID`, `SALES_POLICY.policyFileUrl`, etc.).
 5. **Editorial voice & risk requirement:** Write grounded, analytical Vietnamese prose tailored to Hanoi apartment buyers—no promotional hype. Always populate `analysis.cons` with at least 1 concrete, evidence-backed risk/trade-off.
 6. Save atomically via `update_project_draft` with exact `expectedProjectVersion` and `expectedPageVersion`.

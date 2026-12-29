@@ -8,6 +8,11 @@ import {
 import { POI_CATEGORIES } from "@/features/pois/schemas";
 import { POI_OPERATIONAL_STATUSES } from "@/features/pois/visuals";
 import { HANOI_AREA_GROUPS, HANOI_AREA_KEYS } from "@/features/projects/areas";
+import { MCP_SINGLETON_BLOCK_TYPES } from "@/features/projects/block-constraints";
+import {
+  FACILITY_CATEGORY_PRESETS,
+  FACILITY_ICON_OPTIONS,
+} from "@/features/projects/facilities";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { PROJECT_LIFESTYLE_TAG_GROUPS } from "@/features/projects/tags";
 import { MCP_CREATABLE_BLOCK_TYPES } from "@/lib/mcp/internal-tool-schemas";
@@ -20,6 +25,13 @@ import { MAX_LLMS_FULL_ARTICLE_CHARS } from "@/lib/seo/geo-markdown";
 
 const PROJECT_BLOCKS_SPEC = {
   creatableTypes: MCP_CREATABLE_BLOCK_TYPES,
+  singletonTypes: MCP_SINGLETON_BLOCK_TYPES,
+  repeatableTypes: ["IMAGE_GALLERY"] as const,
+  singletonNotice:
+    "8 block trong singletonTypes chỉ xuất hiện tối đa 1 lần/dự án (LOCATION và legacy LOCATION_MAP cùng một nhóm); chỉ IMAGE_GALLERY được lặp lại. Gửi trùng singleton block sẽ bị từ chối với mã MCP_DUPLICATE_SINGLETON_BLOCK.",
+  facilityCategoryPresets: FACILITY_CATEGORY_PRESETS,
+  facilityIconOptions: FACILITY_ICON_OPTIONS,
+  poiCategoryPresets: POI_CATEGORIES,
   legacyDisallowedNotice:
     "Các block legacy cũ không được tạo mới hoặc sửa qua Internal MCP. Chỉ sử dụng đúng 9 loại block trong creatableTypes.",
   blockSchemas: {
@@ -38,8 +50,10 @@ const PROJECT_BLOCKS_SPEC = {
       tagline: "string",
       heading: "string",
       description: "string",
-      mapConfig: "{ lat, lng, zoom (0-24), style: 'luxury-dark'|'minimal-light'|'satellite', address }",
-      poiGroups: "[{ groupName, items: [{ poiId?, name, value, unit: 'min'|'km'|'m', coordinates: { lat, lng }, highlight?, category?, status? }] }]",
+      mapConfig:
+        "{ lat, lng, zoom (0-24), style: 'minimal-light'|'luxury-dark'|'satellite' (ưu tiên 'minimal-light' hoặc 'luxury-dark' để đồng bộ bản đồ đường phố Light/Dark; tránh mặc định 'satellite'), address }",
+      poiGroups:
+        "[{ groupName (ưu tiên poiCategoryPresets / POI_CATEGORIES; chỉ nhập tự do khi thật sự khác biệt), items: [{ poiId?, name, value, unit: 'min'|'km'|'m', coordinates: { lat, lng }, highlight?, category? (ưu tiên poiCategoryPresets / POI_CATEGORIES), status? }] }]",
       highlights: "[{ title, content }]",
     },
     IMAGE_GALLERY: {
@@ -60,14 +74,16 @@ const PROJECT_BLOCKS_SPEC = {
       heading: "string",
       subHeading: "string",
       layout: "'grid' | 'scroll' | 'feature'",
-      items: "[{ id, title, description, image? (no SVG), iconName?, category? }]",
+      items:
+        "[{ id, title, description, image? (no SVG), iconName? (ưu tiên facilityIconOptions[].value), category? (ưu tiên facilityCategoryPresets) }]",
     },
     FLOOR_PLAN: {
       tagline: "string?",
       heading: "string",
       description: "string",
       masterPlanImage: "{ src, alt, caption? }?",
-      zones: "[{ id, name, zoneType?, summary?, masterPlanImage?, towers: [{ id, name, shortCode?, floors?, unitsPerFloor?, elevators?, handoverStandard?, floorPlates?, plans: [{ id, title, unitCode?, unitType?, floorRange?, view?, images, areaNet, areaGross, bedroom, bathroom, direction, highlights, estimatedPrice?, pricePerSqm?, estimatedRentMonthly?, isFeatured?, featuredLabel?, featuredReason? }] }] }]",
+      zones:
+        "[{ id, name, zoneType?, summary?, masterPlanImage?, towers: [{ id, name, shortCode?, floors?, unitsPerFloor?, elevators?, handoverStandard?, floorPlates?, plans: [{ id, title, unitCode?, unitType?, floorRange?, view?, images, areaNet, areaGross, bedroom, bathroom, direction, highlights, estimatedPrice?, pricePerSqm?, estimatedRentMonthly?, isFeatured? (hỗ trợ đánh dấu nhiều căn, hiển thị dạng dải cuộn ngang), featuredLabel?, featuredReason? }] }] }]",
       tabs: "[] (legacy compat, leave [] for new blocks)",
     },
     TIMELINE_PROGRESS: {
@@ -431,7 +447,7 @@ export const INTERNAL_MCP_PROMPTS: readonly McpPromptDefinition[] = [
               "Các bước bắt buộc:",
               "1. Đọc resource hosochungcu://specs/project-completeness và hosochungcu://specs/project-blocks.",
               "2. Gọi list_media_assets (lọc theo entityType='PROJECT', entityId nếu có và assetKind như RENDER/FLOOR_PLAN/FACILITY/LEGAL_DOC) cùng list_pois để tái sử dụng URL ảnh R2 và POI có sẵn (không đoán URL, không dùng SVG).",
-              "3. Gọi create_project_draft (hoặc get_project_dossier nếu đã tồn tại), sau đó update_project_draft với expectedProjectVersion & expectedPageVersion.",
+              "3. Gọi create_project_draft (hoặc get_project_dossier nếu đã tồn tại), sau đó update_project_draft với expectedProjectVersion & expectedPageVersion. Không gửi trùng singleton block (singletonTypes); ưu tiên dùng bộ giá trị chuẩn facilityCategoryPresets, facilityIconOptions và poiCategoryPresets.",
               "4. Gọi check_project_completeness và báo cáo rõ các trường/bằng chứng pháp lý còn thiếu để con người kiểm duyệt.",
               "",
               "Tài liệu thô:",
