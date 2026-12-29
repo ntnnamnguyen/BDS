@@ -35,10 +35,14 @@ import {
   INTERNAL_MCP_PROMPTS,
   INTERNAL_MCP_STATIC_RESOURCES,
 } from "@/lib/mcp/internal-resources";
-import { INTERNAL_MCP_TOOL_SPECS } from "@/lib/mcp/internal-tool-schemas";
+import {
+  INTERNAL_MCP_TOOL_SPECS,
+  updateProjectDraftInputSchema,
+} from "@/lib/mcp/internal-tool-schemas";
 import {
   dispatchMcpJsonRpc,
   isMcpToolResult,
+  zodToMcpInputSchema,
   type McpServerRegistry,
 } from "@/lib/mcp/protocol";
 import {
@@ -1190,4 +1194,82 @@ test("project-blocks resource exposes galleryCategoryPresets, sourceType/capture
   assert.ok(
     Boolean(parsed.blockSchemas.TIMELINE_PROGRESS.usageNotice?.includes("SALES_POLICY")),
   );
+});
+
+test("internal MCP supports analysis.faq within tools/list size budget and documents overwrite warning", () => {
+  const validDraft = updateProjectDraftInputSchema.safeParse({
+    projectId: "proj-1",
+    expectedProjectVersion: 1,
+    expectedPageVersion: 1,
+    metadata: {
+      analysis: {
+        pros: ["Ưu điểm 1"],
+        cons: ["Rủi ro 1"],
+        investmentTarget: "Ở thực",
+        faq: [
+          {
+            question: "Pháp lý đã đủ điều kiện ký HĐMB chưa?",
+            answer: "Đã có văn bản đủ điều kiện bán của Sở Xây dựng Hà Nội.",
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(validDraft.success, true);
+
+  const shortFaq = updateProjectDraftInputSchema.safeParse({
+    projectId: "proj-1",
+    expectedProjectVersion: 1,
+    expectedPageVersion: 1,
+    metadata: {
+      analysis: {
+        pros: [],
+        cons: ["Rủi ro 1"],
+        investmentTarget: "Ở thực",
+        faq: [{ question: "H?", answer: "Ngắn" }],
+      },
+    },
+  });
+  assert.equal(shortFaq.success, false);
+
+  const tooManyFaq = updateProjectDraftInputSchema.safeParse({
+    projectId: "proj-1",
+    expectedProjectVersion: 1,
+    expectedPageVersion: 1,
+    metadata: {
+      analysis: {
+        pros: [],
+        cons: ["Rủi ro 1"],
+        investmentTarget: "Ở thực",
+        faq: Array.from({ length: 9 }, (_, idx) => ({
+          question: `Câu hỏi thứ ${idx + 1} hợp lệ?`,
+          answer: `Câu trả lời thứ ${idx + 1} đủ độ dài tối thiểu.`,
+        })),
+      },
+    },
+  });
+  assert.equal(tooManyFaq.success, false);
+
+  const toolsPayload = {
+    tools: INTERNAL_MCP_TOOL_SPECS.map((spec) => ({
+      name: spec.name,
+      description: spec.description,
+      inputSchema: zodToMcpInputSchema(spec.inputSchema),
+      annotations: spec.annotations,
+    })),
+  };
+  const serializedTools = JSON.stringify(toolsPayload);
+  assert.ok(
+    serializedTools.length < 18_500,
+    `tools/list payload too large after adding analysis.faq: ${serializedTools.length} chars (must be < 18500)`,
+  );
+
+  const completenessResource = INTERNAL_MCP_STATIC_RESOURCES.find(
+    (res) => res.uri === "hosochungcu://specs/project-completeness",
+  );
+  assert.ok(completenessResource, "Missing hosochungcu://specs/project-completeness");
+  const text = String(completenessResource.read({}));
+  assert.ok(text.includes("analysis.faq"));
+  assert.ok(text.includes("update_project_draft"));
+  assert.ok(text.includes("ghi đè"));
 });

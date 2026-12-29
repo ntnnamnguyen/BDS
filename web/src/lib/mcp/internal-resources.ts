@@ -13,6 +13,13 @@ import {
   FACILITY_CATEGORY_PRESETS,
   FACILITY_ICON_OPTIONS,
 } from "@/features/projects/facilities";
+import {
+  MAX_PROJECT_FAQ_ITEMS,
+  PROJECT_FAQ_ANSWER_MAX_CHARS,
+  PROJECT_FAQ_ANSWER_MIN_CHARS,
+  PROJECT_FAQ_QUESTION_MAX_CHARS,
+  PROJECT_FAQ_QUESTION_MIN_CHARS,
+} from "@/features/projects/faq";
 import { GALLERY_CATEGORY_PRESETS } from "@/features/projects/field-log";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { PROJECT_LIFESTYLE_TAG_GROUPS } from "@/features/projects/tags";
@@ -150,6 +157,23 @@ const PROJECT_COMPLETENESS_SPEC = {
     })),
   })),
   lifestyleTagGroups: PROJECT_LIFESTYLE_TAG_GROUPS,
+  analysisFaqSpec: {
+    field: "analysis.faq",
+    requiredForPublish: false,
+    maxItems: MAX_PROJECT_FAQ_ITEMS,
+    questionChars: {
+      min: PROJECT_FAQ_QUESTION_MIN_CHARS,
+      max: PROJECT_FAQ_QUESTION_MAX_CHARS,
+    },
+    answerChars: {
+      min: PROJECT_FAQ_ANSWER_MIN_CHARS,
+      max: PROJECT_FAQ_ANSWER_MAX_CHARS,
+    },
+    editorialGuidance:
+      "Tùy chọn (khuyến nghị). Ưu tiên câu hỏi thực chiến vùng Xanh: pháp lý 6 mốc, phí vận hành ẩn, dòng tiền sau ân hạn, tiến độ thực tế và rủi ro thanh khoản.",
+    overwriteWarning:
+      "update_project_draft ghi đè toàn bộ object metadata.analysis; AI Agent bắt buộc giữ nguyên analysis.faq hiện có khi chỉ cập nhật pros/cons/notSuitableFor.",
+  },
 };
 
 const SALES_POLICY_SPEC = {

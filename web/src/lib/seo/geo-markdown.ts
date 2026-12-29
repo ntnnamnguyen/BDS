@@ -15,6 +15,7 @@ import type {
   ProjectSalesPolicyVersion,
 } from "@/features/investment/policy-schema";
 import { getHanoiAreaLabel } from "@/features/projects/areas";
+import { normalizeProjectFaq } from "@/features/projects/faq";
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import {
   formatProjectHandoverLabel,
@@ -652,6 +653,24 @@ function pushAnalysisAndYieldSection(
   lines.push("");
 }
 
+function sanitizeFaqAnswerForMarkdown(answer: string): string {
+  return answer.replace(/^(\s*)(#{1,6}\s+)/gm, "$1\\$2");
+}
+
+function pushProjectFaqSection(
+  lines: string[],
+  project: ProjectDetail,
+): void {
+  const faqItems = normalizeProjectFaq(project.analysis?.faq);
+  if (faqItems.length === 0) return;
+
+  lines.push(`## Câu hỏi thường gặp · ${project.name}`, "");
+  for (const item of faqItems) {
+    lines.push(`### ${item.question}`, "");
+    lines.push(sanitizeFaqAnswerForMarkdown(item.answer), "");
+  }
+}
+
 function resolveProjectAnalysisDeepLink(
   project: ProjectDetail,
   blocks: readonly ProjectBlock[],
@@ -842,6 +861,7 @@ export function renderProjectMarkdown(input: GeoProjectMarkdownInput): string {
   pushSalesPolicyAndFinancialSection(lines, safeActivePolicy, blocks);
   pushProgressLocationFacilitiesSection(lines, blocks);
   pushAnalysisAndYieldSection(lines, project);
+  pushProjectFaqSection(lines, project);
 
   const financialLabUrl = absoluteUrl(
     `/projects/${project.slug}?tab=financial-lab${

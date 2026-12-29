@@ -14,6 +14,14 @@ import {
   HANOI_AREA_NAMES,
 } from "@/features/projects/areas";
 import {
+  MAX_PROJECT_FAQ_ITEMS,
+  PROJECT_FAQ_ANSWER_MAX_CHARS,
+  PROJECT_FAQ_ANSWER_MIN_CHARS,
+  PROJECT_FAQ_QUESTION_MAX_CHARS,
+  PROJECT_FAQ_QUESTION_MIN_CHARS,
+  type ProjectFaqItem,
+} from "@/features/projects/faq";
+import {
   PROJECT_PRODUCT_TYPES,
   SALES_STATUSES,
   formatProjectHandoverLabel,
@@ -730,11 +738,54 @@ export const legalDossierInputSchema = z.object({
   summaryNote: z.string().trim().max(1_000).optional(),
 });
 
+export type { ProjectFaqItem };
+
+export const projectFaqItemSchema = z.object({
+  question: z.string().trim().min(1).max(PROJECT_FAQ_QUESTION_MAX_CHARS),
+  answer: z.string().trim().min(1).max(PROJECT_FAQ_ANSWER_MAX_CHARS),
+});
+
+export const projectFaqItemInputSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(
+      PROJECT_FAQ_QUESTION_MIN_CHARS,
+      `Câu hỏi cần ít nhất ${PROJECT_FAQ_QUESTION_MIN_CHARS} ký tự.`,
+    )
+    .max(
+      PROJECT_FAQ_QUESTION_MAX_CHARS,
+      `Câu hỏi tối đa ${PROJECT_FAQ_QUESTION_MAX_CHARS} ký tự.`,
+    ),
+  answer: z
+    .string()
+    .trim()
+    .min(
+      PROJECT_FAQ_ANSWER_MIN_CHARS,
+      `Câu trả lời cần ít nhất ${PROJECT_FAQ_ANSWER_MIN_CHARS} ký tự.`,
+    )
+    .max(
+      PROJECT_FAQ_ANSWER_MAX_CHARS,
+      `Câu trả lời tối đa ${PROJECT_FAQ_ANSWER_MAX_CHARS} ký tự.`,
+    ),
+});
+
 export const projectAnalysisSchema = z.object({
   pros: z.array(z.string()),
   cons: z.array(z.string()),
   investmentTarget: z.string(),
   notSuitableFor: z.array(z.string()).default([]),
+  faq: z.array(projectFaqItemSchema).max(MAX_PROJECT_FAQ_ITEMS).optional(),
+});
+
+export const projectAnalysisInputSchema = projectAnalysisSchema.extend({
+  faq: z
+    .array(projectFaqItemInputSchema)
+    .max(
+      MAX_PROJECT_FAQ_ITEMS,
+      `Tối đa ${MAX_PROJECT_FAQ_ITEMS} câu hỏi cho mỗi dự án.`,
+    )
+    .optional(),
 });
 
 export type ProjectAnalysis = z.output<typeof projectAnalysisSchema>;
@@ -991,7 +1042,7 @@ export const updateProjectMetadataInputSchema = z
     reviewerName: z.string().trim().max(160).nullable().optional(),
     commercialDisclosure: z.string().trim().max(2_000).nullable().optional(),
     imageRightsConfirmed: z.boolean().optional(),
-    analysis: projectAnalysisSchema.nullable().optional(),
+    analysis: projectAnalysisInputSchema.nullable().optional(),
     seoTitle: z.string().trim().max(160).nullable().optional(),
     seoDescription: z.string().trim().max(320).nullable().optional(),
     featured: z.boolean().optional(),

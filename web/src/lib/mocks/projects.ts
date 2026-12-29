@@ -118,6 +118,23 @@ const RAW_MOCK_PROJECTS = [
       ],
       investmentTarget:
         "Gia đình mua ở thực chất lượng cao hoặc tích sản dài hạn 5–10 năm tại lõi Tây Hồ Tây.",
+      faq: [
+        {
+          question: "Pháp lý Starlake The Prime K8CT1 hiện đã đạt bao nhiêu cột mốc?",
+          answer:
+            "Hồ sơ hiện ghi nhận 5/6 mốc pháp lý đã xác minh, bao gồm chấp thuận chủ trương đầu tư, quy hoạch chi tiết 1/500 và văn bản đủ điều kiện bán nhà ở hình thành trong tương lai. Mốc cuối cùng là giấy chứng nhận sở hữu (sổ hồng) sau khi bàn giao.",
+        },
+        {
+          question: "Ngoài giá bán niêm yết, người mua cần dự trù những khoản phí nào?",
+          answer:
+            "Cần cộng thêm 2% kinh phí bảo trì (tính trên giá trước VAT), lệ phí trước bạ và phí cấp sổ khi làm giấy chứng nhận, cùng chi phí quản lý vận hành hàng tháng và gửi xe theo biểu phí ban quản lý công bố tại thời điểm bàn giao.",
+        },
+        {
+          question: "Áp lực dòng tiền sau khi hết thời gian ân hạn lãi suất 0% như thế nào?",
+          answer:
+            "Với phương án vay trên 50% giá trị căn hộ, khi chuyển sang lãi suất thả nổi tham khảo 10,5–12,5%/năm, khoản trả gốc và lãi hàng tháng có thể cao hơn đáng kể so với doanh thu cho thuê ròng. Người mua nên kiểm tra kịch bản Stress-Test trong tab Dòng tiền trước khi đặt cọc.",
+        },
+      ],
     },
     featured: true,
     sortOrder: 1,

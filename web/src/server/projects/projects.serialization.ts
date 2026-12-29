@@ -2,6 +2,7 @@ import "server-only";
 
 import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
 import { getProjectCompletenessIssues } from "@/features/projects/completeness";
+import { normalizeProjectFaq } from "@/features/projects/faq";
 import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
 import {
@@ -288,8 +289,19 @@ export function normalizeEditorMetadata(
   for (const key of JSON_NULLABLE_METADATA_KEYS) {
     if (Object.prototype.hasOwnProperty.call(source, key)) {
       const value = metadata[key];
-      target[key] =
-        value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+      if (value === null) {
+        target[key] = Prisma.DbNull;
+      } else if (key === "analysis" && value && typeof value === "object") {
+        const { faq, ...rest } = value as Record<string, unknown>;
+        const normalizedFaq = normalizeProjectFaq(
+          faq as Parameters<typeof normalizeProjectFaq>[0],
+        );
+        target[key] = (
+          normalizedFaq.length > 0 ? { ...rest, faq: normalizedFaq } : rest
+        ) as Prisma.InputJsonValue;
+      } else {
+        target[key] = value as Prisma.InputJsonValue;
+      }
     }
   }
 

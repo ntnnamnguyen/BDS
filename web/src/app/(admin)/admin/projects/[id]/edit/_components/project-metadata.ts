@@ -1,4 +1,8 @@
 import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
+import {
+  cleanDraftFaqRowsForSubmit,
+  normalizeProjectFaq,
+} from "@/features/projects/faq";
 import { normalizeLegalDossier } from "@/features/projects/legal-dossier";
 import type {
   ProjectBlock,
@@ -70,6 +74,7 @@ export function createInitialQualityDraft(
     cons: project.analysis?.cons.join("\n") ?? "",
     notSuitableFor: (project.analysis?.notSuitableFor ?? []).join("\n"),
     investmentTarget: project.analysis?.investmentTarget ?? "",
+    faq: normalizeProjectFaq(project.analysis?.faq),
     commercialDisclosure: project.commercialDisclosure ?? "",
     imageRightsConfirmed: project.imageRightsConfirmed,
     seoTitle: project.seoTitle ?? "",
@@ -92,6 +97,8 @@ export function buildProjectMetadataPayload({
   thumbnailUrl: string;
   quality: ProjectQualityDraft;
 }): UpdateProjectEditorInput["metadata"] {
+  const submittedFaq = cleanDraftFaqRowsForSubmit(quality.faq);
+
   return {
     name,
     slug,
@@ -124,6 +131,7 @@ export function buildProjectMetadataPayload({
       cons: splitNonEmptyLines(quality.cons),
       notSuitableFor: splitNonEmptyLines(quality.notSuitableFor),
       investmentTarget: quality.investmentTarget.trim(),
+      ...(submittedFaq.length > 0 ? { faq: submittedFaq } : {}),
     },
     seoTitle: quality.seoTitle.trim() || null,
     seoDescription: quality.seoDescription.trim() || null,

@@ -24,6 +24,7 @@ import {
 } from "@/lib/seo/geo-markdown";
 import {
   createAnalysisToolSchema,
+  createProjectFaqSchema,
   createProjectListingSchema,
   resolveSafeProjectSchemaImages,
   serializeJsonLd,
@@ -1087,4 +1088,70 @@ test("11. safeAbsoluteHttpUrl blocks protocol-relative, backslash, control-char,
     absoluteUrl("/api/media/og.webp"),
   );
   assert.equal(resolveSocialRasterImageUrl("/images/fallback.svg"), null);
+});
+
+test("12. createProjectFaqSchema and renderProjectMarkdown handle FAQPage semantics and markdown heading sanitization", () => {
+  const base: ProjectDetail = {
+    ...createSampleProjectSummary(),
+    page: { version: 2, blocks: [] },
+  };
+
+  assert.equal(createProjectFaqSchema(base), null);
+  assert.equal(
+    renderProjectMarkdown({ project: base, activeSalesPolicy: null }).includes(
+      "## Câu hỏi thường gặp",
+    ),
+    false,
+  );
+
+  const withFaq: ProjectDetail = {
+    ...base,
+    analysis: {
+      pros: ["Quy hoạch đồng bộ"],
+      cons: ["Giá vốn cao"],
+      investmentTarget: "Ở thực dài hạn",
+      notSuitableFor: [],
+      faq: [
+        {
+          question: "Phí bảo trì tính trên giá nào?",
+          answer: "Tính 2% trên giá bán trước VAT.\n# Lưu ý kiểm tra HĐMB\n## Đối chiếu phụ lục phí",
+        },
+        {
+          question: "phí bảo trì tính trên giá nào?",
+          answer: "Bản trùng phải bị loại khỏi JSON-LD và Markdown.",
+        },
+      ],
+    },
+  };
+
+  const faqSchema = createProjectFaqSchema(withFaq);
+  assert.ok(faqSchema);
+  assert.equal(faqSchema["@type"], "FAQPage");
+  assert.equal(
+    faqSchema.url,
+    absoluteUrl(`/projects/${withFaq.slug}#project-faq`),
+  );
+  assert.equal(faqSchema.mainEntity.length, 1);
+  assert.equal(faqSchema.mainEntity[0]?.["@type"], "Question");
+  assert.equal(faqSchema.mainEntity[0]?.name, "Phí bảo trì tính trên giá nào?");
+  assert.equal(
+    faqSchema.mainEntity[0]?.acceptedAnswer["@type"],
+    "Answer",
+  );
+
+  const listingSerialized = serializeJsonLd(
+    createProjectListingSchema({ project: withFaq }),
+  );
+  assert.equal(listingSerialized.includes('"FAQPage"'), false);
+
+  const md = renderProjectMarkdown({
+    project: withFaq,
+    activeSalesPolicy: null,
+  });
+  assert.ok(md.includes(`## Câu hỏi thường gặp · ${withFaq.name}`));
+  assert.ok(md.includes("### Phí bảo trì tính trên giá nào?"));
+  assert.ok(md.includes("\\# Lưu ý kiểm tra HĐMB"));
+  assert.ok(md.includes("\\## Đối chiếu phụ lục phí"));
+  assert.equal(md.includes("\n# Lưu ý kiểm tra HĐMB"), false);
+  assert.equal(md.includes("Bản trùng phải bị loại"), false);
 });

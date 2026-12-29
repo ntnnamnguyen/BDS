@@ -5,6 +5,7 @@ import {
   type ResolvedSiteContact,
 } from "@/config/site";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
+import { normalizeProjectFaq } from "@/features/projects/faq";
 import {
   collectLatestFieldPhotos,
   resolveGallerySourceType,
@@ -444,5 +445,30 @@ export function createProjectListingSchema({
     ...(project.publishedAt ? { datePosted: project.publishedAt } : {}),
     ...(project.updatedAt ? { dateModified: project.updatedAt } : {}),
     provider: { "@id": `${absoluteUrl("/")}#organization` },
+  };
+}
+
+/**
+ * Tạo Schema.org FAQPage tách biệt khỏi RealEstateListing cho các câu hỏi hiển thị trên trang.
+ * Lưu ý kỹ thuật: Google đã thu hẹp FAQ rich results xuống các trang chính phủ/y tế uy tín
+ * từ tháng 08/2023; markup này phục vụ ngữ nghĩa Schema.org cho AI Search, Knowledge Graph
+ * và People Also Ask (không kỳ vọng FAQ rich result trên Google Search).
+ */
+export function createProjectFaqSchema(project: ProjectDetail) {
+  const items = normalizeProjectFaq(project.analysis?.faq);
+  if (items.length === 0) return null;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    url: absoluteUrl(`/projects/${project.slug}#project-faq`),
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
   };
 }

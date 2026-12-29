@@ -839,3 +839,15 @@ test("public MCP tools reflect registration fee cap 500M, owner-occupier stress 
   });
   assert.equal(parsedSim.loanEvaluationMode, "FULL_TERM");
 });
+
+test("public MCP get_project_dossier exposes normalized top-level faq", () => {
+  const discoverySource = readWebFile("src/server/mcp/public-tools-discovery.ts");
+  assert.ok(
+    discoverySource.includes("normalizeProjectFaq"),
+    "public-tools-discovery.ts must import and reuse normalizeProjectFaq",
+  );
+  assert.ok(
+    discoverySource.includes("faq: normalizeProjectFaq(project.analysis?.faq)"),
+    "get_project_dossier must return normalized top-level faq",
+  );
+});

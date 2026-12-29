@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { ZodError } from "zod";
 
 import {
   createAdminProject,
@@ -78,11 +79,14 @@ export async function saveProjectPageAction(
   let validatedInput: UpdateProjectEditorInput;
   try {
     validatedInput = parseUpdateProjectEditorInput(input);
-  } catch {
+  } catch (error: unknown) {
+    const issueMessage =
+      error instanceof ZodError ? error.issues[0]?.message : undefined;
     return {
       success: false,
       code: "PROJECT_EDITOR_INPUT_INVALID",
       error:
+        issueMessage ||
         "Dữ liệu dự án hoặc cấu trúc các khối nội dung không hợp lệ. Vui lòng kiểm tra lại.",
     };
   }

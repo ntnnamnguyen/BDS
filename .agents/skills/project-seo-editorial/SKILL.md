@@ -14,7 +14,7 @@ description: >-
 
 Quy trình biên tập và tối ưu SEO **chỉ dành riêng cho trang chi tiết dự án `/projects/[slug]`** theo chiến lược **né vùng Đỏ (Google Ads / sàn lớn) — đánh vùng Xanh (thẩm định độc lập & Information Gain)**:
 
-- **Áp dụng cho:** `name`, `seoTitle`, `seoDescription`, `description`, `analysis` (`pros`, `cons`, `notSuitableFor`), `expectedYield` / `yieldAssumptions`, tiêu đề `<h2>` & nội dung của 9 Project Blocks, tên file & `altText` của media, và kế hoạch 2–3 bài vệ tinh Hub–Spoke.
+- **Áp dụng cho:** `name`, `seoTitle`, `seoDescription`, `description`, `analysis` (`pros`, `cons`, `notSuitableFor`, `faq`), `expectedYield` / `yieldAssumptions`, tiêu đề `<h2>` & nội dung của 9 Project Blocks, tên file & `altText` của media, và kế hoạch 2–3 bài vệ tinh Hub–Spoke.
 - **Không chồng chéo với:**
   - `CONTENT_GUIDELINES.md`: dành cho bài viết Markdown tại `/expert-insights/[slug]`.
   - `.agents/skills/ingest-project-draft/SKILL.md`: quy trình kỹ thuật đọc thư mục local → upload R2 → nạp MCP.
@@ -32,7 +32,10 @@ Quy trình biên tập và tối ưu SEO **chỉ dành riêng cho trang chi ti�
    - `web/src/app/(public)/layout.tsx` tự ghép hậu tố ` | Hồ Sơ Chung Cư` (+17–18 ký tự) vào `title` → **`seoTitle` bắt buộc ≤ 42 ký tự** để tổng hiển thị ≤ 60 ký tự, tránh Google cắt chữ hoặc viết lại.
    - `web/src/features/projects/components/detail/ProjectHeaderSection.tsx` cắt `description` trên Hero bằng `line-clamp-2 sm:line-clamp-3` (~200–250 ký tự) → **2 câu đầu `description` bắt buộc ≤ 220 ký tự** theo nguyên tắc Kim tự tháp ngược.
    - `ProjectHeaderSection.tsx` hiển thị trực tiếp `notSuitableFor[0]` (fallback `cons[0]`) làm dải **Lưu ý nhanh** ngay dưới 3 ô KPI → **`notSuitableFor[0]` bắt buộc ≤ 120 ký tự**, chạm đúng điểm nghẽn quyết định.
-   - `web/src/app/(public)/projects/[slug]/page.tsx` tự gán `noindex` và tắt `RealEstateListing` JSON-LD nếu dự án chưa đạt `isProjectComplete` hoặc chưa `PUBLISHED`; `ProjectSalesPolicy` chỉ xuất vào JSON-LD khi `status === "ACTIVE"` (xem `web/src/lib/seo/json-ld.ts`).
+   - `web/src/app/(public)/projects/[slug]/page.tsx` tự gán `noindex` và tắt `RealEstateListing` / `FAQPage` JSON-LD nếu dự án chưa đạt `isProjectComplete` hoặc chưa `PUBLISHED`; `ProjectSalesPolicy` chỉ xuất vào JSON-LD khi `status === "ACTIVE"` (xem `web/src/lib/seo/json-ld.ts`).
+   - `RealEstateListing` JSON-LD (SPEC P0) chỉ xuất `GeoCoordinates` từ tọa độ chính xác (`approximate !== true` hoặc block `LOCATION`) và gom tối đa 6 ảnh raster sạch (ưu tiên `thumbnailUrl` → ảnh thực địa `TIMELINE_PROGRESS` → `IMAGE_GALLERY` `actual` → `render`).
+   - `analysis.faq` (SPEC P1) không bắt buộc trong `isProjectComplete`, tự động hiển thị tại `<ProjectFaqSection />` (`#project-faq`), `/projects/[slug].md`, Public MCP (`faq` top-level) và Schema.org `FAQPage` riêng (semantic markup cho AI Search / Knowledge Graph / People Also Ask — **không** kỳ vọng FAQ rich results do Google đã thu hẹp từ tháng 08/2023).
+   - **Cảnh báo ghi đè MCP:** `update_project_draft` ghi đè nguyên object `metadata.analysis` → bắt buộc gửi đủ `pros`, `cons`, `investmentTarget`, `notSuitableFor` và `faq` hiện có mỗi khi cập nhật `analysis` để tránh mất dữ liệu.
 
 ---
 
@@ -61,6 +64,7 @@ Trước khi viết `seoTitle` và `<h2>`, lập nhanh bảng 2 cột từ chín
 | `notSuitableFor[0]` | **≤ 120 ký tự** | Rào cản tài chính/vận hành thật sự (hiển thị ngay dải *Lưu ý nhanh* trên Hero). |
 | `analysis.cons` | **≥ 3 điểm trừ** (lý tưởng 4–6) | Mỗi điểm gắn số liệu hoặc điều khoản thật; không viết nhược điểm giả kiểu "giá hơi cao nhưng xứng đáng". |
 | `expectedYield` / `yieldAssumptions` | Trung thực, rõ biên giới | Nếu chưa có khảo sát thuê: ghi rõ trạng thái chờ bàn giao / chờ khảo sát và nêu rõ lý do không giả định lợi suất. |
+| `analysis.faq` | Khuyến nghị **4–6 câu** *(tối đa 8; Q `5–240`, A `10–1.500` ký tự)* | Đánh thẳng 6 góc vùng Xanh (pháp lý/thế chấp, chi phí ẩn, HTLS/giãn tiến độ, điều khoản giao dịch, thông số/điểm trừ, lợi suất thuê); không trùng câu hỏi hoa/thường, không dùng `#` heading đầu dòng trong câu trả lời. |
 
 *(Tham khảo ví dụ Đạt vs. Không đạt đã đếm ký tự tại [references/blue-ocean-templates.md](./references/blue-ocean-templates.md).)*
 
@@ -85,7 +89,7 @@ Xem bảng đầy đủ `Trước ❌ / Sau ✅` cho đủ 9 blocks tại [refer
 
 ### Bước 5 — Đề xuất cụm Hub & Spoke (`/expert-insights`)
 
-Một trang dự án `/projects/[slug]` chỉ gánh 1 Search Intent chính (**Hub hồ sơ kiểm chứng**). Khi hoàn tất biên tập dự án, luôn xuất kèm đề xuất **2–3 bài vệ tinh Spoke** đánh trọn vùng Xanh và trỏ link nội bộ về `/projects/<slug>` (tuân thủ `CONTENT_GUIDELINES.md`):
+Một trang dự án `/projects/[slug]` chỉ gánh 1 Search Intent chính (**Hub hồ sơ kiểm chứng**). Mọi bài Spoke có link nội bộ `/projects/<slug>` trong `content` sẽ được `rankRelatedArticlesForProject` tự động kéo vào khối *Phân tích liên quan* ở cuối trang dự án (SPEC P0). Khi hoàn tất biên tập dự án, luôn xuất kèm đề xuất **2–3 bài vệ tinh Spoke** đánh trọn vùng Xanh và trỏ link nội bộ về `/projects/<slug>` (tuân thủ `CONTENT_GUIDELINES.md`):
 
 1. **Bài phản biện / soi chi phí ẩn:** Có nên mua với mức giá X? N điểm cần kiểm tra trước khi cọc.
 2. **Bài so sánh quyết định:** So sánh dự án với 1–2 phân khu/dự án kế cận cùng tầm giá.
@@ -102,6 +106,7 @@ Trước khi chốt bản nháp để trình người kiểm duyệt, bắt bu�
    - `seoDescription.length >= 135 && seoDescription.length <= 155`
    - Hai câu đầu `description` ≤ 220 ký tự
    - `notSuitableFor[0].length <= 120`
+   - `analysis.faq` (nếu có): 4–8 mục, Q `5–240` ký tự, A `10–1.500` ký tự, không trùng câu hỏi (không phân biệt hoa/thường, chuẩn NFC), không chứa `#` heading đầu dòng trong `answer`, và **giữ nguyên `faq` hiện có** khi gọi `update_project_draft` có truyền `metadata.analysis`.
    - Không chứa từ trong danh sách Anti-Hype và không mở đầu `seoTitle` bằng từ khóa vùng Đỏ (`Bảng giá`, `Chính sách bán hàng`, `Mở bán`, `Ưu đãi`).
 2. **Gọi `check_project_completeness(projectId)`** qua Internal MCP (`hosochungcu-internal`) và ghi nhận rõ danh sách các mục còn thiếu cần người duyệt (`imageRightsConfirmed`, `analystName`, `reviewerName`, `commercialDisclosure`, `yieldAssumptions`, duyệt ảnh `ANALYZED → VERIFIED` tại `/admin/media`, và kích hoạt `ProjectSalesPolicy` sang `ACTIVE` để xuất vào `RealEstateListing` JSON-LD).
 3. **Ghi chú bàn giao:** Trình bày ngắn gọn bảng so sánh `Trước / Sau` của `seoTitle`, `seoDescription`, `<h2>` các block đã chỉnh, cùng 2–3 đề bài Spoke gợi ý.

@@ -17,6 +17,13 @@ import { POI_CATEGORIES } from "@/features/pois/schemas";
 import { POI_OPERATIONAL_STATUSES } from "@/features/pois/visuals";
 import { HANOI_AREA_KEYS } from "@/features/projects/areas";
 import {
+  MAX_PROJECT_FAQ_ITEMS,
+  PROJECT_FAQ_ANSWER_MAX_CHARS,
+  PROJECT_FAQ_ANSWER_MIN_CHARS,
+  PROJECT_FAQ_QUESTION_MAX_CHARS,
+  PROJECT_FAQ_QUESTION_MIN_CHARS,
+} from "@/features/projects/faq";
+import {
   PROJECT_PRODUCT_TYPES,
   SALES_STATUSES,
 } from "@/features/projects/labels";
@@ -99,6 +106,23 @@ export const mcpProjectMetadataWireSchema = z.object({
       cons: z.array(z.string()),
       investmentTarget: z.string(),
       notSuitableFor: z.array(z.string()).optional(),
+      faq: z
+        .array(
+          z.object({
+            question: z
+              .string()
+              .trim()
+              .min(PROJECT_FAQ_QUESTION_MIN_CHARS)
+              .max(PROJECT_FAQ_QUESTION_MAX_CHARS),
+            answer: z
+              .string()
+              .trim()
+              .min(PROJECT_FAQ_ANSWER_MIN_CHARS)
+              .max(PROJECT_FAQ_ANSWER_MAX_CHARS),
+          }),
+        )
+        .max(MAX_PROJECT_FAQ_ITEMS)
+        .optional(),
     })
     .nullable()
     .optional(),

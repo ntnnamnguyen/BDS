@@ -5,6 +5,7 @@ import {
   adminSubtleInputClass,
 } from "@/components/admin/form-styles";
 import type { ProjectCompletenessIssue } from "@/features/projects/completeness";
+import type { ProjectFaqItem } from "@/features/projects/faq";
 import type {
   LegalDossier,
   ProjectProductType,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { EditorialAndLifestyleSection } from "./quality/EditorialAndLifestyleSection";
 import { LegalDossierEditorSection } from "./quality/LegalDossierEditorSection";
+import { ProjectFaqEditorSection } from "./quality/ProjectFaqEditorSection";
 import { ProjectQualitySection } from "./quality/ProjectQualitySection";
 import { RiskAndDisclosureSection } from "./quality/RiskAndDisclosureSection";
 
@@ -46,6 +48,7 @@ export interface ProjectQualityDraft {
   cons: string;
   notSuitableFor: string;
   investmentTarget: string;
+  faq: ProjectFaqItem[];
   commercialDisclosure: string;
   imageRightsConfirmed: boolean;
   seoTitle: string;
@@ -69,6 +72,7 @@ const SECTION_NAV = [
   ["overview", "Tổng quan & Giá"],
   ["legal", "Pháp lý 6 mốc"],
   ["assessment", "2 chiều & Rủi ro"],
+  ["faq", "Hỏi – Đáp"],
   ["seoAndDisplay", "SEO & Danh mục"],
 ] as const;
 
@@ -81,6 +85,7 @@ export function ProjectQualityEditor({
     overview: true,
     legal: true,
     assessment: true,
+    faq: value.faq.length > 0,
     seoAndDisplay: false,
   });
 
@@ -178,8 +183,15 @@ export function ProjectQualityEditor({
         onChange={onChange}
       />
 
+      <ProjectFaqEditorSection
+        value={value.faq}
+        open={sections.faq}
+        onToggle={() => toggleSection("faq")}
+        onChange={(faq) => onChange({ faq })}
+      />
+
       <ProjectQualitySection
-        title="4. SEO, Thứ tự hiển thị & Giá trị độc bản"
+        title="5. SEO, Thứ tự hiển thị & Giá trị độc bản"
         description="Metadata tìm kiếm, ưu tiên ghim trang chủ/danh mục và các điểm nhấn đặc trưng."
         open={sections.seoAndDisplay}
         onToggle={() => toggleSection("seoAndDisplay")}

@@ -15,11 +15,13 @@ import { ConsultationSidebar } from "@/features/projects/components/detail/Consu
 import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
 import { FieldInspectionSummarySection } from "@/features/projects/components/detail/FieldInspectionSummarySection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
+import { ProjectFaqSection } from "@/features/projects/components/detail/ProjectFaqSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
 import { ProjectRelatedResourcesSection } from "@/features/projects/components/detail/ProjectRelatedResourcesSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
 import { extractLatestFieldInspection } from "@/features/projects/field-log";
+import { normalizeProjectFaq } from "@/features/projects/faq";
 import { collectFeaturedFloorPlanUnits } from "@/features/projects/floor-plan";
 import {
   normalizeLegalDossier,
@@ -102,6 +104,7 @@ export function ProjectDetailView({
   );
   const hasAdvisorAssessment =
     pros.length > 0 || cons.length > 0 || notSuitableFor.length > 0;
+  const faqItems = normalizeProjectFaq(project.analysis?.faq);
   const quickNavItems = [
     ...(latestFieldInspection !== null
       ? [{ href: "#field-inspection-summary", label: "Thực địa", highlight: false }]
@@ -125,6 +128,9 @@ export function ProjectDetailView({
             highlight: true,
           },
         ]
+      : []),
+    ...(faqItems.length > 0
+      ? [{ href: "#project-faq", label: "Hỏi đáp", highlight: false }]
       : []),
   ];
 
@@ -236,6 +242,8 @@ export function ProjectDetailView({
           salesStatus: project.salesStatus,
         }}
       />
+
+      <ProjectFaqSection projectName={project.name} items={faqItems} />
 
       <ProjectRelatedResourcesSection
         currentProjectSlug={project.slug}

@@ -1601,3 +1601,57 @@ test("TimelineFields, GalleryFields, and block-defaults wire field-log media, so
     'block-defaults.ts must use canonical "Ngoại khu & Cảnh quan" category for IMAGE_GALLERY',
   );
 });
+
+test("project SEO P1 FAQ admin editor, metadata payload, ZodError action message, and D1 normalization contracts", async () => {
+  const [qualityEditorSrc, metadataSrc, actionsSrc, serializationSrc] =
+    await Promise.all([
+      readFile(
+        path.join(
+          root,
+          "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectQualityEditor.tsx",
+        ),
+        "utf8",
+      ),
+      readFile(
+        path.join(
+          root,
+          "src/app/(admin)/admin/projects/[id]/edit/_components/project-metadata.ts",
+        ),
+        "utf8",
+      ),
+      readFile(path.join(root, "src/features/projects/actions.ts"), "utf8"),
+      readFile(
+        path.join(root, "src/server/projects/projects.serialization.ts"),
+        "utf8",
+      ),
+    ]);
+
+  for (const token of [
+    "ProjectFaqEditorSection",
+    "faq: ProjectFaqItem[]",
+    '["faq", "Hỏi – Đáp"]',
+    "5. SEO, Thứ tự hiển thị & Giá trị độc bản",
+  ]) {
+    assert.ok(
+      qualityEditorSrc.includes(token),
+      `ProjectQualityEditor.tsx must include ${token}`,
+    );
+  }
+
+  for (const token of ["normalizeProjectFaq", "cleanDraftFaqRowsForSubmit"]) {
+    assert.ok(
+      metadataSrc.includes(token),
+      `project-metadata.ts must include ${token}`,
+    );
+  }
+
+  assert.ok(
+    actionsSrc.includes("ZodError") && actionsSrc.includes("error.issues[0]?.message"),
+    "actions.ts must surface the first ZodError issue message from saveProjectPageAction",
+  );
+
+  assert.ok(
+    serializationSrc.includes("normalizeProjectFaq"),
+    "projects.serialization.ts must normalize analysis.faq via normalizeProjectFaq",
+  );
+});

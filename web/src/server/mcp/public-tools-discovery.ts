@@ -21,6 +21,7 @@ import {
   type ProjectComparisonCashflowResult,
 } from "@/features/projects/compare-cashflow";
 import { matchesProjectQueryFilters } from "@/features/projects/filters";
+import { normalizeProjectFaq } from "@/features/projects/faq";
 import { normalizeFloorPlanZones } from "@/features/projects/floor-plan";
 import {
   formatProjectHandoverLabel,
@@ -295,6 +296,7 @@ export function createPublicDiscoveryToolHandlers(): Record<
         salesPolicyHighlights,
         activeSalesPolicy: safePolicy,
         analysis: project.analysis ?? null,
+        faq: normalizeProjectFaq(project.analysis?.faq),
         expectedYield: project.expectedYield ?? null,
         yieldAssumptions: project.yieldAssumptions ?? null,
         analystName: project.analystName ?? null,

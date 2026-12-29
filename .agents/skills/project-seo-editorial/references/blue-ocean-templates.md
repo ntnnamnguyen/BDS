@@ -82,3 +82,24 @@ Khi biên tập xong 1 dự án, gợi ý kèm 3 đề bài (soạn thảo theo 
 | `kết nối đa chiều`, `vị trí kim cương`, `tâm điểm tinh hoa` | Nêu tên đường, bán kính/phút di chuyển theo `LOCATION` + cảnh báo đoạn đường chưa thông |
 | `ưu đãi khủng`, `cơ hội vàng`, `sinh lời bền vững` | Nêu đúng `%` chiết khấu, điều kiện áp dụng, hoặc ghi rõ chưa công bố HTLS / chưa có khảo sát thuê |
 | `chủ đầu tư uy tín hàng đầu`, `pháp lý hoàn chỉnh 100%` | Nêu số mốc pháp lý đã xác minh (`5/6 mốc`), số hiệu văn bản gốc và mốc còn `PENDING` |
+
+---
+
+## 7. Khung 6 câu Q&A vùng Xanh (`analysis.faq`)
+
+> Tối đa **8 câu** (khuyến nghị **4–6 câu**); câu hỏi `5–240` ký tự, câu trả lời `10–1.500` ký tự. Tự động hiển thị tại `<ProjectFaqSection />` (`#project-faq`), `/projects/[slug].md`, Public MCP (`faq`) và Schema.org `FAQPage` (semantic markup cho AI Search / Knowledge Graph / PAA; Google đã thu hẹp FAQ rich results từ tháng 08/2023).
+
+| # | Nhóm câu hỏi thực chiến | Gợi ý mẫu câu hỏi | Yêu cầu câu trả lời |
+| :---: | :--- | :--- | :--- |
+| 1 | **Pháp lý & Thế chấp** | `Pháp lý <Dự án> đã đủ điều kiện ký HĐMB chưa và có đang thế chấp ngân hàng không?` | Nêu rõ số mốc xác minh (`5/6 mốc` hoặc giai đoạn TTKQ), mã văn bản gốc (`.../SXD-QLN`, GCN QSDĐ), ngân hàng bảo lãnh, sở hữu VN/NNN và ngày bàn giao dự kiến. |
+| 2 | **Chi phí ẩn & Phí vận hành** | `Phí quản lý <mức phí> tại <Dự án> đã bao gồm bể bơi, gym và tiện ích chưa?` | Ghi rõ khoản chưa gồm (VAT, 2% KPBT trước VAT, phí gửi xe/siêu xe, tiện ích thu phí riêng hoặc cơ chế mở cho khách ngoài). |
+| 3 | **CSBH / HTLS & Giãn tiến độ** | `Chính sách bán hàng <Dự án> hiện có gói vay hỗ trợ lãi suất 0% không?` | Nếu có HTLS: nêu rõ LTV tối đa, số tháng 0%, điều kiện CK. Nếu chưa có: nói thẳng và chỉ ra trục/phương án giãn tiến độ thay thế. |
+| 4 | **Điều khoản giao dịch / Chuyển nhượng** | `Quy định thanh toán, đặt cọc hoặc chuyển nhượng trước HĐMB tại <Dự án> có lưu ý gì?` | Nêu rõ kênh bán F1, hạn thanh toán (ví dụ 48 giờ), phí bảo lãnh cá nhân, hạn chế chuyển nhượng TTKQ / khoản vay HTLS. |
+| 5 | **Thông số kỹ thuật & Điểm trừ** | `Mật độ căn/sàn, thang máy, chỗ đỗ ô tô và các điểm trừ cần kiểm tra tại <Dự án>?` | Đưa con số thật (căn/sàn, thang/tháp, tỷ lệ đỗ xe, khoảng cách tòa, hành lang điều hòa, hướng nhìn nhạy cảm hoặc đường chưa thông). |
+| 6 | **Lợi suất thuê vs. Ở thực** | `Mua <Dự án> để cho thuê có đạt lợi suất cao không?` | Nêu ước tính gộp/ròng (hoặc ghi rõ chờ bàn giao/chờ khảo sát) trên đúng nền giá tham khảo và chốt nhóm khách phù hợp nhất. |
+
+**Checklist nhanh trước khi ghi `analysis.faq` qua `update_project_draft`:**
+- [ ] Gửi đủ cả 5 khóa `pros`, `cons`, `investmentTarget`, `notSuitableFor`, `faq` (vì `update_project_draft` ghi đè toàn bộ object `metadata.analysis`).
+- [ ] Không trùng câu hỏi (khử trùng lặp theo Unicode NFC không phân biệt hoa/thường).
+- [ ] Không đặt ký tự heading Markdown (`#`, `##`) ở đầu dòng trong `answer`.
+- [ ] Mọi số liệu, ngày tháng, mã văn bản khớp 100% với hồ sơ dự án và `ProjectSalesPolicy`.

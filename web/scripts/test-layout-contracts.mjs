@@ -789,3 +789,58 @@ test("project SEO P0 template contracts: legal summary, entity H2s, and hub-spok
     "ProjectDetailView.tsx must pass projectName to LegalDossierSection and render ProjectRelatedResourcesSection",
   );
 });
+
+test("project SEO P1 FAQ contracts: pure Server Component, Editorial v4 tokens, and quickNav order", async () => {
+  const [faqSrc, detailViewSrc] = await Promise.all([
+    readText("src/features/projects/components/detail/ProjectFaqSection.tsx"),
+    readText("src/features/projects/components/ProjectDetailView.tsx"),
+  ]);
+
+  assert.equal(
+    faqSrc.includes('"use client"'),
+    false,
+    "ProjectFaqSection.tsx must remain a pure Server Component",
+  );
+  for (const required of [
+    'id="project-faq"',
+    'id="project-faq-heading"',
+    'data-project-faq="true"',
+    "<details",
+    "list-none",
+    "text-tlc-body",
+    "break-words",
+    "normalizeProjectFaq",
+  ]) {
+    assert.ok(
+      faqSrc.includes(required),
+      `ProjectFaqSection.tsx must include ${required}`,
+    );
+  }
+  for (const forbidden of [
+    "rounded-full",
+    "bg-white",
+    "text-white",
+    "metric-value",
+  ]) {
+    assert.equal(
+      faqSrc.includes(forbidden),
+      false,
+      `ProjectFaqSection.tsx must not contain ${forbidden}`,
+    );
+  }
+
+  const tabsNavPos = detailViewSrc.indexOf('href: "#project-detail-tabs"');
+  const faqNavPos = detailViewSrc.indexOf('href: "#project-faq"');
+  assert.ok(
+    tabsNavPos > 0 && faqNavPos > tabsNavPos,
+    "ProjectDetailView.tsx must place #project-faq after #project-detail-tabs in quickNavItems",
+  );
+
+  const tabsBlockPos = detailViewSrc.indexOf("<ProjectDetailTabs");
+  const faqBlockPos = detailViewSrc.indexOf("<ProjectFaqSection");
+  const relatedBlockPos = detailViewSrc.indexOf("<ProjectRelatedResourcesSection");
+  assert.ok(
+    tabsBlockPos > 0 && faqBlockPos > tabsBlockPos && relatedBlockPos > faqBlockPos,
+    "ProjectDetailView.tsx must render ProjectFaqSection between ProjectDetailTabs and ProjectRelatedResourcesSection",
+  );
+});

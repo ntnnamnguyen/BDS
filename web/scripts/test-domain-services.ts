@@ -29,6 +29,11 @@ import { rankRelatedArticlesForProject } from "@/features/insights/related";
 import type { PostSummary } from "@/features/insights/schemas";
 import { rankRelatedProjects } from "@/features/projects/related";
 import {
+  cleanDraftFaqRowsForSubmit,
+  MAX_PROJECT_FAQ_ITEMS,
+  normalizeProjectFaq,
+} from "@/features/projects/faq";
+import {
   ANALYSIS_PARAM_BOUNDS,
   buildAnalysisSharePath,
   buildFinancialLabSharePath,
@@ -7946,4 +7951,113 @@ test("rankRelatedProjects excludes self, filters incomplete/non-published rows, 
   );
   assert.equal(ranked[0]?.productType, "LOW_RISE");
   assert.equal(ranked[1]?.productType, "APARTMENT");
+});
+
+test("project FAQ helpers normalize, deduplicate, preserve partial drafts, and validate metadata bounds", () => {
+  // 1. normalizeProjectFaq trims, applies NFC, collapses spaces, drops incomplete rows, dedupes case-insensitively, caps at 8
+  const rawItems = [
+    {
+      question: "  Pháp   lý  dự án thế nào?  ",
+      answer: "  Đã có quy hoạch 1/500 và GPXD.  ",
+    },
+    {
+      question: "pháp lý dự án thế nào?",
+      answer: "Bản trùng hoa/thường phải bị loại.",
+    },
+    {
+      question: "N\u0061\u0300o bàn giao dự kiến?",
+      answer: "Quý 4/2028 theo tiến độ công bố.",
+    },
+    {
+      question: "nào bàn giao dự kiến?",
+      answer: "Bản trùng khác chuẩn NFD/NFC phải bị loại.",
+    },
+    { question: "Thiếu trả lời", answer: "   " },
+    { question: "   ", answer: "Thiếu câu hỏi hợp lệ" },
+    ...Array.from({ length: 10 }, (_, idx) => ({
+      question: `Câu hỏi bổ sung số ${idx + 1}?`,
+      answer: `Câu trả lời chi tiết số ${idx + 1} đủ độ dài.`,
+    })),
+  ];
+
+  const normalized = normalizeProjectFaq(rawItems);
+  assert.equal(normalized.length, MAX_PROJECT_FAQ_ITEMS);
+  assert.deepEqual(normalized[0], {
+    question: "Pháp lý dự án thế nào?",
+    answer: "Đã có quy hoạch 1/500 và GPXD.",
+  });
+  assert.equal(normalized[1]?.question, "Nào bàn giao dự kiến?");
+  assert.equal(normalized[1]?.question.normalize("NFC"), normalized[1]?.question);
+  assert.equal(
+    normalized.some((item) => item.answer.includes("trùng")),
+    false,
+  );
+
+  // 2. cleanDraftFaqRowsForSubmit drops only completely empty rows and keeps partial/short rows for Zod feedback
+  const cleaned = cleanDraftFaqRowsForSubmit([
+    { question: "   ", answer: "   " },
+    { question: "Ngắn", answer: "   " },
+    { question: "  Câu hỏi hợp lệ về phí ẩn?  ", answer: "  Phí bảo trì 2% trước VAT.  " },
+  ]);
+  assert.deepEqual(cleaned, [
+    { question: "Ngắn", answer: "" },
+    { question: "Câu hỏi hợp lệ về phí ẩn?", answer: "Phí bảo trì 2% trước VAT." },
+  ]);
+
+  // 3. projectAnalysisSchema remains backward-compatible when faq is omitted
+  const legacyAnalysis = projectAnalysisSchema.parse({
+    pros: ["Vị trí tốt"],
+    cons: ["Giá cao"],
+    investmentTarget: "Ở thực dài hạn",
+  });
+  assert.equal(legacyAnalysis.faq, undefined);
+
+  // 4. updateProjectMetadataInputSchema enforces strict FAQ bounds
+  const validMeta = updateProjectMetadataInputSchema.safeParse({
+    analysis: {
+      pros: ["Ưu điểm 1"],
+      cons: ["Rủi ro 1"],
+      investmentTarget: "Ở thực",
+      faq: [
+        {
+          question: "Pháp lý đã ký HĐMB được chưa?",
+          answer: "Đã có văn bản đủ điều kiện bán của Sở Xây dựng Hà Nội.",
+        },
+      ],
+    },
+  });
+  assert.equal(validMeta.success, true);
+
+  const shortQuestion = updateProjectMetadataInputSchema.safeParse({
+    analysis: {
+      pros: [],
+      cons: ["Rủi ro 1"],
+      investmentTarget: "Ở thực",
+      faq: [{ question: "Ai?", answer: "Câu trả lời đủ dài hơn mười ký tự." }],
+    },
+  });
+  assert.equal(shortQuestion.success, false);
+
+  const shortAnswer = updateProjectMetadataInputSchema.safeParse({
+    analysis: {
+      pros: [],
+      cons: ["Rủi ro 1"],
+      investmentTarget: "Ở thực",
+      faq: [{ question: "Câu hỏi đủ dài?", answer: "Quá ngắn" }],
+    },
+  });
+  assert.equal(shortAnswer.success, false);
+
+  const tooMany = updateProjectMetadataInputSchema.safeParse({
+    analysis: {
+      pros: [],
+      cons: ["Rủi ro 1"],
+      investmentTarget: "Ở thực",
+      faq: Array.from({ length: MAX_PROJECT_FAQ_ITEMS + 1 }, (_, idx) => ({
+        question: `Câu hỏi thứ ${idx + 1} hợp lệ?`,
+        answer: `Câu trả lời thứ ${idx + 1} đủ độ dài tối thiểu.`,
+      })),
+    },
+  });
+  assert.equal(tooMany.success, false);
 });

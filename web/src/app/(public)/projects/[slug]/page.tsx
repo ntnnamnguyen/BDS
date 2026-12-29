@@ -19,6 +19,7 @@ import {
 } from "@/lib/env.server";
 import {
   createBreadcrumbSchema,
+  createProjectFaqSchema,
   createProjectListingSchema,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
@@ -143,6 +144,9 @@ export default async function ProjectDetailPage({
     project,
     activeSalesPolicy,
   });
+  const faqSchema = createProjectFaqSchema(project);
+  const shouldEmitStructuredListing =
+    !isApiMockFallbackEnabled() && isProjectComplete(project);
 
   return (
     <>
@@ -150,10 +154,16 @@ export default async function ProjectDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
-      {!isApiMockFallbackEnabled() && isProjectComplete(project) && (
+      {shouldEmitStructuredListing && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingSchema) }}
+        />
+      )}
+      {shouldEmitStructuredListing && faqSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqSchema) }}
         />
       )}
       <ProjectDetailView
