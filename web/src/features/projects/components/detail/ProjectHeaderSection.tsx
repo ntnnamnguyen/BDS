@@ -12,6 +12,10 @@ import {
   ProjectHeroGallery,
   type HeroGalleryImage,
 } from "@/features/projects/components/ProjectHeroGallery";
+import {
+  collectLatestFieldPhotos,
+  resolveGallerySourceType,
+} from "@/features/projects/field-log";
 import { getProjectImageSource } from "@/features/projects/image";
 import type { LegalDossierSummary } from "@/features/projects/legal-dossier";
 import {
@@ -36,10 +40,56 @@ interface ProjectHeaderSectionProps {
   buildTagHref: (tag: string) => string;
 }
 
+const MAX_HERO_FIELD_PHOTOS = 3;
+
 function collectHeroGalleryImages(project: ProjectDetail): HeroGalleryImage[] {
+  const blocks = project.page?.blocks ?? [];
+  const allFieldPhotos = collectLatestFieldPhotos(
+    blocks,
+    Number.MAX_SAFE_INTEGER,
+  );
+  const galleryItems: Array<{
+    id?: string;
+    url: string;
+    alt?: string;
+    caption?: string;
+    category?: string;
+    sourceType?: "actual" | "render";
+    capturedAt?: string;
+  }> = [];
+
+  for (const block of blocks) {
+    if (block.type !== "IMAGE_GALLERY") continue;
+    const blockImages = Array.isArray(block.data?.images)
+      ? block.data.images
+      : [];
+    for (const item of blockImages) {
+      if (!item || typeof item.url !== "string" || !item.url.trim()) continue;
+      galleryItems.push(item);
+    }
+  }
+
+  const primaryImageUrl = getProjectImageSource(project.thumbnailUrl);
+  const matchingFieldPrimary = allFieldPhotos.find(
+    (photo) => getProjectImageSource(photo.src) === primaryImageUrl,
+  );
+  const matchingGalleryPrimary = matchingFieldPrimary
+    ? null
+    : galleryItems.find(
+        (item) => getProjectImageSource(item.url) === primaryImageUrl,
+      );
+
+  const primarySourceType = matchingFieldPrimary
+    ? "actual"
+    : matchingGalleryPrimary
+      ? resolveGallerySourceType(matchingGalleryPrimary)
+      : null;
+  const primaryCapturedAt = matchingFieldPrimary
+    ? matchingFieldPrimary.capturedAt || matchingFieldPrimary.stepDate
+    : matchingGalleryPrimary?.capturedAt?.trim() || null;
+
   const images: HeroGalleryImage[] = [];
   const seenUrls = new Set<string>();
-  const primaryImageUrl = getProjectImageSource(project.thumbnailUrl);
 
   seenUrls.add(primaryImageUrl);
   images.push({
@@ -47,25 +97,39 @@ function collectHeroGalleryImages(project: ProjectDetail): HeroGalleryImage[] {
     url: primaryImageUrl,
     alt: `Hình ảnh dự án ${project.name}`,
     caption: `${project.name} · ${project.location || "Hà Nội"}`,
+    sourceType: primarySourceType,
+    capturedAt: primaryCapturedAt,
   });
 
-  for (const block of project.page?.blocks ?? []) {
-    if (block.type !== "IMAGE_GALLERY") continue;
-    const galleryImages = Array.isArray(block.data?.images)
-      ? block.data.images
-      : [];
-    for (const item of galleryImages) {
-      if (!item || typeof item.url !== "string" || !item.url.trim()) continue;
-      const normalizedUrl = getProjectImageSource(item.url);
-      if (seenUrls.has(normalizedUrl)) continue;
-      seenUrls.add(normalizedUrl);
-      images.push({
-        id: item.id || `hero-gal-${images.length}`,
-        url: normalizedUrl,
-        alt: item.alt || `Hình ảnh ${project.name}`,
-        caption: item.caption || undefined,
-      });
-    }
+  let addedFieldPhotos = 0;
+  for (const photo of allFieldPhotos) {
+    if (addedFieldPhotos >= MAX_HERO_FIELD_PHOTOS) break;
+    const normalizedUrl = getProjectImageSource(photo.src);
+    if (seenUrls.has(normalizedUrl)) continue;
+    seenUrls.add(normalizedUrl);
+    addedFieldPhotos += 1;
+    images.push({
+      id: `hero-field-${photo.id}`,
+      url: normalizedUrl,
+      alt: photo.alt || `Ảnh thực địa ${project.name}`,
+      caption: photo.caption || photo.stepTitle,
+      sourceType: "actual",
+      capturedAt: photo.capturedAt || photo.stepDate,
+    });
+  }
+
+  for (const item of galleryItems) {
+    const normalizedUrl = getProjectImageSource(item.url);
+    if (seenUrls.has(normalizedUrl)) continue;
+    seenUrls.add(normalizedUrl);
+    images.push({
+      id: item.id || `hero-gal-${images.length}`,
+      url: normalizedUrl,
+      alt: item.alt || `Hình ảnh ${project.name}`,
+      caption: item.caption || undefined,
+      sourceType: resolveGallerySourceType(item),
+      capturedAt: item.capturedAt?.trim() || null,
+    });
   }
 
   return images;

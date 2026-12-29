@@ -209,6 +209,18 @@ export const floorPlanBlockDataSchema = z
   })
   .catchall(jsonValueSchema);
 
+export const TIMELINE_STEP_KINDS = ["field_log", "milestone"] as const;
+export type TimelineStepKind = (typeof TIMELINE_STEP_KINDS)[number];
+
+export const timelineStepImageSchema = z
+  .object({
+    src: z.string(),
+    alt: z.string().optional(),
+    caption: z.string().optional(),
+    capturedAt: z.string().optional(),
+  })
+  .catchall(jsonValueSchema);
+
 export const timelineBlockDataSchema = z
   .object({
     heading: z.string(),
@@ -222,7 +234,9 @@ export const timelineBlockDataSchema = z
           title: z.string(),
           description: z.string().optional(),
           status: z.enum(["completed", "ongoing", "upcoming"]),
+          kind: z.enum(TIMELINE_STEP_KINDS).optional(),
           image: z.string().optional(),
+          images: z.array(timelineStepImageSchema).max(8).optional(),
         })
         .catchall(jsonValueSchema),
     ),
@@ -274,6 +288,10 @@ export const salesPolicyBlockDataSchema = z
   })
   .catchall(jsonValueSchema);
 
+export const GALLERY_IMAGE_SOURCE_TYPES = ["actual", "render"] as const;
+export type GalleryImageSourceType =
+  (typeof GALLERY_IMAGE_SOURCE_TYPES)[number];
+
 export const galleryBlockDataSchema = z
   .object({
     heading: z.string().optional(),
@@ -288,6 +306,8 @@ export const galleryBlockDataSchema = z
           alt: z.string(),
           caption: z.string().optional(),
           category: z.string().optional(),
+          sourceType: z.enum(GALLERY_IMAGE_SOURCE_TYPES).optional(),
+          capturedAt: z.string().optional(),
         })
         .catchall(jsonValueSchema),
     ),
@@ -501,6 +521,7 @@ export type FloorPlanPlate = z.output<typeof floorPlanPlateSchema>;
 export type FloorPlanTower = z.output<typeof floorPlanTowerSchema>;
 export type FloorPlanZone = z.output<typeof floorPlanZoneSchema>;
 export type FloorPlanBlockData = z.output<typeof floorPlanBlockDataSchema>;
+export type TimelineStepImage = z.output<typeof timelineStepImageSchema>;
 export type TimelineBlockData = z.output<typeof timelineBlockDataSchema>;
 export type PricingBlockData = z.output<typeof pricingBlockDataSchema>;
 export type FinancialLabInstallment = z.output<

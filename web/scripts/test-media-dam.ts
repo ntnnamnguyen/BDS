@@ -540,3 +540,64 @@ test("10. Audit polish: isolated D1 create compensation, early R2 size/raster al
   assert.ok(labelsBody.includes("label: article.title,"));
   assert.ok(!labelsBody.includes("[Bài viết]"));
 });
+
+test("extractProjectMediaSlots detects TIMELINE_PROGRESS images[] and legacy image URLs", () => {
+  const slots = extractProjectMediaSlots({
+    id: "p-timeline",
+    name: "Dự án Thực địa",
+    slug: "du-an-thuc-dia",
+    publicationStatus: "DRAFT",
+    thumbnailUrl: null,
+    legalSourceUrl: null,
+    legalDossier: null,
+    page: {
+      blocks: [
+        {
+          type: "TIMELINE_PROGRESS",
+          data: {
+            heading: "Tiến độ",
+            subHeading: "Thực tế công trường",
+            currentStatus: "Đang thi công",
+            steps: [
+              {
+                id: "s1",
+                date: "T11/2026",
+                title: "Thi công móng",
+                status: "completed",
+                image: "/api/media/ho-so-chung-cu/2026/11/legacy-site.webp",
+              },
+              {
+                id: "s2",
+                date: "T12/2026",
+                title: "Thi công thân",
+                status: "ongoing",
+                kind: "field_log",
+                images: [
+                  { src: "/api/media/ho-so-chung-cu/2026/12/site-1.webp" },
+                  { src: "/api/media/ho-so-chung-cu/2026/12/site-2.webp" },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+    salesPolicies: [],
+  });
+
+  const timelineSlot = slots.find((slot) =>
+    slot.slot.includes("TIMELINE_PROGRESS"),
+  );
+  assert.ok(timelineSlot, "Expected TIMELINE_PROGRESS slot to be extracted");
+  assert.ok(
+    timelineSlot.publicIds.includes(
+      "ho-so-chung-cu/2026/11/legacy-site.webp",
+    ),
+  );
+  assert.ok(
+    timelineSlot.publicIds.includes("ho-so-chung-cu/2026/12/site-1.webp"),
+  );
+  assert.ok(
+    timelineSlot.publicIds.includes("ho-so-chung-cu/2026/12/site-2.webp"),
+  );
+});

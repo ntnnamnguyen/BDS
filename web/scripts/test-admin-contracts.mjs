@@ -1538,3 +1538,66 @@ test("Singleton block guard and PresetOrCustomSelect category editors stay wired
     "PoiEditorDialog.tsx must validate non-empty custom category and remove unused categoryOptions",
   );
 });
+
+test("TimelineFields, GalleryFields, and block-defaults wire field-log media, sourceType, and canonical gallery presets", async () => {
+  const [timelineFieldsSrc, galleryFieldsSrc, blockDefaultsSrc] =
+    await Promise.all([
+      readFile(
+        path.join(
+          root,
+          "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/TimelineFields.tsx",
+        ),
+        "utf8",
+      ),
+      readFile(
+        path.join(
+          root,
+          "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/GalleryFields.tsx",
+        ),
+        "utf8",
+      ),
+      readFile(
+        path.join(
+          root,
+          "src/app/(admin)/admin/projects/[id]/edit/_components/block-defaults.ts",
+        ),
+        "utf8",
+      ),
+    ]);
+
+  for (const token of [
+    "MediaPickerInput",
+    "ACTUAL_PHOTO",
+    "<textarea",
+    "setOptionalProp",
+    "field_log",
+  ]) {
+    assert.ok(
+      timelineFieldsSrc.includes(token),
+      `TimelineFields.tsx must contain ${token}`,
+    );
+  }
+  assert.ok(
+    timelineFieldsSrc.includes('setOptionalProp(item, "image", undefined)'),
+    "TimelineFields.tsx must clear legacy step.image when editing images[]",
+  );
+
+  for (const token of [
+    "PresetOrCustomSelect",
+    "GALLERY_CATEGORY_PRESETS",
+    "sourceType",
+    "capturedAt",
+    "setOptionalProp",
+    'assetKind="RENDER"',
+  ]) {
+    assert.ok(
+      galleryFieldsSrc.includes(token),
+      `GalleryFields.tsx must contain ${token}`,
+    );
+  }
+
+  assert.ok(
+    blockDefaultsSrc.includes('category: "Ngoại khu & Cảnh quan"'),
+    'block-defaults.ts must use canonical "Ngoại khu & Cảnh quan" category for IMAGE_GALLERY',
+  );
+});

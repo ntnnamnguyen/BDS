@@ -242,7 +242,7 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
               url: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1600&auto=format&fit=crop",
               alt: "Không gian phòng khách sang trọng",
               caption: "Phòng khách tràn ngập ánh sáng tự nhiên",
-              category: "Nội thất",
+              category: "Ngoại khu & Cảnh quan",
             },
           ],
         },

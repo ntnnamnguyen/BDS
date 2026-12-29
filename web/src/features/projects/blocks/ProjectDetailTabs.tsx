@@ -90,6 +90,7 @@ export default function ProjectDetailTabs({
   const tabScrollContainerRef = useRef<HTMLDivElement>(null);
   const tabNavRef = useRef<HTMLElement>(null);
   const hasSyncedInitialTabRef = useRef(false);
+  const pendingTargetIdRef = useRef<string | null>(null);
   const safeBlocks = useMemo(
     () => (blocks ?? []).filter(isKnownProjectBlock),
     [blocks],
@@ -106,6 +107,7 @@ export default function ProjectDetailTabs({
 
   const propSelectionKey = `${initialTabSlug ?? ''}:${initialUnitId ?? ''}`;
   const [unitSelectionNonce, setUnitSelectionNonce] = useState(0);
+  const [scrollRequestNonce, setScrollRequestNonce] = useState(0);
   const [selectionOverride, setSelectionOverride] = useState<{
     baseKey: string;
     tab?: string;
@@ -125,7 +127,9 @@ export default function ProjectDetailTabs({
   useEffect(() => {
     const handleSelectTab = (event: Event) => {
       const requested = (
-        event as CustomEvent<string | { tab: string; unitId?: string }>
+        event as CustomEvent<
+          string | { tab: string; unitId?: string; targetId?: string }
+        >
       ).detail;
       if (typeof requested === 'string') {
         setSelectionOverride({
@@ -164,9 +168,11 @@ export default function ProjectDetailTabs({
         router.replace(`${basePath || pathname}?${nextParams.toString()}`, {
           scroll: false,
         });
-        document
-          .getElementById('project-detail-tabs')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        pendingTargetIdRef.current =
+          typeof requested.targetId === 'string' && requested.targetId.trim()
+            ? requested.targetId.trim()
+            : 'project-detail-tabs';
+        setScrollRequestNonce((prev) => prev + 1);
       }
     };
     window.addEventListener('ho-so-chung-cu:select-project-tab', handleSelectTab);
@@ -212,6 +218,30 @@ export default function ProjectDetailTabs({
     });
   }, [activeSlug, initialTabSlug]);
 
+  useEffect(() => {
+    if (scrollRequestNonce === 0) return;
+    const requestedId = pendingTargetIdRef.current;
+    if (!requestedId) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      pendingTargetIdRef.current = null;
+      const targetEl =
+        document.getElementById(requestedId) ??
+        document.getElementById('project-detail-tabs');
+      if (!targetEl) return;
+      const prefersReducedMotion =
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [activeSlug, scrollRequestNonce]);
+
   if (groups.length === 0) return null;
 
   const activeGroup =
@@ -251,9 +281,8 @@ export default function ProjectDetailTabs({
         router.replace(`${targetPath}?${nextParams.toString()}`, {
           scroll: false,
         });
-        document
-          .getElementById('project-detail-tabs')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        pendingTargetIdRef.current = 'project-detail-tabs';
+        setScrollRequestNonce((prev) => prev + 1);
       }
     : undefined;
 

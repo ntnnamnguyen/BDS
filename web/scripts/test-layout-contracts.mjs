@@ -626,3 +626,104 @@ test("ProjectDetailView omits redundant ProjectHighlightsSection and keeps core 
     );
   }
 });
+
+test("field inspection summary, clean timeline photos, tab anchor scroll, and media provenance labels", async () => {
+  const [
+    detailViewSrc,
+    fieldSummarySrc,
+    timelineBlockSrc,
+    detailTabsSrc,
+    headerSectionSrc,
+    heroGallerySrc,
+    galleryBlockSrc,
+  ] = await Promise.all([
+    readText("src/features/projects/components/ProjectDetailView.tsx"),
+    readText(
+      "src/features/projects/components/detail/FieldInspectionSummarySection.tsx",
+    ),
+    readText("src/features/projects/blocks/TimelineBlock.tsx"),
+    readText("src/features/projects/blocks/ProjectDetailTabs.tsx"),
+    readText("src/features/projects/components/detail/ProjectHeaderSection.tsx"),
+    readText("src/features/projects/components/ProjectHeroGallery.tsx"),
+    readText("src/features/projects/blocks/GalleryBlock.tsx"),
+  ]);
+
+  const fieldComponentPos = detailViewSrc.indexOf("<FieldInspectionSummarySection");
+  const legalComponentPos = detailViewSrc.indexOf("<LegalDossierSection");
+  assert.ok(
+    fieldComponentPos > 0 && legalComponentPos > fieldComponentPos,
+    "ProjectDetailView.tsx must render FieldInspectionSummarySection before LegalDossierSection",
+  );
+  const fieldNavPos = detailViewSrc.indexOf("#field-inspection-summary");
+  const legalNavPos = detailViewSrc.indexOf("#legal-dossier-heading");
+  assert.ok(
+    fieldNavPos > 0 && legalNavPos > fieldNavPos,
+    "ProjectDetailView.tsx must place #field-inspection-summary before #legal-dossier-heading in quickNavItems",
+  );
+
+  assert.ok(fieldSummarySrc.includes('id="field-inspection-summary"'));
+  assert.ok(fieldSummarySrc.includes("<ResponsiveImage"));
+  assert.equal(/<img(?:\s|\/?>)/.test(fieldSummarySrc), false);
+  assert.equal(fieldSummarySrc.includes("next/image"), false);
+  assert.ok(
+    fieldSummarySrc.includes("remainingCount") &&
+      fieldSummarySrc.includes("displayedImages.length"),
+    "FieldInspectionSummarySection.tsx must compute remainingCount from displayedImages.length",
+  );
+
+  assert.equal(
+    timelineBlockSrc.includes("grayscale"),
+    false,
+    "TimelineBlock.tsx must not grayscale completed field photos",
+  );
+  assert.equal(
+    timelineBlockSrc.includes("opacity-80"),
+    false,
+    "TimelineBlock.tsx must not dim completed field photos",
+  );
+  assert.equal(
+    timelineBlockSrc.includes("<ZoomIn"),
+    false,
+    "TimelineBlock.tsx must not render corner ZoomIn overlay on photos",
+  );
+  for (const token of [
+    'id="timeline-progress-section"',
+    "timeline-step-",
+    "scroll-mt-36",
+  ]) {
+    assert.ok(
+      timelineBlockSrc.includes(token),
+      `TimelineBlock.tsx must include ${token}`,
+    );
+  }
+
+  for (const token of [
+    "targetId",
+    "requestAnimationFrame",
+    "scrollRequestNonce",
+    "hasSyncedInitialTabRef",
+    "prefers-reduced-motion",
+  ]) {
+    assert.ok(
+      detailTabsSrc.includes(token),
+      `ProjectDetailTabs.tsx must include ${token}`,
+    );
+  }
+
+  assert.ok(
+    headerSectionSrc.includes("collectLatestFieldPhotos") &&
+      headerSectionSrc.includes("resolveGallerySourceType") &&
+      headerSectionSrc.includes("primarySourceType"),
+    "ProjectHeaderSection.tsx must inherit sourceType for Slide 1 and inject latest field photos",
+  );
+
+  for (const [name, src] of [
+    ["ProjectHeroGallery.tsx", heroGallerySrc],
+    ["GalleryBlock.tsx", galleryBlockSrc],
+  ]) {
+    assert.ok(
+      src.includes("Ảnh thực địa") && src.includes("Phối cảnh 3D"),
+      `${name} must distinguish Ảnh thực địa and Phối cảnh 3D labels`,
+    );
+  }
+});

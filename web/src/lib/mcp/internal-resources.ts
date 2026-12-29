@@ -13,6 +13,7 @@ import {
   FACILITY_CATEGORY_PRESETS,
   FACILITY_ICON_OPTIONS,
 } from "@/features/projects/facilities";
+import { GALLERY_CATEGORY_PRESETS } from "@/features/projects/field-log";
 import { LEGAL_MILESTONE_DEFINITIONS } from "@/features/projects/legal-dossier";
 import { PROJECT_LIFESTYLE_TAG_GROUPS } from "@/features/projects/tags";
 import { MCP_CREATABLE_BLOCK_TYPES } from "@/lib/mcp/internal-tool-schemas";
@@ -31,6 +32,7 @@ const PROJECT_BLOCKS_SPEC = {
     "8 block trong singletonTypes chỉ xuất hiện tối đa 1 lần/dự án (LOCATION và legacy LOCATION_MAP cùng một nhóm); chỉ IMAGE_GALLERY được lặp lại. Gửi trùng singleton block sẽ bị từ chối với mã MCP_DUPLICATE_SINGLETON_BLOCK.",
   facilityCategoryPresets: FACILITY_CATEGORY_PRESETS,
   facilityIconOptions: FACILITY_ICON_OPTIONS,
+  galleryCategoryPresets: GALLERY_CATEGORY_PRESETS,
   poiCategoryPresets: POI_CATEGORIES,
   legacyDisallowedNotice:
     "Các block legacy cũ không được tạo mới hoặc sửa qua Internal MCP. Chỉ sử dụng đúng 9 loại block trong creatableTypes.",
@@ -61,7 +63,8 @@ const PROJECT_BLOCKS_SPEC = {
       subHeading: "string?",
       layout: "'grid' | 'carousel' | 'masonry' | 'fullscreen-slider'",
       aspectRatio: "'square' | 'video' | 'portrait'",
-      images: "[{ id, url (no SVG), alt, caption?, category? }]",
+      images:
+        "[{ id, url (no SVG), alt, caption?, category? (ưu tiên galleryCategoryPresets), sourceType?: 'actual'|'render', capturedAt? }]",
     },
     PRICING_TABLE: {
       heading: "string",
@@ -90,7 +93,10 @@ const PROJECT_BLOCKS_SPEC = {
       heading: "string",
       subHeading: "string",
       currentStatus: "string",
-      steps: "[{ id, date, title, description?, status: 'completed'|'ongoing'|'upcoming', image? }]",
+      usageNotice:
+        "Chỉ dùng cho tiến độ xây dựng & khảo sát thực địa — không nhét lịch % thanh toán (quản lý % đóng tiền tại SALES_POLICY / ProjectSalesPolicy).",
+      steps:
+        "[{ id, date, title, description?, status: 'completed'|'ongoing'|'upcoming', kind?: 'field_log'|'milestone', images?: [{ src (no SVG), alt?, caption?, capturedAt? }] (tối đa 8 ảnh/mốc), image? (legacy) }]",
     },
     FINANCIAL_LAB: {
       tagline: "string?",

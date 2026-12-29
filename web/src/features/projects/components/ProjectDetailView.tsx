@@ -12,10 +12,12 @@ import {
 import { AdvisorAssessmentSection } from "@/features/projects/components/detail/AdvisorAssessmentSection";
 import { ConsultationSidebar } from "@/features/projects/components/detail/ConsultationSidebar";
 import { FeaturedUnitsSection } from "@/features/projects/components/detail/FeaturedUnitsSection";
+import { FieldInspectionSummarySection } from "@/features/projects/components/detail/FieldInspectionSummarySection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
+import { extractLatestFieldInspection } from "@/features/projects/field-log";
 import { collectFeaturedFloorPlanUnits } from "@/features/projects/floor-plan";
 import {
   normalizeLegalDossier,
@@ -75,6 +77,7 @@ export function ProjectDetailView({
     defaultOutcome: getMockLeadResult(),
   };
   const blocks = project.page?.blocks ?? [];
+  const latestFieldInspection = extractLatestFieldInspection(blocks);
   const hasFinancialLab = blocks.some((block) => block.type === "FINANCIAL_LAB");
   const featuredUnits = collectFeaturedFloorPlanUnits(
     blocks
@@ -93,6 +96,9 @@ export function ProjectDetailView({
   const hasAdvisorAssessment =
     pros.length > 0 || cons.length > 0 || notSuitableFor.length > 0;
   const quickNavItems = [
+    ...(latestFieldInspection !== null
+      ? [{ href: "#field-inspection-summary", label: "Thực địa", highlight: false }]
+      : []),
     {
       href: "#legal-dossier-heading",
       label: "Hồ sơ pháp lý",
@@ -175,6 +181,8 @@ export function ProjectDetailView({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-8">
+            <FieldInspectionSummarySection inspection={latestFieldInspection} />
+
             <LegalDossierSection
               legalStatus={project.legalStatus}
               legalCheckedAt={project.legalCheckedAt}

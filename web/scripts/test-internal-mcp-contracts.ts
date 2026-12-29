@@ -17,6 +17,7 @@ import {
   FACILITY_CATEGORY_PRESETS,
   FACILITY_ICON_OPTIONS,
 } from "@/features/projects/facilities";
+import { GALLERY_CATEGORY_PRESETS } from "@/features/projects/field-log";
 import { ApiError } from "@/lib/api/errors";
 import {
   assertDraftOnlyStatus,
@@ -1159,5 +1160,34 @@ test("16. Internal MCP media upload route, allowAutoVerify cap, resource discove
     packageJson.dependencies?.sharp,
     undefined,
     "sharp must NEVER be listed in production dependencies",
+  );
+});
+
+test("project-blocks resource exposes galleryCategoryPresets, sourceType/capturedAt, and TIMELINE_PROGRESS field-log schema", () => {
+  const blocksResource = INTERNAL_MCP_STATIC_RESOURCES.find(
+    (res) => res.uri === "hosochungcu://specs/project-blocks",
+  );
+  assert.ok(blocksResource, "Missing hosochungcu://specs/project-blocks");
+  const parsed = JSON.parse(String(blocksResource.read({}))) as {
+    galleryCategoryPresets: string[];
+    blockSchemas: {
+      IMAGE_GALLERY: { images: string };
+      TIMELINE_PROGRESS: { usageNotice?: string; steps: string };
+    };
+  };
+
+  assert.deepEqual(
+    parsed.galleryCategoryPresets,
+    [...GALLERY_CATEGORY_PRESETS],
+  );
+  assert.ok(parsed.blockSchemas.IMAGE_GALLERY.images.includes("sourceType"));
+  assert.ok(parsed.blockSchemas.IMAGE_GALLERY.images.includes("capturedAt"));
+  assert.ok(
+    parsed.blockSchemas.IMAGE_GALLERY.images.includes("galleryCategoryPresets"),
+  );
+  assert.ok(parsed.blockSchemas.TIMELINE_PROGRESS.steps.includes("kind"));
+  assert.ok(parsed.blockSchemas.TIMELINE_PROGRESS.steps.includes("images"));
+  assert.ok(
+    Boolean(parsed.blockSchemas.TIMELINE_PROGRESS.usageNotice?.includes("SALES_POLICY")),
   );
 });

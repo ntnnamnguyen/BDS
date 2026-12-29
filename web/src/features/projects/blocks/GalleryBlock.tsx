@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 
+import { MetaList } from '@/components/ui/layout-primitives';
 import { SafeImage } from '@/components/ui/safe-image';
+import { resolveGallerySourceType } from '@/features/projects/field-log';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { GalleryBlockData } from '@/features/projects/schemas';
 
@@ -76,39 +78,76 @@ export function GalleryBlock({ data }: { data: GalleryBlockData }) {
                 : 'grid-cols-1'
           }`}
         >
-          {filteredImages.map((img) => (
-            <div
-              key={img.id}
-              className={layout === 'masonry' ? 'break-inside-avoid' : undefined}
-            >
-              <figure className="group">
-                <SafeImage
-                  src={getProjectImageSource(img.url)}
-                  alt={img.alt}
-                  aspectClassName={layout === 'masonry' ? undefined : ratioClass}
-                  sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                  className="my-0"
-                  frameClassName="rounded-none bg-tlc-surface"
-                  imageClassName="rounded-none transition-transform duration-700 group-hover:scale-105"
-                />
+          {filteredImages.map((img) => {
+            const sourceType = resolveGallerySourceType(img);
+            const capturedAt = img.capturedAt?.trim() || null;
+            const hasMeta = Boolean(sourceType || capturedAt || img.category);
 
-                {(img.category || img.caption) && (
-                  <figcaption className="mt-2.5 flex flex-col gap-0.5">
-                    {img.category && (
-                      <span className="font-sans text-[11px] font-medium text-tlc-muted">
-                        {img.category}
-                      </span>
-                    )}
-                    {img.caption && (
-                      <p className="font-heading text-sm italic text-tlc-body">
-                        {img.caption}
-                      </p>
-                    )}
-                  </figcaption>
-                )}
-              </figure>
-            </div>
-          ))}
+            return (
+              <div
+                key={img.id}
+                className={layout === 'masonry' ? 'break-inside-avoid' : undefined}
+              >
+                <figure className="group">
+                  <SafeImage
+                    src={getProjectImageSource(img.url)}
+                    alt={img.alt}
+                    aspectClassName={layout === 'masonry' ? undefined : ratioClass}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                    className="my-0"
+                    frameClassName="rounded-none bg-tlc-surface"
+                    imageClassName="rounded-none transition-transform duration-700 group-hover:scale-105"
+                  />
+
+                  {(hasMeta || img.caption) && (
+                    <figcaption className="mt-2.5 flex flex-col gap-0.5">
+                      {hasMeta && (
+                        <MetaList
+                          showDotFrom="sm"
+                          className="font-sans text-[11px] text-tlc-muted"
+                          items={[
+                            sourceType === 'actual' ? (
+                              <span
+                                key="source"
+                                className="font-medium text-tlc-pine"
+                              >
+                                Ảnh thực địa
+                              </span>
+                            ) : sourceType === 'render' ? (
+                              <span
+                                key="source"
+                                className="font-medium text-tlc-muted"
+                              >
+                                Phối cảnh 3D · CĐT
+                              </span>
+                            ) : null,
+                            capturedAt ? (
+                              <span
+                                key="date"
+                                className="font-heading italic tabular-nums text-tlc-muted"
+                              >
+                                {capturedAt}
+                              </span>
+                            ) : null,
+                            img.category ? (
+                              <span key="category" className="font-medium">
+                                {img.category}
+                              </span>
+                            ) : null,
+                          ]}
+                        />
+                      )}
+                      {img.caption && (
+                        <p className="font-heading text-sm italic text-tlc-body">
+                          {img.caption}
+                        </p>
+                      )}
+                    </figcaption>
+                  )}
+                </figure>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

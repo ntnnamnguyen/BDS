@@ -188,9 +188,17 @@ import {
   resolvePoiItemStatus,
 } from "@/features/pois/visuals";
 import {
+  collectLatestFieldPhotos,
+  extractLatestFieldInspection,
+  GALLERY_CATEGORY_PRESETS,
+  normalizeTimelineStepImages,
+  resolveGallerySourceType,
+} from "@/features/projects/field-log";
+import {
   financialLabBlockDataSchema,
   floorPlanBlockDataSchema,
   formatProjectHandoverLabel,
+  galleryBlockDataSchema,
   legalDossierInputSchema,
   locationBlockDataSchema,
   projectAnalysisSchema,
@@ -198,7 +206,9 @@ import {
   projectBlockSchema,
   projectListQuerySchema,
   projectOverviewBlockDataSchema,
+  timelineBlockDataSchema,
   updateProjectMetadataInputSchema,
+  type ProjectBlock,
   type ProjectDetail,
   type ProjectSummary,
 } from "@/features/projects/schemas";
@@ -7076,5 +7086,322 @@ test("Facility category presets, custom fallback grouping, and default icon mapp
       "IMAGE_GALLERY",
     ),
     -1,
+  );
+});
+
+test("field-log helpers and Zod schemas handle legacy/new timeline images, priority order, and sourceType", () => {
+  assert.deepEqual(GALLERY_CATEGORY_PRESETS, [
+    "Thực địa & Hiện trạng",
+    "Ngoại khu & Cảnh quan",
+    "Tiện ích nội khu",
+    "Tiêu chuẩn bàn giao",
+  ]);
+
+  // 1. normalizeTimelineStepImages: legacy fallback, images[] priority, empty filtering, dedupe
+  assert.deepEqual(
+    normalizeTimelineStepImages({
+      title: "Thi công móng",
+      image: "  /api/media/legacy.webp  ",
+    }),
+    [{ src: "/api/media/legacy.webp", alt: "Thi công móng" }],
+  );
+  assert.deepEqual(
+    normalizeTimelineStepImages({
+      title: "Cất nóc tòa M",
+      image: "/api/media/legacy-ignored.webp",
+      images: [
+        { src: "   " },
+        {
+          src: "/api/media/new-1.webp",
+          alt: "Góc nhìn tây",
+          caption: "Hoàn thiện sàn 35",
+          capturedAt: "T12/2026",
+        },
+        { src: "/api/media/new-1.webp", alt: "Trùng URL" },
+        { src: "/api/media/new-2.webp" },
+      ],
+    }),
+    [
+      {
+        src: "/api/media/new-1.webp",
+        alt: "Góc nhìn tây",
+        caption: "Hoàn thiện sàn 35",
+        capturedAt: "T12/2026",
+      },
+      { src: "/api/media/new-2.webp", alt: "Cất nóc tòa M" },
+    ],
+  );
+  assert.deepEqual(
+    normalizeTimelineStepImages({ title: "Không ảnh" }),
+    [],
+  );
+
+  // 2. extractLatestFieldInspection: null when empty
+  assert.equal(extractLatestFieldInspection([]), null);
+  assert.equal(
+    extractLatestFieldInspection([
+      {
+        id: "t-empty",
+        type: "TIMELINE_PROGRESS",
+        data: {
+          heading: "Tiến độ",
+          subHeading: "",
+          currentStatus: "Sắp khởi công",
+          steps: [
+            {
+              id: "u1",
+              date: "Q4/2028",
+              title: "Bàn giao dự kiến",
+              status: "upcoming",
+              image: "/api/media/future-render.webp",
+            },
+          ],
+        },
+      },
+    ]),
+    null,
+  );
+
+  // Priority: field_log -> ongoing -> completed (last in each tier), excluding plain upcoming
+  const mixedBlocks: ProjectBlock[] = [
+    {
+      id: "t1",
+      type: "TIMELINE_PROGRESS",
+      data: {
+        heading: "Tiến độ thi công",
+        subHeading: "Khảo sát độc lập",
+        currentStatus: "Đang thi công thân",
+        steps: [
+          {
+            id: "s-completed",
+            date: "T08/2026",
+            title: "Hoàn thành móng",
+            status: "completed",
+            images: [{ src: "/api/media/shared.webp" }, { src: "/api/media/comp.webp" }],
+          },
+          {
+            id: "s-ongoing",
+            date: "T10/2026",
+            title: "Thi công tầng 10",
+            status: "ongoing",
+            images: [{ src: "/api/media/ongoing.webp" }],
+          },
+          {
+            id: "s-field-1",
+            date: "T11/2026",
+            title: "Khảo sát tháng 11",
+            status: "completed",
+            kind: "field_log",
+            images: [{ src: "/api/media/field-nov.webp" }],
+          },
+          {
+            id: "s-field-2",
+            date: "T12/2026",
+            title: "Khảo sát tháng 12",
+            description: "Đã lên sàn tầng 18",
+            status: "upcoming",
+            kind: "field_log",
+            images: [
+              { src: "/api/media/shared.webp", caption: "Góc chính diện" },
+              { src: "/api/media/field-dec.webp" },
+            ],
+          },
+          {
+            id: "s-upcoming-plain",
+            date: "Q4/2029",
+            title: "Bàn giao",
+            status: "upcoming",
+            image: "/api/media/ignored-upcoming.webp",
+          },
+        ],
+      },
+    },
+  ];
+
+  const latest = extractLatestFieldInspection(mixedBlocks);
+  assert.ok(latest);
+  assert.equal(latest.stepId, "s-field-2");
+  assert.equal(latest.date, "T12/2026");
+  assert.equal(latest.images.length, 2);
+  // Unique across eligible steps: shared, comp, ongoing, field-nov, field-dec = 5
+  assert.equal(latest.totalFieldPhotosCount, 5);
+
+  const withoutFieldLog: ProjectBlock[] = [
+    {
+      id: "t2",
+      type: "TIMELINE_PROGRESS",
+      data: {
+        heading: "Tiến độ",
+        subHeading: "",
+        currentStatus: "Đang làm",
+        steps: [
+          {
+            id: "c1",
+            date: "T01/2026",
+            title: "Móng",
+            status: "completed",
+            image: "/api/media/c1.webp",
+          },
+          {
+            id: "o1",
+            date: "T06/2026",
+            title: "Thân",
+            status: "ongoing",
+            image: "/api/media/o1.webp",
+          },
+        ],
+      },
+    },
+  ];
+  assert.equal(extractLatestFieldInspection(withoutFieldLog)?.stepId, "o1");
+
+  const completedOnly: ProjectBlock[] = [
+    {
+      id: "t3",
+      type: "TIMELINE_PROGRESS",
+      data: {
+        heading: "Tiến độ",
+        subHeading: "",
+        currentStatus: "Hoàn thành",
+        steps: [
+          {
+            id: "c1",
+            date: "T01/2026",
+            title: "Đợt 1",
+            status: "completed",
+            image: "/api/media/c1.webp",
+          },
+          {
+            id: "c2",
+            date: "T05/2026",
+            title: "Đợt 2",
+            status: "completed",
+            image: "/api/media/c2.webp",
+          },
+        ],
+      },
+    },
+  ];
+  assert.equal(extractLatestFieldInspection(completedOnly)?.stepId, "c2");
+
+  // 3. collectLatestFieldPhotos: maxCount, dedupe, newest-to-older tier ordering
+  const collected = collectLatestFieldPhotos(mixedBlocks, 3);
+  assert.deepEqual(
+    collected.map((photo) => photo.src),
+    [
+      "/api/media/shared.webp",
+      "/api/media/field-dec.webp",
+      "/api/media/field-nov.webp",
+    ],
+  );
+  assert.equal(collectLatestFieldPhotos(mixedBlocks, 0).length, 0);
+
+  // 4. resolveGallerySourceType: explicit > Vietnamese keyword fallback > null
+  assert.equal(
+    resolveGallerySourceType({
+      sourceType: "render",
+      category: "Thực địa & Hiện trạng",
+    }),
+    "render",
+  );
+  assert.equal(
+    resolveGallerySourceType({ sourceType: "actual", category: "Nội thất" }),
+    "actual",
+  );
+  assert.equal(
+    resolveGallerySourceType({ category: "Thực địa & Hiện trạng" }),
+    "actual",
+  );
+  assert.equal(
+    resolveGallerySourceType({ category: "Ảnh công trường T12" }),
+    "actual",
+  );
+  assert.equal(
+    resolveGallerySourceType({ category: "Ngoại khu & Cảnh quan" }),
+    null,
+  );
+  assert.equal(resolveGallerySourceType({}), null);
+
+  // 5. Zod schemas: legacy image, draft empty src, max 8 images, gallery sourceType/capturedAt
+  assert.equal(
+    timelineBlockDataSchema.safeParse({
+      heading: "Tiến độ",
+      subHeading: "",
+      currentStatus: "Đang thi công",
+      steps: [
+        {
+          id: "legacy",
+          date: "T01/2026",
+          title: "Khởi công",
+          status: "completed",
+          image: "/api/media/legacy.webp",
+        },
+        {
+          id: "draft-empty-row",
+          date: "T12/2026",
+          title: "Khảo sát mới",
+          status: "ongoing",
+          kind: "field_log",
+          images: [{ src: "" }, { src: "/api/media/valid.webp", capturedAt: "T12/2026" }],
+        },
+      ],
+    }).success,
+    true,
+  );
+  assert.equal(
+    timelineBlockDataSchema.safeParse({
+      heading: "Tiến độ",
+      subHeading: "",
+      currentStatus: "Đang thi công",
+      steps: [
+        {
+          id: "too-many",
+          date: "T12/2026",
+          title: "Quá giới hạn ảnh",
+          status: "ongoing",
+          images: Array.from({ length: 9 }, (_, i) => ({
+            src: `/api/media/${i}.webp`,
+          })),
+        },
+      ],
+    }).success,
+    false,
+  );
+  assert.equal(
+    galleryBlockDataSchema.safeParse({
+      layout: "grid",
+      aspectRatio: "video",
+      images: [
+        {
+          id: "g1",
+          url: "/api/media/a.webp",
+          alt: "Ảnh thực địa",
+          sourceType: "actual",
+          capturedAt: "28/12/2026",
+        },
+        {
+          id: "g2",
+          url: "/api/media/r.webp",
+          alt: "Phối cảnh 3D",
+          sourceType: "render",
+        },
+      ],
+    }).success,
+    true,
+  );
+  assert.equal(
+    galleryBlockDataSchema.safeParse({
+      layout: "grid",
+      aspectRatio: "video",
+      images: [
+        {
+          id: "bad",
+          url: "/api/media/a.webp",
+          alt: "Sai nguồn",
+          sourceType: "unknown",
+        },
+      ],
+    }).success,
+    false,
   );
 });
