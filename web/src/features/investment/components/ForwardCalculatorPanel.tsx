@@ -459,9 +459,13 @@ export function ForwardCalculatorResults({
                 <span key="term" className="tabular-nums">
                   Kỳ hạn {input.loanTerm} năm
                 </span>,
-                <span key="rent" className="tabular-nums">
-                  Thuê ròng {formatVND(Math.round(results.netRentMonthly))}/th
-                </span>,
+                results.netRentMonthly > 0 ? (
+                  <span key="rent" className="tabular-nums">
+                    Thuê ròng {formatVND(Math.round(results.netRentMonthly))}/th
+                  </span>
+                ) : (
+                  <span key="rent">Chế độ mua ở thực</span>
+                ),
               ]}
             />
           </div>
@@ -492,7 +496,18 @@ export function ForwardCalculatorResults({
                 <span className="text-xs font-normal text-tlc-muted">/th</span>
               </p>
               <p className="mt-1 border-t border-tlc-border pt-2 text-[11px] tabular-nums text-tlc-body">
-                {scenario.monthlyGap > 0 ? (
+                {results.netRentMonthly <= 0 ? (
+                  scenario.monthlyPayment > 0 ? (
+                    <>
+                      Trả từ thu nhập:{" "}
+                      <strong className="text-tlc-ink">
+                        ~{formatVND(Math.round(scenario.monthlyPayment))}/th
+                      </strong>
+                    </>
+                  ) : (
+                    <strong className="text-tlc-safe">Không vay</strong>
+                  )
+                ) : scenario.monthlyGap > 0 ? (
                   <>
                     Bù sau thuê:{" "}
                     <strong className="text-tlc-risk">
@@ -513,6 +528,10 @@ export function ForwardCalculatorResults({
           netRentMonthly={results.netRentMonthly}
           stressScenarios={stressScenarios}
         />
+        <p className="mt-3 text-xs text-tlc-muted">
+          Ước tính theo niên kim cố định; nếu vay gốc đều giảm dần, tháng đầu
+          sau ân hạn thường cao hơn ~15%–25%.
+        </p>
       </div>
 
       <AnalysisKpiGrid items={kpiItems} />
@@ -520,13 +539,19 @@ export function ForwardCalculatorResults({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-[4px] border border-tlc-brand-panel-border bg-tlc-brand-panel p-6 text-tlc-brand-panel-on">
           <p className="font-sans text-xs font-medium opacity-85">
-            ROE trung bình hàng năm ({input.forecastYears} năm)
+            ROE trên vốn ban đầu ({input.forecastYears} năm)
           </p>
           <p className="mt-2 font-mono text-4xl font-bold tabular-nums sm:text-5xl">
             {results.roe.toFixed(1)}%
           </p>
+          {results.netCashflow < 0 && (
+            <p className="mt-2 text-xs tabular-nums opacity-90">
+              Trên tổng tiền túi (gồm bù lỗ):{" "}
+              {results.effectiveRoeOnTotalCash.toFixed(1)}%/năm
+            </p>
+          )}
           <p className="mt-2 text-xs opacity-80">
-            Sau khi trừ thuế, phí vận hành &amp; chi phí lãi vay
+            Ước tính trước thuế TNCN chuyển nhượng 2% &amp; phí giao dịch
           </p>
         </div>
 
@@ -622,9 +647,13 @@ export function ForwardCalculatorResults({
             aria-hidden="true"
           />
           <p>
-            {stress11Scenario && stress11Scenario.monthlyGap > 0
-              ? `Ở kịch bản thả nổi 11,0%/năm, nếu trừ tiền thuê ròng (${formatVND(Math.round(results.netRentMonthly))}/th), chủ sở hữu cần bù thêm ~${formatVND(Math.round(stress11Scenario.monthlyGap))}/tháng.`
-              : `Dòng tiền thuê ước tính đang tự cân bằng nghĩa vụ trả nợ tại kịch bản thả nổi 11,0%/năm.`}
+            {results.netRentMonthly <= 0
+              ? stress11Scenario && stress11Scenario.monthlyPayment > 0
+                ? `Ở kịch bản thả nổi 11,0%/năm (chế độ mua ở thực), nghĩa vụ trả ngân hàng khoảng ~${formatVND(Math.round(stress11Scenario.monthlyPayment))}/tháng.`
+                : "Phương án không vay ngân hàng."
+              : stress11Scenario && stress11Scenario.monthlyGap > 0
+                ? `Ở kịch bản thả nổi 11,0%/năm, nếu trừ tiền thuê ròng (${formatVND(Math.round(results.netRentMonthly))}/th), chủ sở hữu cần bù thêm ~${formatVND(Math.round(stress11Scenario.monthlyGap))}/tháng.`
+                : `Dòng tiền thuê ước tính đang tự cân bằng nghĩa vụ trả nợ tại kịch bản thả nổi 11,0%/năm.`}
           </p>
         </div>
 
@@ -685,9 +714,21 @@ export function ForwardCalculatorResults({
               Gợi ý giữ biên an toàn tài chính
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-tlc-ink">
-              Tại kịch bản thả nổi 11,0%/năm, mức bù dòng tiền hàng tháng (
+              Tại kịch bản thả nổi 11,0%/năm,{" "}
+              {results.netRentMonthly <= 0
+                ? "nghĩa vụ trả nợ hàng tháng"
+                : "mức bù dòng tiền hàng tháng"}{" "}
+              (
               <strong className="font-mono tabular-nums">
-                ~{formatVND(Math.round(stress11Scenario?.monthlyGap ?? 0))}/th
+                ~
+                {formatVND(
+                  Math.round(
+                    results.netRentMonthly <= 0
+                      ? (stress11Scenario?.monthlyPayment ?? 0)
+                      : (stress11Scenario?.monthlyGap ?? 0),
+                  ),
+                )}
+                /th
               </strong>
               ) đang ở ngưỡng áp lực cao. Anh/chị có thể tính ngược tầm giá vừa
               sức từ vốn tự có hiện tại hoặc đăng ký nhận quỹ căn đúng ngân

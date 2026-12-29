@@ -413,3 +413,76 @@ test("Test 9: policyLoanBreakdownSchema preserves 3-phase loan fields and parses
   assert.equal(parsedThreePhase.postHtlsGraceMonthlyPayment, 33_250_000);
   assert.equal(parsedThreePhase.amortizingStartMonthOffset, 36);
 });
+
+test("Test 10: createQuoteSnapshotInputSchema defaults to FULL_TERM and legacy EARLY_PAYOFF high-pressure snapshots remain valid", async () => {
+  const { createQuoteSnapshotInputSchema } = await import(
+    "@/features/quotes/schemas"
+  );
+
+  const parsedInput = createQuoteSnapshotInputSchema.parse({
+    projectId: "proj-uuid-1",
+    selectedSchemeCode: "htls_24m",
+    unitCode: "A-1205",
+    listedPriceWithVat: 6_500_000_000,
+  });
+  assert.equal(parsedInput.loanEvaluationMode, "FULL_TERM");
+
+  const legacyAdminQuote = buildFixtureAdminQuote(4, { includeLoan: true });
+  assert.equal(legacyAdminQuote.loanEvaluationMode, "EARLY_PAYOFF");
+
+  const legacyPublicQuote = toPublicQuoteSnapshot(legacyAdminQuote);
+  assert.equal(
+    publicQuoteSnapshotSchema.parse(legacyPublicQuote).loanEvaluationMode,
+    "EARLY_PAYOFF",
+  );
+
+  const legacyHighStress = policyLoanBreakdownSchema.parse({
+    maxLtvPercent: 70,
+    htlsLtvPercent: 70,
+    selectedLtvPercent: 70,
+    htlsLoanAmount: 4_550_000_000,
+    nonHtlsLoanAmount: 0,
+    totalLoanAmount: 4_550_000_000,
+    equityRequired: 1_950_000_000,
+    htlsStartMonthOffset: 0,
+    htlsEndMonthOffset: 24,
+    htlsMonths: 24,
+    htlsRate: 0,
+    nonHtlsInterestRate: 10.5,
+    floatingInterestRate: 10.5,
+    loanTermYears: 20,
+    prepaymentFeePercent: 0,
+    promoMonthlyPayment: 0,
+    postGraceBase: {
+      key: "base",
+      label: "Cơ sở",
+      interestRate: 10.5,
+      monthlyPayment: 45_000_000,
+      netMonthlyCashflow: -45_000_000,
+      monthlyOutOfPocket: 45_000_000,
+      pressureLevel: "high",
+    },
+    postGracePlus2: {
+      key: "plus2",
+      label: "+2%",
+      interestRate: 12.5,
+      monthlyPayment: 51_000_000,
+      netMonthlyCashflow: -51_000_000,
+      monthlyOutOfPocket: 51_000_000,
+      pressureLevel: "high",
+    },
+    postGracePlus4: {
+      key: "plus4",
+      label: "+4%",
+      interestRate: 14.5,
+      monthlyPayment: 58_000_000,
+      netMonthlyCashflow: -58_000_000,
+      monthlyOutOfPocket: 58_000_000,
+      pressureLevel: "high",
+    },
+    paymentJumpAmount: 45_000_000,
+  });
+  assert.equal(legacyHighStress.postGraceBase.pressureLevel, "high");
+  assert.equal(legacyHighStress.postGracePlus2.pressureLevel, "high");
+  assert.equal(legacyHighStress.postGracePlus4.pressureLevel, "high");
+});

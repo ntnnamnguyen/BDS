@@ -22,6 +22,8 @@ export interface InvestmentCalculation {
   totalProfit: number;
   annualYield: number;
   roe: number;
+  totalCashOutOfPocket: number;
+  effectiveRoeOnTotalCash: number;
 }
 
 export interface InvestmentReportData {
@@ -38,6 +40,8 @@ export interface InvestmentReportData {
   formatNetCashflow: string;
   forecastYears: number;
   roe: number;
+  effectiveRoeOnTotalCash?: number;
+  formatTotalCashOutOfPocket?: string;
   formatFutureValue: string;
   formatCapitalGain: string;
   formatAccumulatedRent: string;
@@ -53,6 +57,7 @@ export interface RateStressCardScenario {
   monthlyGap: number;
   safetyLevel: "SAFE" | "CAUTION" | "RISK";
   badgeLabel: string;
+  assessmentMode: "RENTAL" | "OWNER_OCCUPIER";
 }
 
 export const DEFAULT_FORWARD_ASSUMPTIONS = {
@@ -212,6 +217,12 @@ export function calculateInvestment(
     equity > 0 && forecastYears > 0
       ? (totalProfit / forecastYears / equity) * 100
       : 0;
+  const totalCashOutOfPocket =
+    equity + (netCashflow < 0 ? Math.abs(netCashflow) * forecastMonths : 0);
+  const effectiveRoeOnTotalCash =
+    totalCashOutOfPocket > 0 && forecastYears > 0
+      ? (totalProfit / forecastYears / totalCashOutOfPocket) * 100
+      : 0;
 
   return {
     loanAmount,
@@ -226,6 +237,8 @@ export function calculateInvestment(
     totalProfit,
     annualYield,
     roe,
+    totalCashOutOfPocket,
+    effectiveRoeOnTotalCash,
   };
 }
 
@@ -247,6 +260,10 @@ export function createInvestmentReportData(
     formatNetCashflow: formatVND(calculation.netCashflow),
     forecastYears: input.forecastYears,
     roe: Number(calculation.roe.toFixed(2)),
+    effectiveRoeOnTotalCash: Number(
+      calculation.effectiveRoeOnTotalCash.toFixed(2),
+    ),
+    formatTotalCashOutOfPocket: formatVND(calculation.totalCashOutOfPocket),
     formatFutureValue: formatVND(calculation.futureValue),
     formatCapitalGain: formatVND(calculation.totalCapitalGain),
     formatAccumulatedRent: formatVND(calculation.totalNetRentAccumulated),
@@ -277,20 +294,33 @@ export function calculateInterestStressScenarios(input: {
     const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
     const monthlyGap = Math.max(0, monthlyPayment - netMonthlyRent);
 
+    const assessmentMode: RateStressCardScenario["assessmentMode"] =
+      netMonthlyRent > 0 ? "RENTAL" : "OWNER_OCCUPIER";
+
     let safetyLevel: RateStressCardScenario["safetyLevel"] = "SAFE";
     let badgeLabel = "AN TOÀN";
-    if (monthlyGap > 0) {
-      if (
-        netMonthlyRent <= 0 ||
-        monthlyGap > netMonthlyRent * 0.85 ||
-        spec.rate >= 12
-      ) {
-        safetyLevel = "RISK";
-        badgeLabel = "RỦI RO ÁP LỰC";
-      } else if (monthlyGap > netMonthlyRent * 0.45 || spec.rate >= 10.5) {
-        safetyLevel = "CAUTION";
-        badgeLabel = "NGƯỠNG LƯU Ý";
+    if (assessmentMode === "RENTAL") {
+      if (monthlyGap > 0) {
+        if (monthlyGap > netMonthlyRent * 0.85 || spec.rate >= 12) {
+          safetyLevel = "RISK";
+          badgeLabel = "RỦI RO ÁP LỰC";
+        } else if (monthlyGap > netMonthlyRent * 0.45 || spec.rate >= 10.5) {
+          safetyLevel = "CAUTION";
+          badgeLabel = "NGƯỠNG LƯU Ý";
+        }
       }
+    } else if (monthlyPayment <= 0) {
+      safetyLevel = "SAFE";
+      badgeLabel = "KHÔNG VAY";
+    } else if (spec.rate >= 12) {
+      safetyLevel = "RISK";
+      badgeLabel = "SỐC LÃI SUẤT";
+    } else if (spec.rate >= 10.5) {
+      safetyLevel = "CAUTION";
+      badgeLabel = "THẢ NỔI CƠ SỞ";
+    } else {
+      safetyLevel = "SAFE";
+      badgeLabel = "MỨC ƯU ĐÃI";
     }
 
     return {
@@ -302,6 +332,7 @@ export function calculateInterestStressScenarios(input: {
       monthlyGap,
       safetyLevel,
       badgeLabel,
+      assessmentMode,
     };
   });
 }

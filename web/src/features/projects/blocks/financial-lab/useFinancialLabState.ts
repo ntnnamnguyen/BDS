@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import {
   buildLegacySalesPolicyFromFinancialLab,
-  calculateProjectPaymentComparison,
+  clampFinite,
   comparePolicySchemes,
   formatVND,
   type ProjectPaymentOptionKey,
@@ -131,7 +131,7 @@ export function useFinancialLabState({
   );
   const [loanEvaluationMode, setLoanEvaluationMode] =
     useState<FinancialLabLoanEvaluationMode>(
-      initialScenario.loanEvaluationMode ?? "EARLY_PAYOFF",
+      initialScenario.loanEvaluationMode ?? "FULL_TERM",
     );
 
   const applySelectedUnit = (nextUnitId: string) => {
@@ -261,33 +261,9 @@ export function useFinancialLabState({
     [policyComparison.schemes, selectedSchemeCode],
   );
 
-  const result = useMemo(
-    () =>
-      calculateProjectPaymentComparison({
-        propertyPrice,
-        monthlyRent,
-        opexPercent,
-        earlyDiscountPercent,
-        gracePeriodMonths,
-        ltvPercent,
-        promoInterestRate: data.paymentOptions.promoInterestRate,
-        floatingInterestRate,
-        loanTermYears,
-        installmentMilestones: data.paymentOptions.installmentMilestones,
-      }),
-    [
-      propertyPrice,
-      monthlyRent,
-      opexPercent,
-      earlyDiscountPercent,
-      gracePeriodMonths,
-      ltvPercent,
-      data.paymentOptions.promoInterestRate,
-      data.paymentOptions.installmentMilestones,
-      floatingInterestRate,
-      loanTermYears,
-    ],
-  );
+  const netMonthlyRent =
+    Math.max(0, Number.isFinite(monthlyRent) ? monthlyRent : 0) *
+    (1 - clampFinite(opexPercent, 0, 80) / 100);
 
   const stressLoan = useMemo(
     () =>
@@ -310,21 +286,14 @@ export function useFinancialLabState({
       PAYMENT_OPTION_LABELS[selectedPaymentOption],
     policyVersionCode: salesPolicy?.versionCode ?? null,
     estimatedPrice: Math.round(propertyPrice),
-    equity: Math.round(
-      activeEvaluatedScheme?.equityRequiredUntilHandover ??
-        result.htlsLoan.equityRequired,
-    ),
+    equity: Math.round(activeEvaluatedScheme?.equityRequiredUntilHandover ?? 0),
     floatingInterestRate:
       stressLoan?.floatingInterestRate ?? floatingInterestRate,
     postGraceMonthlyPayment: Math.round(
-      stressLoan
-        ? stressLoan.postGraceBase.monthlyPayment
-        : result.htlsLoan.postGraceBase.monthlyPayment,
+      stressLoan?.postGraceBase.monthlyPayment ?? 0,
     ),
     stressMonthlyPaymentPlus2: Math.round(
-      stressLoan
-        ? stressLoan.postGracePlus2.monthlyPayment
-        : result.htlsLoan.postGracePlus2.monthlyPayment,
+      stressLoan?.postGracePlus2.monthlyPayment ?? 0,
     ),
   };
 
@@ -332,11 +301,9 @@ export function useFinancialLabState({
     ? `${activeUnit.towerShortCode || activeUnit.towerName} · ${activeUnit.unitCode || activeUnit.unitTitle} (${activeUnit.areaNet})`
     : "Giả định tiêu chuẩn dự án";
 
-  const activePostGracePayment = stressLoan
-    ? stressLoan.postGraceBase.monthlyPayment
-    : result.htlsLoan.postGraceBase.monthlyPayment;
+  const activePostGracePayment = stressLoan?.postGraceBase.monthlyPayment ?? 0;
 
-  const scenarioSummary = `${unitDescriptor} · Phương án: ${activeEvaluatedScheme?.schemeName ?? PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có ${formatVND(Math.round(activeEvaluatedScheme?.equityRequiredUntilHandover ?? result.htlsLoan.equityRequired))} · Trả sau ân hạn ${formatVND(Math.round(activePostGracePayment))}/tháng`;
+  const scenarioSummary = `${unitDescriptor} · Phương án: ${activeEvaluatedScheme?.schemeName ?? PAYMENT_OPTION_LABELS[selectedPaymentOption]} · Giá ${formatVND(propertyPrice)} · Vốn tự có ${formatVND(Math.round(activeEvaluatedScheme?.equityRequiredUntilHandover ?? 0))} · Trả sau ân hạn ${formatVND(Math.round(activePostGracePayment))}/tháng`;
 
   const handleSelectSchemeCode = (code: string) => {
     setSelectedSchemeCode(code);
@@ -388,7 +355,7 @@ export function useFinancialLabState({
     policyComparison,
     activeEvaluatedScheme,
     stressLoan,
-    result,
+    netMonthlyRent,
     interestData,
     unitDescriptor,
     scenarioSummary,

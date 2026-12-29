@@ -355,12 +355,13 @@ export function evaluatePaymentScheme(
     effectivePriceWithVat: pricing.effectivePriceWithVat,
     firstBankDisbursementMonthOffset,
     netMonthlyRent,
+    maxMonthlyPaymentBudget: input.maxMonthlyPaymentBudget ?? null,
     opportunityRatePercent,
     buyerCashflows: scheduleFields.buyerCashflows,
     calculatePvCost: calculatePresentValueCost,
   });
 
-  const loanMode = input.loanEvaluationMode ?? "EARLY_PAYOFF";
+  const loanMode = input.loanEvaluationMode ?? "FULL_TERM";
   const pvCost =
     loanResult.loan &&
     loanResult.pvCostEarlyPayoff !== null &&
@@ -410,7 +411,7 @@ export function comparePolicySchemes(
     0,
     50,
   );
-  const loanMode = input.loanEvaluationMode ?? "EARLY_PAYOFF";
+  const loanMode = input.loanEvaluationMode ?? "FULL_TERM";
 
   const evaluated = input.schemes.map((scheme) =>
     evaluatePaymentScheme({

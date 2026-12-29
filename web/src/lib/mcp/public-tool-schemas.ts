@@ -71,7 +71,7 @@ export const simulateProjectPaymentOptionsInputSchema = z.object({
   opexPercent: z.number().min(0).max(60).default(10),
   maxEquityBudget: z.number().min(0).max(500_000_000_000).optional(),
   maxMonthlyPaymentBudget: z.number().min(0).max(5_000_000_000).optional(),
-  loanEvaluationMode: z.enum(["EARLY_PAYOFF", "FULL_TERM"]).default("EARLY_PAYOFF"),
+  loanEvaluationMode: z.enum(["EARLY_PAYOFF", "FULL_TERM"]).default("FULL_TERM"),
 });
 
 export const calculateMortgageStressTestInputSchema = z.object({

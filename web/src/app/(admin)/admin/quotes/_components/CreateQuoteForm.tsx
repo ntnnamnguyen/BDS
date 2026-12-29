@@ -148,7 +148,7 @@ export function CreateQuoteForm({
     String(firstPolicy?.defaultOpportunityRatePercent ?? 6),
   );
   const [loanEvaluationMode, setLoanEvaluationMode] =
-    useState<QuoteLoanEvaluationMode>("EARLY_PAYOFF");
+    useState<QuoteLoanEvaluationMode>("FULL_TERM");
   const [referenceDate, setReferenceDate] = useState(
     firstPolicy?.defaultReferenceDate ?? "",
   );

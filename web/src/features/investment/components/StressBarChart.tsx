@@ -57,25 +57,30 @@ export function StressBarChart({
   netRentMonthly,
   stressScenarios,
 }: StressBarChartProps) {
+  const isRentalMode = netRentMonthly > 0;
   const maxStressBarValue = Math.max(
     1,
-    netRentMonthly,
+    isRentalMode ? netRentMonthly : 0,
     ...stressScenarios.map((scenario) => scenario.monthlyPayment),
   );
 
   return (
     <div className="mt-5 space-y-2.5 border-t border-tlc-border pt-4">
       <p className="font-sans text-xs font-medium text-tlc-muted">
-        So sánh trả nợ vs giá thuê ròng (/tháng)
+        {isRentalMode
+          ? "So sánh trả nợ vs giá thuê ròng (/tháng)"
+          : "Nghĩa vụ trả nợ theo kịch bản lãi suất (/tháng)"}
       </p>
       <div className="space-y-2.5 text-xs sm:space-y-2">
-        <StressBarRow
-          label="Thuê ròng / th"
-          amount={netRentMonthly}
-          maxAmount={maxStressBarValue}
-          barClassName="bg-tlc-pine"
-          labelClassName="text-tlc-body"
-        />
+        {isRentalMode && (
+          <StressBarRow
+            label="Thuê ròng / th"
+            amount={netRentMonthly}
+            maxAmount={maxStressBarValue}
+            barClassName="bg-tlc-pine"
+            labelClassName="text-tlc-body"
+          />
+        )}
         {stressScenarios.map((scenario) => (
           <StressBarRow
             key={scenario.key}

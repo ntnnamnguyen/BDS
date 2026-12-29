@@ -47,9 +47,11 @@ function buildStressRow(
     label,
     value: `${formatVND(Math.round(scenario?.monthlyPayment ?? 0))}/th`,
     note:
-      scenario && scenario.monthlyGap > 0
-        ? `Cần bù sau thuê ròng: ~${formatVND(Math.round(scenario.monthlyGap))}/th`
-        : "Tiền thuê ròng cân bằng được nghĩa vụ trả nợ",
+      scenario?.assessmentMode === "OWNER_OCCUPIER"
+        ? "Nghĩa vụ trả NH hàng tháng (không tính thu nhập thuê)"
+        : scenario && scenario.monthlyGap > 0
+          ? `Cần bù sau thuê ròng: ~${formatVND(Math.round(scenario.monthlyGap))}/th`
+          : "Tiền thuê ròng cân bằng được nghĩa vụ trả nợ",
     tone: mapSafetyTone(scenario?.safetyLevel),
   };
 }
@@ -140,9 +142,9 @@ export function buildSummaryCardPayload(
     title: `Stress-Test dòng tiền ${formatCompactVnd(input.price)}${refSuffix}`,
     subtitle: `Vay ${input.loanPcnt}% (${formatCompactVnd(results.loanAmount)}) · ${input.loanTerm} năm · Giá thuê dự kiến ${formatCompactVnd(input.rent)}/th`,
     badge: "Stress-Test 3 mốc",
-    highlightLabel: `ROE trung bình (${input.forecastYears} năm) · Vốn tự có ${formatCompactVnd(results.equity)}`,
+    highlightLabel: `ROE vốn ban đầu (${input.forecastYears} năm · trước thuế TNCN 2% & phí bán)`,
     highlightValue: `${results.roe.toFixed(1)}%/năm`,
-    highlightSubtext: `Dòng tiền ròng tại ${input.interest.toFixed(1)}%: ${formatVND(Math.round(results.netCashflow))}/tháng · Lợi suất thuê ${results.annualYield.toFixed(2)}%/năm`,
+    highlightSubtext: `Dòng tiền ròng tại ${input.interest.toFixed(1)}%: ${formatVND(Math.round(results.netCashflow))}/tháng · Lợi suất thuê ${results.annualYield.toFixed(2)}%/năm${results.netCashflow < 0 ? ` · ROE tổng tiền túi ${results.effectiveRoeOnTotalCash.toFixed(1)}%/năm` : ""}`,
     rows: [
       buildStressRow("Kịch bản 1 · Ưu đãi 8,5%/năm", stress85),
       buildStressRow("Kịch bản 2 · Thả nổi 11,0%/năm", stress11),
@@ -155,9 +157,13 @@ export function buildSummaryCardPayload(
       },
     ],
     warning:
-      stress11 && stress11.monthlyGap > 0
-        ? `Ở mức thả nổi 11,0%/năm, gia đình cần sẵn sàng bù ~${formatVND(Math.round(stress11.monthlyGap))}/tháng sau tiền thuê và dự phòng thêm 2% KPBT + chi phí nội thất.`
-        : "Dòng tiền thuê dự kiến cân bằng được mức trả nợ thả nổi 11,0%/năm; vẫn nên giữ quỹ dự phòng tối thiểu 6–12 tháng trống khách.",
+      results.netRentMonthly <= 0
+        ? stress11 && stress11.monthlyGap > 0
+          ? `Ở mức thả nổi 11,0%/năm, nghĩa vụ trả ngân hàng khoảng ~${formatVND(Math.round(stress11.monthlyGap))}/tháng; nên dự phòng thêm 2% KPBT và chi phí nội thất.`
+          : "Không phát sinh nghĩa vụ trả nợ ngân hàng; nên dự phòng thêm 2% KPBT và chi phí nội thất."
+        : stress11 && stress11.monthlyGap > 0
+          ? `Ở mức thả nổi 11,0%/năm, gia đình cần sẵn sàng bù ~${formatVND(Math.round(stress11.monthlyGap))}/tháng sau tiền thuê và dự phòng thêm 2% KPBT + chi phí nội thất.`
+          : "Dòng tiền thuê dự kiến cân bằng được mức trả nợ thả nổi 11,0%/năm; vẫn nên giữ quỹ dự phòng tối thiểu 6–12 tháng trống khách.",
   };
 }
 
@@ -191,15 +197,19 @@ export function buildShareMessage(
   const { input, results, stressScenarios } = ctx;
   const stress11 = stressScenarios[1];
   const stress11Note =
-    stress11 && stress11.monthlyGap > 0
-      ? `bù ~${formatCompactVnd(stress11.monthlyGap)}/tháng`
-      : "tự cân bằng";
+    results.netRentMonthly <= 0
+      ? stress11 && stress11.monthlyPayment > 0
+        ? `trả ~${formatCompactVnd(stress11.monthlyPayment)}/tháng`
+        : "không vay"
+      : stress11 && stress11.monthlyGap > 0
+        ? `bù ~${formatCompactVnd(stress11.monthlyGap)}/tháng`
+        : "tự cân bằng";
 
   return [
     `[Hồ Sơ Chung Cư] Stress-Test dòng tiền${refSuffix}`,
     `• Giá tài sản: ${formatCompactVnd(input.price)} (Vay ${input.loanPcnt}% · ${input.loanTerm} năm · Vốn tự có ${formatCompactVnd(results.equity)})`,
     `• Trả NH (${input.interest.toFixed(1)}%): ${formatCompactVnd(results.totalMonthlyPayment)}/th · Dòng tiền ròng: ${formatCompactVnd(results.netCashflow)}/th`,
-    `• Stress-Test 11%: ${stress11Note} · ROE ${results.roe.toFixed(1)}%/năm (${input.forecastYears} năm)`,
+    `• Stress-Test 11%: ${stress11Note} · ROE ${results.roe.toFixed(1)}%/năm (${input.forecastYears} năm, trước thuế TNCN 2% & phí bán)`,
     `Xem bài toán chi tiết: ${absoluteUrl}`,
   ].join("\n");
 }

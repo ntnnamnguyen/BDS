@@ -78,7 +78,7 @@ export const createQuoteSnapshotInputSchema = z.object({
   opportunityRatePercent: z.number().finite().min(0).max(50).default(6),
   floatingInterestRateOverride: z.number().finite().min(0).max(30).nullable().optional(),
   loanTermYearsOverride: z.number().int().min(1).max(40).nullable().optional(),
-  loanEvaluationMode: quoteLoanEvaluationModeSchema.default("EARLY_PAYOFF"),
+  loanEvaluationMode: quoteLoanEvaluationModeSchema.default("FULL_TERM"),
   referenceDate: z
     .string()
     .trim()

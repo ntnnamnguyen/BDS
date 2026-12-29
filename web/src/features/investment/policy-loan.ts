@@ -2,12 +2,80 @@ import {
   calculateMonthlyAmortizingPayment,
   calculateRemainingLoanBalance,
 } from "@/features/investment/amortization";
-import {
-  buildStressScenario,
-  type StressTestScenarioResult,
-} from "@/features/investment/payment-comparison";
 import type { PolicyCashflowPoint } from "@/features/investment/policy-schedule";
 import type { PaymentScheme } from "@/features/investment/policy-schema";
+
+export interface StressTestScenarioResult {
+  key: "base" | "plus2" | "plus4";
+  label: string;
+  interestRate: number;
+  monthlyPayment: number;
+  netMonthlyCashflow: number;
+  monthlyOutOfPocket: number;
+  pressureLevel: "positive" | "moderate" | "high";
+}
+
+export interface BuildStressScenarioInput {
+  key: StressTestScenarioResult["key"];
+  label: string;
+  interestRate: number;
+  monthlyPayment: number;
+  netMonthlyRent: number;
+  maxMonthlyPaymentBudget?: number | null;
+}
+
+export function buildStressScenario(
+  input: Readonly<BuildStressScenarioInput>,
+): StressTestScenarioResult {
+  const {
+    key,
+    label,
+    interestRate,
+    monthlyPayment,
+    netMonthlyRent,
+    maxMonthlyPaymentBudget,
+  } = input;
+  const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
+  const monthlyOutOfPocket = Math.max(0, monthlyPayment - netMonthlyRent);
+
+  let pressureLevel: StressTestScenarioResult["pressureLevel"] = "positive";
+  if (netMonthlyRent > 0) {
+    if (netMonthlyCashflow < 0) {
+      pressureLevel =
+        monthlyOutOfPocket > netMonthlyRent * 0.75 ? "high" : "moderate";
+    }
+  } else if (
+    typeof maxMonthlyPaymentBudget === "number" &&
+    Number.isFinite(maxMonthlyPaymentBudget) &&
+    maxMonthlyPaymentBudget > 0
+  ) {
+    if (monthlyPayment <= maxMonthlyPaymentBudget * 0.85) {
+      pressureLevel = "positive";
+    } else if (monthlyPayment <= maxMonthlyPaymentBudget) {
+      pressureLevel = "moderate";
+    } else {
+      pressureLevel = "high";
+    }
+  } else if (monthlyPayment <= 0) {
+    pressureLevel = "positive";
+  } else if (key === "base") {
+    pressureLevel = "positive";
+  } else if (key === "plus2") {
+    pressureLevel = "moderate";
+  } else {
+    pressureLevel = "high";
+  }
+
+  return {
+    key,
+    label,
+    interestRate,
+    monthlyPayment,
+    netMonthlyCashflow,
+    monthlyOutOfPocket,
+    pressureLevel,
+  };
+}
 
 export interface PolicyLoanBreakdown {
   maxLtvPercent: number;
@@ -42,6 +110,7 @@ export interface ComputeLoanBreakdownInput {
   effectivePriceWithVat: number;
   firstBankDisbursementMonthOffset: number | null;
   netMonthlyRent: number;
+  maxMonthlyPaymentBudget?: number | null;
   opportunityRatePercent: number;
   buyerCashflows: readonly PolicyCashflowPoint[];
   calculatePvCost: (
@@ -217,6 +286,7 @@ export function computeLoanBreakdownAndCashflows(
     effectivePriceWithVat,
     firstBankDisbursementMonthOffset,
     netMonthlyRent,
+    maxMonthlyPaymentBudget = null,
     opportunityRatePercent,
     buyerCashflows,
     calculatePvCost,
@@ -391,6 +461,7 @@ export function computeLoanBreakdownAndCashflows(
     interestRate: floatingRate,
     monthlyPayment: computeStressedPayment(floatingRate),
     netMonthlyRent,
+    maxMonthlyPaymentBudget,
   });
   const postGracePlus2 = buildStressScenario({
     key: "plus2",
@@ -398,6 +469,7 @@ export function computeLoanBreakdownAndCashflows(
     interestRate: floatingRate + 2,
     monthlyPayment: computeStressedPayment(floatingRate + 2),
     netMonthlyRent,
+    maxMonthlyPaymentBudget,
   });
   const postGracePlus4 = buildStressScenario({
     key: "plus4",
@@ -405,6 +477,7 @@ export function computeLoanBreakdownAndCashflows(
     interestRate: floatingRate + 4,
     monthlyPayment: computeStressedPayment(floatingRate + 4),
     netMonthlyRent,
+    maxMonthlyPaymentBudget,
   });
 
   const paymentJumpAmount = Math.max(

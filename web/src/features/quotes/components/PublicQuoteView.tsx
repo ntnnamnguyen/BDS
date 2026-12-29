@@ -42,6 +42,14 @@ function getPressureLabel(level: "positive" | "moderate" | "high"): string {
   return "Áp lực cao";
 }
 
+function getOwnerOccupierPressureLabel(
+  level: "positive" | "moderate" | "high",
+): string {
+  if (level === "positive") return "Cơ sở";
+  if (level === "moderate") return "Thận trọng +2%";
+  return "Sốc lãi +4%";
+}
+
 function getPressureToneClass(level: "positive" | "moderate" | "high"): string {
   if (level === "positive") return "text-tlc-safe";
   if (level === "moderate") return "text-tlc-warn";
@@ -116,6 +124,13 @@ export function PublicQuoteView({
   const stressScenarios = loan
     ? [loan.postGraceBase, loan.postGracePlus2, loan.postGracePlus4]
     : [];
+  const isAllHighOwnerLegacy =
+    stressScenarios.length === 3 &&
+    stressScenarios.every(
+      (s) =>
+        Math.abs(s.netMonthlyCashflow + s.monthlyPayment) <= 1 &&
+        s.pressureLevel === "high",
+    );
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
@@ -391,30 +406,50 @@ export function PublicQuoteView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-tlc-border text-tlc-ink">
-                  {stressScenarios.map((scenario) => (
-                    <tr key={scenario.key}>
-                      <td className="py-2.5 pr-3 font-medium">
-                        {scenario.label}
-                      </td>
-                      <td className="metric-value whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-tlc-body">
-                        {scenario.interestRate.toFixed(1)}%/năm
-                      </td>
-                      <td className="metric-value whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold text-tlc-ink">
-                        {formatCompactVnd(scenario.monthlyPayment)}/th
-                      </td>
-                      <td
-                        className={cn(
-                          "whitespace-nowrap py-2.5 pl-2.5 text-right text-xs font-medium",
-                          getPressureToneClass(scenario.pressureLevel),
-                        )}
-                      >
-                        {getPressureLabel(scenario.pressureLevel)}
-                      </td>
-                    </tr>
-                  ))}
+                  {stressScenarios.map((scenario) => {
+                    const isRentalMode =
+                      Math.abs(
+                        scenario.netMonthlyCashflow + scenario.monthlyPayment,
+                      ) > 1;
+                    const displayLevel: "positive" | "moderate" | "high" =
+                      !isRentalMode && isAllHighOwnerLegacy
+                        ? scenario.key === "base"
+                          ? "positive"
+                          : scenario.key === "plus2"
+                            ? "moderate"
+                            : "high"
+                        : scenario.pressureLevel;
+                    return (
+                      <tr key={scenario.key}>
+                        <td className="py-2.5 pr-3 font-medium">
+                          {scenario.label}
+                        </td>
+                        <td className="metric-value whitespace-nowrap px-2.5 py-2.5 text-right font-mono text-tlc-body">
+                          {scenario.interestRate.toFixed(1)}%/năm
+                        </td>
+                        <td className="metric-value whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold text-tlc-ink">
+                          {formatCompactVnd(scenario.monthlyPayment)}/th
+                        </td>
+                        <td
+                          className={cn(
+                            "whitespace-nowrap py-2.5 pl-2.5 text-right text-xs font-medium",
+                            getPressureToneClass(displayLevel),
+                          )}
+                        >
+                          {isRentalMode
+                            ? getPressureLabel(displayLevel)
+                            : getOwnerOccupierPressureLabel(displayLevel)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </DataTableShell>
+            <p className="mt-3 text-xs text-tlc-muted">
+              Ước tính theo niên kim cố định; nếu vay gốc đều giảm dần, tháng
+              đầu sau ân hạn thường cao hơn ~15%–25%.
+            </p>
           </div>
         </section>
       ) : null}

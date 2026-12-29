@@ -94,6 +94,12 @@ const styles = StyleSheet.create({
     fontWeight: 600,
     color: EXPORT_PALETTE.pine,
   },
+  statSubtext: {
+    fontFamily: PDF_FONT_BODY,
+    fontSize: 7.2,
+    color: EXPORT_PALETTE.body,
+    marginTop: 2,
+  },
   summaryRows: { marginTop: 8 },
   totalRow: {
     flexDirection: "row",
@@ -123,6 +129,13 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
   const formattedRoe = Number.isFinite(data.roe)
     ? data.roe.toFixed(2).replace(/\.00$/, "")
     : "0";
+  const showEffectiveRoe =
+    typeof data.effectiveRoeOnTotalCash === "number" &&
+    Number.isFinite(data.effectiveRoeOnTotalCash) &&
+    Math.abs(data.effectiveRoeOnTotalCash - data.roe) >= 0.1;
+  const formattedEffectiveRoe = showEffectiveRoe
+    ? data.effectiveRoeOnTotalCash!.toFixed(2).replace(/\.00$/, "")
+    : null;
 
   return (
     <PdfDocumentShell
@@ -194,8 +207,15 @@ export const InvestmentReport = ({ data }: { data: InvestmentReportData }) => {
           </Text>
           <View style={styles.statsContainer}>
             <View style={styles.statBox}>
-              <Text style={styles.statLabel}>Tỷ suất lợi nhuận vốn (ROE)</Text>
+              <Text style={styles.statLabel}>
+                ROE vốn ban đầu (trước thuế TNCN 2% &amp; phí bán)
+              </Text>
               <Text style={styles.statValue}>{formattedRoe}% / năm</Text>
+              {formattedEffectiveRoe ? (
+                <Text style={styles.statSubtext}>
+                  Trên tổng tiền túi: {formattedEffectiveRoe}% / năm
+                </Text>
+              ) : null}
             </View>
             <View style={styles.statBox}>
               <Text style={styles.statLabel}>

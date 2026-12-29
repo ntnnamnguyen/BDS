@@ -9,11 +9,8 @@ import {
   ScrollRail,
 } from "@/components/ui/layout-primitives";
 import { VndCurrencyInput } from "@/components/ui/vnd-currency-input";
-import {
-  formatVND,
-  type ProjectPaymentComparisonResult,
-  type ProjectPaymentOptionKey,
-} from "@/features/investment/calculator";
+import { formatVND } from "@/features/investment/calculator";
+import type { ProjectPaymentOptionKey } from "@/features/investment/calculator";
 import type { EvaluatedPaymentScheme } from "@/features/investment/policy-engine";
 import type { FinancialLabLoanEvaluationMode } from "@/features/investment/share-params";
 import {
@@ -110,7 +107,8 @@ interface FinancialLabControlsPanelProps {
   maxEquityBudget?: number | null;
   maxMonthlyPaymentBudget?: number | null;
   loanEvaluationMode?: FinancialLabLoanEvaluationMode;
-  result: ProjectPaymentComparisonResult;
+  loanAmount: number;
+  netMonthlyRent: number;
   leadContext?: ProjectBlockLeadContext;
   interestData: Record<string, LeadInterestPrimitive>;
   scenarioSummary: string;
@@ -159,8 +157,9 @@ export function FinancialLabControlsPanel({
   opportunityRatePercent = 6,
   maxEquityBudget = null,
   maxMonthlyPaymentBudget = null,
-  loanEvaluationMode = "EARLY_PAYOFF",
-  result,
+  loanEvaluationMode = "FULL_TERM",
+  loanAmount,
+  netMonthlyRent,
   leadContext,
   interestData,
   scenarioSummary,
@@ -309,7 +308,7 @@ export function FinancialLabControlsPanel({
       </div>
       <MetricRow
         label="Khoản vay"
-        value={formatVND(Math.round(result.htlsLoan.loanAmount))}
+        value={formatVND(Math.round(loanAmount))}
         labelClassName="text-[12px] text-tlc-muted"
         valueClassName="text-[12px] font-semibold text-tlc-ink"
         className="mt-1.5"
@@ -584,7 +583,7 @@ export function FinancialLabControlsPanel({
           onMonthlyRentChange={onMonthlyRentChange}
           opexPercent={opexPercent}
           onOpexPercentChange={onOpexPercentChange}
-          netMonthlyRent={result.netMonthlyRent}
+          netMonthlyRent={netMonthlyRent}
           fieldLabelClass={FIELD_LABEL_CLASS}
           fieldLabelRowClass={FIELD_LABEL_ROW_CLASS}
         />

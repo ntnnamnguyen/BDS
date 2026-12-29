@@ -166,15 +166,9 @@ export function FinancialLabBlock({
       loanTermYears: state.stressLoan
         ? state.stressLoan.loanTermYears
         : state.loanTermYears,
-      postGraceMonthlyPayment: state.stressLoan
-        ? state.stressLoan.postGraceBase.monthlyPayment
-        : state.result.htlsLoan.postGraceBase.monthlyPayment,
-      stress2MonthlyNet: state.stressLoan
-        ? state.stressLoan.postGracePlus2.netMonthlyCashflow
-        : state.result.htlsLoan.postGracePlus2.netMonthlyCashflow,
-      stress2MonthlyPayment: state.stressLoan
-        ? state.stressLoan.postGracePlus2.monthlyPayment
-        : state.result.htlsLoan.postGracePlus2.monthlyPayment,
+      postGraceMonthlyPayment: state.stressLoan?.postGraceBase.monthlyPayment ?? 0,
+      stress2MonthlyNet: state.stressLoan?.postGracePlus2.netMonthlyCashflow ?? 0,
+      stress2MonthlyPayment: state.stressLoan?.postGracePlus2.monthlyPayment ?? 0,
       includeRentOffset:
         state.activeMode !== "stress" || state.includeRentOffset,
       shareUrl: absoluteUrl,
@@ -207,7 +201,10 @@ export function FinancialLabBlock({
     maxEquityBudget: state.maxEquityBudget,
     maxMonthlyPaymentBudget: state.maxMonthlyPaymentBudget,
     loanEvaluationMode: state.loanEvaluationMode,
-    result: state.result,
+    loanAmount:
+      state.stressLoan?.totalLoanAmount ??
+      Math.round((state.propertyPrice * state.ltvPercent) / 100),
+    netMonthlyRent: state.netMonthlyRent,
     leadContext,
     interestData: state.interestData,
     scenarioSummary: state.scenarioSummary,
@@ -232,7 +229,10 @@ export function FinancialLabBlock({
   const sharedResultsProps = {
     includeRentOffset: state.includeRentOffset,
     onSwitchMode: state.setActiveMode,
-    result: state.result,
+    propertyPrice: state.propertyPrice,
+    netMonthlyRent: state.netMonthlyRent,
+    loanEvaluationMode: state.loanEvaluationMode,
+    maxMonthlyPaymentBudget: state.maxMonthlyPaymentBudget,
     comparison: state.policyComparison,
     activeScheme: state.activeEvaluatedScheme,
     policyVersionCode: salesPolicy?.versionCode ?? null,
@@ -256,14 +256,12 @@ export function FinancialLabBlock({
     state.propertyPrice;
   const livingAreaSqm = parseAreaSqmValue(state.activeUnit?.areaNet) ?? 75;
   const livingEquityUntilHandover =
-    state.activeEvaluatedScheme?.equityRequiredUntilHandover ??
-    state.result.htlsLoan.equityRequired;
+    state.activeEvaluatedScheme?.equityRequiredUntilHandover ?? 0;
   const livingKpbtAmount =
     state.activeEvaluatedScheme?.pricing.kpbtAmount ??
     Math.round((livingPropertyPrice / 1.1) * 0.02);
-  const livingPostGraceMonthlyPayment = state.activeEvaluatedScheme
-    ? (state.activeEvaluatedScheme.loan?.postGraceBase.monthlyPayment ?? 0)
-    : state.result.htlsLoan.postGraceBase.monthlyPayment;
+  const livingPostGraceMonthlyPayment =
+    state.activeEvaluatedScheme?.loan?.postGraceBase.monthlyPayment ?? 0;
 
   return (
     <section

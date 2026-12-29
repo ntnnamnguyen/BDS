@@ -6,15 +6,13 @@ import type { ReactNode } from "react";
 import { DataTableShell } from "@/components/ui/data-table-shell";
 import { ExportShareBar } from "@/components/ui/export-share-bar";
 import { MetricRow } from "@/components/ui/layout-primitives";
-import {
-  formatVND,
-  type ProjectPaymentComparisonResult,
-} from "@/features/investment/calculator";
+import { formatVND } from "@/features/investment/calculator";
 import type {
   EvaluatedPaymentScheme,
   PolicyComparisonResult,
   PolicyLoanBreakdown,
 } from "@/features/investment/policy-engine";
+import type { FinancialLabLoanEvaluationMode } from "@/features/investment/share-params";
 import {
   PrivateContactFormClient,
   type LeadInterestPrimitive,
@@ -35,7 +33,8 @@ const DEFAULT_RISK_NOTES = [
 function buildSummaryCardPayload(
   mode: "payment" | "stress",
   includeRentOffset: boolean,
-  result: ProjectPaymentComparisonResult,
+  propertyPrice: number,
+  netMonthlyRent: number,
   comparison: PolicyComparisonResult | null,
   scheme: EvaluatedPaymentScheme | null,
   stressLoan: PolicyLoanBreakdown | null,
@@ -45,24 +44,26 @@ function buildSummaryCardPayload(
   projectName?: string,
   unitLabel?: string,
 ): SummaryCardPayload {
-  const effectivePrice =
-    scheme?.pricing.effectivePriceWithVat ?? result.propertyPrice;
-  const equityUntilHandover =
-    scheme?.equityRequiredUntilHandover ?? result.htlsLoan.equityRequired;
+  const effectivePrice = scheme?.pricing.effectivePriceWithVat ?? propertyPrice;
+  const equityUntilHandover = scheme?.equityRequiredUntilHandover ?? 0;
   const pvCost = scheme?.pvCost ?? effectivePrice;
   const cardLoan = mode === "stress" ? stressLoan : (scheme?.loan ?? null);
-  const hasLoan = mode === "stress" ? true : scheme ? scheme.loan !== null : true;
+  const hasLoan = mode === "stress" ? Boolean(stressLoan) : Boolean(scheme?.loan);
   const effectiveFloatRate =
     cardLoan?.floatingInterestRate ?? floatingInterestRate;
-  const postGracePayment = cardLoan
-    ? cardLoan.postGraceBase.monthlyPayment
-    : result.htlsLoan.postGraceBase.monthlyPayment;
-  const stress2Net = cardLoan
-    ? cardLoan.postGracePlus2.netMonthlyCashflow
-    : result.htlsLoan.postGracePlus2.netMonthlyCashflow;
-  const stress2Payment = cardLoan
-    ? cardLoan.postGracePlus2.monthlyPayment
-    : result.htlsLoan.postGracePlus2.monthlyPayment;
+  const postGracePayment = cardLoan?.postGraceBase.monthlyPayment ?? 0;
+  const stress2Net = cardLoan?.postGracePlus2.netMonthlyCashflow ?? 0;
+  const stress2Payment = cardLoan?.postGracePlus2.monthlyPayment ?? 0;
+  const cardLoanWarning =
+    cardLoan && cardLoan.postGracePlus2.monthlyPayment > 0
+      ? netMonthlyRent <= 0
+        ? `Khi lãi suất lên ${cardLoan.postGracePlus2.interestRate.toFixed(1)}%/năm, nghĩa vụ trả ngân hàng khoảng ~${formatVND(Math.round(cardLoan.postGracePlus2.monthlyPayment))}/tháng.`
+        : cardLoan.postGracePlus2.monthlyOutOfPocket > 0
+          ? cardLoan.postGracePlus2.pressureLevel === "high"
+            ? `Áp lực bù tiền cao: khi lãi suất lên ${cardLoan.postGracePlus2.interestRate.toFixed(1)}%/năm, anh/chị cần bù thêm ${formatVND(Math.round(cardLoan.postGracePlus2.monthlyOutOfPocket))}/tháng sau tiền thuê.`
+            : `Sau hết ân hạn, nếu lãi suất tăng +2%, dòng tiền cần bù khoảng ${formatVND(Math.round(cardLoan.postGracePlus2.monthlyOutOfPocket))}/tháng.`
+          : undefined
+      : undefined;
   const oppRate = comparison?.opportunityRatePercent ?? 6;
   const breakEven =
     scheme && comparison
@@ -144,8 +145,8 @@ function buildSummaryCardPayload(
         : {
             label: "Dòng tiền thuê ròng dự kiến",
             value:
-              result.netMonthlyRent > 0
-                ? `+${formatCompactVnd(Math.round(result.netMonthlyRent))}/tháng`
+              netMonthlyRent > 0
+                ? `+${formatCompactVnd(Math.round(netMonthlyRent))}/tháng`
                 : "0 đ",
             tone: "safe",
           },
@@ -165,7 +166,7 @@ function buildSummaryCardPayload(
         : hasLoan
           ? (mode === "stress" && !includeRentOffset
               ? stressWarningMessage
-              : result.htlsLoan.warningMessage) || undefined
+              : cardLoanWarning) || undefined
           : undefined,
     footerNote: "Số liệu mô phỏng tham khảo · Hồ Sơ Chung Cư",
   };
@@ -173,43 +174,10 @@ function buildSummaryCardPayload(
 
 function buildStressStageBars(
   stressLoan: PolicyLoanBreakdown | null,
-  result: ProjectPaymentComparisonResult,
+  netMonthlyRent: number,
 ) {
   if (!stressLoan) {
-    return [
-      {
-        key: "promo",
-        title: `Giai đoạn 1: Trong HTLS (${result.htlsLoan.gracePeriodMonths} tháng)`,
-        rateLabel: `Lãi suất ưu đãi ${result.htlsLoan.promoInterestRate.toFixed(1)}%/năm`,
-        monthlyPayment: result.htlsLoan.promoMonthlyPayment,
-        netCashflow: result.htlsLoan.promoNetMonthlyCashflow,
-        barClass: "bg-tlc-safe",
-      },
-      {
-        key: "base",
-        title: `Giai đoạn 2: Hết ân hạn (Tháng ${result.htlsLoan.gracePeriodMonths + 1}+)`,
-        rateLabel: `Thả nổi cơ sở ${result.htlsLoan.postGraceBase.interestRate.toFixed(1)}%/năm`,
-        monthlyPayment: result.htlsLoan.postGraceBase.monthlyPayment,
-        netCashflow: result.htlsLoan.postGraceBase.netMonthlyCashflow,
-        barClass: "bg-tlc-pine",
-      },
-      {
-        key: "plus2",
-        title: "Stress-test Thận trọng (+2%)",
-        rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus2.interestRate.toFixed(1)}%/năm`,
-        monthlyPayment: result.htlsLoan.postGracePlus2.monthlyPayment,
-        netCashflow: result.htlsLoan.postGracePlus2.netMonthlyCashflow,
-        barClass: "bg-tlc-warn",
-      },
-      {
-        key: "plus4",
-        title: "Stress-test Áp lực (+4%)",
-        rateLabel: `Lãi suất thả nổi ${result.htlsLoan.postGracePlus4.interestRate.toFixed(1)}%/năm`,
-        monthlyPayment: result.htlsLoan.postGracePlus4.monthlyPayment,
-        netCashflow: result.htlsLoan.postGracePlus4.netMonthlyCashflow,
-        barClass: "bg-tlc-risk",
-      },
-    ];
+    return [];
   }
 
   const postHtlsGraceMonths = stressLoan.postHtlsGraceMonths ?? 0;
@@ -224,7 +192,7 @@ function buildStressStageBars(
       title: `Giai đoạn 1: Trong HTLS (${stressLoan.htlsMonths} tháng)`,
       rateLabel: `Lãi suất ưu đãi ${stressLoan.htlsRate.toFixed(1)}%/năm`,
       monthlyPayment: stressLoan.promoMonthlyPayment,
-      netCashflow: result.netMonthlyRent - stressLoan.promoMonthlyPayment,
+      netCashflow: netMonthlyRent - stressLoan.promoMonthlyPayment,
       barClass: "bg-tlc-safe",
     },
     ...(hasPhase2
@@ -234,7 +202,7 @@ function buildStressStageBars(
             title: `Giai đoạn 2: Hết HTLS, còn ân hạn gốc (${postHtlsGraceMonths} tháng)`,
             rateLabel: `Chỉ trả lãi thả nổi ${stressLoan.floatingInterestRate.toFixed(1)}%/năm`,
             monthlyPayment: postHtlsGraceMonthlyPayment,
-            netCashflow: result.netMonthlyRent - postHtlsGraceMonthlyPayment,
+            netCashflow: netMonthlyRent - postHtlsGraceMonthlyPayment,
             barClass: "bg-tlc-bronze",
           },
         ]
@@ -565,7 +533,10 @@ interface FinancialLabResultsPanelProps {
   mode: "payment" | "stress";
   includeRentOffset: boolean;
   onSwitchMode?: (mode: "payment" | "stress") => void;
-  result: ProjectPaymentComparisonResult;
+  propertyPrice: number;
+  netMonthlyRent: number;
+  loanEvaluationMode?: FinancialLabLoanEvaluationMode;
+  maxMonthlyPaymentBudget?: number | null;
   comparison?: PolicyComparisonResult | null;
   activeScheme?: EvaluatedPaymentScheme | null;
   policyVersionCode?: string | null;
@@ -589,7 +560,10 @@ export function FinancialLabResultsPanel({
   mode,
   includeRentOffset,
   onSwitchMode,
-  result,
+  propertyPrice,
+  netMonthlyRent,
+  loanEvaluationMode = "FULL_TERM",
+  maxMonthlyPaymentBudget = null,
   comparison = null,
   activeScheme = null,
   policyVersionCode = null,
@@ -616,35 +590,37 @@ export function FinancialLabResultsPanel({
     schemes.find((item) => item.loan !== null)?.loan ??
     null;
 
-  const stressLoanAmount = stressLoan
-    ? stressLoan.totalLoanAmount
-    : result.htlsLoan.loanAmount;
-  const stressPromoPayment = stressLoan
-    ? stressLoan.promoMonthlyPayment
-    : result.htlsLoan.promoMonthlyPayment;
-  const stressPostGraceBase = stressLoan
-    ? stressLoan.postGraceBase
-    : result.htlsLoan.postGraceBase;
-  const stressPostGracePlus2 = stressLoan
-    ? stressLoan.postGracePlus2
-    : result.htlsLoan.postGracePlus2;
-  const stressPostGracePlus4 = stressLoan
-    ? stressLoan.postGracePlus4
-    : result.htlsLoan.postGracePlus4;
-  const stressPaymentJumpAmount = stressLoan
-    ? stressLoan.paymentJumpAmount
-    : result.htlsLoan.paymentJumpAmount;
+  const stressLoanAmount = stressLoan?.totalLoanAmount ?? 0;
+  const stressPromoPayment = stressLoan?.promoMonthlyPayment ?? 0;
+  const stressPostGraceBase = stressLoan?.postGraceBase ?? null;
+  const stressPostGracePlus2 = stressLoan?.postGracePlus2 ?? null;
+  const stressPostGracePlus4 = stressLoan?.postGracePlus4 ?? null;
+  const stressPaymentJumpAmount = stressLoan?.paymentJumpAmount ?? 0;
   const stressGraceMonths = stressLoan
     ? (stressLoan.principalGraceMonths ?? stressLoan.htlsMonths)
-    : result.htlsLoan.gracePeriodMonths;
+    : 0;
   const stressJumpMonth = stressLoan
     ? (stressLoan.amortizingStartMonthOffset ?? stressLoan.htlsEndMonthOffset) +
       1
-    : result.htlsLoan.gracePeriodMonths + 1;
+    : 1;
+  const hasMonthlyBudget =
+    typeof maxMonthlyPaymentBudget === "number" &&
+    Number.isFinite(maxMonthlyPaymentBudget) &&
+    maxMonthlyPaymentBudget > 0;
   const stressHasHighWarning =
     stressLoanAmount > 0 &&
-    (stressPostGracePlus2.pressureLevel === "high" ||
-      stressPostGracePlus4.pressureLevel === "high");
+    (includeRentOffset
+      ? Boolean(
+          stressPostGracePlus2?.pressureLevel === "high" ||
+            stressPostGracePlus4?.pressureLevel === "high",
+        )
+      : hasMonthlyBudget &&
+        Boolean(
+          (stressPostGracePlus2 &&
+            stressPostGracePlus2.monthlyPayment > maxMonthlyPaymentBudget) ||
+            (stressPostGracePlus4 &&
+              stressPostGracePlus4.monthlyPayment > maxMonthlyPaymentBudget),
+        ));
   const isLtvCappedByPolicy = Boolean(
     hasOfficialSalesPolicy &&
       stressLoan &&
@@ -656,14 +632,16 @@ export function FinancialLabResultsPanel({
     1,
     stressPromoPayment,
     stressLoan?.postHtlsGraceMonthlyPayment ?? 0,
-    stressPostGraceBase.monthlyPayment,
-    stressPostGracePlus2.monthlyPayment,
-    stressPostGracePlus4.monthlyPayment,
-    ...(includeRentOffset ? [result.netMonthlyRent] : []),
+    stressPostGraceBase?.monthlyPayment ?? 0,
+    stressPostGracePlus2?.monthlyPayment ?? 0,
+    stressPostGracePlus4?.monthlyPayment ?? 0,
+    ...(includeRentOffset ? [netMonthlyRent] : []),
   );
 
   const stressRentOffsetWarning =
-    stressLoanAmount > 0 && stressPostGracePlus2.monthlyOutOfPocket > 0
+    stressLoanAmount > 0 &&
+    stressPostGracePlus2 &&
+    stressPostGracePlus2.monthlyOutOfPocket > 0
       ? stressPostGracePlus2.pressureLevel === "high"
         ? `Áp lực bù tiền cao: khi lãi suất lên ${stressPostGracePlus2.interestRate.toFixed(1)}%/năm, anh/chị cần bù thêm ${formatVND(Math.round(stressPostGracePlus2.monthlyOutOfPocket))}/tháng sau tiền thuê.`
         : `Sau hết ân hạn, nếu lãi suất tăng +2%, dòng tiền cần bù khoảng ${formatVND(Math.round(stressPostGracePlus2.monthlyOutOfPocket))}/tháng.`
@@ -671,7 +649,9 @@ export function FinancialLabResultsPanel({
 
   const stressWarningMessage = includeRentOffset
     ? stressRentOffsetWarning
-    : stressLoanAmount > 0 && stressPostGracePlus2.monthlyPayment > 0
+    : stressLoanAmount > 0 &&
+        stressPostGracePlus2 &&
+        stressPostGracePlus2.monthlyPayment > 0
       ? `Khi lãi suất lên ${stressPostGracePlus2.interestRate.toFixed(1)}%/năm, nghĩa vụ trả ngân hàng tăng lên ${formatVND(Math.round(stressPostGracePlus2.monthlyPayment))}/tháng (tăng thêm ${formatVND(Math.round(Math.max(0, stressPostGracePlus2.monthlyPayment - stressPromoPayment)))}/tháng so với kỳ ưu đãi).`
       : "";
 
@@ -693,7 +673,8 @@ export function FinancialLabResultsPanel({
             buildSummaryCardPayload(
               mode,
               includeRentOffset,
-              result,
+              propertyPrice,
+              netMonthlyRent,
               comparison,
               resolvedActiveScheme,
               stressLoan,
@@ -721,7 +702,7 @@ export function FinancialLabResultsPanel({
     ) : null;
 
   if (mode === "stress") {
-    const stageBars = buildStressStageBars(stressLoan, result);
+    const stageBars = buildStressStageBars(stressLoan, netMonthlyRent);
 
     return (
       <div className="min-w-0 space-y-8 lg:col-span-7">
@@ -754,75 +735,89 @@ export function FinancialLabResultsPanel({
             </div>
           </div>
 
-          <div className="mt-6 space-y-5">
-            {stageBars.map((stage) => {
-              const widthPercent = Math.min(
-                100,
-                Math.max(
-                  4,
-                  Math.round((stage.monthlyPayment / maxBarPayment) * 100),
-                ),
-              );
-              return (
-                <div key={stage.key} className="space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-                    <div className="min-w-0">
-                      <span className="font-medium text-tlc-ink">
-                        {stage.title}
-                      </span>
-                      <span className="ml-2 text-tlc-muted">
-                        ({stage.rateLabel})
-                      </span>
+          {!stressLoan ? (
+            <p className="mt-6 rounded-[4px] border border-tlc-border bg-tlc-surface p-4 text-xs leading-relaxed text-tlc-muted">
+              Dự án hiện chưa cấu hình phương án vay ngân hàng để chạy
+              stress-test.
+            </p>
+          ) : (
+            <>
+              <div className="mt-6 space-y-5">
+                {stageBars.map((stage) => {
+                  const widthPercent = Math.min(
+                    100,
+                    Math.max(
+                      4,
+                      Math.round((stage.monthlyPayment / maxBarPayment) * 100),
+                    ),
+                  );
+                  return (
+                    <div key={stage.key} className="space-y-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                        <div className="min-w-0">
+                          <span className="font-medium text-tlc-ink">
+                            {stage.title}
+                          </span>
+                          <span className="ml-2 text-tlc-muted">
+                            ({stage.rateLabel})
+                          </span>
+                        </div>
+                        <div className="metric-value font-mono font-semibold text-tlc-ink">
+                          {formatVND(Math.round(stage.monthlyPayment))}/tháng
+                        </div>
+                      </div>
+                      <div className="h-3 w-full bg-tlc-subtle">
+                        <div
+                          className={cn("h-full transition-all", stage.barClass)}
+                          style={{ width: `${widthPercent}%` }}
+                        />
+                      </div>
+                      {includeRentOffset && (
+                        <p className="text-xs text-tlc-muted">
+                          Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
+                          <strong
+                            className={cn(
+                              "metric-value font-mono",
+                              stage.netCashflow >= 0
+                                ? "text-tlc-safe"
+                                : "text-tlc-risk",
+                            )}
+                          >
+                            {stage.netCashflow >= 0 ? "+" : ""}
+                            {formatVND(Math.round(stage.netCashflow))}/tháng
+                          </strong>
+                        </p>
+                      )}
                     </div>
-                    <div className="metric-value font-mono font-semibold text-tlc-ink">
-                      {formatVND(Math.round(stage.monthlyPayment))}/tháng
-                    </div>
-                  </div>
-                  <div className="h-3 w-full bg-tlc-subtle">
-                    <div
-                      className={cn("h-full transition-all", stage.barClass)}
-                      style={{ width: `${widthPercent}%` }}
-                    />
-                  </div>
-                  {includeRentOffset && (
-                    <p className="text-xs text-tlc-muted">
-                      Dòng tiền ròng sau trừ tiền thuê ròng:{" "}
-                      <strong
-                        className={cn(
-                          "metric-value font-mono",
-                          stage.netCashflow >= 0
-                            ? "text-tlc-safe"
-                            : "text-tlc-risk",
-                        )}
-                      >
-                        {stage.netCashflow >= 0 ? "+" : ""}
-                        {formatVND(Math.round(stage.netCashflow))}/tháng
-                      </strong>
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
 
-          {stressWarningMessage && (
-            <div
-              className={cn(
-                "mt-6 flex items-start gap-3 rounded-[4px] border p-4 text-xs leading-relaxed text-tlc-ink",
-                stressHasHighWarning
-                  ? "border-tlc-risk-border bg-tlc-risk-bg"
-                  : "border-tlc-warn-border bg-tlc-warn-bg",
+              {stressWarningMessage && (
+                <div
+                  className={cn(
+                    "mt-6 flex items-start gap-3 rounded-[4px] border p-4 text-xs leading-relaxed text-tlc-ink",
+                    stressHasHighWarning
+                      ? "border-tlc-risk-border bg-tlc-risk-bg"
+                      : "border-tlc-warn-border bg-tlc-warn-bg",
+                  )}
+                >
+                  <AlertTriangle
+                    className={cn(
+                      "mt-0.5 h-4 w-4 shrink-0",
+                      stressHasHighWarning ? "text-tlc-risk" : "text-tlc-warn",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <p>{stressWarningMessage}</p>
+                </div>
               )}
-            >
-              <AlertTriangle
-                className={cn(
-                  "mt-0.5 h-4 w-4 shrink-0",
-                  stressHasHighWarning ? "text-tlc-risk" : "text-tlc-warn",
-                )}
-                aria-hidden="true"
-              />
-              <p>{stressWarningMessage}</p>
-            </div>
+
+              <p className="mt-4 text-xs text-tlc-muted">
+                Ước tính theo niên kim cố định; nếu vay gốc đều giảm dần, tháng
+                đầu sau ân hạn thường cao hơn ~15%–25%.
+              </p>
+            </>
           )}
 
           {shareBarNode}
@@ -880,7 +875,9 @@ export function FinancialLabResultsPanel({
                 <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold text-tlc-pine">
                   Chi phí thực
                   <span className="block text-[12px] font-normal">
-                    quy đổi (PV)
+                    {loanEvaluationMode === "FULL_TERM"
+                      ? "PV · vay hết kỳ"
+                      : "PV · tất toán HTLS"}
                   </span>
                 </th>
                 <th className="whitespace-nowrap px-2.5 py-3 text-right font-semibold">
@@ -912,6 +909,10 @@ export function FinancialLabResultsPanel({
             </tbody>
           </table>
         </DataTableShell>
+        <p className="mt-3 text-xs text-tlc-muted">
+          LS quy đổi chiết khấu: sinh lời vốn cao hơn mức này sẽ lợi hơn gói
+          mốc.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">

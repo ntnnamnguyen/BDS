@@ -3,6 +3,17 @@ import {
   clampFinite,
   formatVND,
 } from "@/features/investment/amortization";
+import {
+  buildStressScenario,
+  type BuildStressScenarioInput,
+  type StressTestScenarioResult,
+} from "@/features/investment/policy-loan";
+
+export {
+  buildStressScenario,
+  type BuildStressScenarioInput,
+  type StressTestScenarioResult,
+};
 
 export type ProjectPaymentOptionKey =
   | "early_payment"
@@ -28,16 +39,6 @@ export interface ProjectPaymentComparisonInput {
   loanTermYears: number;
   opportunityCostRate?: number;
   installmentMilestones?: readonly ProjectPaymentInstallmentMilestone[];
-}
-
-export interface StressTestScenarioResult {
-  key: "base" | "plus2" | "plus4";
-  label: string;
-  interestRate: number;
-  monthlyPayment: number;
-  netMonthlyCashflow: number;
-  monthlyOutOfPocket: number;
-  pressureLevel: "positive" | "moderate" | "high";
 }
 
 export interface InstallmentMilestoneBreakdown {
@@ -95,44 +96,6 @@ const DEFAULT_INSTALLMENT_MILESTONES: readonly ProjectPaymentInstallmentMileston
     { label: "Đợt 5 — Nhận Sổ hồng", monthOffset: 30, percent: 5 },
   ];
 
-export interface BuildStressScenarioInput {
-  key: StressTestScenarioResult["key"];
-  label: string;
-  interestRate: number;
-  monthlyPayment: number;
-  netMonthlyRent: number;
-}
-
-export function buildStressScenario(
-  input: Readonly<BuildStressScenarioInput>,
-): StressTestScenarioResult {
-  const { key, label, interestRate, monthlyPayment, netMonthlyRent } = input;
-  const netMonthlyCashflow = netMonthlyRent - monthlyPayment;
-  const monthlyOutOfPocket = Math.max(0, monthlyPayment - netMonthlyRent);
-
-  let pressureLevel: StressTestScenarioResult["pressureLevel"] = "positive";
-  if (netMonthlyCashflow < 0) {
-    pressureLevel =
-      netMonthlyRent > 0
-        ? monthlyOutOfPocket > netMonthlyRent * 0.75
-          ? "high"
-          : "moderate"
-        : monthlyOutOfPocket > 0
-          ? "high"
-          : "positive";
-  }
-
-  return {
-    key,
-    label,
-    interestRate,
-    monthlyPayment,
-    netMonthlyCashflow,
-    monthlyOutOfPocket,
-    pressureLevel,
-  };
-}
-
 function buildAmortizedStressScenario(
   key: StressTestScenarioResult["key"],
   label: string,
@@ -154,6 +117,7 @@ function buildAmortizedStressScenario(
   });
 }
 
+/** @deprecated Dùng comparePolicySchemes trong policy-engine.ts */
 export function calculateProjectPaymentComparison(
   input: Readonly<ProjectPaymentComparisonInput>,
 ): ProjectPaymentComparisonResult {

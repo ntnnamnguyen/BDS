@@ -794,3 +794,48 @@ test("guardPublicResourceRead passes through success/404 and sanitizes SQLite/D1
   assert.equal(logs[0]?.resourceName, "article");
   assert.equal(logs[1]?.resourceName, "article");
 });
+
+// 12. SPEC financial-p0-golive-fixes contracts
+test("public MCP tools reflect registration fee cap 500M, owner-occupier stress mode, and FULL_TERM default", async () => {
+  const { simulateProjectPaymentOptionsInputSchema } = await import(
+    "@/lib/mcp/public-tool-schemas"
+  );
+
+  // 1) runLivingCostsTool caps registration fee at 500M
+  const cappedLiving = runLivingCostsTool(
+    calculateLivingCostsInputSchema.parse({
+      propertyPriceVnd: 120_000_000_000,
+      areaSqm: 280,
+      equityUntilHandoverVnd: 36_000_000_000,
+      postGraceMonthlyPaymentVnd: 0,
+      finishTier: "premium",
+    }),
+  );
+  assert.equal(cappedLiving.moveInOneTime.registrationAndTitleFee, 500_000_000);
+  assert.equal(cappedLiving.moveInOneTime.isRegistrationFeeCapped, true);
+
+  // 2) runMortgageStressTestTool with monthlyRentVnd = 0 sets OWNER_OCCUPIER
+  const ownerStress = runMortgageStressTestTool(
+    calculateMortgageStressTestInputSchema.parse({
+      priceVnd: 6_000_000_000,
+      loanPercent: 60,
+      interestRatePercent: 10.5,
+      loanTermYears: 20,
+      monthlyRentVnd: 0,
+    }),
+  );
+  assert.ok(
+    ownerStress.stressScenarios.every(
+      (s) => s.assessmentMode === "OWNER_OCCUPIER",
+    ),
+  );
+  assert.equal(ownerStress.stressScenarios[0]?.safetyLevel, "SAFE");
+  assert.equal(ownerStress.stressScenarios[1]?.safetyLevel, "CAUTION");
+  assert.equal(ownerStress.stressScenarios[2]?.safetyLevel, "RISK");
+
+  // 3) simulateProjectPaymentOptionsInputSchema defaults loanEvaluationMode to FULL_TERM
+  const parsedSim = simulateProjectPaymentOptionsInputSchema.parse({
+    projectSlug: "starlake",
+  });
+  assert.equal(parsedSim.loanEvaluationMode, "FULL_TERM");
+});

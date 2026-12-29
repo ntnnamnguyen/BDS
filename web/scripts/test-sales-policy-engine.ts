@@ -1639,3 +1639,94 @@ test("SPEC A: 3-phase loan (principalGraceMonths > htlsMonths), backward compat,
     ),
   );
 });
+
+test("SPEC financial-p0-golive-fixes: default loanEvaluationMode is FULL_TERM and owner-occupier stress uses maxMonthlyPaymentBudget", () => {
+  const loanScheme = paymentSchemeSchema.parse({
+    code: "htls_p0",
+    name: "Vay 70% HTLS 24 tháng",
+    category: "HTLS_LOAN",
+    kpbtPercent: 2,
+    kpbtBase: "BEFORE_VAT_LIST",
+    loanConfig: {
+      maxLtvPercent: 70,
+      htlsLtvPercent: 70,
+      htlsMonths: 24,
+      htlsRate: 0,
+      floatingInterestRate: 10.5,
+      loanTermYears: 20,
+      prepaymentFeePercent: 0,
+    },
+    installments: [
+      {
+        order: 1,
+        label: "Đợt 1 — Ký HĐMB",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 0 },
+        buyerPercent: 20,
+        isContractSigningMilestone: true,
+      },
+      {
+        order: 2,
+        label: "Đợt 2 — Giải ngân",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 1 },
+        buyerPercent: 0,
+        bankPercent: 70,
+      },
+      {
+        order: 3,
+        label: "Đợt 3 — Bàn giao",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 24 },
+        buyerPercent: 5,
+        includeKpbt: true,
+        isHandoverMilestone: true,
+      },
+      {
+        order: 4,
+        label: "Đợt 4 — Sổ hồng",
+        timing: { kind: "MILESTONE_EVENT", monthOffset: 30 },
+        buyerPercent: 5,
+      },
+    ],
+  });
+
+  // 1) Default loanEvaluationMode === "FULL_TERM"
+  const defaultEval = evaluatePaymentScheme({
+    scheme: loanScheme,
+    listedPriceWithVat: 6_000_000_000,
+    opportunityRatePercent: 6,
+  });
+  assert.ok(defaultEval.pvCostFullTerm !== null);
+  assert.ok(defaultEval.pvCostEarlyPayoff !== null);
+  assert.equal(defaultEval.pvCost, defaultEval.pvCostFullTerm);
+  assert.notEqual(defaultEval.pvCost, defaultEval.pvCostEarlyPayoff);
+
+  // 2) Owner-occupier with maxMonthlyPaymentBudget reflects thresholds instead of always "high"
+  const basePayment = defaultEval.loan!.postGraceBase.monthlyPayment;
+  assert.ok(basePayment > 0);
+
+  const comfortableBudgetEval = evaluatePaymentScheme({
+    scheme: loanScheme,
+    listedPriceWithVat: 6_000_000_000,
+    monthlyRent: 0,
+    maxMonthlyPaymentBudget: basePayment / 0.8,
+  });
+  assert.equal(
+    comfortableBudgetEval.loan?.postGraceBase.pressureLevel,
+    "positive",
+  );
+
+  const tightBudgetEval = evaluatePaymentScheme({
+    scheme: loanScheme,
+    listedPriceWithVat: 6_000_000_000,
+    monthlyRent: 0,
+    maxMonthlyPaymentBudget: basePayment / 0.9,
+  });
+  assert.equal(tightBudgetEval.loan?.postGraceBase.pressureLevel, "moderate");
+
+  const overBudgetEval = evaluatePaymentScheme({
+    scheme: loanScheme,
+    listedPriceWithVat: 6_000_000_000,
+    monthlyRent: 0,
+    maxMonthlyPaymentBudget: basePayment * 0.7,
+  });
+  assert.equal(overBudgetEval.loan?.postGraceBase.pressureLevel, "high");
+});

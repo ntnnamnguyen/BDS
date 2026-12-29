@@ -7405,3 +7405,203 @@ test("field-log helpers and Zod schemas handle legacy/new timeline images, prior
     false,
   );
 });
+
+test("SPEC financial-p0-golive-fixes: registration cap 500M, owner-occupier stress mode, ROE total cash, and buildStressScenario SSOT", async () => {
+  const { calculateLivingCostBreakdown, MAX_REGISTRATION_FEE_VND } =
+    await import("@/features/investment/living-cost");
+  const {
+    buildStressScenario: buildStressFromPolicyLoan,
+  } = await import("@/features/investment/policy-loan");
+  const {
+    buildStressScenario: buildStressFromPaymentComparison,
+  } = await import("@/features/investment/payment-comparison");
+
+  // 1) Registration fee cap (Điều 8 Nghị định 10/2022/NĐ-CP)
+  assert.equal(MAX_REGISTRATION_FEE_VND, 500_000_000);
+  const reg20B = calculateLivingCostBreakdown({
+    propertyPrice: 20_000_000_000,
+    areaSqm: 120,
+    equityUntilHandover: 6_000_000_000,
+    kpbtAmount: 360_000_000,
+    postGraceMonthlyPayment: 0,
+    finishTier: "standard",
+  });
+  assert.equal(reg20B.moveInOneTime.registrationAndTitleFee, 100_000_000);
+  assert.equal(reg20B.moveInOneTime.isRegistrationFeeCapped, false);
+
+  const reg120B = calculateLivingCostBreakdown({
+    propertyPrice: 120_000_000_000,
+    areaSqm: 300,
+    equityUntilHandover: 36_000_000_000,
+    kpbtAmount: 2_180_000_000,
+    postGraceMonthlyPayment: 0,
+    finishTier: "premium",
+  });
+  assert.equal(reg120B.moveInOneTime.registrationAndTitleFee, 500_000_000);
+  assert.equal(reg120B.moveInOneTime.isRegistrationFeeCapped, true);
+
+  // 2) calculateInterestStressScenarios separates OWNER_OCCUPIER vs RENTAL
+  const ownerStress = calculateInterestStressScenarios({
+    loanAmount: 5_000_000_000,
+    loanTermYears: 20,
+    netMonthlyRent: 0,
+  });
+  assert.equal(ownerStress.length, 3);
+  assert.ok(ownerStress.every((s) => s.assessmentMode === "OWNER_OCCUPIER"));
+  assert.equal(ownerStress[0]?.safetyLevel, "SAFE");
+  assert.equal(ownerStress[0]?.badgeLabel, "MỨC ƯU ĐÃI");
+  assert.equal(ownerStress[1]?.safetyLevel, "CAUTION");
+  assert.equal(ownerStress[1]?.badgeLabel, "THẢ NỔI CƠ SỞ");
+  assert.equal(ownerStress[2]?.safetyLevel, "RISK");
+  assert.equal(ownerStress[2]?.badgeLabel, "SỐC LÃI SUẤT");
+
+  const cashOnlyOwnerStress = calculateInterestStressScenarios({
+    loanAmount: 0,
+    loanTermYears: 20,
+    netMonthlyRent: 0,
+  });
+  assert.equal(cashOnlyOwnerStress.length, 3);
+  assert.ok(
+    cashOnlyOwnerStress.every(
+      (s) =>
+        s.assessmentMode === "OWNER_OCCUPIER" &&
+        s.monthlyPayment === 0 &&
+        s.safetyLevel === "SAFE" &&
+        s.badgeLabel === "KHÔNG VAY",
+    ),
+  );
+
+  const rentalStress = calculateInterestStressScenarios({
+    loanAmount: 5_000_000_000,
+    loanTermYears: 20,
+    netMonthlyRent: 25_000_000,
+  });
+  assert.ok(rentalStress.every((s) => s.assessmentMode === "RENTAL"));
+
+  // 3) calculateInvestment exposes totalCashOutOfPocket and effectiveRoeOnTotalCash
+  const negCashflowCalc = calculateInvestment({
+    price: 8_000_000_000,
+    loanPcnt: 70,
+    interest: 11,
+    loanTerm: 20,
+    rent: 20_000_000,
+    appreciation: 6,
+    opexPcnt: 10,
+    forecastYears: 5,
+  });
+  assert.ok(negCashflowCalc.netCashflow < 0);
+  assert.equal(
+    negCashflowCalc.totalCashOutOfPocket,
+    negCashflowCalc.equity + Math.abs(negCashflowCalc.netCashflow) * 60,
+  );
+  assert.ok(negCashflowCalc.effectiveRoeOnTotalCash < negCashflowCalc.roe);
+
+  const negReport = createInvestmentReportData(
+    {
+      price: 8_000_000_000,
+      loanPcnt: 70,
+      interest: 11,
+      loanTerm: 20,
+      rent: 20_000_000,
+      appreciation: 6,
+      opexPcnt: 10,
+      forecastYears: 5,
+    },
+    negCashflowCalc,
+  );
+  assert.equal(
+    negReport.effectiveRoeOnTotalCash,
+    Number(negCashflowCalc.effectiveRoeOnTotalCash.toFixed(2)),
+  );
+  assert.ok(Boolean(negReport.formatTotalCashOutOfPocket));
+
+  // 4) buildStressScenario SSOT re-export & 3 branches
+  assert.equal(buildStressFromPolicyLoan, buildStressFromPaymentComparison);
+
+  // Branch 1: rental
+  const rentalScenario = buildStressFromPolicyLoan({
+    key: "plus2",
+    label: "+2%",
+    interestRate: 12,
+    monthlyPayment: 50_000_000,
+    netMonthlyRent: 20_000_000,
+  });
+  assert.equal(rentalScenario.pressureLevel, "high");
+
+  // Branch 2: owner-occupier with maxMonthlyPaymentBudget
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "base",
+      label: "Base",
+      interestRate: 10.5,
+      monthlyPayment: 34_000_000,
+      netMonthlyRent: 0,
+      maxMonthlyPaymentBudget: 40_000_000,
+    }).pressureLevel,
+    "positive",
+  );
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "plus2",
+      label: "+2%",
+      interestRate: 12.5,
+      monthlyPayment: 38_000_000,
+      netMonthlyRent: 0,
+      maxMonthlyPaymentBudget: 40_000_000,
+    }).pressureLevel,
+    "moderate",
+  );
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "plus4",
+      label: "+4%",
+      interestRate: 14.5,
+      monthlyPayment: 42_000_000,
+      netMonthlyRent: 0,
+      maxMonthlyPaymentBudget: 40_000_000,
+    }).pressureLevel,
+    "high",
+  );
+
+  // Branch 3: owner-occupier without maxMonthlyPaymentBudget
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "base",
+      label: "Base",
+      interestRate: 10.5,
+      monthlyPayment: 45_000_000,
+      netMonthlyRent: 0,
+    }).pressureLevel,
+    "positive",
+  );
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "plus2",
+      label: "+2%",
+      interestRate: 12.5,
+      monthlyPayment: 52_000_000,
+      netMonthlyRent: 0,
+    }).pressureLevel,
+    "moderate",
+  );
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "plus4",
+      label: "+4%",
+      interestRate: 14.5,
+      monthlyPayment: 60_000_000,
+      netMonthlyRent: 0,
+    }).pressureLevel,
+    "high",
+  );
+  assert.equal(
+    buildStressFromPolicyLoan({
+      key: "plus4",
+      label: "+4%",
+      interestRate: 14.5,
+      monthlyPayment: 0,
+      netMonthlyRent: 0,
+    }).pressureLevel,
+    "positive",
+  );
+});

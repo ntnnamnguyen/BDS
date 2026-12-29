@@ -358,6 +358,11 @@ export function FinancialLabLivingPanel({
           <MetricRow
             label="Lệ phí cấp sổ (~0,5%)"
             value={formatVND(breakdown.moveInOneTime.registrationAndTitleFee)}
+            hint={
+              breakdown.moveInOneTime.isRegistrationFeeCapped
+                ? "Đã áp trần 500 tr (NĐ 10/2022)"
+                : "Trần tối đa 500 tr"
+            }
           />
           <MetricRow
             label={`Nội thất (${selectedTierLabel})`}

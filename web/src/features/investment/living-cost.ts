@@ -7,6 +7,7 @@ export const INTERIOR_FINISH_COST_PER_SQM: Record<InteriorFinishTier, number> = 
 };
 
 export const DEFAULT_REGISTRATION_FEE_RATE_PERCENT = 0.5;
+export const MAX_REGISTRATION_FEE_VND = 500_000_000;
 export const DEFAULT_MANAGEMENT_FEE_PER_SQM = 18_000;
 export const DEFAULT_CAR_SLOTS = 1;
 export const DEFAULT_MOTORBIKE_SLOTS = 2;
@@ -32,6 +33,7 @@ export interface LivingCostBreakdown {
   moveInOneTime: {
     kpbtAmount: number;
     registrationAndTitleFee: number;
+    isRegistrationFeeCapped: boolean;
     interiorFinishCost: number;
     totalMoveInExtra: number;
     totalAllInCashUntilMoveIn: number;
@@ -83,8 +85,14 @@ export function calculateLivingCostBreakdown(
       ? input.customFinishCostPerSqm
       : INTERIOR_FINISH_COST_PER_SQM[input.finishTier];
 
-  const registrationAndTitleFee = Math.round(
+  const rawRegistrationFee = Math.round(
     propertyPrice * (registrationFeeRatePercent / 100),
+  );
+  const isRegistrationFeeCapped =
+    rawRegistrationFee > MAX_REGISTRATION_FEE_VND;
+  const registrationAndTitleFee = Math.min(
+    MAX_REGISTRATION_FEE_VND,
+    rawRegistrationFee,
   );
   const interiorFinishCost = Math.round(areaSqm * finishCostPerSqm);
   const totalMoveInExtra = kpbtAmount + registrationAndTitleFee + interiorFinishCost;
@@ -106,6 +114,7 @@ export function calculateLivingCostBreakdown(
     moveInOneTime: {
       kpbtAmount,
       registrationAndTitleFee,
+      isRegistrationFeeCapped,
       interiorFinishCost,
       totalMoveInExtra,
       totalAllInCashUntilMoveIn,
