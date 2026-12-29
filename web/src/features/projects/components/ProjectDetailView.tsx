@@ -3,6 +3,7 @@ import Link from "next/link";
 import { isPublicAnalyticsEnabled } from "@/components/analytics/Analytics";
 import { RelatedLinksGrid } from "@/components/ui/layout-compositions";
 import { safeAbsoluteHttpUrl } from "@/config/site";
+import type { PostSummary } from "@/features/insights/schemas";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import ProjectDetailTabs from "@/features/projects/blocks/ProjectDetailTabs";
 import {
@@ -15,6 +16,7 @@ import { FeaturedUnitsSection } from "@/features/projects/components/detail/Feat
 import { FieldInspectionSummarySection } from "@/features/projects/components/detail/FieldInspectionSummarySection";
 import { LegalDossierSection } from "@/features/projects/components/detail/LegalDossierSection";
 import { ProjectHeaderSection } from "@/features/projects/components/detail/ProjectHeaderSection";
+import { ProjectRelatedResourcesSection } from "@/features/projects/components/detail/ProjectRelatedResourcesSection";
 import { MobileProjectCtaBar } from "@/features/projects/components/MobileProjectCtaBar";
 import { ProjectViewObserver } from "@/features/projects/components/ProjectViewObserver";
 import { extractLatestFieldInspection } from "@/features/projects/field-log";
@@ -23,6 +25,7 @@ import {
   normalizeLegalDossier,
   summarizeLegalDossier,
 } from "@/features/projects/legal-dossier";
+import type { ProjectRelatedLinkItem } from "@/features/projects/related";
 import type {
   FloorPlanBlockData,
   ProjectBlock,
@@ -42,6 +45,8 @@ interface ProjectDetailViewProps {
   initialUnitId?: string;
   salesPolicy?: ProjectSalesPolicyVersion | null;
   activePolicyVersionCode?: string | null;
+  relatedProjects?: readonly ProjectRelatedLinkItem[];
+  relatedArticles?: readonly PostSummary[];
 }
 
 export function ProjectDetailView({
@@ -52,6 +57,8 @@ export function ProjectDetailView({
   initialUnitId,
   salesPolicy = null,
   activePolicyVersionCode = null,
+  relatedProjects = [],
+  relatedArticles = [],
 }: ProjectDetailViewProps) {
   const issues =
     preview && project.publicationStatus !== "PUBLISHED"
@@ -184,6 +191,7 @@ export function ProjectDetailView({
             <FieldInspectionSummarySection inspection={latestFieldInspection} />
 
             <LegalDossierSection
+              projectName={project.name}
               legalStatus={project.legalStatus}
               legalCheckedAt={project.legalCheckedAt}
               legalSourceUrl={legalSourceUrl}
@@ -227,6 +235,13 @@ export function ProjectDetailView({
           leadMockConfig,
           salesStatus: project.salesStatus,
         }}
+      />
+
+      <ProjectRelatedResourcesSection
+        currentProjectSlug={project.slug}
+        currentProjectName={project.name}
+        relatedArticles={relatedArticles}
+        relatedProjects={relatedProjects}
       />
 
       <section className="border-t border-tlc-brand-gold/40 bg-tlc-surface px-4 py-10 sm:px-6 lg:px-8">

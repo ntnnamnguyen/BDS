@@ -12,6 +12,7 @@ import { formatViDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface LegalDossierSectionProps {
+  projectName?: string;
   legalStatus: string | null;
   legalCheckedAt: string | null | undefined;
   legalSourceUrl: string | null;
@@ -21,12 +22,21 @@ interface LegalDossierSectionProps {
 
 /** Six-milestone legal verification dossier section with R2 evidence links. */
 export function LegalDossierSection({
+  projectName,
   legalStatus,
   legalCheckedAt,
   legalSourceUrl,
   normalizedLegalDossier,
   legalSummary,
 }: LegalDossierSectionProps) {
+  const verifiedMilestonesWithDocs =
+    normalizedLegalDossier?.milestones.filter(
+      (milestone) =>
+        milestone.status === "VERIFIED" &&
+        Boolean(milestone.documentNumber?.trim()),
+    ) ?? [];
+  const trimmedProjectName = projectName?.trim();
+
   return (
     <section
       className="scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-5 dark:bg-tlc-surface"
@@ -35,9 +45,11 @@ export function LegalDossierSection({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tlc-border pb-3">
         <h2
           id="legal-dossier-heading"
-          className="scroll-mt-24 font-heading text-lg font-medium text-tlc-ink sm:text-xl"
+          className="min-w-0 scroll-mt-24 break-words font-heading text-lg font-medium text-tlc-ink sm:text-xl"
         >
-          Hồ sơ pháp lý 6 cột mốc
+          {trimmedProjectName
+            ? `Hồ sơ pháp lý 6 mốc · ${trimmedProjectName}`
+            : "Hồ sơ pháp lý 6 cột mốc"}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span className="font-heading italic tabular-nums text-tlc-muted">
@@ -65,6 +77,38 @@ export function LegalDossierSection({
             <p className="text-xs leading-relaxed text-tlc-body sm:text-[13px]">
               {normalizedLegalDossier.summaryNote}
             </p>
+          )}
+
+          {verifiedMilestonesWithDocs.length > 0 && (
+            <ul
+              data-legal-verified-summary="true"
+              className="divide-y divide-tlc-border rounded-[4px] border border-tlc-border bg-tlc-surface/60 text-xs dark:bg-tlc-elevated/60"
+            >
+              {verifiedMilestonesWithDocs.map((milestone) => {
+                const definition = LEGAL_MILESTONE_DEFINITIONS.find(
+                  (def) => def.key === milestone.key,
+                );
+                const shortTitle = definition?.shortLabel ?? milestone.label;
+                return (
+                  <li
+                    key={`summary-${milestone.key}`}
+                    className="flex min-w-0 flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+                  >
+                    <span className="min-w-0 text-tlc-muted">{shortTitle}</span>
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 sm:justify-end">
+                      <span className="min-w-0 break-words font-medium tabular-nums text-tlc-ink">
+                        {milestone.documentNumber}
+                      </span>
+                      {milestone.issuedAt && (
+                        <span className="shrink-0 whitespace-nowrap tabular-nums text-tlc-muted">
+                          {milestone.issuedAt}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
           <div>

@@ -25,6 +25,9 @@ import {
   slugifyVietnamese,
 } from "@/lib/format";
 import { getPostIndexabilityIssues, isPostIndexable } from "@/features/insights/editorial";
+import { rankRelatedArticlesForProject } from "@/features/insights/related";
+import type { PostSummary } from "@/features/insights/schemas";
+import { rankRelatedProjects } from "@/features/projects/related";
 import {
   ANALYSIS_PARAM_BOUNDS,
   buildAnalysisSharePath,
@@ -7604,4 +7607,343 @@ test("SPEC financial-p0-golive-fixes: registration cap 500M, owner-occupier stre
     }).pressureLevel,
     "positive",
   );
+});
+
+test("Compare cashflow & advisor parity: uses policy defaultOpportunityRatePercent and labels full-term PV delta", async () => {
+  const { projectSalesPolicyVersionSchema } = await import(
+    "@/features/investment/policy-schema"
+  );
+  const { evaluatePaymentScheme } = await import(
+    "@/features/investment/policy-engine"
+  );
+  const { evaluateComparisonItemCashflow } = await import(
+    "@/features/projects/compare-cashflow"
+  );
+  const { evaluateProjectCrossPaymentAdvice } = await import(
+    "@/features/projects/compare-advisor"
+  );
+  type ComparisonItem = Parameters<
+    typeof evaluateProjectCrossPaymentAdvice
+  >[0]["item"];
+
+  const makePolicy = (defaultOpportunityRatePercent: number) =>
+    projectSalesPolicyVersionSchema.parse({
+      versionCode: `CMP-R-${defaultOpportunityRatePercent}`,
+      title: "Chính sách kiểm thử parity",
+      status: "ACTIVE",
+      defaultParams: {
+        defaultOpportunityRatePercent,
+      },
+      schemes: [
+        {
+          code: "tts_95",
+          name: "Thanh toán sớm 95%",
+          category: "EARLY_PAYMENT",
+          discounts: [
+            { order: 1, label: "CK TTS", kind: "PERCENT", base: "WITH_VAT", value: 10 },
+          ],
+          kpbtPercent: 2,
+          kpbtBase: "BEFORE_VAT_LIST",
+          installments: [
+            { order: 1, label: "Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 95, isContractSigningMilestone: true },
+            { order: 2, label: "Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5, includeKpbt: true },
+          ],
+        },
+        {
+          code: "htls_70",
+          name: "Vay 70% HTLS 24 tháng",
+          category: "HTLS_LOAN",
+          kpbtPercent: 2,
+          kpbtBase: "BEFORE_VAT_LIST",
+          loanConfig: {
+            maxLtvPercent: 70,
+            htlsLtvPercent: 70,
+            htlsMonths: 24,
+            htlsRate: 0,
+            floatingInterestRate: 10.5,
+            loanTermYears: 20,
+            prepaymentFeePercent: 0,
+          },
+          installments: [
+            { order: 1, label: "Ký HĐMB", timing: { kind: "MILESTONE_EVENT", monthOffset: 0 }, buyerPercent: 20, isContractSigningMilestone: true },
+            { order: 2, label: "Giải ngân", timing: { kind: "MILESTONE_EVENT", monthOffset: 1 }, buyerPercent: 0, bankPercent: 70 },
+            { order: 3, label: "Bàn giao", timing: { kind: "MILESTONE_EVENT", monthOffset: 24 }, buyerPercent: 5, includeKpbt: true, isHandoverMilestone: true },
+            { order: 4, label: "Sổ hồng", timing: { kind: "MILESTONE_EVENT", monthOffset: 30 }, buyerPercent: 5 },
+          ],
+        },
+      ],
+    });
+
+  const policy6 = makePolicy(6);
+  const policy10 = makePolicy(10);
+  const unit = {
+    id: "u-2pn",
+    label: "2PN 80 m²",
+    unitType: "2PN",
+    areaSqm: 80,
+    estimatedPrice: 6_000_000_000,
+    estimatedRentMonthly: 0,
+  };
+
+  // 1) compare-cashflow honors policy defaultParams.defaultOpportunityRatePercent
+  const cf6 = evaluateComparisonItemCashflow({
+    policySource: { activePolicy: policy6, financialLabData: null },
+    selectableUnits: [unit],
+    representativeUnitId: unit.id,
+    paymentMode: "htls_loan",
+  });
+  const cf10 = evaluateComparisonItemCashflow({
+    policySource: { activePolicy: policy10, financialLabData: null },
+    selectableUnits: [unit],
+    representativeUnitId: unit.id,
+    paymentMode: "htls_loan",
+  });
+  const expectedPv10 = Math.round(
+    evaluatePaymentScheme({
+      scheme: policy10.schemes[1]!,
+      listedPriceWithVat: 6_000_000_000,
+      unitType: "2PN",
+      monthlyRent: 0,
+      opexPercent: 10,
+      opportunityRatePercent: 10,
+    }).pvCost,
+  );
+  assert.equal(cf10.presentValueCost, expectedPv10);
+  assert.notEqual(cf10.presentValueCost, cf6.presentValueCost);
+
+  // 2) compare-advisor appends "(vay hết kỳ)" on full-term HTLS PV delta reason
+  const item: ComparisonItem = {
+    id: "cmp-parity",
+    slug: "cmp-parity",
+    name: "Dự án kiểm thử",
+    productType: "APARTMENT",
+    productTypeLabel: "Chung cư",
+    location: "Tây Hồ, Hà Nội",
+    thumbnailUrl: null,
+    photoTakenAt: null,
+    salesStatus: "OPEN_FOR_SALE",
+    salesStatusLabel: "Đang mở bán",
+    handoverLabel: null,
+    priceRange: null,
+    priceAsOf: null,
+    referencePricePerSqm: null,
+    pricePerSqmRange: null,
+    expectedYield: null,
+    yieldAssumptions: null,
+    salesPolicySummary: null,
+    legalStatus: null,
+    legalCheckedAt: null,
+    legalVerifiedCount: null,
+    legalApplicableCount: null,
+    legalCompletionPercent: null,
+    zoneCount: 1,
+    towerCount: 1,
+    unitDensitySummary: null,
+    elevatorSummary: null,
+    floorsSummary: null,
+    areaRangeSqm: { min: 80, max: 80 },
+    areaRangeLabel: "80 m²",
+    unitTypes: ["2PN"],
+    hasFinancialLab: true,
+    cashflowPolicySource: { activePolicy: policy6, financialLabData: null },
+    unitBreakdowns: {},
+    activeUnitBreakdown: {
+      category: "2pn",
+      matchedCount: 1,
+      totalPriceRange: { min: 6_000_000_000, max: 6_000_000_000 },
+      totalPriceLabel: "6 tỷ",
+      estimatedEquityRange: null,
+      estimatedEquityLabel: null,
+      equityRatioPercent: 30,
+      equitySource: "ACTIVE_POLICY",
+      referencePricePerSqm: 75_000_000,
+      pricePerSqmRange: { min: 75_000_000, max: 75_000_000 },
+      areaRangeSqm: { min: 80, max: 80 },
+      areaRangeLabel: "80 m²",
+      representativeUnitId: unit.id,
+      selectableUnits: [unit],
+      source: "FLOOR_PLAN",
+    },
+    pros: [],
+    cons: [],
+    notSuitableFor: [],
+    investmentTarget: null,
+  };
+
+  const advice = evaluateProjectCrossPaymentAdvice({
+    item,
+    activeUnitCategory: "2pn",
+    currentPaymentMode: "htls_loan",
+    currentUnitId: unit.id,
+    budget: {
+      maxEquityUntilContract: 6_500_000_000,
+      maxMonthlyPayment: 80_000_000,
+    },
+  });
+  assert.equal(advice.tier, "safe_fit");
+  assert.equal(advice.recommendedMode, "early_payment");
+  assert.ok(
+    advice.reasons.some(
+      (r) =>
+        r.includes("Vay HTLS: chi phí quy đổi cao hơn") &&
+        r.includes("(vay hết kỳ)"),
+    ),
+    `Expected full-term label in reasons, got: ${JSON.stringify(advice.reasons)}`,
+  );
+});
+
+test("rankRelatedArticlesForProject prioritizes direct project links, resolves underscore areaKey aliases, enforces indexability, and omits content", () => {
+  const makePost = (overrides: Partial<PostSummary>): PostSummary => ({
+    slug: "bai-viet-mau",
+    title: "Phân tích chung",
+    date: "2026-12-01",
+    updated: "2026-12-20",
+    category: "Thị trường",
+    author: "Nguyễn Thế Nam",
+    authorUrl: "/about",
+    reviewer: "Ban thẩm định",
+    reviewerUrl: "/methodology",
+    readTime: "6 phút đọc",
+    excerpt: "Mô tả ngắn",
+    summary: "Tóm tắt đủ dài trên 40 ký tự để đạt chuẩn biên tập và kiểm thử xếp hạng.",
+    methodology: "Đối chiếu dữ liệu tháng 12/2026.",
+    sources: [{ title: "Nguồn gốc", url: "https://example.com/source" }],
+    indexable: true,
+    cover: "https://media.hosochungcu.com/cover.webp",
+    ...overrides,
+  });
+
+  const ranked = rankRelatedArticlesForProject(
+    [
+      {
+        summary: makePost({
+          slug: "tin-ngoai-giao-doan",
+          title: "Biến động hạ tầng Ngoại Giao Đoàn 2026",
+          updated: "2026-12-25",
+        }),
+        content: "Bài viết chỉ đề cập khu vực.",
+      },
+      {
+        summary: makePost({
+          slug: "khong-du-dieu-kien",
+          title: "Bài chưa duyệt index",
+          indexable: false,
+        }),
+        content: "Có link /projects/starlake-k8ct1 nhưng indexable=false.",
+      },
+      {
+        summary: makePost({
+          slug: "nhac-ten-du-an",
+          title: "Góc nhìn dự án Starlake K8CT1 cuối năm",
+          updated: "2026-12-21",
+        }),
+        content: "Nhắc tên không có đường dẫn trực tiếp.",
+      },
+      {
+        summary: makePost({
+          slug: "so-sanh-truc-tiep",
+          title: "Đặt lên bàn cân hai phân khu Tây Hồ Tây",
+          updated: "2026-12-19",
+        }),
+        content: "Xem thêm [hồ sơ gốc](/projects/starlake-k8ct1) để kiểm chứng.",
+      },
+      {
+        summary: makePost({
+          slug: "slug-tuong-tu-khong-trung",
+          title: "Phân tích chung",
+          excerpt: "Không liên quan",
+        }),
+        content: "Xem [dự án khác](/projects/starlake-k8ct1-phase-2).",
+      },
+    ],
+    {
+      projectSlug: "starlake-k8ct1",
+      projectName: "Starlake K8CT1",
+      areaKey: "ngoai_giao_doan",
+      limit: 3,
+    },
+  );
+
+  assert.deepEqual(
+    ranked.map((post) => post.slug),
+    ["so-sanh-truc-tiep", "nhac-ten-du-an", "tin-ngoai-giao-doan"],
+  );
+  for (const post of ranked) {
+    assert.equal("content" in post, false);
+  }
+});
+
+test("rankRelatedProjects excludes self, filters incomplete/non-published rows, and prioritizes same areaKey then productType", () => {
+  const makeCompleteProject = (
+    overrides: Partial<ProjectSummary>,
+  ): ProjectSummary => ({
+    id: "proj-default",
+    slug: "proj-default",
+    name: "Dự án mẫu",
+    description:
+      "Dự án căn hộ hoàn chỉnh thông tin trên 80 ký tự phục vụ kiểm thử xếp hạng liên kết dự án cùng khu vực.",
+    thumbnailUrl: "https://media.hosochungcu.com/cover.webp",
+    previewImages: ["https://media.hosochungcu.com/cover.webp"],
+    publicationStatus: "PUBLISHED",
+    contentVersion: 1,
+    productType: "APARTMENT",
+    salesStatus: "OPEN_FOR_SALE",
+    handoverTime: "Q4/2028",
+    location: "Tây Hồ, Hà Nội",
+    areaKey: "starlake",
+    priceRange: "150 – 180 triệu/m²",
+    minPriceBillion: 10,
+    maxPriceBillion: 20,
+    photoTakenAt: "2026-12",
+    legalStatus: "Đủ điều kiện bán nhà ở hình thành trong tương lai",
+    legalSourceUrl: "https://example.com/legal",
+    legalCheckedAt: "2026-12-01T00:00:00.000Z",
+    legalDossier: null,
+    priceAsOf: "2026-12-01T00:00:00.000Z",
+    expectedYield: "3,0%/năm",
+    yieldAssumptions: "Giả định khảo sát giá thuê khu vực tháng 12/2026.",
+    analystName: "Nguyễn Thế Nam",
+    reviewerName: "Ban thẩm định",
+    commercialDisclosure: "Đánh giá độc lập không nhận phí xếp hạng.",
+    imageRightsConfirmed: true,
+    features: [],
+    tags: [],
+    analysis: {
+      pros: ["Vị trí thuận lợi"],
+      cons: ["Giá vốn cao"],
+      investmentTarget: "Ở thực dài hạn",
+      notSuitableFor: [],
+    },
+    featured: false,
+    sortOrder: 0,
+    seoTitle: null,
+    seoDescription: null,
+    publishedAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    ...overrides,
+  });
+
+  const ranked = rankRelatedProjects(
+    [
+      makeCompleteProject({ id: "self", slug: "self", name: "Self", areaKey: "starlake" }),
+      makeCompleteProject({ id: "draft", slug: "draft", publicationStatus: "DRAFT", areaKey: "starlake" }),
+      makeCompleteProject({ id: "incomplete", slug: "incomplete", areaKey: "starlake", imageRightsConfirmed: false }),
+      makeCompleteProject({ id: "other-lowrise", slug: "other-lowrise", name: "Lowrise", areaKey: "long_bien", productType: "LOW_RISE" }),
+      makeCompleteProject({ id: "other-apt", slug: "other-apt", name: "Other Apt", areaKey: "ciputra", productType: "APARTMENT" }),
+      makeCompleteProject({ id: "same-area", slug: "same-area", name: "Same Area", areaKey: "starlake", productType: "LOW_RISE" }),
+    ],
+    {
+      excludeProjectId: "self",
+      areaKey: "starlake",
+      productType: "APARTMENT",
+      limit: 2,
+    },
+  );
+
+  assert.deepEqual(
+    ranked.map((item) => item.id),
+    ["same-area", "other-apt"],
+  );
+  assert.equal(ranked[0]?.productType, "LOW_RISE");
+  assert.equal(ranked[1]?.productType, "APARTMENT");
 });

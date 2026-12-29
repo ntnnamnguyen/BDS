@@ -5,7 +5,15 @@ import {
   type ResolvedSiteContact,
 } from "@/config/site";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
+import {
+  collectLatestFieldPhotos,
+  resolveGallerySourceType,
+} from "@/features/projects/field-log";
 import { formatLegalDossierProgressLabel } from "@/features/projects/legal-dossier";
+import {
+  boundedCoord,
+  extractCoordinatesFromBlocks,
+} from "@/features/projects/location";
 import type { ProjectDetail } from "@/features/projects/schemas";
 import { isSafeNavigationHref } from "@/lib/format";
 import { resolveSocialRasterImageUrl } from "@/lib/seo/metadata";
@@ -28,7 +36,9 @@ export function serializeJsonLd(value: unknown): string {
 export function resolveSafeSchemaImageUrl(
   path: string | null | undefined,
 ): string | null {
-  return resolveSocialRasterImageUrl(path);
+  const trimmed = path?.trim();
+  if (!trimmed || trimmed.startsWith("//")) return null;
+  return resolveSocialRasterImageUrl(trimmed);
 }
 
 const EDITORIAL_TEAM_AUTHOR_PATTERN =
@@ -284,7 +294,79 @@ function buildProjectAdditionalProperties(
   return props;
 }
 
-/** Tạo RealEstateListing JSON-LD đầy đủ kèm AggregateOffer/Offer và thuộc tính kiểm chứng. */
+/**
+ * Collects unique, safe absolute raster image URLs for RealEstateListing JSON-LD.
+ * Order: thumbnailUrl -> latest field photos -> gallery actual photos -> remaining gallery images.
+ */
+export function resolveSafeProjectSchemaImages(
+  project: ProjectDetail,
+  maxCount = 6,
+): string[] {
+  const limit = Math.max(1, maxCount);
+  const collected: string[] = [];
+  const seen = new Set<string>();
+
+  const pushSafe = (raw: string | null | undefined) => {
+    if (collected.length >= limit) return;
+    const safeUrl = resolveSafeSchemaImageUrl(raw);
+    if (!safeUrl || seen.has(safeUrl)) return;
+    seen.add(safeUrl);
+    collected.push(safeUrl);
+  };
+
+  pushSafe(project.thumbnailUrl);
+
+  const blocks = project.page?.blocks;
+  for (const fieldPhoto of collectLatestFieldPhotos(blocks, limit)) {
+    pushSafe(fieldPhoto.src);
+    if (collected.length >= limit) return collected;
+  }
+
+  const actualGalleryUrls: string[] = [];
+  const otherGalleryUrls: string[] = [];
+  if (Array.isArray(blocks)) {
+    for (const block of blocks) {
+      if (block.type !== "IMAGE_GALLERY") continue;
+      for (const item of block.data.images) {
+        if (!item?.url) continue;
+        if (resolveGallerySourceType(item) === "actual") {
+          actualGalleryUrls.push(item.url);
+        } else {
+          otherGalleryUrls.push(item.url);
+        }
+      }
+    }
+  }
+
+  for (const url of [...actualGalleryUrls, ...otherGalleryUrls]) {
+    pushSafe(url);
+    if (collected.length >= limit) return collected;
+  }
+
+  return collected;
+}
+
+function resolveExactProjectGeoCoordinates(
+  project: ProjectDetail,
+): { "@type": "GeoCoordinates"; latitude: number; longitude: number } | null {
+  const candidate =
+    project.coordinates && project.coordinates.approximate !== true
+      ? project.coordinates
+      : extractCoordinatesFromBlocks(project.page?.blocks);
+
+  if (!candidate) return null;
+  const lat = boundedCoord(candidate.lat, -90, 90);
+  const lng = boundedCoord(candidate.lng, -180, 180);
+  if (lat === null || lng === null) return null;
+
+  return {
+    "@type": "GeoCoordinates",
+    latitude: lat,
+    longitude: lng,
+  };
+}
+
+/** Tạo RealEstateListing JSON-LD đầy đủ kèm AggregateOffer/Offer, GeoCoordinates chính xác và mảng ảnh sạch. */
 export function createProjectListingSchema({
   project,
   activeSalesPolicy = null,
@@ -294,20 +376,36 @@ export function createProjectListingSchema({
 }) {
   const canonical = absoluteUrl(`/projects/${project.slug}`);
   const offerRange = buildProjectOfferSchema(project, canonical);
-  const listingImage = resolveSafeSchemaImageUrl(project.thumbnailUrl);
-  const aboutEntity = project.location?.trim()
-    ? {
-        "@type":
-          project.productType === "LOW_RISE" ? "Residence" : "ApartmentComplex",
-        name: project.name,
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: project.location.trim(),
-          addressLocality: siteConfig.areaServed,
-          addressCountry: "VN",
-        },
-      }
-    : undefined;
+  const listingImages = resolveSafeProjectSchemaImages(project);
+  const imageField =
+    listingImages.length === 1
+      ? listingImages[0]
+      : listingImages.length > 1
+        ? listingImages
+        : undefined;
+  const geo = resolveExactProjectGeoCoordinates(project);
+  const trimmedLocation = project.location?.trim() || "";
+  const aboutEntity =
+    trimmedLocation || geo
+      ? {
+          "@type":
+            project.productType === "LOW_RISE"
+              ? "Residence"
+              : "ApartmentComplex",
+          name: project.name,
+          ...(trimmedLocation
+            ? {
+                address: {
+                  "@type": "PostalAddress",
+                  streetAddress: trimmedLocation,
+                  addressLocality: siteConfig.areaServed,
+                  addressCountry: "VN",
+                },
+              }
+            : {}),
+          ...(geo ? { geo } : {}),
+        }
+      : undefined;
   const additionalProperty = buildProjectAdditionalProperties(
     project,
     activeSalesPolicy,
@@ -319,7 +417,7 @@ export function createProjectListingSchema({
     name: project.name,
     description: project.description ?? undefined,
     url: canonical,
-    ...(listingImage ? { image: listingImage } : {}),
+    ...(imageField ? { image: imageField } : {}),
     ...(aboutEntity ? { about: aboutEntity } : {}),
     ...(offerRange ? { offers: offerRange } : {}),
     ...(additionalProperty.length > 0 ? { additionalProperty } : {}),

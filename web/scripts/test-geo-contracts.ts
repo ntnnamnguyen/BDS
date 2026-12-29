@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import robots from "@/app/robots";
-import { absoluteUrl } from "@/config/site";
+import { absoluteUrl, safeAbsoluteHttpUrl } from "@/config/site";
 import type { PostMetadata, PostSummary } from "@/features/insights/schemas";
 import type { ProjectSalesPolicyVersion } from "@/features/investment/policy-schema";
 import type {
@@ -25,8 +25,10 @@ import {
 import {
   createAnalysisToolSchema,
   createProjectListingSchema,
+  resolveSafeProjectSchemaImages,
   serializeJsonLd,
 } from "@/lib/seo/json-ld";
+import { resolveSocialRasterImageUrl } from "@/lib/seo/metadata";
 
 function createSampleProjectSummary(): ProjectSummary {
   return {
@@ -875,4 +877,214 @@ test("9. Static anti-leak guard confirms GEO files never access sensitive tables
       );
     }
   }
+});
+
+test("10. RealEstateListing JSON-LD emits exact GeoCoordinates (blocking approximate fallback) and safe raster image array", () => {
+  const base = createSampleProjectDetail();
+
+  // Single thumbnail only -> image remains string for backward compatibility
+  const singleImageListing = createProjectListingSchema({
+    project: {
+      ...base,
+      coordinates: { lat: 21.054692, lng: 105.803082, approximate: false },
+    },
+  });
+  assert.equal(
+    singleImageListing.image,
+    "https://media.hosochungcu.com/starlake-cover.jpg",
+  );
+  assert.deepEqual(singleImageListing.about?.geo, {
+    "@type": "GeoCoordinates",
+    latitude: 21.054692,
+    longitude: 105.803082,
+  });
+
+  // Approximate coordinates without LOCATION block -> MUST omit about.geo
+  const approxListing = createProjectListingSchema({
+    project: {
+      ...base,
+      coordinates: { lat: 21.03, lng: 105.82, approximate: true },
+      page: { version: 2, blocks: [] },
+    },
+  });
+  assert.equal("geo" in (approxListing.about ?? {}), false);
+
+  // Approximate project.coordinates + valid LOCATION block -> fall back to block coords
+  const blockFallbackListing = createProjectListingSchema({
+    project: {
+      ...base,
+      location: null,
+      coordinates: { lat: 21.03, lng: 105.82, approximate: true },
+      page: {
+        version: 2,
+        blocks: [
+          {
+            id: "loc-1",
+            type: "LOCATION",
+            data: {
+              tagline: "Vị trí",
+              heading: "Vị trí thực tế",
+              description: "Mô tả",
+              mapConfig: {
+                lat: 21.079256,
+                lng: 105.801336,
+                zoom: 15,
+                style: "minimal-light",
+                address: "Ciputra",
+              },
+              poiGroups: [],
+              highlights: [],
+            },
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(blockFallbackListing.about?.["@type"], "ApartmentComplex");
+  assert.equal(blockFallbackListing.about?.name, base.name);
+  assert.equal("address" in (blockFallbackListing.about ?? {}), false);
+  assert.deepEqual(blockFallbackListing.about?.geo, {
+    "@type": "GeoCoordinates",
+    latitude: 21.079256,
+    longitude: 105.801336,
+  });
+
+  // Multiple image sources: thumbnail -> field_log actual -> gallery actual -> gallery render; drop .svg & unsafe
+  const enrichedProject: ProjectDetail = {
+    ...base,
+    thumbnailUrl: "https://media.hosochungcu.com/cover.webp",
+    page: {
+      version: 2,
+      blocks: [
+        {
+          id: "tl-1",
+          type: "TIMELINE_PROGRESS",
+          data: {
+            heading: "Tiến độ",
+            subHeading: "Thực địa",
+            currentStatus: "Đang thi công",
+            steps: [
+              {
+                id: "s-1",
+                date: "09/12/2026",
+                title: "Khảo sát",
+                status: "ongoing",
+                kind: "field_log",
+                images: [
+                  {
+                    src: "https://media.hosochungcu.com/field-01.webp",
+                    alt: "Flycam 1",
+                  },
+                  {
+                    src: "https://media.hosochungcu.com/bad.svg",
+                    alt: "Blocked SVG",
+                  },
+                  {
+                    src: "//evil.example/hijack.webp",
+                    alt: "Unsafe scheme-relative",
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        {
+          id: "gal-1",
+          type: "IMAGE_GALLERY",
+          data: {
+            layout: "grid",
+            aspectRatio: "video",
+            images: [
+              {
+                id: "g-render",
+                url: "https://media.hosochungcu.com/render-01.webp",
+                alt: "Render 1",
+                sourceType: "render",
+              },
+              {
+                id: "g-actual",
+                url: "https://media.hosochungcu.com/gallery-actual.webp",
+                alt: "Actual 1",
+                sourceType: "actual",
+              },
+              {
+                id: "g-dup",
+                url: "https://media.hosochungcu.com/cover.webp",
+                alt: "Duplicate cover",
+              },
+              {
+                id: "g-svg",
+                url: "/images/project-fallback.svg",
+                alt: "Fallback SVG",
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  const resolvedImages = resolveSafeProjectSchemaImages(enrichedProject);
+  assert.deepEqual(resolvedImages, [
+    "https://media.hosochungcu.com/cover.webp",
+    "https://media.hosochungcu.com/field-01.webp",
+    "https://media.hosochungcu.com/gallery-actual.webp",
+    "https://media.hosochungcu.com/render-01.webp",
+  ]);
+  const multiImageListing = createProjectListingSchema({
+    project: enrichedProject,
+  });
+  assert.deepEqual(multiImageListing.image, resolvedImages);
+});
+
+test("11. safeAbsoluteHttpUrl blocks protocol-relative, backslash, control-char, empty, and non-http URLs", () => {
+  const blockedInputs = [
+    "//evil.example/hijack.webp",
+    "  //evil.example/path",
+    "//hosochungcu.com/same-host",
+    "\\\\evil.example/path",
+    "/\\evil.example/path",
+    "\\/evil.example/path",
+    "/\t/evil.example/path",
+    "http:evil.example",
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "",
+    "   ",
+  ];
+
+  for (const input of blockedInputs) {
+    assert.equal(
+      safeAbsoluteHttpUrl(input),
+      null,
+      `Expected safeAbsoluteHttpUrl(${JSON.stringify(input)}) to return null`,
+    );
+  }
+
+  assert.equal(safeAbsoluteHttpUrl("/"), absoluteUrl("/"));
+  assert.equal(
+    safeAbsoluteHttpUrl("/projects/starlake-the-prime-k8ct1"),
+    absoluteUrl("/projects/starlake-the-prime-k8ct1"),
+  );
+  assert.equal(
+    safeAbsoluteHttpUrl("/api/media/ho-so-chung-cu/2026/12/a.webp"),
+    absoluteUrl("/api/media/ho-so-chung-cu/2026/12/a.webp"),
+  );
+  assert.equal(
+    safeAbsoluteHttpUrl("https://starlake-hanoi.com/project_legal/"),
+    "https://starlake-hanoi.com/project_legal/",
+  );
+  assert.equal(
+    safeAbsoluteHttpUrl("http://example.com/doc?a=1"),
+    "http://example.com/doc?a=1",
+  );
+
+  assert.throws(() => absoluteUrl("//evil.example/hijack"));
+
+  assert.equal(resolveSocialRasterImageUrl("//evil.example/og.webp"), null);
+  assert.equal(
+    resolveSocialRasterImageUrl("/api/media/og.webp"),
+    absoluteUrl("/api/media/og.webp"),
+  );
+  assert.equal(resolveSocialRasterImageUrl("/images/fallback.svg"), null);
 });

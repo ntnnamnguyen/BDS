@@ -2,16 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-function parseDbArg(argv) {
+function parseArgs(argv) {
+  let dbArg = null;
+  let listOnly = false;
+
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === "--list") {
+      listOnly = true;
+      continue;
+    }
     if (arg === "--db") {
       const value = argv[i + 1];
       if (!value || value.startsWith("-")) {
         console.error("Missing path value after --db.");
         process.exit(1);
       }
-      return value;
+      dbArg = value;
+      i += 1;
+      continue;
     }
     if (arg.startsWith("--db=")) {
       const value = arg.slice("--db=".length);
@@ -19,16 +28,42 @@ function parseDbArg(argv) {
         console.error("Missing path value for --db=<path>.");
         process.exit(1);
       }
-      return value;
+      dbArg = value;
+      continue;
+    }
+    if (arg.startsWith("-")) {
+      console.error(`Unknown flag: ${arg}`);
+      process.exit(1);
     }
   }
-  return null;
+
+  return { dbArg, listOnly };
 }
 
-function resolveTargetDatabases(baseDir, dbArg) {
+function isInitializedDatabase(dbPath) {
+  let db = null;
+  try {
+    db = new DatabaseSync(dbPath, { readOnly: true });
+    return hasTable(db, "d1_migrations") || hasTable(db, "projects");
+  } catch {
+    return false;
+  } finally {
+    if (db) {
+      db.close();
+    }
+  }
+}
+
+function resolveTargetDatabases(baseDir, dbArg, listOnly) {
   if (dbArg !== null) {
     const resolvedDbPath = path.resolve(baseDir, dbArg);
-    fs.mkdirSync(path.dirname(resolvedDbPath), { recursive: true });
+    if (listOnly && !fs.existsSync(resolvedDbPath)) {
+      console.error(`Local D1 database file not found: ${resolvedDbPath}`);
+      process.exit(1);
+    }
+    if (!listOnly) {
+      fs.mkdirSync(path.dirname(resolvedDbPath), { recursive: true });
+    }
     return [resolvedDbPath];
   }
 
@@ -48,16 +83,25 @@ function resolveTargetDatabases(baseDir, dbArg) {
     process.exit(1);
   }
 
-  const sqliteFiles = fs
+  const sqlitePaths = fs
     .readdirSync(d1StateDir)
-    .filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite");
+    .filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite")
+    .sort()
+    .map((name) => path.join(d1StateDir, name));
 
-  if (sqliteFiles.length === 0) {
+  if (sqlitePaths.length === 0) {
     console.error("No Miniflare D1 .sqlite database file found under", d1StateDir);
     process.exit(1);
   }
 
-  return sqliteFiles.map((name) => path.join(d1StateDir, name));
+  if (sqlitePaths.length > 1) {
+    const initialized = sqlitePaths.filter(isInitializedDatabase);
+    if (initialized.length > 0) {
+      return initialized;
+    }
+  }
+
+  return sqlitePaths;
 }
 
 function hasTable(db, tableName) {
@@ -110,14 +154,45 @@ function shouldSkipLegacyMigration(db, file) {
 }
 
 const root = process.cwd();
-const dbArg = parseDbArg(process.argv.slice(2));
-const targetDbPaths = resolveTargetDatabases(root, dbArg);
+const { dbArg, listOnly } = parseArgs(process.argv.slice(2));
+const targetDbPaths = resolveTargetDatabases(root, dbArg, listOnly);
 
 const migrationsDir = path.join(root, "prisma", "migrations");
 const migrationFiles = fs
   .readdirSync(migrationsDir)
   .filter((name) => name.endsWith(".sql"))
   .sort();
+
+if (listOnly) {
+  const reports = targetDbPaths.map((dbPath) => {
+    const db = new DatabaseSync(dbPath, { readOnly: true });
+    try {
+      const appliedMigrations = hasTable(db, "d1_migrations")
+        ? new Set(
+            db
+              .prepare('SELECT "name" FROM "d1_migrations"')
+              .all()
+              .map((row) => String(row.name)),
+          )
+        : new Set();
+      const unapplied = migrationFiles.filter(
+        (file) => !appliedMigrations.has(file),
+      );
+      return {
+        database: path.basename(dbPath),
+        appliedCount: appliedMigrations.size,
+        totalCount: migrationFiles.length,
+        unapplied,
+      };
+    } finally {
+      db.close();
+    }
+  });
+  console.log(
+    JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2),
+  );
+  process.exit(0);
+}
 
 for (const dbPath of targetDbPaths) {
   const db = new DatabaseSync(dbPath);

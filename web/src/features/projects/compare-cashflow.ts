@@ -597,6 +597,8 @@ export function evaluateComparisonItemCashflow(
         unitType: unit?.unitType ?? null,
         monthlyRent: unitRent,
         opexPercent: UNIT_OPEX_PERCENT,
+        opportunityRatePercent:
+          resolvedPolicy.defaultParams?.defaultOpportunityRatePercent ?? 6,
         referenceDate: resolvedPolicy.defaultParams?.defaultReferenceDate ?? null,
       }),
     }),

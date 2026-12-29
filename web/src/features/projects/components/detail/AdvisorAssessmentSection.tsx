@@ -18,13 +18,17 @@ export function AdvisorAssessmentSection({
 
   if (!hasAdvisorAssessment) return null;
 
+  const trimmedName = project.name.trim();
+
   return (
     <section
       id="advisor-assessment"
       className="scroll-mt-24 rounded-[4px] border border-tlc-border bg-tlc-elevated p-4 sm:p-8 dark:bg-tlc-surface"
     >
-      <h2 className="font-heading text-xl font-medium text-tlc-ink sm:text-2xl">
-        Đánh giá 2 chiều dự án
+      <h2 className="min-w-0 break-words font-heading text-xl font-medium text-tlc-ink sm:text-2xl">
+        {trimmedName
+          ? `Đánh giá 2 chiều · ${trimmedName}`
+          : "Đánh giá 2 chiều dự án"}
       </h2>
       {(pros.length > 0 || cons.length > 0) && (
         <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 md:grid-cols-2">

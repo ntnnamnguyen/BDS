@@ -9,6 +9,7 @@ export {
   findPublishedProjects,
   findPublishedProjectsBySlugs,
   findPublishedSitemapProjects,
+  findRelatedPublishedProjects,
   hasPersistedProjects,
 } from "./projects.queries";
 export {

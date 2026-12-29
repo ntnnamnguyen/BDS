@@ -11,6 +11,7 @@ End-to-end workflow for turning a local folder of developer materials (brochures
 
 **Applies alongside:** root `AGENTS.md`, `web/AGENTS.md`, and live Internal MCP resources (`hosochungcu://specs/*`).
 **Manifest template:** `references/manifest-example.json`
+**Editorial & SEO pairing:** Pair with `.agents/skills/project-seo-editorial/SKILL.md` when drafting `seoTitle`, `seoDescription`, `description`, `analysis`, and block `<h2>` headings for Blue Ocean (anti-Ads) positioning.
 
 ## Hard Guardrails (Never Violate)
 
@@ -64,7 +65,7 @@ End-to-end workflow for turning a local folder of developer materials (brochures
 2. Look up nearby Hanoi landmarks via `list_pois` to attach verified `poiId` entries in `LOCATION` (only call `upsert_poi_landmark` when exact coordinates are verified).
 3. Build only blocks backed by real source evidence (never use legacy `HERO`, `RICH_TEXT`, or `RELATED_PROJECTS`; only use the 9 valid types: `PROJECT_OVERVIEW`, `LOCATION`, `IMAGE_GALLERY`, `PRICING_TABLE`, `FACILITIES_GRID`, `FLOOR_PLAN`, `TIMELINE_PROGRESS`, `FINANCIAL_LAB`, `SALES_POLICY`). Respect the 8 singleton block types — only `IMAGE_GALLERY` may repeat (duplicates are rejected with `MCP_DUPLICATE_SINGLETON_BLOCK`). For `FACILITIES_GRID`, prefer canonical `facilityCategoryPresets` and `facilityIconOptions`; for `LOCATION`, prefer canonical `poiCategoryPresets` (`POI_CATEGORIES`) and street-first map style (`minimal-light` / `luxury-dark`, avoid defaulting to `satellite`).
 4. Attach uploaded `/api/media/...` URLs to `thumbnailUrl` and corresponding blocks (`IMAGE_GALLERY`, `FLOOR_PLAN`, `FACILITIES_GRID`, `TIMELINE_PROGRESS`, `SALES_POLICY.policyFileUrl`, etc.). Attach site photos (`ACTUAL_PHOTO`) to `TIMELINE_PROGRESS.steps[].images[]` with `kind: "field_log"` (never put payment `%` schedules in `TIMELINE_PROGRESS` — manage payment schedules in `SALES_POLICY` / `ProjectSalesPolicy`), and tag `IMAGE_GALLERY.images[]` with `sourceType: "actual" | "render"` (plus `capturedAt` for actual photos) using canonical `galleryCategoryPresets`.
-5. **Editorial voice & risk requirement:** Write grounded, analytical Vietnamese prose tailored to Hanoi apartment buyers—no promotional hype. Always populate `analysis.cons` with at least 1 concrete, evidence-backed risk/trade-off.
+5. **Editorial voice, SEO & risk requirement:** Apply `.agents/skills/project-seo-editorial/SKILL.md` to write grounded, Blue Ocean SEO-aligned Vietnamese prose (`seoTitle <= 42` chars, `seoDescription` `135–155` chars, inverted-pyramid `description` opening `<= 220` chars, `notSuitableFor[0] <= 120` chars, entity + buyer-intent block `<h2>` headings) with zero promotional hype. Always populate `analysis.cons` with at least 1 concrete, evidence-backed risk/trade-off.
 6. Save atomically via `update_project_draft` with exact `expectedProjectVersion` and `expectedPageVersion`.
 
 ## Phase 4: Sales Policy Draft *(When CSBH Docs Exist)*

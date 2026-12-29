@@ -5,6 +5,10 @@ import {
   isPostIndexable,
 } from "@/features/insights/editorial";
 import {
+  rankRelatedArticlesForProject,
+  type RankRelatedArticlesInput,
+} from "@/features/insights/related";
+import {
   adminArticleSchema,
   contentSourceSchema,
   type AdminArticle,
@@ -295,6 +299,34 @@ export async function findPublishedIndexableArticlesWithContent(
     })
     .filter((article) => isPostIndexable(article.metadata))
     .slice(0, Math.max(1, limit));
+}
+
+export async function hasPersistedArticles(): Promise<boolean> {
+  const prisma = getPrisma();
+  return (await prisma.article.count()) > 0;
+}
+
+export async function findRelatedPublishedArticlesForProject(
+  input: RankRelatedArticlesInput,
+): Promise<PostSummary[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.article.findMany({
+    where: { status: PublicationStatus.PUBLISHED, indexable: true },
+    select: {
+      ...articleSummarySelect,
+      content: true,
+    },
+    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+    take: 80,
+  });
+
+  return rankRelatedArticlesForProject(
+    rows.map((row) => ({
+      summary: toPostSummaryFromRow(row),
+      content: row.content,
+    })),
+    input,
+  );
 }
 
 export async function findAdminArticles(): Promise<AdminArticle[]> {

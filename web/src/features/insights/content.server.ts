@@ -1,12 +1,17 @@
 import "server-only";
 
 import {
+  rankRelatedArticlesForProject,
+  type RankRelatedArticlesInput,
+} from "@/features/insights/related";
+import {
   type AdminArticle,
   type PostMetadata,
   type PostSummary,
 } from "@/features/insights/schemas";
 import { requireAdminPermission } from "@/lib/admin-access.server";
 import { ApiError } from "@/lib/api/errors";
+import { isApiMockFallbackEnabled } from "@/lib/env.server";
 import { withMockFallback } from "@/lib/mock-fallback.server";
 import { getMockInsightArticle, mockInsightPosts } from "@/lib/mocks/insights";
 import {
@@ -14,6 +19,8 @@ import {
   findAdminArticles,
   findPublishedArticleBySlug,
   findPublishedArticles,
+  findRelatedPublishedArticlesForProject,
+  hasPersistedArticles,
 } from "@/server/articles/articles.service";
 
 function buildMockAdminArticle(post: PostSummary, id: string): AdminArticle {
@@ -39,6 +46,26 @@ export async function getPostBySlug(
     () => findPublishedArticleBySlug(slug),
     () => getMockInsightArticle(slug),
   );
+}
+
+export async function getRelatedPostsForProject(
+  input: RankRelatedArticlesInput,
+): Promise<PostSummary[]> {
+  const rankMockPosts = () =>
+    rankRelatedArticlesForProject(
+      mockInsightPosts.map((post) => ({
+        summary: post,
+        content: getMockInsightArticle(post.slug)?.content ?? "",
+      })),
+      input,
+    );
+
+  return withMockFallback(async () => {
+    if (isApiMockFallbackEnabled() && !(await hasPersistedArticles())) {
+      return rankMockPosts();
+    }
+    return findRelatedPublishedArticlesForProject(input);
+  }, rankMockPosts);
 }
 
 export async function getAdminArticles(): Promise<{

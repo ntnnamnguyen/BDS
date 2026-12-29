@@ -256,49 +256,91 @@ test("init-local-d1.mjs is idempotent across consecutive runs and records d1_mig
   }
 });
 
-test("package.json defines cf d1 migration scripts pointing to hosochungcu-db (local) or D1 UUID (remote) and prisma/migrations", () => {
+test("init-local-d1.mjs --list is read-only and reports unapplied vs applied migrations", () => {
+  const migrationFiles = listMigrationFiles();
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "bds-d1-list-"));
+  const tmpDb = path.join(tmpDir, "local-d1.sqlite");
+
+  try {
+    const emptyDb = new DatabaseSync(tmpDb);
+    emptyDb.close();
+
+    const beforeOut = execFileSync(
+      process.execPath,
+      ["scripts/init-local-d1.mjs", "--list", "--db", tmpDb],
+      { cwd: root, encoding: "utf8" },
+    );
+    const beforePayload = JSON.parse(beforeOut);
+    assert.equal(beforePayload.appliedCount, 0);
+    assert.equal(beforePayload.totalCount, migrationFiles.length);
+    assert.deepEqual(beforePayload.unapplied, migrationFiles);
+
+    const verifyReadOnly = new DatabaseSync(tmpDb, { readOnly: true });
+    try {
+      const tables = verifyReadOnly
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all();
+      assert.equal(tables.length, 0, "--list must not create tables on an empty database");
+    } finally {
+      verifyReadOnly.close();
+    }
+
+    execFileSync(
+      process.execPath,
+      ["scripts/init-local-d1.mjs", "--db", tmpDb],
+      { cwd: root, encoding: "utf8" },
+    );
+
+    const afterOut = execFileSync(
+      process.execPath,
+      ["scripts/init-local-d1.mjs", "--list", "--db", tmpDb],
+      { cwd: root, encoding: "utf8" },
+    );
+    const afterPayload = JSON.parse(afterOut);
+    assert.equal(afterPayload.appliedCount, migrationFiles.length);
+    assert.equal(afterPayload.totalCount, migrationFiles.length);
+    assert.deepEqual(afterPayload.unapplied, []);
+  } finally {
+    fs.rmSync(`${tmpDb}-wal`, { force: true });
+    fs.rmSync(`${tmpDb}-shm`, { force: true });
+    fs.rmSync(tmpDb, { force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("package.json defines local init-local-d1.mjs scripts and remote cf d1 UUID scripts", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8"),
   );
   const scripts = pkg.scripts ?? {};
 
-  const expectedScripts = [
-    "d1:migrate:local",
-    "d1:migrate:remote",
-    "d1:migrations:list:local",
-    "d1:migrations:list:remote",
-  ];
+  assert.equal(scripts["d1:init:local"], "node scripts/init-local-d1.mjs");
+  assert.equal(scripts["d1:migrate:local"], "node scripts/init-local-d1.mjs");
+  assert.equal(
+    scripts["d1:migrations:list:local"],
+    "node scripts/init-local-d1.mjs --list",
+  );
 
+  const remoteScripts = ["d1:migrate:remote", "d1:migrations:list:remote"];
   const remoteUuidPattern =
     /cf d1 migrations (?:apply|list) [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 
-  for (const name of expectedScripts) {
+  for (const name of remoteScripts) {
     const command = scripts[name];
     assert.equal(typeof command, "string", `Missing script ${name}`);
     assert.ok(
       command.includes("--dir prisma/migrations"),
       `Script ${name} must pass --dir prisma/migrations`,
     );
-    if (name.endsWith(":local")) {
-      assert.ok(
-        command.includes("hosochungcu-db"),
-        `Local script ${name} must target hosochungcu-db`,
-      );
-      assert.ok(
-        command.includes("--local"),
-        `Local script ${name} must include --local`,
-      );
-    } else {
-      assert.ok(
-        !/\s--local\b/.test(command),
-        `Remote script ${name} must not include --local`,
-      );
-      assert.match(
-        command,
-        remoteUuidPattern,
-        `Remote script ${name} must pass a D1 database UUID for cf CLI`,
-      );
-    }
+    assert.ok(
+      !/\s--local\b/.test(command),
+      `Remote script ${name} must not include --local`,
+    );
+    assert.match(
+      command,
+      remoteUuidPattern,
+      `Remote script ${name} must pass a D1 database UUID for cf CLI`,
+    );
   }
 });
 

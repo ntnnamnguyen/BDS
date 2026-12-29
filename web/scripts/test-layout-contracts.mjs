@@ -727,3 +727,65 @@ test("field inspection summary, clean timeline photos, tab anchor scroll, and me
     );
   }
 });
+
+test("project SEO P0 template contracts: legal summary, entity H2s, and hub-spoke related section", async () => {
+  const [legalSrc, advisorSrc, relatedSrc, detailViewSrc] = await Promise.all([
+    readText("src/features/projects/components/detail/LegalDossierSection.tsx"),
+    readText(
+      "src/features/projects/components/detail/AdvisorAssessmentSection.tsx",
+    ),
+    readText(
+      "src/features/projects/components/detail/ProjectRelatedResourcesSection.tsx",
+    ),
+    readText("src/features/projects/components/ProjectDetailView.tsx"),
+  ]);
+
+  assert.ok(
+    legalSrc.includes("projectName") &&
+      legalSrc.includes("data-legal-verified-summary") &&
+      legalSrc.includes("shortLabel"),
+    "LegalDossierSection.tsx must accept projectName and expose visible verified milestone summary with shortLabel",
+  );
+  const docNumBlockMatch = legalSrc.match(
+    /className="([^"]*)"[^>]*>\s*\{milestone\.documentNumber\}/,
+  );
+  assert.ok(
+    docNumBlockMatch && !docNumBlockMatch[1].includes("metric-value"),
+    "LegalDossierSection.tsx must not put .metric-value on free-form milestone.documentNumber",
+  );
+
+  assert.ok(
+    advisorSrc.includes("project.name") && advisorSrc.includes("break-words"),
+    "AdvisorAssessmentSection.tsx must include project.name and break-words in its H2",
+  );
+
+  for (const required of [
+    "resolveProjectPriceDisplay",
+    "buildCompareProjectsHref",
+    "@/features/projects/related",
+  ]) {
+    assert.ok(
+      relatedSrc.includes(required),
+      `ProjectRelatedResourcesSection.tsx must reuse ${required}`,
+    );
+  }
+  for (const forbidden of [
+    "rounded-full",
+    "text-white",
+    "bg-white",
+    "@/server/",
+    "metric-value",
+  ]) {
+    assert.equal(
+      relatedSrc.includes(forbidden),
+      false,
+      `ProjectRelatedResourcesSection.tsx must not contain ${forbidden}`,
+    );
+  }
+
+  assert.ok(
+    detailViewSrc.includes("projectName={project.name}") &&
+      detailViewSrc.includes("<ProjectRelatedResourcesSection"),
+    "ProjectDetailView.tsx must pass projectName to LegalDossierSection and render ProjectRelatedResourcesSection",
+  );
+});

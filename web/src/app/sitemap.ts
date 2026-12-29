@@ -62,15 +62,24 @@ async function getProjectEntries(): Promise<MetadataRoute.Sitemap> {
           isProjectComplete(project),
       )
       .map((project) => {
-        const image = project.thumbnailUrl
-          ? resolveSocialRasterImageUrl(project.thumbnailUrl)
-          : null;
+        const imageSet = new Set<string>();
+        const images: string[] = [];
+        for (const raw of [
+          project.thumbnailUrl,
+          ...(project.previewImages ?? []),
+        ]) {
+          if (images.length >= 4) break;
+          const resolved = raw ? resolveSocialRasterImageUrl(raw) : null;
+          if (!resolved || imageSet.has(resolved)) continue;
+          imageSet.add(resolved);
+          images.push(resolved);
+        }
         return {
           url: absoluteUrl(`/projects/${project.slug}`),
           ...(project.updatedAt ? { lastModified: project.updatedAt } : {}),
           changeFrequency: "weekly" as const,
           priority: 0.8,
-          ...(image ? { images: [image] } : {}),
+          ...(images.length > 0 ? { images } : {}),
         };
       });
   } catch {

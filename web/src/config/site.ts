@@ -210,11 +210,30 @@ export function getConfiguredSocialLinks(): SocialLinkItem[] {
 }
 
 export function safeAbsoluteHttpUrl(path: string): string | null {
+  const trimmed = path.trim();
+  if (
+    !trimmed ||
+    /[\u0000-\u001f\u007f]/.test(trimmed) ||
+    /^[\\/]{2}|^\\/.test(trimmed)
+  ) {
+    return null;
+  }
+
   try {
-    const url = new URL(path, siteConfig.metadataBase);
-    return url.protocol === "http:" || url.protocol === "https:"
-      ? url.toString()
-      : null;
+    const isExplicitHttp = /^https?:\/\//i.test(trimmed);
+    const url = isExplicitHttp
+      ? new URL(trimmed)
+      : new URL(trimmed, siteConfig.metadataBase);
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+
+    if (!isExplicitHttp && url.origin !== siteConfig.metadataBase.origin) {
+      return null;
+    }
+
+    return url.toString();
   } catch {
     return null;
   }

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getProjectBySlug } from "@/features/projects/api.server";
+import { getRelatedPostsForProject } from "@/features/insights/content.server";
+import {
+  getProjectBySlug,
+  getRelatedProjectsForDetail,
+} from "@/features/projects/api.server";
 import {
   isProjectComplete,
 } from "@/features/projects/completeness";
@@ -105,24 +109,28 @@ export default async function ProjectDetailPage({
       ? resolvedSearch.pv.trim()
       : null;
 
-  let activeSalesPolicy: ProjectSalesPolicyRecord | null = null;
-  let requestedSalesPolicy: ProjectSalesPolicyRecord | null = null;
-  try {
-    const [active, requested] = await Promise.all([
-      getActiveProjectSalesPolicy(project.id),
+  const [active, requested, relatedProjects, relatedArticles] =
+    await Promise.all([
+      getActiveProjectSalesPolicy(project.id).catch(() => null),
       requestedPolicyVersion
         ? getPublicProjectSalesPolicyByVersionCode(
             project.id,
             requestedPolicyVersion,
-          )
+          ).catch(() => null)
         : Promise.resolve(null),
+      getRelatedProjectsForDetail(project, 3).catch(() => []),
+      getRelatedPostsForProject({
+        projectSlug: project.slug,
+        projectName: project.name,
+        areaKey: project.areaKey,
+        limit: 3,
+      }).catch(() => []),
     ]);
-    activeSalesPolicy = active ? toPublicProjectSalesPolicy(active) : null;
-    requestedSalesPolicy = requested;
-  } catch {
-    activeSalesPolicy = null;
-    requestedSalesPolicy = null;
-  }
+
+  const activeSalesPolicy: ProjectSalesPolicyRecord | null = active
+    ? toPublicProjectSalesPolicy(active)
+    : null;
+  const requestedSalesPolicy: ProjectSalesPolicyRecord | null = requested;
 
   const resolvedSalesPolicy = requestedSalesPolicy ?? activeSalesPolicy;
   const activePolicyVersionCode = activeSalesPolicy?.versionCode ?? null;
@@ -155,6 +163,8 @@ export default async function ProjectDetailPage({
         initialUnitId={resolvedSearch.unitId}
         salesPolicy={resolvedSalesPolicy}
         activePolicyVersionCode={activePolicyVersionCode}
+        relatedProjects={relatedProjects}
+        relatedArticles={relatedArticles}
       />
     </>
   );

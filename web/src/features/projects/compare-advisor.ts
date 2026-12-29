@@ -515,8 +515,14 @@ function buildReasons(
       typeof best.presentValueCost === "number" &&
       modeBest.presentValueCost > best.presentValueCost
     ) {
+      const pvBasisSuffix =
+        mode === "htls_loan"
+          ? " (vay hết kỳ)"
+          : best.mode === "htls_loan"
+            ? " (so với vay hết kỳ)"
+            : "";
       otherModeNotes.push(
-        `${COMPARE_PAYMENT_MODE_LABELS[mode]}: chi phí quy đổi cao hơn ${formatCashflowBillion(modeBest.presentValueCost - best.presentValueCost)}`,
+        `${COMPARE_PAYMENT_MODE_LABELS[mode]}: chi phí quy đổi cao hơn ${formatCashflowBillion(modeBest.presentValueCost - best.presentValueCost)}${pvBasisSuffix}`,
       );
     }
   }

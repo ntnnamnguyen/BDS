@@ -11,6 +11,10 @@ import { matchesProjectQueryFilters } from "@/features/projects/filters";
 import { collectProjectPreviewImages } from "@/features/projects/image";
 import { resolveProjectCoordinates } from "@/features/projects/location";
 import { normalizeProjectAreaKeyInput } from "@/features/projects/areas";
+import {
+  rankRelatedProjects,
+  type ProjectRelatedLinkItem,
+} from "@/features/projects/related";
 import { normalizeProjectTags } from "@/features/projects/tags";
 import {
   parseAdminProjectListQuery,
@@ -44,6 +48,7 @@ import {
   findPublishedProjects,
   findPublishedProjectsBySlugs,
   findPublishedSitemapProjects,
+  findRelatedPublishedProjects,
   hasPersistedProjects,
   removeDraftProject,
   updateProjectEditor,
@@ -256,7 +261,31 @@ export async function getPublishedSitemapProjects() {
     return [];
   }
 
-  return findPublishedSitemapProjects();
+  return findPublishedSitemapProjects(1000, { includeMediaImages: true });
+}
+
+export async function getRelatedProjectsForDetail(
+  project: Pick<ProjectDetail, "id" | "areaKey" | "productType">,
+  limit = 3,
+): Promise<ProjectRelatedLinkItem[]> {
+  if (await shouldServeMockProjects()) {
+    return rankRelatedProjects(
+      MOCK_PUBLIC_PROJECTS.map(getMockProjectWithOverride),
+      {
+        excludeProjectId: project.id,
+        areaKey: project.areaKey,
+        productType: project.productType,
+        limit,
+      },
+    );
+  }
+
+  return findRelatedPublishedProjects({
+    excludeProjectId: project.id,
+    areaKey: project.areaKey,
+    productType: project.productType,
+    limit,
+  });
 }
 
 export const getProjectBySlug = cache(
