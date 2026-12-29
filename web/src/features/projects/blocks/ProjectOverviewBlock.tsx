@@ -1,7 +1,7 @@
 'use client';
 
 import { Building2, ChevronDown, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { SafeImage } from '@/components/ui/safe-image';
 import { getProjectImageSource } from '@/features/projects/image';
@@ -29,6 +29,7 @@ export function ProjectOverviewBlock({
     highlights = [],
   } = data;
 
+  const headingId = useId();
   const overviewKey = `${heading}:${content.length}:${highlights.length}`;
   const [prevOverviewKey, setPrevOverviewKey] = useState(overviewKey);
   const [isContentExpanded, setIsContentExpanded] = useState(false);
@@ -67,7 +68,7 @@ export function ProjectOverviewBlock({
 
   return (
     <section
-      aria-labelledby="project-overview-heading"
+      aria-labelledby={headingId}
       className="border-t border-tlc-border bg-tlc-surface py-16 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-6 md:px-10">
@@ -93,7 +94,7 @@ export function ProjectOverviewBlock({
                 </p>
               )}
               <h2
-                id="project-overview-heading"
+                id={headingId}
                 className="font-heading text-3xl font-normal leading-tight text-tlc-ink md:text-4xl lg:text-[42px]"
               >
                 {heading}

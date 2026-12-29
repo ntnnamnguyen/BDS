@@ -1,25 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useMemo, useState } from 'react';
 import { ResponsiveImage } from '@/components/ui/responsive-image';
 import {
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Construction,
   ZoomIn,
 } from 'lucide-react';
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { TimelineBlockData } from '@/features/projects/schemas';
+
+const LazySafeImageZoomModal = dynamic(
+  () =>
+    import.meta.env.SSR
+      ? Promise.resolve(() => null)
+      : import('@/components/ui/SafeImageZoomModal').then(
+          (mod) => mod.SafeImageZoomModal,
+        ),
+  { ssr: false },
+);
 
 export function TimelineBlock({ data }: { data: TimelineBlockData }) {
   const { heading, subHeading, currentStatus, steps } = data;
@@ -54,42 +56,6 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
     activeImageIndex !== null && imageSteps.length > 0
       ? Math.min(activeImageIndex, imageSteps.length - 1)
       : null;
-  const activeStep = safeIndex !== null ? imageSteps[safeIndex] : null;
-  const isLightboxOpen = activeStep !== null;
-  const hasMultipleImages = imageSteps.length > 1;
-
-  const goPrev = useCallback(() => {
-    if (imageSteps.length <= 1) return;
-    setActiveImageIndex((prev) => {
-      if (prev === null) return 0;
-      return (prev - 1 + imageSteps.length) % imageSteps.length;
-    });
-  }, [imageSteps.length]);
-
-  const goNext = useCallback(() => {
-    if (imageSteps.length <= 1) return;
-    setActiveImageIndex((prev) => {
-      if (prev === null) return 0;
-      return (prev + 1) % imageSteps.length;
-    });
-  }, [imageSteps.length]);
-
-  useEffect(() => {
-    if (!isLightboxOpen || !hasMultipleImages) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        goPrev();
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        goNext();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, hasMultipleImages, goPrev, goNext]);
 
   return (
     <section className="overflow-x-clip bg-tlc-canvas px-4 py-14 sm:px-6 sm:py-20">
@@ -215,78 +181,19 @@ export function TimelineBlock({ data }: { data: TimelineBlockData }) {
         </div>
       </div>
 
-      {imageSteps.length > 0 && (
-        <Dialog
-          open={isLightboxOpen}
-          onOpenChange={(open) => {
-            if (!open) setActiveImageIndex(null);
-          }}
-        >
-          <DialogContent className="max-h-[92dvh] max-w-[calc(100%-2rem)] gap-4 overflow-y-auto rounded-[4px] border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:max-w-4xl sm:p-6 dark:bg-tlc-surface">
-            {activeStep && safeIndex !== null && (
-              <>
-                <DialogHeader className="gap-1.5 pr-10 text-left">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-sans text-xs font-semibold tabular-nums text-tlc-bronze">
-                      {activeStep.date}
-                    </span>
-                    <span className="metric-value font-sans text-xs font-medium text-tlc-muted">
-                      {safeIndex + 1} / {imageSteps.length}
-                    </span>
-                  </div>
-                  <DialogTitle className="font-heading text-lg font-medium leading-snug text-tlc-ink sm:text-xl">
-                    {activeStep.title}
-                  </DialogTitle>
-                  <DialogDescription
-                    className={
-                      activeStep.description
-                        ? 'font-sans text-sm leading-relaxed text-tlc-body'
-                        : 'sr-only'
-                    }
-                  >
-                    {activeStep.description ||
-                      `Ảnh tiến độ dự án: ${activeStep.title}`}
-                  </DialogDescription>
-                </DialogHeader>
-
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas sm:aspect-[16/10] sm:max-h-[65dvh]">
-                  <ResponsiveImage
-                    src={getProjectImageSource(activeStep.image)}
-                    alt={activeStep.title}
-                    preset="hero"
-                    fill
-                    sizes="(min-width: 1024px) 848px, calc(100vw - 64px)"
-                    className="rounded-none object-contain"
-                  />
-                </div>
-
-                {hasMultipleImages && (
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={goPrev}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-                      aria-label="Ảnh trước"
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                      <span>Trước</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-                      aria-label="Ảnh sau"
-                    >
-                      <span>Sau</span>
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
+      {safeIndex !== null && imageSteps.length > 0 && (
+        <LazySafeImageZoomModal
+          items={imageSteps.map((step) => ({
+            src: getProjectImageSource(step.image),
+            alt: step.title,
+            title: step.title,
+            description: step.description,
+            meta: step.date,
+          }))}
+          activeIndex={safeIndex}
+          onActiveIndexChange={setActiveImageIndex}
+          onClose={() => setActiveImageIndex(null)}
+        />
       )}
     </section>
   );

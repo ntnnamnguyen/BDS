@@ -1,8 +1,8 @@
 # SPEC: Internal MCP Media Upload Endpoint & Local Folder Ingestion Helper
 
-> **Trạng thái:** `READY`
+> **Trạng thái:** `DONE` *(Audit PASS 2026-12-29 — kiểm toán độc lập commit `b5dcfa6` + `ad20c11`, 0 P0 / 0 P1, `233/233` tests WSL pass, `node --check` OK, `sharp` cách ly sạch khỏi `web/src/`)*
 > **Ngày tạo:** `2026-12-28`
-> **Ngày cập nhật:** `2026-12-28` *(Vá `aiStatus` cap, chặn `Content-Length` trước `formData()`, thêm `sharp` devDependency nén ảnh + tạo preview WebP, chế độ `--manifest` batch + retry `429`, và header `X-MCP-Client-Name`)*
+> **Ngày cập nhật:** `2026-12-29` *(Vá `aiStatus` cap, chặn `Content-Length` trước `formData()`, thêm `sharp` devDependency nén ảnh + tạo preview WebP, chế độ `--manifest` batch + retry `429`, header `X-MCP-Client-Name`, và chốt `DONE` sau kiểm toán độc lập)*
 > **Người lập SPEC (Architect):** Antigravity (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`
 > **Mức độ ảnh hưởng UI Public:** `Không`

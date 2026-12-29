@@ -2,6 +2,8 @@
 
 import { MapPinned, Trash2 } from "lucide-react";
 
+import { PresetOrCustomSelect } from "@/components/admin/PresetOrCustomSelect";
+import { POI_CATEGORIES } from "@/features/pois/schemas";
 import {
   POI_OPERATIONAL_STATUSES,
   POI_STATUS_META,
@@ -9,12 +11,16 @@ import {
 } from "@/features/pois/visuals";
 import type { LocationBlockData } from "@/features/projects/schemas";
 
+import { setOptionalProp } from "../array-helpers";
 import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
 } from "../styles";
 
 type PoiItem = LocationBlockData["poiGroups"][number]["items"][number];
+
+const compactMetaInputClass =
+  "rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-[#1F3A32] focus:outline-none";
 
 export function PoiItemRow({
   item,
@@ -130,8 +136,8 @@ export function PoiItemRow({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+      <div className="flex flex-wrap items-start justify-between gap-3 pt-0.5">
+        <label className="inline-flex items-center gap-2 pt-1 text-xs text-slate-600 cursor-pointer">
           <input
             type="checkbox"
             checked={Boolean(item.highlight)}
@@ -143,26 +149,53 @@ export function PoiItemRow({
           Đánh dấu điểm kết nối nổi bật
         </label>
 
-        <div className="flex items-center gap-2">
-          <label className="text-[11px] font-semibold text-slate-500">
-            Trạng thái:
-          </label>
-          <select
-            value={item.status ?? "OPERATIONAL"}
-            onChange={(event) =>
-              onChange({
-                ...item,
-                status: event.target.value as PoiOperationalStatus,
-              })
-            }
-            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-[#1F3A32] focus:outline-none"
-          >
-            {POI_OPERATIONAL_STATUSES.map((statusKey) => (
-              <option key={statusKey} value={statusKey}>
-                {POI_STATUS_META[statusKey].label}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="flex items-start gap-2">
+            <label className="pt-1 text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+              Loại kết nối:
+            </label>
+            <PresetOrCustomSelect
+              value={item.category ?? ""}
+              presets={POI_CATEGORIES}
+              emptyOptionLabel="Theo tên nhóm"
+              ariaLabel="Loại kết nối POI"
+              maxLength={80}
+              customPlaceholder="Nhập loại kết nối..."
+              selectClassName={compactMetaInputClass}
+              inputClassName={compactMetaInputClass}
+              onChange={(nextCategory) =>
+                onChange(
+                  setOptionalProp(
+                    item,
+                    "category",
+                    nextCategory.trim() ? nextCategory : undefined,
+                  ),
+                )
+              }
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="text-[11px] font-semibold text-slate-500">
+              Trạng thái:
+            </label>
+            <select
+              value={item.status ?? "OPERATIONAL"}
+              onChange={(event) =>
+                onChange({
+                  ...item,
+                  status: event.target.value as PoiOperationalStatus,
+                })
+              }
+              className={compactMetaInputClass}
+            >
+              {POI_OPERATIONAL_STATUSES.map((statusKey) => (
+                <option key={statusKey} value={statusKey}>
+                  {POI_STATUS_META[statusKey].label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
     </div>

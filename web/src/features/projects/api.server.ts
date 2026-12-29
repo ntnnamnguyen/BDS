@@ -49,6 +49,7 @@ import {
   updateProjectEditor,
 } from "@/server/projects/projects.service";
 import type { ProjectSelectorOption } from "@/server/projects/projects.serialization";
+import { resolvePublicationTransition } from "@/server/projects/publication-policy";
 
 async function shouldServeMockProjects(): Promise<boolean> {
   if (!isApiMockFallbackEnabled()) return false;
@@ -203,30 +204,17 @@ function resolveMockPublication(
   current: ProjectDetail,
   action: UpdateProjectEditorInput["requestedPublicationAction"],
 ): Pick<ProjectDetail, "publicationStatus" | "publishedAt"> {
-  if (action === "NONE") {
-    return {
-      publicationStatus: current.publicationStatus,
-      publishedAt: current.publishedAt,
-    };
-  }
-
-  const transitions = {
-    PUBLISH: { from: "DRAFT", to: "PUBLISHED" },
-    ARCHIVE: { from: "PUBLISHED", to: "ARCHIVED" },
-    RESTORE_DRAFT: { from: "ARCHIVED", to: "DRAFT" },
-  } as const;
-  const transition = transitions[action];
-  if (current.publicationStatus !== transition.from) {
-    throw new ApiError("Chuyển trạng thái dự án không hợp lệ.", {
-      status: 400,
-      code: "PROJECT_TRANSITION_INVALID",
-      details: { currentStatus: current.publicationStatus, action },
-    });
-  }
+  const transition = resolvePublicationTransition(
+    current.publicationStatus,
+    current.publishedAt ? new Date(current.publishedAt) : null,
+    action,
+  );
 
   return {
-    publicationStatus: transition.to,
-    publishedAt: action === "PUBLISH" ? new Date().toISOString() : null,
+    publicationStatus: transition.publicationStatus,
+    publishedAt: transition.publishedAt
+      ? transition.publishedAt.toISOString()
+      : null,
   };
 }
 

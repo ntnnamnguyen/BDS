@@ -835,16 +835,26 @@ export function useLocationMapbox(
     const getVisiblePoiKey = (event: {
       features?: import('mapbox-gl').GeoJSONFeature[];
     }): string | null => {
-      const feature = event.features?.[0];
-      const poiKey = feature?.properties?.poiKey;
-      if (typeof poiKey !== 'string' || !poiKey) return null;
-      return visiblePoiKeysRef.current.has(poiKey) ? poiKey : null;
+      const features = event.features;
+      if (!features?.length) return null;
+      for (const feature of features) {
+        const poiKey = feature?.properties?.poiKey;
+        if (
+          typeof poiKey === 'string' &&
+          poiKey &&
+          visiblePoiKeysRef.current.has(poiKey)
+        ) {
+          return poiKey;
+        }
+      }
+      return null;
     };
 
     layerCleanupRef.current = bindLayerInteractions(
       map,
       LOCATION_POI_INTERACTIVE_LAYERS,
       {
+        cursor: '',
         onClick: (event) => {
           const poiKey = getVisiblePoiKey(event);
           if (poiKey) {
@@ -853,14 +863,19 @@ export function useLocationMapbox(
         },
         onMouseEnter: (event) => {
           const poiKey = getVisiblePoiKey(event);
-          if (poiKey) {
-            interactionCallbacksRef.current.onPoiLayerHover(poiKey);
+          if (!poiKey) {
+            map.getCanvas().style.cursor = '';
+            interactionCallbacksRef.current.onPoiLayerHover(null);
+            return;
           }
+          map.getCanvas().style.cursor = 'pointer';
+          interactionCallbacksRef.current.onPoiLayerHover(poiKey);
         },
         onMouseMove: (event) => {
           const poiKey = getVisiblePoiKey(event);
           if (!poiKey) {
             map.getCanvas().style.cursor = '';
+            interactionCallbacksRef.current.onPoiLayerHover(null);
             return;
           }
           map.getCanvas().style.cursor = 'pointer';

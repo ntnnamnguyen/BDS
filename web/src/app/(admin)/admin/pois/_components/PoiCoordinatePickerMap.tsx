@@ -456,7 +456,11 @@ export function PoiCoordinatePickerMap({
 
       {/* Khung bản đồ Mapbox */}
       {hasPublicToken && !mapError ? (
-        <div className="relative h-[280px] sm:h-[320px] w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
+        <div
+          className={`relative h-[280px] sm:h-[320px] w-full overflow-hidden rounded-lg border border-slate-300 ${
+            surface === "light" ? "bg-slate-100" : "bg-slate-900"
+          }`}
+        >
           <MapboxCanvas
             initKey="admin-poi-coordinate-picker"
             styleUrl={styleUrl}

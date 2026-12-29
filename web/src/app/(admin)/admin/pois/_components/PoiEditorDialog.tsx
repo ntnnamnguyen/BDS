@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Loader2, Lock, Unlock } from "lucide-react";
 
 import {
@@ -9,6 +9,7 @@ import {
   adminPrimaryButtonClass,
   adminSecondaryButtonClass,
 } from "@/components/admin/form-styles";
+import { PresetOrCustomSelect } from "@/components/admin/PresetOrCustomSelect";
 import {
   Dialog,
   DialogContent,
@@ -96,14 +97,6 @@ function PoiFormDialogContent({
   const [unlockSlugEdit, setUnlockSlugEdit] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const categoryOptions = useMemo(() => {
-    const options: string[] = [...POI_CATEGORIES];
-    if (form.category && !options.includes(form.category)) {
-      options.push(form.category);
-    }
-    return options;
-  }, [form.category]);
-
   const numericLat = Number(form.lat);
   const numericLng = Number(form.lng);
   const safeMapLat =
@@ -143,10 +136,16 @@ function PoiFormDialogContent({
       ? unlockSlugEdit && trimmedSlug && trimmedSlug !== editingPoi.slug
       : Boolean(trimmedSlug);
 
+    const trimmedCategory = form.category.trim();
+    if (!trimmedCategory) {
+      setValidationError("Vui lòng chọn hoặc nhập nhóm danh mục.");
+      return;
+    }
+
     onSubmit({
       name: trimmedName,
       ...(shouldSendSlug ? { slug: trimmedSlug } : {}),
-      category: form.category.trim(),
+      category: trimmedCategory,
       status: form.status,
       address: form.address.trim() || null,
       lat: roundCoordinate6(lat),
@@ -163,7 +162,7 @@ function PoiFormDialogContent({
           {editingPoi ? "Chỉnh sửa địa điểm POI" : "Thêm địa điểm POI mới"}
         </DialogTitle>
         <DialogDescription>
-          Nhập thông tin và kéo-thả ghim trên bản đồ vệ tinh để đặt đúng cổng
+          Nhập thông tin và kéo-thả ghim trên bản đồ để đặt đúng cổng
           vào ô tô; bấm Kiểm tra Snap trước khi lưu.
         </DialogDescription>
       </DialogHeader>
@@ -244,20 +243,19 @@ function PoiFormDialogContent({
             <label htmlFor="poi-category" className={adminLabelClass}>
               Nhóm danh mục *
             </label>
-            <select
+            <PresetOrCustomSelect
               id="poi-category"
               value={form.category}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, category: event.target.value }))
+              presets={POI_CATEGORIES}
+              required
+              maxLength={80}
+              customPlaceholder="VD: Khu công nghệ cao..."
+              selectClassName={adminInputClass}
+              inputClassName={adminInputClass}
+              onChange={(nextCategory) =>
+                setForm((prev) => ({ ...prev, category: nextCategory }))
               }
-              className={adminInputClass}
-            >
-              {categoryOptions.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div>

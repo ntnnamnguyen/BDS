@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { ResponsiveImage } from '@/components/ui/responsive-image';
 import {
   ChevronLeft,
@@ -29,12 +30,27 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { MetaList, ScrollRail } from '@/components/ui/layout-primitives';
+import {
+  FACILITY_GROUPS,
+  FACILITY_GROUP_LABELS,
+  resolveFacilityGroup,
+  type FacilityGroupId,
+} from '@/features/projects/facilities';
 import { getProjectImageSource } from '@/features/projects/image';
 import type { FacilitiesBlockData } from '@/features/projects/schemas';
 import { cn } from '@/lib/utils';
 
+const LazySafeImageZoomModal = dynamic(
+  () =>
+    import.meta.env.SSR
+      ? Promise.resolve(() => null)
+      : import('@/components/ui/SafeImageZoomModal').then(
+          (mod) => mod.SafeImageZoomModal,
+        ),
+  { ssr: false },
+);
+
 type FacilityItem = FacilitiesBlockData['items'][number];
-type FacilityGroupId = 'wellness' | 'leisure' | 'community' | 'operations';
 type FacilityViewMode = 'grid' | 'list';
 
 const FACILITY_ICONS: Record<string, LucideIcon> = {
@@ -48,146 +64,7 @@ const FACILITY_ICONS: Record<string, LucideIcon> = {
   Zap,
 };
 
-const FACILITY_GROUPS: ReadonlyArray<{
-  id: FacilityGroupId;
-  label: string;
-  keywords: readonly string[];
-  icons: readonly string[];
-}> = [
-  {
-    id: 'wellness',
-    label: 'Sức khỏe & Thể thao',
-    keywords: [
-      'suc khoe',
-      'the thao',
-      'gym',
-      'be boi',
-      'ho boi',
-      'golf',
-      'yoga',
-      'fitness',
-      'spa',
-      'thien',
-      'chay bo',
-      'tennis',
-      'pickleball',
-      'wellness',
-      'sport',
-    ],
-    icons: ['Dumbbell', 'Waves'],
-  },
-  {
-    id: 'leisure',
-    label: 'Thư giãn & Giải trí',
-    keywords: [
-      'giai tri',
-      'thu gian',
-      'lounge',
-      'cinema',
-      'cigar',
-      'wine',
-      'bar',
-      'cafe',
-      'thu vien',
-      'vuon',
-      'canh quan',
-      'sky',
-      'bbq',
-      'am thuc',
-      'clubhouse',
-    ],
-    icons: ['GlassWater', 'Monitor', 'Trees'],
-  },
-  {
-    id: 'community',
-    label: 'Cộng đồng & Gia đình',
-    keywords: [
-      'cong dong',
-      'gia dinh',
-      'giao duc',
-      'truong',
-      'tre em',
-      'kid',
-      'quang truong',
-      'su kien',
-      'sanh',
-      'co-working',
-      'sinh hoat',
-      'san choi',
-    ],
-    icons: ['Sparkles'],
-  },
-  {
-    id: 'operations',
-    label: 'Vận hành & Dịch vụ',
-    keywords: [
-      'van hanh',
-      'dich vu',
-      'an ninh',
-      'bao ve',
-      'le tan',
-      'concierge',
-      'ham de xe',
-      'bai xe',
-      'thang may',
-      'compound',
-      'smart',
-      'quan ly',
-      'y te',
-    ],
-    icons: ['Home'],
-  },
-];
-
-const FACILITY_GROUP_LABELS: Record<FacilityGroupId, string> = {
-  wellness: 'Sức khỏe & Thể thao',
-  leisure: 'Thư giãn & Giải trí',
-  community: 'Cộng đồng & Gia đình',
-  operations: 'Vận hành & Dịch vụ',
-};
-
 const DEFAULT_GRID_VISIBLE = 6;
-
-function normalizeVi(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'd')
-    .toLowerCase()
-    .trim();
-}
-
-function matchGroupByText(text: string): FacilityGroupId | null {
-  const normalized = normalizeVi(text);
-  if (!normalized) return null;
-  for (const group of FACILITY_GROUPS) {
-    if (group.keywords.some((kw) => normalized.includes(kw))) {
-      return group.id;
-    }
-  }
-  return null;
-}
-
-function resolveFacilityGroup(item: FacilityItem): FacilityGroupId {
-  if (item.category) {
-    const byCategory = matchGroupByText(item.category);
-    if (byCategory) return byCategory;
-  }
-
-  const byTitleAndDesc = matchGroupByText(`${item.title} ${item.description}`);
-  if (byTitleAndDesc) return byTitleAndDesc;
-
-  if (item.iconName) {
-    for (const group of FACILITY_GROUPS) {
-      if (group.icons.includes(item.iconName)) {
-        return group.id;
-      }
-    }
-  }
-
-  return 'community';
-}
 
 function readOptionalText(
   item: FacilityItem,
@@ -272,6 +149,7 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
   const [viewMode, setViewMode] = useState<FacilityViewMode>('grid');
   const [showAllInGrid, setShowAllInGrid] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
 
   if (activeTab !== prevActiveTab) {
     setPrevActiveTab(activeTab);
@@ -305,6 +183,28 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
     selectedIndex >= 0 ? filteredEntries[selectedIndex] ?? null : null;
   const isModalOpen = selectedEntry !== null;
 
+  const zoomableEntries = useMemo(
+    () =>
+      filteredEntries.filter((entry) => Boolean(entry.item.image?.trim())),
+    [filteredEntries],
+  );
+  const zoomActiveIndex = selectedEntry
+    ? zoomableEntries.findIndex(
+        (entry) => entry.item.id === selectedEntry.item.id,
+      )
+    : -1;
+  const zoomItems = useMemo(
+    () =>
+      zoomableEntries.map((entry) => ({
+        src: getProjectImageSource(entry.item.image!),
+        alt: entry.item.title,
+        title: entry.item.title,
+        description: entry.item.description || undefined,
+        meta: `${entry.groupLabel} · ${entry.metaLine}`,
+      })),
+    [zoomableEntries],
+  );
+
   const goPrev = useCallback(() => {
     if (filteredEntries.length <= 1 || selectedIndex < 0) return;
     const nextIdx =
@@ -321,7 +221,7 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
   }, [filteredEntries, selectedIndex]);
 
   useEffect(() => {
-    if (!isModalOpen || filteredEntries.length <= 1) return;
+    if (!isModalOpen || isZoomOpen || filteredEntries.length <= 1) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
@@ -333,7 +233,7 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredEntries.length, goNext, goPrev, isModalOpen]);
+  }, [filteredEntries.length, goNext, goPrev, isModalOpen, isZoomOpen]);
 
   return (
     <section className="bg-tlc-canvas px-6 py-16 md:py-24">
@@ -546,29 +446,44 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
       </div>
 
       <Dialog
-        open={isModalOpen}
+        open={isModalOpen && !isZoomOpen}
         onOpenChange={(open) => {
-          if (!open) setSelectedItemId(null);
+          if (!open && !isZoomOpen) {
+            setSelectedItemId(null);
+            setIsZoomOpen(false);
+          }
         }}
       >
         {selectedEntry && (
           <DialogContent className="max-h-[92dvh] max-w-[calc(100%-2rem)] gap-4 overflow-y-auto rounded-[4px] border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:max-w-3xl sm:p-6 dark:bg-tlc-surface">
             <DialogHeader className="gap-1.5 pr-10 text-left">
-              <MetaList
-                showDotFrom="sm"
-                dotClassName="text-tlc-border-strong"
-                className="font-sans text-xs font-medium text-tlc-muted"
-                items={[
-                  selectedEntry.groupLabel,
-                  selectedEntry.metaLine,
-                  <span
-                    key="facility-counter"
-                    className="metric-value text-tlc-pine"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <MetaList
+                  showDotFrom="sm"
+                  dotClassName="text-tlc-border-strong"
+                  className="font-sans text-xs font-medium text-tlc-muted"
+                  items={[
+                    selectedEntry.groupLabel,
+                    selectedEntry.metaLine,
+                    <span
+                      key="facility-counter"
+                      className="metric-value text-tlc-pine"
+                    >
+                      {selectedIndex + 1} / {filteredEntries.length}
+                    </span>,
+                  ]}
+                />
+                {selectedEntry.item.image?.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setIsZoomOpen(true)}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2.5 py-1 font-sans text-xs font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine dark:bg-tlc-canvas"
                   >
-                    {selectedIndex + 1} / {filteredEntries.length}
-                  </span>,
-                ]}
-              />
+                    <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
+                    <span>Phóng to</span>
+                  </button>
+                )}
+              </div>
               <DialogTitle className="font-heading text-lg font-medium leading-snug text-tlc-ink sm:text-xl">
                 {selectedEntry.item.title}
               </DialogTitle>
@@ -586,14 +501,21 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
 
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas">
               {selectedEntry.item.image?.trim() ? (
-                <ResponsiveImage
-                  src={getProjectImageSource(selectedEntry.item.image)}
-                  alt={selectedEntry.item.title}
-                  preset="hero"
-                  fill
-                  sizes="(min-width: 768px) 720px, calc(100vw - 48px)"
-                  className="rounded-none object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(true)}
+                  aria-label={`Phóng to ảnh tiện ích: ${selectedEntry.item.title}`}
+                  className="group relative block h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tlc-pine"
+                >
+                  <ResponsiveImage
+                    src={getProjectImageSource(selectedEntry.item.image)}
+                    alt={selectedEntry.item.title}
+                    preset="original"
+                    fill
+                    sizes="(min-width: 768px) 720px, calc(100vw - 48px)"
+                    className="rounded-none object-contain"
+                  />
+                </button>
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-tlc-surface px-4 text-center dark:bg-tlc-canvas">
                   <FacilityIcon
@@ -638,6 +560,18 @@ export function FacilitiesBlock({ data }: { data: FacilitiesBlockData }) {
           </DialogContent>
         )}
       </Dialog>
+
+      {isZoomOpen && zoomActiveIndex >= 0 && (
+        <LazySafeImageZoomModal
+          items={zoomItems}
+          activeIndex={zoomActiveIndex}
+          onActiveIndexChange={(nextIndex) => {
+            const target = zoomableEntries[nextIndex];
+            if (target) setSelectedItemId(target.item.id);
+          }}
+          onClose={() => setIsZoomOpen(false)}
+        />
+      )}
     </section>
   );
 }

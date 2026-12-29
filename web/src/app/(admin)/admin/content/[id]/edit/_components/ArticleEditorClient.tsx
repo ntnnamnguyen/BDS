@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmRevertToDraftDialog } from "@/components/admin/ConfirmRevertToDraftDialog";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   deleteDraftArticleAction,
@@ -106,6 +107,7 @@ export function ArticleEditorClient({
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
   const [isPieDialogOpen, setIsPieDialogOpen] = useState(false);
   const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
+  const [isRevertDraftDialogOpen, setIsRevertDraftDialogOpen] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const selectionRef = useRef<{ start: number; end: number } | null>(null);
@@ -190,7 +192,11 @@ export function ArticleEditorClient({
         }),
       {
         successMessage: SAVE_ACTION_TOAST[requestedAction],
-        onSuccess: (result) => setArticle(result.article),
+        onSuccess: (result) => {
+          setArticle(result.article);
+          setIsRevertDraftDialogOpen(false);
+        },
+        onError: () => setIsRevertDraftDialogOpen(false),
       },
     );
   };
@@ -268,15 +274,26 @@ export function ArticleEditorClient({
           )}
 
           {canPublish && article.status === "PUBLISHED" && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => runSave("ARCHIVE")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
-            >
-              <Archive size={14} aria-hidden="true" />
-              Lưu trữ
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setIsRevertDraftDialogOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Chuyển về nháp
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => runSave("ARCHIVE")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+              >
+                <Archive size={14} aria-hidden="true" />
+                Lưu trữ
+              </button>
+            </>
           )}
 
           {canPublish && article.status === "ARCHIVED" && (
@@ -397,6 +414,16 @@ export function ArticleEditorClient({
           </div>
         </div>
       </div>
+
+      <ConfirmRevertToDraftDialog
+        open={isRevertDraftDialogOpen}
+        entityLabel="bài viết"
+        entityTitle={draft.title || article.title}
+        publicPath={`/expert-insights/${article.slug}`}
+        isPending={isPending}
+        onOpenChange={setIsRevertDraftDialogOpen}
+        onConfirm={() => runSave("RESTORE_DRAFT")}
+      />
 
       <InsertPieChartDialog
         open={isPieDialogOpen}

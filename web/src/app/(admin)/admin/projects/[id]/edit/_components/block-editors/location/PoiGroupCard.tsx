@@ -2,6 +2,8 @@
 
 import { Plus, Trash2 } from "lucide-react";
 
+import { PresetOrCustomSelect } from "@/components/admin/PresetOrCustomSelect";
+import { POI_CATEGORIES } from "@/features/pois/schemas";
 import type { LocationBlockData } from "@/features/projects/schemas";
 
 import { removeItemAt, updateItemAt } from "../array-helpers";
@@ -28,22 +30,25 @@ export function PoiGroupCard({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
           <label className={labelClass}>Tên nhóm POI #{groupIndex + 1}</label>
-          <input
-            type="text"
+          <PresetOrCustomSelect
             value={group.groupName}
-            onChange={(event) =>
-              onChange({ ...group, groupName: event.target.value })
+            presets={POI_CATEGORIES}
+            ariaLabel={`Tên nhóm POI #${groupIndex + 1}`}
+            customPlaceholder="VD: Kết nối sân bay / Ngoại khu..."
+            selectClassName={inputClass}
+            inputClassName={inputClass}
+            onChange={(nextName) =>
+              onChange({ ...group, groupName: nextName })
             }
-            className={inputClass}
           />
         </div>
         <button
           type="button"
           onClick={onRemove}
-          className="mt-4 p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+          className="mt-5 p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
           title="Xóa nhóm POI"
         >
           <Trash2 size={16} aria-hidden="true" />
@@ -86,7 +91,7 @@ export function PoiGroupCard({
               ],
             })
           }
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A32] hover:text-[#162B25] cursor-pointer"
         >
           <Plus size={13} aria-hidden="true" /> Thêm địa điểm vào nhóm
         </button>

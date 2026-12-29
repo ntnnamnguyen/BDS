@@ -137,6 +137,17 @@ import {
   isProjectReadyToPublish,
 } from "@/features/projects/completeness";
 import {
+  findExistingSingletonBlockIndex,
+  isSingletonBlockPresent,
+  SINGLETON_BLOCK_TYPES,
+} from "@/app/(admin)/admin/projects/[id]/edit/_components/block-defaults";
+import {
+  FACILITY_CATEGORY_PRESETS,
+  FACILITY_ICON_OPTIONS,
+  getDefaultFacilityIconForCategory,
+  resolveFacilityGroup,
+} from "@/features/projects/facilities";
+import {
   collectFeaturedFloorPlanUnits,
   collectFloorPlanUnits,
   collectTowerUnitTypes,
@@ -205,6 +216,7 @@ import {
 } from "@/server/leads/lead-lifecycle.policy";
 import { findMediaReferencesInContent } from "@/server/media/media-usage";
 import { validateMediaUpload } from "@/server/media/media-validation";
+import { resolveArticlePublicationTransition } from "@/server/articles/publication-policy";
 import { resolvePublicationTransition } from "@/server/projects/publication-policy";
 
 function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectSummary {
@@ -253,10 +265,18 @@ function buildCompleteProject(overrides: Partial<ProjectSummary> = {}): ProjectS
   };
 }
 
-test("project-publication-policy transitions DRAFT -> PUBLISHED -> ARCHIVED -> DRAFT", () => {
+test("project-publication-policy transitions DRAFT -> PUBLISHED -> ARCHIVED -> DRAFT and direct PUBLISHED -> DRAFT", () => {
   const pub = resolvePublicationTransition("DRAFT", null, "PUBLISH");
   assert.equal(pub.publicationStatus, "PUBLISHED");
   assert.ok(pub.publishedAt instanceof Date);
+
+  const directDraft = resolvePublicationTransition(
+    "PUBLISHED",
+    pub.publishedAt,
+    "RESTORE_DRAFT",
+  );
+  assert.equal(directDraft.publicationStatus, "DRAFT");
+  assert.equal(directDraft.publishedAt, null);
 
   const arch = resolvePublicationTransition("PUBLISHED", pub.publishedAt, "ARCHIVE");
   assert.equal(arch.publicationStatus, "ARCHIVED");
@@ -264,10 +284,81 @@ test("project-publication-policy transitions DRAFT -> PUBLISHED -> ARCHIVED -> D
 
   const restored = resolvePublicationTransition("ARCHIVED", null, "RESTORE_DRAFT");
   assert.equal(restored.publicationStatus, "DRAFT");
+  assert.equal(restored.publishedAt, null);
 
   assert.throws(
     () => resolvePublicationTransition("DRAFT", null, "ARCHIVE"),
     /Không thể chuyển trạng thái/,
+  );
+});
+
+test("article-publication-policy supports PUBLISHED -> DRAFT and preserves transition guards", () => {
+  const fixedNow = new Date("2026-12-29T05:00:00.000Z");
+
+  const pub = resolveArticlePublicationTransition("DRAFT", null, "PUBLISH", fixedNow);
+  assert.equal(pub.publicationStatus, "PUBLISHED");
+  assert.deepEqual(pub.publishedAt, fixedNow);
+
+  const unchanged = resolveArticlePublicationTransition(
+    "PUBLISHED",
+    pub.publishedAt,
+    "NONE",
+    fixedNow,
+  );
+  assert.equal(unchanged.publicationStatus, "PUBLISHED");
+  assert.deepEqual(unchanged.publishedAt, fixedNow);
+
+  const directDraft = resolveArticlePublicationTransition(
+    "PUBLISHED",
+    pub.publishedAt,
+    "RESTORE_DRAFT",
+    fixedNow,
+  );
+  assert.equal(directDraft.publicationStatus, "DRAFT");
+  assert.equal(directDraft.publishedAt, null);
+
+  const arch = resolveArticlePublicationTransition(
+    "PUBLISHED",
+    pub.publishedAt,
+    "ARCHIVE",
+    fixedNow,
+  );
+  assert.equal(arch.publicationStatus, "ARCHIVED");
+  assert.equal(arch.publishedAt, null);
+
+  const restoredFromArchived = resolveArticlePublicationTransition(
+    "ARCHIVED",
+    null,
+    "RESTORE_DRAFT",
+    fixedNow,
+  );
+  assert.equal(restoredFromArchived.publicationStatus, "DRAFT");
+  assert.equal(restoredFromArchived.publishedAt, null);
+
+  const republished = resolveArticlePublicationTransition(
+    "ARCHIVED",
+    null,
+    "PUBLISH",
+    fixedNow,
+  );
+  assert.equal(republished.publicationStatus, "PUBLISHED");
+  assert.deepEqual(republished.publishedAt, fixedNow);
+
+  assert.throws(
+    () => resolveArticlePublicationTransition("DRAFT", null, "RESTORE_DRAFT", fixedNow),
+    (err: unknown) =>
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code: string }).code === "ARTICLE_TRANSITION_INVALID",
+  );
+  assert.throws(
+    () => resolveArticlePublicationTransition("DRAFT", null, "ARCHIVE", fixedNow),
+    (err: unknown) =>
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code: string }).code === "ARTICLE_TRANSITION_INVALID",
   );
 });
 
@@ -6896,5 +6987,94 @@ test("collectFeaturedFloorPlanUnits returns all featured units in order across z
   assert.deepEqual(
     featured.map((unit) => unit.id),
     ["u1", "u2", "u3", "u4", "u5"],
+  );
+});
+
+test("Facility category presets, custom fallback grouping, and default icon mapping stay aligned", () => {
+  assert.deepEqual([...FACILITY_CATEGORY_PRESETS], [
+    "Sức khỏe & Thể thao",
+    "Thư giãn & Giải trí",
+    "Cộng đồng & Gia đình",
+    "Vận hành & Dịch vụ",
+  ]);
+  assert.equal(FACILITY_ICON_OPTIONS.length, 8);
+
+  // Canonical presets map directly to their own group
+  assert.equal(
+    resolveFacilityGroup({ category: "Sức khỏe & Thể thao" }),
+    "wellness",
+  );
+  assert.equal(
+    resolveFacilityGroup({ category: "Thư giãn & Giải trí" }),
+    "leisure",
+  );
+  assert.equal(
+    resolveFacilityGroup({ category: "Cộng đồng & Gia đình" }),
+    "community",
+  );
+  assert.equal(
+    resolveFacilityGroup({ category: "Vận hành & Dịch vụ" }),
+    "operations",
+  );
+
+  // Custom free-text category falls back cleanly via title/description, iconName, then community
+  assert.equal(
+    resolveFacilityGroup({
+      category: "Hạng mục đặc quyền",
+      title: "Bể bơi bốn mùa",
+    }),
+    "wellness",
+  );
+  assert.equal(
+    resolveFacilityGroup({
+      category: "Không gian riêng",
+      title: "Khu A",
+      iconName: "Trees",
+    }),
+    "leisure",
+  );
+  assert.equal(
+    resolveFacilityGroup({
+      category: "Khác biệt riêng",
+      title: "Phòng họp tầng 5",
+    }),
+    "community",
+  );
+
+  // Default icon selection
+  assert.equal(getDefaultFacilityIconForCategory("Sức khỏe & Thể thao"), "Dumbbell");
+  assert.equal(getDefaultFacilityIconForCategory("Thư giãn & Giải trí"), "GlassWater");
+  assert.equal(getDefaultFacilityIconForCategory("Vận hành & Dịch vụ"), "Home");
+  assert.equal(getDefaultFacilityIconForCategory("Cộng đồng & Gia đình"), "Sparkles");
+  assert.equal(getDefaultFacilityIconForCategory("Bến du thuyền riêng"), "Sparkles");
+
+  // Singleton block helpers including legacy LOCATION_MAP <-> LOCATION alias
+  assert.equal(SINGLETON_BLOCK_TYPES.has("LOCATION_MAP"), true);
+  assert.equal(SINGLETON_BLOCK_TYPES.has("IMAGE_GALLERY"), false);
+  assert.equal(
+    isSingletonBlockPresent(new Set(["LOCATION_MAP"]), "LOCATION"),
+    true,
+  );
+  assert.equal(
+    isSingletonBlockPresent(new Set(["LOCATION"]), "LOCATION_MAP"),
+    true,
+  );
+  assert.equal(
+    isSingletonBlockPresent(new Set(["IMAGE_GALLERY"]), "IMAGE_GALLERY"),
+    false,
+  );
+  assert.equal(
+    findExistingSingletonBlockIndex(
+      [{ type: "PROJECT_OVERVIEW" }, { type: "LOCATION_MAP" }],
+      "LOCATION",
+    ),
+    1,
+  );
+  assert.equal(
+    findExistingSingletonBlockIndex(
+      [{ type: "IMAGE_GALLERY" }],
+      "IMAGE_GALLERY",
+    ),
+    -1,
   );
 });

@@ -19,6 +19,7 @@ interface ProjectIdentityCardProps {
   onSlugChange: (slug: string) => void;
   onThumbnailChange: (url: string) => void;
   onPublicationAction: (action: ProjectPublicationAction) => void;
+  onOpenRevertToDraftDialog: () => void;
   onOpenDeleteDialog: () => void;
 }
 
@@ -35,6 +36,7 @@ export function ProjectIdentityCard({
   onSlugChange,
   onThumbnailChange,
   onPublicationAction,
+  onOpenRevertToDraftDialog,
   onOpenDeleteDialog,
 }: ProjectIdentityCardProps) {
   return (
@@ -117,14 +119,24 @@ export function ProjectIdentityCard({
             </>
           )}
           {publicationStatus === "PUBLISHED" && canPublish && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => onPublicationAction("ARCHIVE")}
-              className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-            >
-              Lưu trữ
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={onOpenRevertToDraftDialog}
+                className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+              >
+                Chuyển về bản nháp
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => onPublicationAction("ARCHIVE")}
+                className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                Lưu trữ
+              </button>
+            </>
           )}
           {publicationStatus === "ARCHIVED" && canPublish && (
             <button

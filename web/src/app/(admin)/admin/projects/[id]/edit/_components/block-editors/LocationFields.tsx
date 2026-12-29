@@ -5,7 +5,10 @@ import { Calculator, Loader2, MapPinned, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { recalculateProjectPoiDistancesAction } from "@/features/pois/actions";
-import type { RankedPoiSuggestion } from "@/features/pois/schemas";
+import {
+  POI_CATEGORIES,
+  type RankedPoiSuggestion,
+} from "@/features/pois/schemas";
 import { boundedCoord } from "@/features/projects/location";
 import type { LocationBlockData } from "@/features/projects/schemas";
 
@@ -324,13 +327,19 @@ export function LocationFields({
             </button>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const usedNames = new Set(
+                  data.poiGroups.map((group) => group.groupName.trim()),
+                );
+                const nextGroupName =
+                  POI_CATEGORIES.find((cat) => !usedNames.has(cat)) ??
+                  POI_CATEGORIES[0];
                 onChange({
                   ...data,
                   poiGroups: [
                     ...data.poiGroups,
                     {
-                      groupName: "Nhóm kết nối mới",
+                      groupName: nextGroupName,
                       items: [
                         {
                           name: "Địa điểm mới",
@@ -341,12 +350,14 @@ export function LocationFields({
                             lng: data.mapConfig.lng,
                           },
                           highlight: false,
+                          category: nextGroupName,
+                          status: "OPERATIONAL",
                         },
                       ],
                     },
                   ],
-                })
-              }
+                });
+              }}
               className="inline-flex items-center gap-1 rounded-lg bg-[#EDF3F0] px-3 py-1.5 text-xs font-semibold text-[#1F3A32] hover:bg-[#DCEAE3] cursor-pointer"
             >
               <Plus size={14} aria-hidden="true" /> Thêm nhóm POI

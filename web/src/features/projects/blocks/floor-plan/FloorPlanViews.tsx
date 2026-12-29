@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useState } from "react";
 import { ResponsiveImage } from "@/components/ui/responsive-image";
 import Link from "next/link";
 import {
@@ -18,13 +19,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SpecGrid } from "@/components/ui/layout-compositions";
 import { MetaList, ScrollRail } from "@/components/ui/layout-primitives";
 import {
@@ -50,6 +44,16 @@ import type {
 } from "@/features/projects/schemas";
 import { formatCompactVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const LazySafeImageZoomModal = dynamic(
+  () =>
+    import.meta.env.SSR
+      ? Promise.resolve(() => null)
+      : import("@/components/ui/SafeImageZoomModal").then(
+          (mod) => mod.SafeImageZoomModal,
+        ),
+  { ssr: false },
+);
 
 interface MasterAndPlateViewsProps {
   mode: Exclude<BlueprintViewMode, "unit">;
@@ -823,23 +827,6 @@ export function FloorPlanUnitStage({
     onSelectImage((safeImageIdx + 1) % planImages.length);
   }, [onSelectImage, planImages.length, safeImageIdx]);
 
-  useEffect(() => {
-    if (!isLightboxOpen || !hasMultipleImages) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goPrev();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        goNext();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goNext, goPrev, hasMultipleImages, isLightboxOpen]);
-
   return (
     <div className="order-1 flex min-w-0 flex-col lg:order-2 lg:col-span-8">
       <div className="flex h-full min-w-0 flex-col rounded-none border border-tlc-border bg-tlc-elevated dark:bg-tlc-surface">
@@ -979,72 +966,23 @@ export function FloorPlanUnitStage({
         </div>
       </div>
 
-      <Dialog open={isLightboxOpen} onOpenChange={setIsLightboxOpen}>
-        <DialogContent className="max-h-[92dvh] max-w-[calc(100%-2rem)] gap-4 overflow-y-auto rounded-[4px] border-tlc-border bg-tlc-elevated p-4 text-tlc-ink sm:max-w-4xl sm:p-6 dark:bg-tlc-surface">
-          <DialogHeader className="gap-1.5 pr-10 text-left">
-            <MetaList
-              showDotFrom="sm"
-              dotClassName="text-tlc-border-strong"
-              className="font-sans text-xs font-medium text-tlc-muted"
-              items={[
-                currentTower.shortCode || currentTower.name,
-                currentPlan.unitCode?.trim() || null,
-                <span key="lightbox-counter" className="metric-value text-tlc-pine">
-                  {safeImageIdx + 1} / {planImages.length}
-                </span>,
-              ]}
-            />
-            <DialogTitle className="font-heading text-lg font-medium leading-snug text-tlc-ink sm:text-xl">
-              {currentPlan.title}
-            </DialogTitle>
-            <DialogDescription
-              className={
-                activeImageCaption
-                  ? "font-sans text-sm leading-relaxed text-tlc-body"
-                  : "sr-only"
-              }
-            >
-              {activeImageCaption || `Hình ảnh mặt bằng: ${currentPlan.title}`}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-none border border-tlc-border bg-tlc-canvas sm:aspect-[16/10] sm:max-h-[65dvh]">
-            <ResponsiveImage
-              src={activeImageSrc}
-              alt={activeImageAlt}
-              preset="original"
-              fill
-              loading="eager"
-              sizes="(min-width: 1024px) 848px, calc(100vw - 64px)"
-              className="rounded-none object-contain"
-            />
-          </div>
-
-          {hasMultipleImages && (
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Ảnh trước"
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Trước</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Ảnh sau"
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-tlc-border bg-tlc-canvas px-3 font-sans text-sm font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine"
-              >
-                <span>Sau</span>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {isLightboxOpen && (
+        <LazySafeImageZoomModal
+          items={planImages.map((img) => ({
+            src: getProjectImageSource(img.src),
+            alt: img.alt || currentPlan.title,
+            title: currentPlan.title,
+            description: img.caption?.trim() || undefined,
+            meta:
+              [currentTower.shortCode || currentTower.name, currentPlan.unitCode?.trim()]
+                .filter(Boolean)
+                .join(" · ") || undefined,
+          }))}
+          activeIndex={safeImageIdx}
+          onActiveIndexChange={onSelectImage}
+          onClose={() => setIsLightboxOpen(false)}
+        />
+      )}
     </div>
   );
 }

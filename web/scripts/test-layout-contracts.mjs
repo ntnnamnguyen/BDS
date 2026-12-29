@@ -513,3 +513,87 @@ test("FeaturedUnitsSection renders all featured units in a horizontal snap-scrol
     "UnitPlanCard.tsx label must no longer claim a 3-unit cap",
   );
 });
+
+test("SafeImageZoomModal and public media viewers render uncropped full-screen zoom and unique overview heading ID", async () => {
+  const [
+    zoomModalSrc,
+    facilitiesBlockSrc,
+    heroGallerySrc,
+    floorPlanViewsSrc,
+    timelineBlockSrc,
+    overviewBlockSrc,
+  ] = await Promise.all([
+    readText("src/components/ui/SafeImageZoomModal.tsx"),
+    readText("src/features/projects/blocks/FacilitiesBlock.tsx"),
+    readText("src/features/projects/components/ProjectHeroGallery.tsx"),
+    readText("src/features/projects/blocks/floor-plan/FloorPlanViews.tsx"),
+    readText("src/features/projects/blocks/TimelineBlock.tsx"),
+    readText("src/features/projects/blocks/ProjectOverviewBlock.tsx"),
+  ]);
+
+  for (const token of [
+    "createPortal",
+    "document.body.style.overflow",
+    "wrapperClass",
+    "contentClass",
+    "max-h-[82dvh]",
+    "max-w-[92vw]",
+    "object-contain",
+    'preset="original"',
+  ]) {
+    assert.ok(
+      zoomModalSrc.includes(token),
+      `SafeImageZoomModal.tsx must include ${token}`,
+    );
+  }
+  assert.equal(
+    zoomModalSrc.includes("blur-xl"),
+    false,
+    "SafeImageZoomModal.tsx must not render blur-xl backdrop behind HD image",
+  );
+
+  const facilitiesDialogBlock =
+    facilitiesBlockSrc
+      .split("<Dialog\n")[1]
+      ?.split("</Dialog>")[0] ?? "";
+  assert.ok(
+    facilitiesDialogBlock.includes("object-contain") &&
+      facilitiesDialogBlock.includes('preset="original"') &&
+      !facilitiesDialogBlock.includes("object-cover") &&
+      facilitiesBlockSrc.includes("open={isModalOpen && !isZoomOpen}"),
+    "FacilitiesBlock.tsx modal must render uncropped object-contain original images and yield Dialog while zoom is open",
+  );
+  assert.ok(
+    heroGallerySrc.includes("zoomIndex !== null"),
+    "ProjectHeroGallery.tsx must ignore outer carousel arrow keys while zoom modal is open",
+  );
+  assert.equal(
+    floorPlanViewsSrc.includes('window.addEventListener("keydown"') ||
+      floorPlanViewsSrc.includes("window.addEventListener('keydown'"),
+    false,
+    "FloorPlanViews.tsx must remove duplicate window keydown listener handled by SafeImageZoomModal",
+  );
+  assert.equal(
+    timelineBlockSrc.includes('window.addEventListener("keydown"') ||
+      timelineBlockSrc.includes("window.addEventListener('keydown'"),
+    false,
+    "TimelineBlock.tsx must remove duplicate window keydown listener handled by SafeImageZoomModal",
+  );
+  for (const [name, src] of [
+    ["FacilitiesBlock.tsx", facilitiesBlockSrc],
+    ["ProjectHeroGallery.tsx", heroGallerySrc],
+    ["FloorPlanViews.tsx", floorPlanViewsSrc],
+    ["TimelineBlock.tsx", timelineBlockSrc],
+  ]) {
+    assert.ok(
+      src.includes("SafeImageZoomModal"),
+      `${name} must integrate SafeImageZoomModal for full-screen zoom`,
+    );
+  }
+
+  assert.ok(
+    overviewBlockSrc.includes("useId()") &&
+      !overviewBlockSrc.includes('id="project-overview-heading"'),
+    "ProjectOverviewBlock.tsx must use useId() instead of hardcoded heading id",
+  );
+});

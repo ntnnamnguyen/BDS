@@ -1,8 +1,8 @@
 # SPEC: Shared Mapbox Engine, Vector-First Default, WebGL POI Layers & Hybrid Semantic Zoom
 
-> **Trạng thái:** `READY`
+> **Trạng thái:** `DONE` *(Audit PASS 2026-12-29 — đã đồng bộ sai lệch `ProjectDetailTabs.tsx` & quyết định bỏ POI `mapboxgl.Popup`, vá 2 điểm P2, `233/233` tests & `60/60` `pnpm layout:check` pass)*
 > **Ngày tạo:** `2026-12-28`
-> **Ngày cập nhật:** `2026-12-28` *(Tái cấu trúc tách rõ Shared Mapbox Engine phần chung và Domain Adapters phần riêng; cả 4 bản đồ tự động theo Light/Dark Mode qua `DEFAULT_MAP_STYLE_MODE = "theme"` + `useMapSurfaceTheme`, không hardcode nền mặc định)*
+> **Ngày cập nhật:** `2026-12-29` *(Tái cấu trúc tách rõ Shared Mapbox Engine phần chung và Domain Adapters phần riêng; cả 4 bản đồ tự động theo Light/Dark Mode qua `DEFAULT_MAP_STYLE_MODE = "theme"` + `useMapSurfaceTheme`; đã cập nhật quyết định UX bỏ `mapboxgl.Popup` nổi cho POI để tránh đè nhãn WebGL phẳng và chốt `DONE`)*
 > **Người lập SPEC (Architect):** Antigravity (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`
 > **Mức độ ảnh hưởng UI Public:** `Có (bắt buộc pnpm layout:check: 393px / 480px / 1440px · Light + Dark)`
@@ -150,7 +150,7 @@ flowchart TB
 
 3. **Public Location Consumer (`useLocationMapbox.ts` + `LocationMapViewport.tsx`)**
    - Dùng `useState<MapStyleMode>(DEFAULT_MAP_STYLE_MODE)` (`"theme"`) + `useMapSurfaceTheme(styleMode)` để luôn bám `light-v11` ở Light Mode / `dark-v11` ở Dark Mode, không tự ép `satellite` hay nền cố định từ `mapConfig.style` cũ; vẫn giữ nút chuyển `"Vệ tinh"`.
-   - Thay thế toàn bộ DOM SVG `mapboxgl.Marker` rời của từng POI bằng `syncLocationPoiLayers(...)` + `bindLayerInteractions(...)` (giữ **1** DOM `projectMarker` cho tâm dự án + shared `mapboxgl.Popup`).
+   - Thay thế toàn bộ DOM SVG `mapboxgl.Marker` rời của từng POI bằng `syncLocationPoiLayers(...)` + `bindLayerInteractions(...)` (giữ **1** DOM `projectMarker` + popup cho tâm dự án; bỏ `mapboxgl.Popup` nổi của POI để tránh đè lên nhãn WebGL và hiển thị trực tiếp `name · distanceLabel` trên nhãn WebGL phẳng khi `selected || hovered`).
    - Thay `syncCrowFliesLine` nội bộ bằng `syncDashedLineLayer(...)` và thay `focusProjectToPoi` nội bộ bằng `fitCoordinatesBounds(...)`.
    - `LocationMapViewport.tsx` dùng `MapboxCanvas` với `onStyleReady` (đồng bộ lại cả `syncLocationPoiLayers` và `syncDashedLineLayer` khi đổi Light ↔ Dark ↔ Satellite).
 
@@ -234,7 +234,7 @@ flowchart TB
   - Đủ 6 file Shared Mapbox Engine + 3 thin shims không còn logic trùng lặp.
   - Thỏa mãn 100% 3 bất biến kiến trúc ở Mục 3 (không import ngược, không `addSource`/`addLayer` ngoài `layer-engine.ts`, không `map.on("style.load")` ở consumer).
   - Cả 4 bản đồ (Admin & Public) đều dùng `DEFAULT_MAP_STYLE_MODE` (`"theme"`) + `useMapSurfaceTheme(styleMode)` để tự động bám Light/Dark Mode hiện hành (không hardcode `satellite`, Light hay Dark), và đổi màu nhãn/halo đúng theo `surface` (`light` / `dark` / `satellite`).
-  - `useLocationMapbox.ts` dùng Shared WebGL POI layers với Semantic Zoom 3 tầng (`< 12.8`, `12.8–14.5`, `>= 14.5`), giữ nguyên đường chim bay, popup, click/hover và filter.
+  - `useLocationMapbox.ts` dùng Shared WebGL POI layers với Semantic Zoom 3 tầng (`< 12.8`, `12.8–14.5`, `>= 14.5`), giữ nguyên đường chim bay, click/hover, filter và popup tâm dự án (bỏ popup nổi của POI để tránh đè nhãn WebGL phẳng).
   - `formatCompactPricePill` ưu tiên `/m²` cho chung cư, giữ tổng giá `tỷ` cho thấp tầng.
   - `ProjectMapLocator.tsx` + `map-markers.ts` chạy Hybrid Semantic Zoom (`PROJECT_NAME_MIN_ZOOM = 13.2`, tên WebGL chống đè đặt dưới ghim giá DOM).
   - Báo cáo `[done]` kèm danh sách `repo-relative paths` và `1-based line numbers`.
@@ -275,7 +275,7 @@ cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm seo:rel
 ### Kiểm thử trực quan thủ công sau khi triển khai
 1. **`/admin/pois` (Tổng quan & Thêm/Sửa POI):** bám theme hiện hành (hiện Light UI mở `light-v11` với nhãn `#161817` halo trắng sắc nét; nếu bật Dark Mode tự chuyển `dark-v11` với nhãn `#F3F2EE` halo tối); bấm chuyển `"Vệ tinh"` vẫn hoạt động bình thường (đường snap xanh vẫn giữ nguyên).
 2. **`/projects` & `/` (Light + Dark Mode):** ghim căn hộ (*Maison Privée*) hiện `/m²` (`Từ ~155 tr/m²`), ghim thấp tầng hiện tổng `tỷ`; zoom `< 13.2` chỉ hiện giá, phóng to `>= 13.2` hiện thêm tên dự án chống đè bên dưới ghim.
-3. **`/projects/[slug]` (Tab Vị trí):** mặc định nền Vector theo theme Light/Dark; zoom `< 12.8` hiện nhãn điểm nổi bật, `>= 12.8` bung nhãn POI lân cận không đè, `>= 14.5` hiện thêm khoảng cách (`tên · khoảng cách`); click/hover POI vẽ đường chim bay nét đứt, đồng bộ filter/popup; chuyển Light ↔ Dark ↔ Vệ tinh không mất bất kỳ layer nào.
+3. **`/projects/[slug]` (Tab Vị trí):** mặc định nền Vector theo theme Light/Dark; zoom `< 12.8` hiện nhãn điểm nổi bật, `>= 12.8` bung nhãn POI lân cận không đè, `>= 14.5` hiện thêm khoảng cách (`tên · khoảng cách`); click/hover POI vẽ đường chim bay nét đứt, đồng bộ filter và hiển thị `tên · khoảng cách` trực tiếp trên nhãn WebGL phẳng (không popup nổi đè chữ); chuyển Light ↔ Dark ↔ Vệ tinh không mất bất kỳ layer nào.
 
 ---
 

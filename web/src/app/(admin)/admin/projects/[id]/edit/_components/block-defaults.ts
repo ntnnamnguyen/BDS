@@ -13,6 +13,47 @@ export interface BlockTypeMeta {
   description: string;
 }
 
+export const SINGLETON_BLOCK_TYPES: ReadonlySet<ProjectBlockType> = new Set([
+  "PROJECT_OVERVIEW",
+  "LOCATION",
+  "LOCATION_MAP",
+  "PRICING_TABLE",
+  "FACILITIES_GRID",
+  "FLOOR_PLAN",
+  "TIMELINE_PROGRESS",
+  "FINANCIAL_LAB",
+  "SALES_POLICY",
+]);
+
+function normalizeSingletonGroupKey(type: ProjectBlockType): ProjectBlockType {
+  return type === "LOCATION_MAP" ? "LOCATION" : type;
+}
+
+export function isSingletonBlockPresent(
+  existingBlockTypes: ReadonlySet<ProjectBlockType>,
+  type: ProjectBlockType,
+): boolean {
+  if (!SINGLETON_BLOCK_TYPES.has(type)) return false;
+  const targetKey = normalizeSingletonGroupKey(type);
+  for (const existingType of existingBlockTypes) {
+    if (normalizeSingletonGroupKey(existingType) === targetKey) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function findExistingSingletonBlockIndex(
+  blocks: readonly Pick<ProjectBlock, "type">[],
+  type: ProjectBlockType,
+): number {
+  if (!SINGLETON_BLOCK_TYPES.has(type)) return -1;
+  const targetKey = normalizeSingletonGroupKey(type);
+  return blocks.findIndex(
+    (block) => normalizeSingletonGroupKey(block.type) === targetKey,
+  );
+}
+
 export const UNRENDERED_LEGACY_BLOCK_TYPES: ReadonlySet<ProjectBlockType> =
   new Set(["HERO", "RICH_TEXT", "RELATED_PROJECTS"]);
 
@@ -168,7 +209,7 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
           },
           poiGroups: [
             {
-              groupName: "Giao thông & Kết nối",
+              groupName: "Hạ tầng kết nối",
               items: [
                 {
                   name: "Sân bay Quốc tế Nội Bài",
@@ -256,7 +297,7 @@ export function createDefaultBlock(type: ProjectBlockType): ProjectBlock {
               image:
                 "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=1600&auto=format&fit=crop",
               iconName: "Waves",
-              category: "Sức khỏe",
+              category: "Sức khỏe & Thể thao",
             },
           ],
         },

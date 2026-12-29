@@ -25,7 +25,7 @@ const PROJECT_TRANSITION_RULES: PublicationTransitionRules = {
     resolvePublishedAt: () => null,
   },
   RESTORE_DRAFT: {
-    allowedFrom: [PublicationStatus.ARCHIVED],
+    allowedFrom: [PublicationStatus.PUBLISHED, PublicationStatus.ARCHIVED],
     nextStatus: PublicationStatus.DRAFT,
     resolvePublishedAt: () => null,
   },

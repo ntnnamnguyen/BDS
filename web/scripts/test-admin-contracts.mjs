@@ -1403,3 +1403,138 @@ test("Pre-release security contracts: bootstrap secret, login throttling, draft 
     "(public)/layout.tsx must use workersCacheCdnAdapter ISR revalidate paired with layout cache invalidation when site contact settings change",
   );
 });
+
+test("Singleton block guard and PresetOrCustomSelect category editors stay wired", async () => {
+  const [
+    blockDefaultsSrc,
+    addBlockDialogSrc,
+    pageEditorSrc,
+    presetSelectSrc,
+    facilitiesFieldsSrc,
+    locationFieldsSrc,
+    poiGroupCardSrc,
+    poiItemRowSrc,
+    poiEditorDialogSrc,
+  ] = await Promise.all([
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/block-defaults.ts",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/AddBlockDialog.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/ProjectPageEditorClient.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(root, "src/components/admin/PresetOrCustomSelect.tsx"),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/FacilitiesFields.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/LocationFields.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/location/PoiGroupCard.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/location/PoiItemRow.tsx",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        root,
+        "src/app/(admin)/admin/pois/_components/PoiEditorDialog.tsx",
+      ),
+      "utf8",
+    ),
+  ]);
+
+  assert.ok(
+    blockDefaultsSrc.includes("export const SINGLETON_BLOCK_TYPES") &&
+      blockDefaultsSrc.includes("export function isSingletonBlockPresent") &&
+      blockDefaultsSrc.includes("export function findExistingSingletonBlockIndex") &&
+      blockDefaultsSrc.includes('"LOCATION_MAP"') &&
+      blockDefaultsSrc.includes('groupName: "Hạ tầng kết nối"') &&
+      blockDefaultsSrc.includes('category: "Sức khỏe & Thể thao"'),
+    "block-defaults.ts must export singleton helpers with LOCATION_MAP alias and canonical default presets",
+  );
+  assert.ok(
+    addBlockDialogSrc.includes("SINGLETON_BLOCK_TYPES") &&
+      addBlockDialogSrc.includes("isSingletonBlockPresent") &&
+      addBlockDialogSrc.includes("Đã có · Bấm để mở sửa") &&
+      pageEditorSrc.includes("SINGLETON_BLOCK_TYPES.has(type)") &&
+      pageEditorSrc.includes("findExistingSingletonBlockIndex(blocks, type)") &&
+      pageEditorSrc.includes("setEditingIndex(existingIndex)") &&
+      pageEditorSrc.includes("existingBlockTypes={existingBlockTypes}"),
+    "AddBlockDialog and ProjectPageEditorClient must guard singleton blocks and open existing blocks for editing",
+  );
+
+  assert.ok(
+    presetSelectSrc.includes("CUSTOM_PRESET_OPTION_VALUE") &&
+      presetSelectSrc.includes("Khác (tự nhập)...") &&
+      presetSelectSrc.includes("forceCustomMode") &&
+      presetSelectSrc.includes("id={id}"),
+    "PresetOrCustomSelect.tsx must keep stable custom mode state, wire id prop, and provide free-text escape hatch",
+  );
+
+  for (const [name, src] of [
+    ["FacilitiesFields.tsx", facilitiesFieldsSrc],
+    ["PoiGroupCard.tsx", poiGroupCardSrc],
+    ["PoiItemRow.tsx", poiItemRowSrc],
+    ["PoiEditorDialog.tsx", poiEditorDialogSrc],
+  ]) {
+    assert.ok(
+      src.includes("PresetOrCustomSelect"),
+      `${name} must use PresetOrCustomSelect`,
+    );
+  }
+
+  assert.ok(
+    facilitiesFieldsSrc.includes("FACILITY_CATEGORY_PRESETS") &&
+      facilitiesFieldsSrc.includes("FACILITY_ICON_OPTIONS"),
+    "FacilitiesFields.tsx must consume FACILITY_CATEGORY_PRESETS and FACILITY_ICON_OPTIONS",
+  );
+  assert.ok(
+    locationFieldsSrc.includes("POI_CATEGORIES.find("),
+    "LocationFields.tsx must suggest the first unused canonical POI category when adding a new group",
+  );
+  assert.ok(
+    poiItemRowSrc.includes('emptyOptionLabel="Theo tên nhóm"') &&
+      poiItemRowSrc.includes("maxLength={80}"),
+    "PoiItemRow.tsx must expose optional POI category selector defaulting to group name with maxLength={80}",
+  );
+  assert.ok(
+    poiEditorDialogSrc.includes("if (!trimmedCategory)") &&
+      !poiEditorDialogSrc.includes("categoryOptions"),
+    "PoiEditorDialog.tsx must validate non-empty custom category and remove unused categoryOptions",
+  );
+});

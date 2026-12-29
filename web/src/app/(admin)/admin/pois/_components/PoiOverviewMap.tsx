@@ -259,7 +259,11 @@ export function PoiOverviewMap({
         </div>
       </div>
 
-      <div className="relative h-[540px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-xs">
+      <div
+        className={`relative h-[540px] w-full overflow-hidden rounded-xl border border-slate-200 shadow-xs ${
+          surface === "light" ? "bg-slate-100" : "bg-slate-900"
+        }`}
+      >
         <MapboxCanvas
           initKey="admin-poi-overview-map"
           styleUrl={styleUrl}

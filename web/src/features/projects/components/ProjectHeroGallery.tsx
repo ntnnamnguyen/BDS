@@ -1,10 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ResponsiveImage } from "@/components/ui/responsive-image";
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+
+const LazySafeImageZoomModal = dynamic(
+  () =>
+    import.meta.env.SSR
+      ? Promise.resolve(() => null)
+      : import("@/components/ui/SafeImageZoomModal").then(
+          (mod) => mod.SafeImageZoomModal,
+        ),
+  { ssr: false },
+);
 
 export interface HeroGalleryImage {
   id: string;
@@ -28,6 +39,7 @@ export function ProjectHeroGallery({
 }: ProjectHeroGalleryProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
 
   const safeImages = images.length > 0 ? images : [];
   const total = safeImages.length;
@@ -61,7 +73,7 @@ export function ProjectHeroGallery({
       aria-roledescription={total > 1 ? "carousel" : undefined}
       aria-label={total > 1 ? "Bộ hình ảnh dự án" : undefined}
       onKeyDown={(event) => {
-        if (total <= 1) return;
+        if (total <= 1 || zoomIndex !== null) return;
         if (event.key === "ArrowLeft") {
           event.preventDefault();
           scrollToIndex(clampedIndex - 1);
@@ -82,16 +94,23 @@ export function ProjectHeroGallery({
               key={item.id}
               className="relative aspect-[16/10] w-full shrink-0 snap-center bg-tlc-media"
             >
-              <ResponsiveImage
-                src={item.url}
-                alt={item.alt}
-                preset="hero"
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover select-none"
-                priority={index === 0}
-                draggable={false}
-              />
+              <button
+                type="button"
+                onClick={() => setZoomIndex(index)}
+                aria-label={`Phóng to ảnh: ${item.alt}`}
+                className="relative block h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tlc-pine"
+              >
+                <ResponsiveImage
+                  src={item.url}
+                  alt={item.alt}
+                  preset="hero"
+                  fill
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover select-none"
+                  priority={index === 0}
+                  draggable={false}
+                />
+              </button>
             </div>
           ))}
         </div>
@@ -126,38 +145,52 @@ export function ProjectHeroGallery({
             {!photoTakenAt && productLabel ? ` · ${productLabel}` : ""}
           </p>
 
-          {total > 1 && (
-            <div className="flex shrink-0 items-center gap-2.5">
-              <div
-                className="flex items-center gap-1"
-                role="tablist"
-                aria-label="Chọn ảnh trong bộ sưu tập"
+          <div className="flex shrink-0 items-center gap-2.5">
+            {total > 1 && (
+              <>
+                <div
+                  className="flex items-center gap-1"
+                  role="tablist"
+                  aria-label="Chọn ảnh trong bộ sưu tập"
+                >
+                  {safeImages.map((item, index) => {
+                    const isActive = index === clampedIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Xem ảnh ${index + 1}`}
+                        onClick={() => scrollToIndex(index)}
+                        className={cn(
+                          "h-[2px] cursor-pointer rounded-none transition-all",
+                          isActive
+                            ? "w-5 bg-tlc-pine"
+                            : "w-2 bg-tlc-border-strong hover:bg-tlc-muted",
+                        )}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="font-sans text-[11px] font-medium tabular-nums text-tlc-muted">
+                  {clampedIndex + 1}/{total}
+                </span>
+              </>
+            )}
+
+            {total > 0 && (
+              <button
+                type="button"
+                onClick={() => setZoomIndex(clampedIndex)}
+                aria-label="Phóng to ảnh đang xem"
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-[4px] border border-tlc-border bg-tlc-surface px-2 font-sans text-[11px] font-medium text-tlc-ink transition-colors hover:border-tlc-pine hover:text-tlc-pine focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tlc-pine dark:bg-tlc-canvas"
               >
-                {safeImages.map((item, index) => {
-                  const isActive = index === clampedIndex;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Xem ảnh ${index + 1}`}
-                      onClick={() => scrollToIndex(index)}
-                      className={cn(
-                        "h-[2px] cursor-pointer rounded-none transition-all",
-                        isActive
-                          ? "w-5 bg-tlc-pine"
-                          : "w-2 bg-tlc-border-strong hover:bg-tlc-muted",
-                      )}
-                    />
-                  );
-                })}
-              </div>
-              <span className="font-sans text-[11px] font-medium tabular-nums text-tlc-muted">
-                {clampedIndex + 1}/{total}
-              </span>
-            </div>
-          )}
+                <Maximize2 className="h-3 w-3 text-tlc-pine" aria-hidden="true" />
+                <span>Phóng to</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -194,6 +227,24 @@ export function ProjectHeroGallery({
             );
           })}
         </div>
+      )}
+      {zoomIndex !== null && safeImages.length > 0 && (
+        <LazySafeImageZoomModal
+          items={safeImages.map((item) => ({
+            src: item.url,
+            alt: item.alt,
+            title: item.caption || fallbackCaption,
+            meta: photoTakenAt
+              ? `Cập nhật ${photoTakenAt}`
+              : productLabel || undefined,
+          }))}
+          activeIndex={zoomIndex}
+          onActiveIndexChange={(next) => {
+            setZoomIndex(next);
+            scrollToIndex(next);
+          }}
+          onClose={() => setZoomIndex(null)}
+        />
       )}
     </div>
   );

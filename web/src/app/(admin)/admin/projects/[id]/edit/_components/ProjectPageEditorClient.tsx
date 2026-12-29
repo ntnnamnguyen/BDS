@@ -7,6 +7,7 @@ import type { DropResult } from "@hello-pangea/dnd";
 import { ChevronRight, Eye, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmRevertToDraftDialog } from "@/components/admin/ConfirmRevertToDraftDialog";
 import { MockDataBadge } from "@/components/ui/mock-data-badge";
 import { MediaScopeProvider } from "@/features/media/components/MediaScopeContext";
 import {
@@ -26,7 +27,11 @@ import type {
 import type { ProjectSalesPolicyRecord } from "@/server/projects/sales-policy.service";
 
 import { AddBlockDialog } from "./AddBlockDialog";
-import { createDefaultBlock } from "./block-defaults";
+import {
+  createDefaultBlock,
+  findExistingSingletonBlockIndex,
+  SINGLETON_BLOCK_TYPES,
+} from "./block-defaults";
 import { BlockEditorDialog } from "./BlockEditorDialog";
 import { DeleteDraftDialog } from "./DeleteDraftDialog";
 import {
@@ -70,6 +75,7 @@ export function ProjectPageEditorClient({
   );
   const [name, setName] = useState<string>(project.name);
   const [slug, setSlug] = useState<string>(project.slug);
+  const [persistedSlug, setPersistedSlug] = useState<string>(project.slug);
   const [thumbnailUrl, setThumbnailUrl] = useState<string>(
     project.thumbnailUrl ?? "",
   );
@@ -84,6 +90,7 @@ export function ProjectPageEditorClient({
   );
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [hasConflict, setHasConflict] = useState<boolean>(false);
+  const [isRevertDraftDialogOpen, setIsRevertDraftDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState<boolean>(false);
@@ -122,12 +129,25 @@ export function ProjectPageEditorClient({
   };
 
   const handleAddBlock = (type: ProjectBlockType) => {
+    if (SINGLETON_BLOCK_TYPES.has(type)) {
+      const existingIndex = findExistingSingletonBlockIndex(blocks, type);
+      if (existingIndex >= 0) {
+        setIsAddDialogOpen(false);
+        setEditingIndex(existingIndex);
+        toast.info(`Khối ${type} đã có trên trang — đang mở để chỉnh sửa.`);
+        return;
+      }
+    }
     const newBlock = createDefaultBlock(type);
     const nextIndex = blocks.length;
     markDirty(() => setBlocks((prev) => [...prev, newBlock]));
     setIsAddDialogOpen(false);
     setEditingIndex(nextIndex);
   };
+
+  const existingBlockTypes = new Set<ProjectBlockType>(
+    blocks.map((block) => block.type),
+  );
 
   const handleRemoveBlock = (index: number) => {
     const target = blocks[index];
@@ -180,17 +200,24 @@ export function ProjectPageEditorClient({
         setExpectedPageVersion(result.page.version);
         setExpectedProjectVersion(result.project.contentVersion);
         setBlocks(ensureStableBlockIds(result.page.blocks));
+        setPersistedSlug(result.project.slug);
         setPublicationStatus(result.project.publicationStatus);
         setPublishedAt(result.project.publishedAt ?? null);
         setHasConflict(false);
         setIsDirty(false);
-        toast.success(
-          `Đã lưu cấu trúc trang thành công (Phiên bản v${result.page.version}).`,
-        );
+        setIsRevertDraftDialogOpen(false);
+        const successMessage: Record<ProjectPublicationAction, string> = {
+          PUBLISH: "Đã xuất bản dự án.",
+          ARCHIVE: "Đã lưu trữ dự án.",
+          RESTORE_DRAFT: "Đã chuyển dự án về bản nháp.",
+          NONE: `Đã lưu cấu trúc trang thành công (Phiên bản v${result.page.version}).`,
+        };
+        toast.success(successMessage[requestedPublicationAction]);
         router.refresh();
         return;
       }
 
+      setIsRevertDraftDialogOpen(false);
       if (result.conflict) setHasConflict(true);
       toast.error(result.error);
     });
@@ -334,6 +361,7 @@ export function ProjectPageEditorClient({
             onSlugChange={(nextSlug) => markDirty(() => setSlug(nextSlug))}
             onThumbnailChange={(url) => markDirty(() => setThumbnailUrl(url))}
             onPublicationAction={handleSaveChanges}
+            onOpenRevertToDraftDialog={() => setIsRevertDraftDialogOpen(true)}
             onOpenDeleteDialog={() => setIsDeleteDialogOpen(true)}
           />
 
@@ -382,6 +410,17 @@ export function ProjectPageEditorClient({
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         onSelectType={handleAddBlock}
+        existingBlockTypes={existingBlockTypes}
+      />
+
+      <ConfirmRevertToDraftDialog
+        open={isRevertDraftDialogOpen}
+        entityLabel="dự án"
+        entityTitle={name || project.name}
+        publicPath={`/projects/${persistedSlug}`}
+        isPending={isPending}
+        onOpenChange={setIsRevertDraftDialogOpen}
+        onConfirm={() => handleSaveChanges("RESTORE_DRAFT")}
       />
 
       <DeleteDraftDialog

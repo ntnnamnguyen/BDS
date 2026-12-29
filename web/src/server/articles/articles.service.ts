@@ -8,7 +8,6 @@ import {
   adminArticleSchema,
   contentSourceSchema,
   type AdminArticle,
-  type ArticlePublicationAction,
   type ArticleStatus,
   type CreateArticleInput,
   type PostMetadata,
@@ -31,11 +30,8 @@ import {
   runSafeUsageSync,
   syncArticleMediaUsageLinks,
 } from "@/server/media/media-links.service";
-import {
-  applyPublicationTransition,
-  resolvePublicationAuditAction,
-  type PublicationTransitionRules,
-} from "@/server/publication-transition";
+import { resolvePublicationAuditAction } from "@/server/publication-transition";
+import { resolveArticlePublicationTransition } from "./publication-policy";
 
 type PrismaClientInstance = ReturnType<typeof getPrisma>;
 
@@ -61,37 +57,6 @@ interface ArticleRow {
   createdAt: Date;
   updatedAt: Date;
 }
-
-const ARTICLE_TRANSITION_RULES: PublicationTransitionRules = {
-  PUBLISH: {
-    allowedFrom: [
-      PublicationStatus.DRAFT,
-      PublicationStatus.PUBLISHED,
-      PublicationStatus.ARCHIVED,
-    ],
-    nextStatus: PublicationStatus.PUBLISHED,
-    resolvePublishedAt: (currentPublishedAt, now) => currentPublishedAt ?? now,
-  },
-  ARCHIVE: {
-    allowedFrom: [PublicationStatus.PUBLISHED],
-    nextStatus: PublicationStatus.ARCHIVED,
-    resolvePublishedAt: () => null,
-  },
-  RESTORE_DRAFT: {
-    allowedFrom: [PublicationStatus.ARCHIVED],
-    nextStatus: PublicationStatus.DRAFT,
-    resolvePublishedAt: () => null,
-  },
-};
-
-const ARTICLE_INVALID_MESSAGES: Record<
-  Exclude<ArticlePublicationAction, "NONE">,
-  string
-> = {
-  PUBLISH: "Không thể xuất bản bài viết từ trạng thái hiện tại.",
-  ARCHIVE: "Chỉ có thể lưu trữ bài viết đang xuất bản.",
-  RESTORE_DRAFT: "Chỉ có thể khôi phục nháp từ bài viết đã lưu trữ.",
-};
 
 function toIsoDate(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -413,14 +378,11 @@ export async function updateArticle(
     );
   }
 
-  const transition = applyPublicationTransition({
-    currentStatus: current.status,
-    currentPublishedAt: current.publishedAt,
-    action: input.requestedAction,
-    rules: ARTICLE_TRANSITION_RULES,
-    errorCode: "ARTICLE_TRANSITION_INVALID",
-    formatInvalidMessage: (_status, action) => ARTICLE_INVALID_MESSAGES[action],
-  });
+  const transition = resolveArticlePublicationTransition(
+    current.status,
+    current.publishedAt,
+    input.requestedAction,
+  );
 
   assertEditorialGateIfPublished(
     input,

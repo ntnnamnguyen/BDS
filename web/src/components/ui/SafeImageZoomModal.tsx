@@ -1,16 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 
 import { ResponsiveImage } from "@/components/ui/responsive-image";
-import { cn } from "@/lib/utils";
 
-interface SafeImageZoomModalProps {
+export interface SafeImageZoomItem {
   src: string;
   hdSrc?: string;
   alt: string;
+  title?: string;
+  description?: string;
+  meta?: string;
+}
+
+export interface SafeImageZoomModalProps {
+  src?: string;
+  hdSrc?: string;
+  alt?: string;
+  title?: string;
+  description?: string;
+  meta?: string;
+  items?: readonly SafeImageZoomItem[];
+  activeIndex?: number;
+  onActiveIndexChange?: (nextIndex: number) => void;
   onClose: () => void;
 }
 
@@ -18,125 +33,229 @@ export function SafeImageZoomModal({
   src,
   hdSrc,
   alt,
+  title,
+  description,
+  meta,
+  items,
+  activeIndex = 0,
+  onActiveIndexChange,
   onClose,
 }: SafeImageZoomModalProps) {
-  const [loadedHD, setLoadedHD] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const resolvedItems: readonly SafeImageZoomItem[] =
+    items && items.length > 0
+      ? items
+      : src
+        ? [{ src, hdSrc, alt: alt ?? "", title, description, meta }]
+        : [];
+
+  const total = resolvedItems.length;
+  const safeIndex =
+    total > 0 ? Math.max(0, Math.min(total - 1, activeIndex)) : 0;
+  const currentItem = resolvedItems[safeIndex] ?? null;
+  const activeSrc = currentItem ? currentItem.hdSrc || currentItem.src : "";
+  const hasMultiple = total > 1;
+  const canNavigate = hasMultiple && typeof onActiveIndexChange === "function";
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (!canNavigate || !onActiveIndexChange) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        onActiveIndexChange((safeIndex - 1 + total) % total);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        onActiveIndexChange((safeIndex + 1) % total);
+      }
     };
 
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [canNavigate, onActiveIndexChange, onClose, safeIndex, total]);
 
-  return (
+  if (!currentItem || typeof document === "undefined") return null;
+
+  const headerMeta = [
+    currentItem.meta?.trim() || null,
+    hasMultiple ? `${safeIndex + 1} / ${total}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={alt}
-      className="fixed inset-0 z-[999]"
+      aria-label={currentItem.title || currentItem.alt || "Xem ảnh phóng to"}
+      className="fixed inset-0 z-[999] flex flex-col bg-black/92 backdrop-blur-md"
     >
-      <div
-        onClick={onClose}
-        className="absolute inset-0 bg-black/90 backdrop-blur-xl"
-      />
+      <header
+        onClick={(event) => event.stopPropagation()}
+        className="z-50 flex shrink-0 items-start justify-between gap-4 border-b border-white/10 bg-black/45 px-4 py-3 sm:px-6"
+      >
+        <div className="min-w-0 space-y-0.5 text-white">
+          {headerMeta && (
+            <p className="font-sans text-xs font-medium tabular-nums text-white/70">
+              {headerMeta}
+            </p>
+          )}
+          {currentItem.title && (
+            <h2 className="truncate font-heading text-base font-medium leading-snug text-white sm:text-lg">
+              {currentItem.title}
+            </h2>
+          )}
+          {currentItem.description && (
+            <p className="line-clamp-2 max-w-3xl font-sans text-xs leading-relaxed text-white/75 sm:text-sm">
+              {currentItem.description}
+            </p>
+          )}
+        </div>
 
-      <div className="relative flex h-full w-full items-center justify-center">
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="absolute top-6 right-6 z-50 cursor-pointer rounded-[4px] p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-white/15 bg-white/10 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
-          <X size={28} aria-hidden="true" />
+          <X size={20} aria-hidden="true" />
         </button>
+      </header>
+
+      <div
+        onPointerDown={(event) => {
+          pointerDownPosRef.current = { x: event.clientX, y: event.clientY };
+        }}
+        onClick={(event) => {
+          const start = pointerDownPosRef.current;
+          pointerDownPosRef.current = null;
+          if (
+            start &&
+            Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6
+          ) {
+            return;
+          }
+          onClose();
+        }}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
+      >
+        {canNavigate && onActiveIndexChange && (
+          <>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onActiveIndexChange((safeIndex - 1 + total) % total);
+              }}
+              aria-label="Ảnh trước"
+              className="absolute top-1/2 left-3 z-40 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/20 bg-black/55 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:left-5"
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onActiveIndexChange((safeIndex + 1) % total);
+              }}
+              aria-label="Ảnh sau"
+              className="absolute top-1/2 right-3 z-40 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/20 bg-black/55 text-white/90 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:right-5"
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </>
+        )}
 
         <TransformWrapper
+          key={`${safeIndex}:${activeSrc}`}
           initialScale={1}
           minScale={0.5}
           maxScale={8}
           centerOnInit
           doubleClick={{ mode: "zoomIn", step: 1 }}
-          wheel={{ step: 0.01 }}
+          wheel={{ step: 0.08 }}
         >
           {({ zoomIn, zoomOut, resetTransform }) => (
             <>
-              <div className="absolute bottom-6 left-1/2 z-50 -translate-x-1/2 pb-[env(safe-area-inset-bottom)]">
-                <div className="flex gap-2 rounded-[4px] border border-white/20 bg-white/10 p-1.5 backdrop-blur-xl">
+              <div className="flex h-full w-full items-center justify-center">
+                <TransformComponent
+                  wrapperClass="!w-full !h-full"
+                  contentClass="!w-full !h-full flex items-center justify-center"
+                  wrapperStyle={{ width: "100%", height: "100%" }}
+                  contentStyle={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div
+                    onClick={(event) => event.stopPropagation()}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <ResponsiveImage
+                      src={activeSrc}
+                      alt={currentItem.alt}
+                      preset="original"
+                      loading="eager"
+                      draggable={false}
+                      className="h-auto w-auto max-h-[82dvh] max-w-[92vw] object-contain select-none"
+                    />
+                  </div>
+                </TransformComponent>
+              </div>
+
+              <div
+                onClick={(event) => event.stopPropagation()}
+                className="absolute bottom-5 left-1/2 z-50 -translate-x-1/2 pb-[env(safe-area-inset-bottom)]"
+              >
+                <div className="flex gap-1.5 rounded-[4px] border border-white/20 bg-black/60 p-1.5 backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => zoomIn()}
                     aria-label="Phóng to"
-                    className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
+                    className="cursor-pointer rounded-[4px] p-2 text-white/90 transition-colors hover:bg-white/15 hover:text-white"
                   >
                     <Plus size={18} aria-hidden="true" />
                   </button>
-
                   <button
                     type="button"
                     onClick={() => zoomOut()}
                     aria-label="Thu nhỏ"
-                    className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
+                    className="cursor-pointer rounded-[4px] p-2 text-white/90 transition-colors hover:bg-white/15 hover:text-white"
                   >
                     <Minus size={18} aria-hidden="true" />
                   </button>
-
                   <button
                     type="button"
                     onClick={() => resetTransform()}
                     aria-label="Đặt lại"
-                    className="cursor-pointer rounded-[4px] p-2 text-white transition-colors hover:bg-white/10"
+                    className="cursor-pointer rounded-[4px] p-2 text-white/90 transition-colors hover:bg-white/15 hover:text-white"
                   >
                     <RotateCcw size={18} aria-hidden="true" />
                   </button>
                 </div>
               </div>
-
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="flex h-full w-full items-center justify-center"
-              >
-                <TransformComponent
-                  wrapperStyle={{ width: "100vw", height: "100vh" }}
-                >
-                  <div className="relative">
-                    <ResponsiveImage
-                      src={src}
-                      alt=""
-                      preset="thumb"
-                      fill
-                      loading="eager"
-                      sizes="100vw"
-                      className="scale-110 object-contain opacity-70 blur-xl"
-                    />
-
-                    <ResponsiveImage
-                      src={hdSrc || src}
-                      alt={alt}
-                      preset="original"
-                      loading="eager"
-                      width={2400}
-                      height={1600}
-                      onLoad={() => setLoadedHD(true)}
-                      className={cn(
-                        "relative h-auto max-w-full object-contain transition-opacity duration-700",
-                        loadedHD ? "opacity-100" : "opacity-0",
-                      )}
-                      draggable={false}
-                    />
-                  </div>
-                </TransformComponent>
-              </div>
             </>
           )}
         </TransformWrapper>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

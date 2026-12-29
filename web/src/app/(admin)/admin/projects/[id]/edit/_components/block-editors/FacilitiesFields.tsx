@@ -2,7 +2,13 @@
 
 import { Plus, Trash2 } from "lucide-react";
 
+import { PresetOrCustomSelect } from "@/components/admin/PresetOrCustomSelect";
 import { MediaPickerInput } from "@/features/media/components/MediaPickerInput";
+import {
+  FACILITY_CATEGORY_PRESETS,
+  FACILITY_ICON_OPTIONS,
+  getDefaultFacilityIconForCategory,
+} from "@/features/projects/facilities";
 import type { FacilitiesBlockData } from "@/features/projects/schemas";
 
 import { removeItemAt, updateItemAt } from "./array-helpers";
@@ -11,6 +17,8 @@ import {
   blockEditorInputClass as inputClass,
   blockEditorLabelClass as labelClass,
 } from "./styles";
+
+const DEFAULT_FACILITY_CATEGORY = FACILITY_CATEGORY_PRESETS[0];
 
 export function FacilitiesFields({
   data,
@@ -77,8 +85,10 @@ export function FacilitiesFields({
                     id: createDraftId("fac"),
                     title: "Tiện ích đặc quyền mới",
                     description: "Mô tả chi tiết không gian và trải nghiệm...",
-                    category: "Sức khỏe",
-                    iconName: "Sparkles",
+                    category: DEFAULT_FACILITY_CATEGORY,
+                    iconName: getDefaultFacilityIconForCategory(
+                      DEFAULT_FACILITY_CATEGORY,
+                    ),
                     image:
                       "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=1600&auto=format&fit=crop",
                   },
@@ -116,20 +126,25 @@ export function FacilitiesFields({
               </div>
               <div className="sm:col-span-3">
                 <label className={labelClass}>Phân nhóm</label>
-                <input
-                  type="text"
+                <PresetOrCustomSelect
                   value={facility.category ?? ""}
-                  onChange={(event) =>
+                  presets={FACILITY_CATEGORY_PRESETS}
+                  ariaLabel="Phân nhóm tiện ích"
+                  customPlaceholder="VD: Đặc quyền bến du thuyền..."
+                  selectClassName={inputClass}
+                  inputClassName={inputClass}
+                  onChange={(nextCategory) =>
                     onChange({
                       ...data,
                       items: updateItemAt(data.items, index, (item) => ({
                         ...item,
-                        category: event.target.value,
+                        category: nextCategory,
+                        iconName:
+                          item.iconName ||
+                          getDefaultFacilityIconForCategory(nextCategory),
                       })),
                     })
                   }
-                  placeholder="Sức khỏe / Giải trí..."
-                  className={inputClass}
                 />
               </div>
               <div className="sm:col-span-4">
@@ -163,22 +178,46 @@ export function FacilitiesFields({
                 </button>
               </div>
             </div>
-            <div>
-              <label className={labelClass}>Mô tả tiện ích</label>
-              <input
-                type="text"
-                value={facility.description}
-                onChange={(event) =>
-                  onChange({
-                    ...data,
-                    items: updateItemAt(data.items, index, (item) => ({
-                      ...item,
-                      description: event.target.value,
-                    })),
-                  })
-                }
-                className={inputClass}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div className="sm:col-span-8">
+                <label className={labelClass}>Mô tả tiện ích</label>
+                <input
+                  type="text"
+                  value={facility.description}
+                  onChange={(event) =>
+                    onChange({
+                      ...data,
+                      items: updateItemAt(data.items, index, (item) => ({
+                        ...item,
+                        description: event.target.value,
+                      })),
+                    })
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className={labelClass}>Biểu tượng (Icon)</label>
+                <select
+                  value={facility.iconName || "Sparkles"}
+                  onChange={(event) =>
+                    onChange({
+                      ...data,
+                      items: updateItemAt(data.items, index, (item) => ({
+                        ...item,
+                        iconName: event.target.value,
+                      })),
+                    })
+                  }
+                  className={inputClass}
+                >
+                  {FACILITY_ICON_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         ))}
