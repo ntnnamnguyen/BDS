@@ -1,6 +1,6 @@
 # SPEC: OAuth 2.1 + PKCE (`S256`) cho Internal Admin MCP Server (`/api/mcp/internal`)
 
-> **Trạng thái:** `READY` *(Điều kiện tiên quyết: SPEC 2 `/api/mcp/internal`, SPEC 3 `/api/mcp`, và SPEC Workers Rate Limiting đã hoàn tất)*
+> **Trạng thái:** `DONE` *(Report PASS 2026-12-27 — đồng bộ trạng thái 2026-12-29)*
 > **Ngày tạo:** `2026-12-27`
 > **Người lập SPEC (Architect):** Gemini (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`

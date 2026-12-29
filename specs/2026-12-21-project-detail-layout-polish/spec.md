@@ -1,6 +1,6 @@
 # SPEC: P4 — Tái cấu trúc Trang Chi tiết Dự án (Hero tinh gọn, Xóa khoảng trống 2/3–1/3 & Thẻ Căn hộ nổi bật kèm ảnh)
 
-> **Trạng thái:** `READY`
+> **Trạng thái:** `DONE` *(Report PASS 2026-12-21 — đồng bộ trạng thái 2026-12-29)*
 > **Ngày tạo:** `2026-12-21`
 > **Người lập SPEC (Architect):** Gemini Web (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `/swarm` (2 worker độc lập + 1 `@verifier` khác model)

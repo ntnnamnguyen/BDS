@@ -1,6 +1,6 @@
 # SPEC: P3 — Tách Financial Lab thành 3 chế độ (Dòng tiền / Stress-test / Chi phí khi ở — Đang hoàn thiện)
 
-> **Trạng thái:** `READY`
+> **Trạng thái:** `DONE` *(Report PASS 2026-12-21 — đồng bộ trạng thái 2026-12-29)*
 > **Ngày tạo:** `2026-12-21`
 > **Người lập SPEC (Architect):** Gemini Web (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `/swarm` (2 worker độc lập + 1 `@verifier` khác model)

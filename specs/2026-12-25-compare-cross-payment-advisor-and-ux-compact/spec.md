@@ -1,6 +1,6 @@
 # SPEC C: Gợi ý Chéo Phương án Thanh toán Theo Tài chính & Tối ưu Bố cục Gọn trên `/projects/compare`
 
-> **Trạng thái:** `READY` *(Chạy sau SPEC A & SPEC B đã hoàn tất)*
+> **Trạng thái:** `DONE` *(Report PASS 2026-12-25 — đồng bộ trạng thái 2026-12-29)*
 > **Ngày tạo:** `2026-12-25`
 > **Người lập SPEC (Architect):** Gemini (Neon) + Chủ dự án
 > **Chế độ thực thi đề xuất:** `Orchestrator (Neon + Helium)`
