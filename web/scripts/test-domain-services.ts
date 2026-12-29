@@ -137,6 +137,7 @@ import {
   isProjectReadyToPublish,
 } from "@/features/projects/completeness";
 import {
+  collectFeaturedFloorPlanUnits,
   collectFloorPlanUnits,
   collectTowerUnitTypes,
   normalizeFloorPlanZones,
@@ -6835,4 +6836,65 @@ test("Shared Mapbox engine, POI semantic zoom layers, and project price pill pri
   assert.equal(priorityById.get("hov"), 1);
   assert.equal(priorityById.get("feat"), 2);
   assert.equal(priorityById.get("reg"), 3);
+});
+
+test("collectFeaturedFloorPlanUnits returns all featured units in order across zones and towers without a 3-unit cap", () => {
+  const makePlan = (id: string, isFeatured: boolean) => ({
+    id,
+    title: `Căn ${id}`,
+    images: [],
+    areaNet: "80 m²",
+    areaGross: "88 m²",
+    bedroom: 2,
+    bathroom: 2,
+    direction: "Đông Nam",
+    highlights: [],
+    isFeatured,
+  });
+
+  const featured = collectFeaturedFloorPlanUnits([
+    {
+      heading: "Mặt bằng",
+      description: "",
+      tabs: [],
+      zones: [
+        {
+          id: "z1",
+          name: "Phân khu A",
+          towers: [
+            {
+              id: "t1",
+              name: "Tòa A1",
+              plans: [
+                makePlan("u1", true),
+                makePlan("u-skip-1", false),
+                makePlan("u2", true),
+              ],
+            },
+            {
+              id: "t2",
+              name: "Tòa A2",
+              plans: [makePlan("u3", true), makePlan("u-skip-2", false)],
+            },
+          ],
+        },
+        {
+          id: "z2",
+          name: "Phân khu B",
+          towers: [
+            {
+              id: "t3",
+              name: "Tòa B1",
+              plans: [makePlan("u4", true), makePlan("u5", true)],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(
+    featured.map((unit) => unit.id),
+    ["u1", "u2", "u3", "u4", "u5"],
+  );
 });

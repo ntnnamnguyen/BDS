@@ -270,7 +270,7 @@ export function UnitPlanCard({
             }
             className="h-4 w-4 rounded border-slate-300 text-[#1F3A32] focus:ring-[#1F3A32]/20"
           />
-          <span>Căn hộ nổi bật (hiển thị tối đa 3 căn trên trang dự án)</span>
+          <span>Căn hộ nổi bật (hiển thị dạng cuộn ngang trên trang dự án)</span>
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

@@ -171,7 +171,7 @@ export function collectFloorPlanUnits(
 export function collectFeaturedFloorPlanUnits(
   blocks: readonly FloorPlanBlockData[],
 ): FloorPlanSelectableUnit[] {
-  return collectFloorPlanUnits(blocks)
-    .filter((unit) => unit.isFeatured === true)
-    .slice(0, 3);
+  return collectFloorPlanUnits(blocks).filter(
+    (unit) => unit.isFeatured === true,
+  );
 }

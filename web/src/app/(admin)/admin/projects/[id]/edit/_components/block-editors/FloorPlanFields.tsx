@@ -22,6 +22,16 @@ export function FloorPlanFields({
   onChange: (next: FloorPlanBlockData) => void;
 }) {
   const zones = normalizeFloorPlanZones(data);
+  const featuredCount = zones.reduce(
+    (sum, zone) =>
+      sum +
+      zone.towers.reduce(
+        (towerSum, tower) =>
+          towerSum + tower.plans.filter((plan) => plan.isFeatured).length,
+        0,
+      ),
+    0,
+  );
   const [selectedZoneIdx, setSelectedZoneIdx] = useState(0);
   const [selectedTowerIdx, setSelectedTowerIdx] = useState(0);
 
@@ -85,8 +95,13 @@ export function FloorPlanFields({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
-              Cấp 1 — Phân khu / Khu quy hoạch ({zones.length})
+            <h4 className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1F3A32]">
+              <span>Cấp 1 — Phân khu / Khu quy hoạch ({zones.length})</span>
+              {featuredCount > 0 && (
+                <span className="rounded bg-[#EDF3F0] px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-[#1F3A32] tabular-nums">
+                  · {featuredCount} căn nổi bật
+                </span>
+              )}
             </h4>
             <p className="text-[11px] text-slate-500">
               Nếu dự án chỉ có 1 khu chung (nhiều tòa), chỉ cần giữ 1 phân khu —

@@ -469,3 +469,47 @@ test("ProjectDetailTabs scrolls tab rail horizontally without triggering vertica
     "ProjectDetailTabs.tsx must scroll the horizontal tab container with scrollContainer.scrollTo({ left: clampedLeft })",
   );
 });
+
+test("FeaturedUnitsSection renders all featured units in a horizontal snap-scroll rail without 3-unit cap", async () => {
+  const featuredSectionSource = await readText(
+    "src/features/projects/components/detail/FeaturedUnitsSection.tsx",
+  );
+  assert.equal(
+    featuredSectionSource.includes(".slice(0, 3)"),
+    false,
+    "FeaturedUnitsSection.tsx must not slice featured units to 3",
+  );
+  for (const token of ["overflow-x-auto", "snap-x", "scrollBy"]) {
+    assert.ok(
+      featuredSectionSource.includes(token),
+      `FeaturedUnitsSection.tsx must include ${token}`,
+    );
+  }
+  for (const forbidden of ["rounded-full", "text-white", "bg-white"]) {
+    assert.equal(
+      featuredSectionSource.includes(forbidden),
+      false,
+      `FeaturedUnitsSection.tsx must not contain forbidden Editorial v4 token: ${forbidden}`,
+    );
+  }
+
+  const floorPlanHelperSource = await readText(
+    "src/features/projects/floor-plan.ts",
+  );
+  const featuredFnBody =
+    floorPlanHelperSource.split("export function collectFeaturedFloorPlanUnits")[1] ?? "";
+  assert.equal(
+    featuredFnBody.includes(".slice(0, 3)"),
+    false,
+    "collectFeaturedFloorPlanUnits must not cap results with .slice(0, 3)",
+  );
+
+  const unitPlanCardSource = await readText(
+    "src/app/(admin)/admin/projects/[id]/edit/_components/block-editors/floor-plan/UnitPlanCard.tsx",
+  );
+  assert.equal(
+    unitPlanCardSource.includes("tối đa 3 căn"),
+    false,
+    "UnitPlanCard.tsx label must no longer claim a 3-unit cap",
+  );
+});
